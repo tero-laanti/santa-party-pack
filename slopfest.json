@@ -1,0 +1,16 @@
+{
+  "$schema": "https://deploy.slopfest.dev/slopfest.schema.json",
+  "slug": "santas-party-pack",
+  "name": "Santa's Party Pack",
+  "description": "Christmas party rounds for the office. One TV shows the game, everyone plays on their phone.",
+  "prebuilt": true,
+  "output": "public",
+  "players": { "min": 3, "max": 16 },
+  "controls": ["phone"],
+  "multiplayer": "local",
+  "server": {
+    "folder": "server",
+    "start": "node server.js",
+    "paths": ["/ws"]
+  }
+}
