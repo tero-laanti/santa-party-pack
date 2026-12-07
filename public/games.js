@@ -1,5 +1,9 @@
-// The rounds of the pack. Each one is { id, name, blurb, run(api) }; tv.js
-// explains the api. Add a round by adding an entry to GAMES.
+// The rounds of the pack, in running order. Each one is
+//   { id, name, blurb, mins, on, kind, run(api) }
+// mins: about how long it takes; on: picked by default; kind: 'round' (the
+// scores come after it), 'quick' (no scores after it) or 'missions'. tv.js
+// explains the api. more-games.js and the files in rounds/ hold the newer rounds.
+// Add a round by adding an entry to GAMES.
 'use strict';
 
 const LETTERS = [
@@ -52,16 +56,21 @@ const BOT_SLOGANS = [
 
 // Starting lines for Chimney whispers: shown as a suggestion, and used by test players.
 const SCENES = [
-  'Santa stuck in the office lift', 'A reindeer fixing the printer', 'An elf deploying on Christmas Eve',
+  'Santa stuck in the office lift', 'A reindeer fixing the coffee machine', 'An elf deploying on Christmas Eve',
   'A snowman in a stand-up meeting', 'The Grinch stealing the coffee machine', 'Rudolph reviewing a pull request',
   'A gingerbread man on call', 'Santa reading the error logs',
 ];
 
 const GAMES = [
+  MORE.tonttu,
+  MORE.race,
   {
     id: 'sweater',
     name: 'Ugly sweater',
     blurb: 'Knit a sweater. Someone else gives it a slogan.',
+    mins: 4,
+    on: true,
+    kind: 'round',
     async run(api) {
       const { esc } = api;
       const center = (html) => api.show(`<div class="center-col">${html}</div>`);
@@ -148,10 +157,16 @@ const GAMES = [
       await api.sleep(10000);
     },
   },
+  ROUNDS.merge,
+  MORE.candle,
+  MORE.census,
   {
     id: 'chain',
     name: 'Chimney whispers',
     blurb: 'Write it, draw it, guess it, pass it on.',
+    mins: 6,
+    on: false,
+    kind: 'round',
     async run(api) {
       const { esc } = api;
       const center = (html) => api.show(`<div class="center-col">${html}</div>`);
@@ -270,10 +285,18 @@ const GAMES = [
       await api.sleep(9000);
     },
   },
+  ROUNDS.rooftop,
+  MORE.fetch,
+  ROUNDS.memory,
+  MORE.star,
+  ROUNDS.casino,
   {
     id: 'wishes',
     name: 'Secret Santa from hell',
     blurb: 'Make a wish. The others grant it, with a catch.',
+    mins: 6,
+    on: false,
+    kind: 'round',
     async run(api) {
       const { esc } = api;
       const center = (html) => api.show(`<div class="center-col">${html}</div>`);
@@ -363,10 +386,16 @@ const GAMES = [
       }
     },
   },
+  ROUNDS.derby,
+  MORE.elf,
+  MORE.clock,
   {
     id: 'letters',
     name: 'Letters to Santa',
     blurb: 'Finish the letter. Vote for the best ending.',
+    mins: 3,
+    on: true,
+    kind: 'round',
     async run(api) {
       const { esc } = api;
       const letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];

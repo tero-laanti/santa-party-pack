@@ -1,14 +1,17 @@
 // The TV page runs the whole party: it owns the players, the scores and the
 // round in play. Phones only show the view the TV sends them and answer it.
 //
-// A round (see games.js) is an async function built from these calls:
+// A round (see games.js and more-games.js) is an async function built from these calls:
 //   api.show(html)                 put a scene on the TV
 //   await api.ask(players, view)   show each phone a view and collect the answers
+//   api.channel(players, view, onEvent)  a live view: phones send events at any
+//                                  time and the TV changes their views on the fly
 //   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
 //   api.sound(name)                play a cue (see Sound below)
-// Views a phone can show: text (optionally under a drawing), choice, and draw
-// (template 'sweater' or 'blank').
+// Views a phone can show: wait, deck (the lobby game), text (optionally under a
+// drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
+// mission, census, pad (a timing challenge) and tap (one big live button).
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
@@ -22,6 +25,7 @@ const shuffle = (list) => {
   }
   return a;
 };
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const ordinal = (n) => {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
@@ -70,8 +74,11 @@ session.set('room', ROOM);
 session.set('tvkey', TV_KEY);
 // Ask ids differ between page loads, so a phone never mixes up an old question with a new one.
 const LOAD = Math.random().toString(36).slice(2, 6);
+const DECK_ID = `${LOAD}deck`; // the lobby game keeps one id, so a phone keeps its place in it
 
-const players = new Map(); // pid -> {pid, name, color, score, rank, online, leftAt, bot, view}
+// pid -> {pid, name, color, score, rank, online, leftAt, bot, view, orn, mission}
+//   orn: the six answers of the lobby game; mission: {target, word, done} in Undercover Tonttu
+const players = new Map();
 let phase = 'lobby';
 let joinOrigin = location.origin;
 let pending = null; // the ask in progress
@@ -80,6 +87,7 @@ let botSeq = 0;
 let ending = false; // the host ended the pack early
 let plan = []; // ids of the rounds in the pack being played
 let played = []; // ids of the rounds already finished
+let missionsOver = false; // the rounds are over: the missions are revealed and can no longer be completed
 
 // ---------- Stage ----------
 function fit() {
@@ -115,6 +123,20 @@ function stopTimer() {
   if (timerAnim) timerAnim.cancel();
   timerAnim = null;
   $('#timer').classList.remove('on');
+}
+
+// A strip across the top of the TV for news that must not interrupt the round,
+// like a finished secret mission.
+let bannerTimer = null;
+function banner(html, ms = 8000) {
+  const strip = $('#banner');
+  strip.innerHTML = html;
+  strip.hidden = false;
+  strip.classList.remove('pop');
+  void strip.offsetWidth; // restart the animation
+  strip.classList.add('pop');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { strip.hidden = true; }, ms);
 }
 
 // ---------- Sound: short cues made with WebAudio, no files ----------
@@ -155,6 +177,11 @@ const Sound = (() => {
     jingle: () => [E5, E5, E5, E5, E5, E5, E5, G5, C5, D5, E5]
       .forEach((f, i) => note(f, [0, 0.2, 0.4, 0.7, 0.9, 1.1, 1.4, 1.6, 1.8, 2.0, 2.2][i], i === 10 ? 0.6 : 0.16, 'triangle', 0.12)),
     sad: () => { note(G5, 0, 0.25); note(B4, 0.25, 0.5); },
+    pop: () => note(A5, 0, 0.09, 'sine', 0.14),
+    crash: () => { note(330, 0, 0.12, 'sawtooth', 0.12); note(196, 0.1, 0.2, 'sawtooth', 0.12); note(98, 0.26, 0.5, 'square', 0.09); },
+    bell: () => { note(C6, 0, 0.9, 'sine', 0.16); note(C6 * 1.5, 0.02, 0.6, 'sine', 0.05); },
+    go: () => { note(G5, 0, 0.1, 'square', 0.08); note(G5, 0.16, 0.1, 'square', 0.08); note(C6, 0.32, 0.45, 'square', 0.1); },
+    lock: () => note(300, 0, 0.05, 'square', 0.05),
   };
   return {
     unlock,
@@ -163,18 +190,78 @@ const Sound = (() => {
   };
 })();
 
+// Reads words aloud on the TV and calls onWord(i) as each one comes up. A voice
+// that reports word boundaries leads the way; otherwise the words light up at a
+// steady pace. Resolves when the reading is over, or after a time limit, since
+// not every browser speaks.
+function speak(words, onWord) {
+  if (ending) return Promise.resolve();
+  return new Promise((resolve) => {
+    let lit = -1;
+    let settled = false;
+    let spoken = false; // the voice reports word boundaries
+    let voiceDone = true;
+    const light = (k) => {
+      const next = Math.min(k, words.length - 1);
+      if (next > lit) { lit = next; onWord(lit); }
+    };
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      naps.delete(stop);
+      clearInterval(timer);
+      clearTimeout(limit);
+      light(words.length - 1);
+      setTimeout(resolve, 700);
+    };
+    // The host can skip a reading like any other wait, and End game stops it.
+    const stop = () => { try { speechSynthesis.cancel(); } catch {} done(); };
+    naps.add(stop);
+    const limit = setTimeout(stop, 4000 + words.length * 900);
+    const timer = setInterval(() => {
+      if (!spoken || voiceDone) light(lit + 1);
+      if (lit >= words.length - 1 && voiceDone) done();
+    }, 430);
+    light(0);
+    const synth = window.speechSynthesis;
+    if (!synth || typeof SpeechSynthesisUtterance !== 'function' || !Sound.on) return;
+    const starts = [];
+    let at = 0;
+    for (const w of words) { starts.push(at); at += w.length + 1; }
+    try {
+      const say = new SpeechSynthesisUtterance(words.join(' '));
+      say.lang = 'en-US';
+      say.rate = 0.9;
+      say.pitch = 0.4;
+      say.onboundary = (e) => {
+        if (e.name && e.name !== 'word') return;
+        spoken = true;
+        let k = 0;
+        while (k + 1 < starts.length && starts[k + 1] <= e.charIndex) k++;
+        light(k);
+      };
+      say.onend = () => { voiceDone = true; };
+      say.onerror = () => { voiceDone = true; };
+      voiceDone = false;
+      synth.cancel();
+      synth.speak(say);
+    } catch { voiceDone = true; }
+  });
+}
+
 // ---------- Network ----------
 let ws = null;
 let stopped = false; // this TV was opened in another tab
 let heard = Date.now();
 let offlineTimer = null;
+let onlineSince = 0; // when the TV's connection last opened
 function connect() {
   if (stopped) return;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const sock = new WebSocket(`${proto}//${location.host}/ws?role=tv&room=${ROOM}&key=${TV_KEY}`);
   ws = sock;
   heard = Date.now();
-  sock.onopen = () => setOffline(false);
+  sock.onopen = () => { onlineSince = Date.now(); setOffline(false); };
   sock.onmessage = (e) => { heard = Date.now(); try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   sock.onclose = () => {
     if (ws !== sock) return;
@@ -246,7 +333,7 @@ function onMessage(m) {
         tell(m.pid, { t: 'view', view: waitView('The room is full', `${MAX_PLAYERS} elves are already playing. Cheer them on!`) });
         return;
       }
-      p = { pid: m.pid, name: '', color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: false, view: null };
+      p = { pid: m.pid, name: '', color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: false, view: null, orn: null, mission: null };
       players.set(p.pid, p);
       if (phase === 'lobby') Sound.play('join');
     }
@@ -254,9 +341,12 @@ function onMessage(m) {
     p.name = uniqueName(cleanName(m.name), p.pid);
     if (phase === 'lobby') refreshLobby();
     else {
+      const dealt = lateMission(p);
       // An old question's view is no use any more; the current one is.
-      const stale = p.view && p.view.id && !(pending && pending.id === p.view.id);
-      setView(p, !p.view || stale ? waitView('Game in progress', 'You join at the next question.') : p.view);
+      const stale = p.view && p.view.id && !(pending && pending.id === p.view.id) && !liveRoutes.has(p.view.id);
+      setView(p, !p.view || stale ? waitView('Game in progress', dealt
+        ? 'You join at the next question. You also have a secret mission: hold 🕵 Mission at the top to see it.'
+        : 'You join at the next question.') : p.view);
       if (pending) renderWho(pending);
     }
     save();
@@ -287,12 +377,15 @@ function onMessage(m) {
       p.helloAt = Date.now();
       setView(p, p.view || waitView('Hello', 'Look at the TV.'));
     } else if (d.t === 'answer') receive(p, d.id, d.value);
+    else if (d.t === 'live') onLive(p, d);
+    else if (d.t === 'orn') { if (phase === 'lobby') setOrnament(p, d.bits); }
     else if (p !== vip()) return;
-    else if (d.t === 'start' && phase === 'lobby') runPack(d.games);
+    else if (d.t === 'start' && phase === 'lobby') runPack(Array.isArray(d.games) ? d.games.filter((id) => typeof id === 'string') : null);
     else if (d.t === 'continue' && phase === 'lobby') runPack(plan.filter((id) => !played.includes(id)), { resume: true });
     else if (d.t === 'host' && phase === 'play') {
       if (d.action === 'skip') skip();
       else if (d.action === 'end') endPack();
+      else if (d.action === 'tonttu') completeMission(d.pid);
     }
   }
 }
@@ -305,11 +398,36 @@ function setView(p, view) {
   if (p.bot) return;
   // The phone counts down from the time that is left, so it can send unfinished work in time.
   const sent = view.endAt ? { ...view, left: Math.max(0, (view.endAt - Date.now()) / 1000) } : view;
-  tell(p.pid, {
-    t: 'view',
-    view: sent,
-    me: { name: p.name, initial: initial(p.name), color: p.color, score: p.score, rank: p.rank, host: phase === 'play' && p === vip() },
-  });
+  tell(p.pid, { t: 'view', view: sent, me: aboutMe(p) });
+}
+
+// What a phone shows around the view: who you are, your secret mission, and for
+// the host the controls (the rounds to pick from in the lobby, and the agents
+// who can still complete a mission during play).
+function aboutMe(p) {
+  const m = p.mission;
+  const target = m && players.get(m.target);
+  let host = null;
+  if (p === vip()) {
+    host = phase === 'lobby'
+      ? {
+        phase, players: active().length,
+        resume: plan.filter((id) => !played.includes(id)).length,
+        games: GAMES.map(({ id, name, blurb, mins, on }) => ({ id, name, blurb, mins, on: !!on })),
+      }
+      : {
+        phase,
+        // In name order, so the host finds the one who shouted quickly.
+        agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
+          .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
+          .map((q) => ({ pid: q.pid, name: q.name, color: q.color })),
+      };
+  }
+  return {
+    name: p.name, initial: initial(p.name), color: p.color, score: p.score, rank: p.rank,
+    mission: m ? { target: target ? target.name : 'your target', word: m.word, done: m.done } : null,
+    host,
+  };
 }
 
 function active() { return [...players.values()].filter((p) => p.online); }
@@ -323,13 +441,21 @@ function inPlay() {
 
 // ---------- Host controls: skip a step, or end the pack ----------
 const naps = new Set(); // ways to end the waits in progress early
+// A wait the host can skip. The round can also end it itself: wait.end().
 function nap(ms) {
-  if (ending) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = () => { clearTimeout(timer); naps.delete(done); resolve(); };
+  if (ending) {
+    const now = Promise.resolve();
+    now.end = () => {};
+    return now;
+  }
+  let done;
+  const wait = new Promise((resolve) => {
+    done = () => { clearTimeout(timer); naps.delete(done); resolve(); };
     const timer = setTimeout(done, ms);
     naps.add(done);
   });
+  wait.end = done;
+  return wait;
 }
 function skip() {
   if (pending) pending.finish();
@@ -344,8 +470,9 @@ function endPack() {
 // Shows each player the view from makeView(player) and resolves with a Map of
 // pid -> answer once everyone still connected has answered, or when time is up.
 // A player whose makeView returns null is not asked.
-// botLines are what test players type for a text view.
-function ask(list, makeView, { seconds = 45, botLines = BOT_LINES } = {}) {
+// botLines are what test players type for a text view. onLive(player, value)
+// gets the live events phones send while the question is open.
+function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null } = {}) {
   if (ending) return Promise.resolve(new Map());
   return new Promise((resolve) => {
     const endAt = Date.now() + seconds * 1000;
@@ -355,6 +482,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES } = {}) {
       job.done = true;
       clearTimeout(job.timer);
       job.ticks.forEach(clearTimeout);
+      liveRoutes.delete(job.id);
       pending = null;
       stopTimer();
       const missing = job.expect.filter((p) => !job.answers.has(p.pid));
@@ -362,6 +490,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES } = {}) {
       Sound.play(missing.length ? 'timeUp' : 'allIn');
       setTimeout(() => { renderWho(null); resolve(job.answers); }, 700);
     };
+    if (onLive) liveRoutes.set(job.id, (p, v) => { if (job.views.has(p.pid)) onLive(p, v); });
     for (const p of list) {
       const view = makeView(p);
       if (!view) { setView(p, waitView('Sit this one out', 'Look at the TV.')); continue; }
@@ -384,8 +513,23 @@ function clock(job) {
   clearTimeout(job.timer);
   job.ticks.forEach(clearTimeout);
   const left = job.endAt - Date.now();
-  job.timer = setTimeout(job.finish, left);
+  job.timer = setTimeout(() => timeUp(job), left);
   job.ticks = [5, 4, 3, 2, 1].filter((s) => left > s * 1000).map((s) => setTimeout(() => Sound.play('tick'), left - s * 1000));
+}
+
+// Time is up. But while the TV itself is offline, or only just back, the
+// answers the phones sent at the last second are still on their way (they send
+// them again when the TV is back): wait for the connection, up to 10 seconds.
+function timeUp(job) {
+  if (job.done) return;
+  const now = Date.now();
+  if (!job.overtime) job.overtime = now + 10000;
+  const wait = ws && ws.readyState === 1 ? onlineSince + 2000 - now : 500;
+  if (wait > 0 && now < job.overtime) {
+    job.timer = setTimeout(() => timeUp(job), Math.min(wait, job.overtime - now));
+    return;
+  }
+  job.finish();
 }
 
 function receive(p, id, value) {
@@ -403,6 +547,22 @@ function receive(p, id, value) {
   } else if (view.kind === 'draw') {
     value = Draw.clean(value);
     if (!value) return;
+  } else if (view.kind === 'mission') {
+    value = true;
+  } else if (view.kind === 'census') {
+    const yes = value && typeof value.yes === 'boolean' ? value.yes : null;
+    const guess = value && Number.isInteger(value.guess) && value.guess >= 0 && value.guess <= view.n ? value.guess : null;
+    if (yes === null && guess === null) return;
+    value = { yes, guess };
+  } else if (view.kind === 'pad') {
+    const ms = Number(value && value.ms);
+    if (!Number.isFinite(ms) || ms < 0 || ms > 600000) return;
+    const tries = Array.isArray(value.tries) ? value.tries.slice(0, 3).map(Number).filter(Number.isFinite).map(Math.round) : [];
+    value = { ms: Math.round(ms), tries };
+  } else if (KINDS[view.kind]) {
+    // A view kind that a round in public/rounds/ adds.
+    try { value = KINDS[view.kind].clean(value, view); } catch { value = undefined; }
+    if (value === undefined) return;
   }
   job.answers.set(p.pid, value);
   setView(p, waitView('Got it', 'Look at the TV.'));
@@ -436,19 +596,111 @@ function checkDone(job) {
   if (job.expect.every((p) => job.answers.has(p.pid) || (!p.online && now - p.leftAt >= GRACE_MS))) job.finish();
 }
 
+// Test players answer by themselves, with a believable spread.
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 function botAnswer(job, p, view) {
+  const kind = KINDS[view.kind];
+  if (kind && kind.live) botLive(job.id, p, view, kind);
   setTimeout(() => {
-    if (view.kind === 'text') receive(p, job.id, job.botLines[Math.floor(Math.random() * job.botLines.length)]);
+    if (view.kind === 'text') receive(p, job.id, view.chips && view.chips.length ? pick(view.chips) : pick(job.botLines));
     else if (view.kind === 'choice') receive(p, job.id, Math.floor(Math.random() * view.options.length));
     else if (view.kind === 'draw') receive(p, job.id, Draw.doodle(view.template));
+    else if (view.kind === 'mission') receive(p, job.id, 'ok');
+    else if (view.kind === 'census') receive(p, job.id, { yes: Math.random() < 0.5, guess: Math.floor(Math.random() * (view.n + 1)) });
+    else if (view.kind === 'pad') {
+      const ms = view.mode === 'star' ? 230 + Math.random() * 200
+        : view.mode === 'clock' ? 24120 + gauss() * 2000 : 7000 + gauss() * 1200;
+      receive(p, job.id, { ms: Math.max(0, ms) });
+    } else if (kind && kind.bot) receive(p, job.id, kind.bot(view, p));
   }, 1200 + Math.random() * 4000);
+}
+// The live events a test player sends for a view kind from public/rounds/,
+// for as long as that view is open.
+function botLive(id, p, view, kind) {
+  for (const [ms, v] of kind.live(view, p) || []) {
+    setTimeout(() => {
+      const route = liveRoutes.get(id);
+      if (route && p.view && p.view.id === id) route(p, v);
+    }, ms);
+  }
+}
+
+// ---------- Live views: phones send events while the TV changes their views ----------
+const liveRoutes = new Map(); // view id -> handler(player, value)
+function onLive(p, d) {
+  const v = d.v;
+  if (!v || typeof v !== 'object' || !liveRoutes.has(d.id)) return;
+  // A phone measures the TV's clock with a few pings, so its taps can carry TV time.
+  if (typeof v.ping === 'number') { tell(p.pid, { t: 'pong', id: d.id, t0: v.ping, tv: performance.now() }); return; }
+  liveRoutes.get(d.id)(p, v);
+}
+// Shows each player makeView(player) and passes their events to onEvent(player, value)
+// until close(). update(player, changes) changes a player's view in place.
+function channel(list, makeView, onEvent) {
+  const id = `${LOAD}${++askSeq}`;
+  const views = new Map();
+  const put = (p, view) => {
+    const full = { ...view, id };
+    views.set(p.pid, full);
+    if (!ending) setView(p, full); // see makeApi: nothing new reaches the phones once the game is ending
+  };
+  liveRoutes.set(id, (p, v) => { if (views.has(p.pid)) onEvent(p, v); });
+  for (const p of list) {
+    put(p, makeView(p));
+    const kind = KINDS[views.get(p.pid).kind];
+    if (p.bot && kind && kind.live) botLive(id, p, views.get(p.pid), kind);
+  }
+  return {
+    id,
+    view: (p) => views.get(p.pid),
+    update(p, changes) { const old = views.get(p.pid); if (old) put(p, { ...old, ...changes }); },
+    close() { liveRoutes.delete(id); },
+  };
+}
+
+// ---------- Undercover Tonttu: secret missions that run through the whole pack ----------
+const missionsLive = () => [...players.values()].some((p) => p.mission);
+function dealMissions(deal) {
+  for (const p of players.values()) p.mission = null;
+  for (const [pid, m] of deal) {
+    const p = players.get(pid);
+    if (p) p.mission = { target: m.target, word: m.word, done: false };
+  }
+  save();
+}
+// Someone who joins mid-game still gets a mission, with a target picked at
+// random. Returns true when it deals one.
+function lateMission(p) {
+  if (p.mission || missionsOver || !missionsLive()) return false;
+  const others = [...players.values()].filter((q) => q !== p && q.online);
+  if (!others.length) return false;
+  const used = new Set([...players.values()].map((q) => q.mission && q.mission.word));
+  const words = MISSION_WORDS.filter((w) => !used.has(w));
+  p.mission = { target: pick(others).pid, word: pick(words.length ? words : MISSION_WORDS), done: false };
+  return true;
+}
+// The host says an agent's target said the word.
+function completeMission(pid) {
+  const p = players.get(pid);
+  if (!p || !p.mission || p.mission.done || missionsOver) return;
+  p.mission.done = true;
+  p.score += MISSION_POINTS;
+  const target = players.get(p.mission.target);
+  banner(`<span class="spy">🕵</span><span><b>Mission complete!</b> ${bauble(p)} ${esc(p.name)} got
+    ${esc(target ? target.name : 'their target')} to say “${esc(p.mission.word)}” <span class="plus">+${MISSION_POINTS}</span></span>`);
+  Sound.play('fanfare');
+  if (p.view) setView(p, p.view);
+  const host = vip();
+  if (host && host !== p && host.view) setView(host, host.view);
+  save();
 }
 
 // ---------- Keeping the pack across a reload of the TV page ----------
 function save() {
   session.set('pack', JSON.stringify({
     plan, played,
-    players: [...players.values()].filter((p) => !p.bot).map(({ pid, name, color, score }) => ({ pid, name, color, score })),
+    players: [...players.values()].filter((p) => !p.bot)
+      .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
   }));
 }
 function restore() {
@@ -457,47 +709,107 @@ function restore() {
     if (!saved) return;
     // The phones rejoin by themselves and come back online with their scores.
     for (const p of saved.players || []) {
-      players.set(p.pid, { ...p, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
+      players.set(p.pid, { orn: null, mission: null, ...p, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
     }
     plan = saved.plan || [];
     played = saved.played || [];
   } catch {}
 }
 
-// ---------- Lobby ----------
+// ---------- Lobby: join, and play Ornament Hash while the others arrive ----------
+let lobbyUrl = '';
+let lobbyShown = new Set(); // players already on screen, so only newcomers pop in
 function refreshLobby() {
   const list = active();
   const host = vip();
   const joinUrl = `${joinOrigin}/phone.html?room=${ROOM}`;
   const left = plan.filter((id) => !played.includes(id));
-  show(`
-    <div class="row grow">
-      <div class="card join">
-        <h2 class="display">Join on your phone</h2>
-        <canvas id="qr" width="300" height="300"></canvas>
-        <div class="url">${esc(joinUrl.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</div>
-        <div class="lbl">Room code</div>
-        <div class="code">${ROOM}</div>
-      </div>
-      <div class="grow" style="display:flex;flex-direction:column;gap:26px">
-        <div>
-          <div class="tv-title display">Santa's Party Pack</div>
-          <div class="tv-sub">${list.length
-            ? `${list.length} in the room. ${host ? esc(host.name) + (left.length ? ' can continue the game.' : ' starts the game.') : 'Waiting for a phone to start.'}`
-            : 'Scan the code to join.'}</div>
-          ${Sound.on ? '' : '<div class="sound-hint">Click anywhere on this screen to turn the sound on.</div>'}
+  if (!$('#lobby')) {
+    lobbyUrl = '';
+    lobbyShown = new Set();
+    show(`
+      <div class="row grow" id="lobby">
+        <div class="card join">
+          <h2 class="display">Join on your phone</h2>
+          <canvas id="qr" width="300" height="300"></canvas>
+          <div class="url" id="join-url"></div>
+          <div class="lbl">Room code</div>
+          <div class="code" id="join-code"></div>
         </div>
-        <div class="crowd ${list.length > 12 ? 'many' : ''}">
-          ${list.map((p) => `<div class="elf">${bauble(p)}<span>${esc(p.name)}</span>${p === host ? '<small>host</small>' : ''}</div>`).join('')}
+        <div class="grow lobby-main">
+          <div>
+            <div class="tv-title display">Santa's Party Pack</div>
+            <div class="tv-sub" id="lobby-sub"></div>
+            <div class="sound-hint" id="lobby-sound"></div>
+          </div>
+          <div class="crowd" id="crowd"></div>
+          <div class="hash-news" id="hash-news"></div>
+          <div class="tally" id="tally"></div>
         </div>
-      </div>
-    </div>`);
-  drawQr(joinUrl);
-  for (const p of list) {
-    setView(p, p === host
-      ? { kind: 'lobby', players: list.length, resume: left.length, games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb })) }
-      : waitView("You're in", `${host ? host.name : 'The host'} starts the game.`));
+      </div>`);
   }
+  if (joinUrl !== lobbyUrl) {
+    lobbyUrl = joinUrl;
+    $('#join-url').textContent = joinUrl.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+    $('#join-code').textContent = ROOM;
+    drawQr(joinUrl);
+  }
+  $('#lobby-sub').textContent = list.length
+    ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Waiting for a phone to start.'}`
+    : 'Scan the code to join.';
+  $('#lobby-sound').textContent = Sound.on ? '' : 'Click anywhere on this screen to turn the sound on.';
+  const crowd = $('#crowd');
+  crowd.classList.toggle('many', list.length > 10);
+  crowd.innerHTML = list.map((p) => `
+    <div class="elf ${lobbyShown.has(p.pid) ? '' : 'new'}">
+      ${Ornament.svg(p.orn)}
+      <span class="tagname">${bauble(p)}<span>${esc(p.name)}</span></span>
+      <small>${p === host ? 'host · ' : ''}${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</small>
+    </div>`).join('');
+  for (const p of list) lobbyShown.add(p.pid);
+  $('#hash-news').innerHTML = hashNews(list);
+  $('#tally').innerHTML = tally(list);
+  for (const p of list) setView(p, { kind: 'deck', id: DECK_ID, bits: p.orn || null, radar: radar(p, list) });
+}
+
+function setOrnament(p, raw) {
+  const bits = Ornament.clean(raw);
+  if (p.orn && bits.every((b, i) => b === p.orn[i])) return;
+  p.orn = bits;
+  refreshLobby();
+  save();
+}
+
+const andList = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+function hashNews(list) {
+  const done = list.filter((p) => Ornament.complete(p.orn));
+  if (done.length < 2) return 'North Pole HR has six quick questions for you. Answer them on your phone to hash your ornament.';
+  const groups = Ornament.collisions(done);
+  if (groups.length) {
+    return groups.slice(0, 2).map((g) => `<b>Hash collision!</b> ${esc(andList(g.map((p) => p.name)))} are ${g.length > 2 ? 'all' : 'both'} ${Ornament.hash(g[0].orn)}.`).join('<br>');
+  }
+  const near = Ornament.closest(done);
+  return `No hash collisions yet. Closest: ${esc(near.a.name)} and ${esc(near.b.name)}, ${near.d} ${near.d === 1 ? 'bit' : 'bits'} apart.`;
+}
+// How the room answers each question so far.
+function tally(list) {
+  return Ornament.CARDS.map((card, i) => {
+    const n = [0, 0];
+    for (const p of list) { const b = Ornament.bit(p.orn, i); if (b !== null) n[b]++; }
+    if (!n[0] && !n[1]) return '';
+    const lead = n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1;
+    return `<span class="t">${[0, 1].map((k) => `<span class="${k === lead ? 'lead' : ''}">${esc(card.short[k])} ${n[k]}</span>`).join(' · ')}</span>`;
+  }).join('');
+}
+// Who has the same ornament as you, or the nearest one.
+function radar(p, list) {
+  if (!Ornament.complete(p.orn)) return null;
+  const others = list.filter((q) => q !== p && Ornament.complete(q.orn));
+  if (!others.length) return { alone: true };
+  const twins = others.filter((q) => Ornament.distance(q.orn, p.orn) === 0).map((q) => q.name);
+  if (twins.length) return { twins };
+  const near = others.reduce((a, q) => (Ornament.distance(q.orn, p.orn) < Ornament.distance(a.orn, p.orn) ? q : a));
+  return { near: near.name, d: Ornament.distance(near.orn, p.orn) };
 }
 
 function drawQr(text) {
@@ -543,48 +855,74 @@ function scoreboard(title) {
   return list;
 }
 
-async function runPack(ids, { resume = false } = {}) {
-  const list = GAMES.filter((g) => !Array.isArray(ids) || ids.includes(g.id));
-  if (!list.length || phase !== 'lobby') return;
-  phase = 'play';
-  ending = false;
-  for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
-  if (!resume) {
-    for (const p of players.values()) { p.score = 0; p.rank = ''; }
-    plan = list.map((g) => g.id);
-    played = [];
-  }
-  save();
-  const api = {
-    players: inPlay, ask, show, esc, sleep: nap, shuffle, bauble,
-    sound: (name) => Sound.play(name),
+// Once the host ends the game, a round still runs to its end, but in no time:
+// every ask and wait returns at once. Its scenes, sounds and phone views are
+// dropped meanwhile, so the TV does not flash through the rest of the round.
+function makeApi() {
+  return {
+    players: inPlay, all: () => [...players.values()], host: vip,
+    ask, esc, sleep: nap, shuffle, pick, bauble, initial, ordinal, andList, speak, banner,
+    show: (html) => { if (!ending) show(html); },
+    channel,
+    sound: (name) => { if (!ending) Sound.play(name); },
     get: (pid) => players.get(pid),
+    view: (p, view) => { if (!ending) setView(p, view); },
+    wait: waitView,
+    now: () => performance.now(),
+    timer: (seconds) => (seconds && !ending ? startTimer(seconds) : stopTimer()),
+    deal: dealMissions,
     // Draws list[i].drawing into every <canvas data-i="i"> of the scene.
     paint: (list) => document.querySelectorAll('#scene canvas[data-i]')
       .forEach((c) => Draw.render(c, list[Number(c.dataset.i)].drawing)),
     score: (pid, pts) => { const p = players.get(pid); if (p) p.score += pts; },
   };
+}
+
+// ids: the rounds the host picked; without a list, the recommended ones.
+async function runPack(ids, { resume = false } = {}) {
+  const list = GAMES.filter((g) => (Array.isArray(ids) ? ids.includes(g.id) : g.on));
+  if (!list.length || phase !== 'lobby') return;
+  phase = 'play';
+  ending = false;
+  missionsOver = false;
+  for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
+  if (!resume) {
+    for (const p of players.values()) { p.score = 0; p.rank = ''; p.mission = null; }
+    plan = list.map((g) => g.id);
+    played = [];
+  }
+  save();
+  const api = makeApi();
+  // The lobby game ends with a look at everyone's ornaments.
+  if (!resume) { try { await ornamentCheck(api); } catch (err) { console.error(err); } }
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
     show(`<div class="center-col"><div class="tv-title display">${esc(game.name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
     Sound.play(i === 0 ? 'jingle' : 'start');
     for (const p of active()) setView(p, waitView(game.name, 'Look at the TV.'));
-    await nap(3500);
+    await nap(game.kind === 'quick' ? 2500 : 3500);
     try { await game.run(api); } catch (err) { console.error(err); }
+    stopTimer();
     played.push(game.id);
     save();
-    if (!ending && i < list.length - 1) {
+    // The scores after each big round; the quick ones go straight on.
+    if (!ending && game.kind === 'round' && i < list.length - 1) {
       scoreboard('Scores so far');
       for (const p of active()) setView(p, waitView('Scores so far', `You are ${p.rank} with ${p.score} points.`));
       await nap(6000);
     }
   }
+  // From here on a mission can't be completed: the reveal and the final scores are about to show.
+  missionsOver = true;
+  const host = vip();
+  if (host && host.view) setView(host, host.view); // hides the 🕵 Tonttu! button
+  if (!ending && missionsLive()) { try { await missionDebrief(api); } catch (err) { console.error(err); } }
   ending = false;
   const board = [...players.values()].filter((p) => p.online || p.score > 0).sort((a, b) => b.score - a.score);
   const leaders = board.length && board[0].score > 0 ? board.filter((p) => p.score === board[0].score) : [];
   const names = leaders.map((p) => p.name);
   scoreboard(leaders.length === 1 ? `The real Santa is ${names[0]}`
-    : leaders.length > 1 ? `The real Santas are ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+    : leaders.length > 1 ? `The real Santas are ${andList(names)}`
       : 'The end');
   Sound.play('fanfare');
   for (const p of active()) setView(p, waitView('The end', `You came ${p.rank} with ${p.score} points.`));
@@ -592,7 +930,10 @@ async function runPack(ids, { resume = false } = {}) {
   phase = 'lobby';
   plan = [];
   played = [];
-  for (const p of [...players.values()]) if (!p.online) players.delete(p.pid);
+  for (const p of [...players.values()]) {
+    p.mission = null;
+    if (!p.online) players.delete(p.pid);
+  }
   save();
   refreshLobby();
 }
@@ -604,7 +945,8 @@ addEventListener('keydown', (e) => {
   if (e.key === 'b' || e.key === 'B') {
     const n = botSeq++;
     const pid = `bot${n}`;
-    players.set(pid, { pid, name: BOT_NAMES[n % BOT_NAMES.length], color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: true, view: null });
+    const orn = Ornament.CARDS.map(() => (Math.random() < 0.5 ? 0 : 1));
+    players.set(pid, { pid, name: uniqueName(BOT_NAMES[n % BOT_NAMES.length], pid), color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: true, view: null, orn, mission: null });
     refreshLobby();
   } else if (e.key === ' ') {
     e.preventDefault();

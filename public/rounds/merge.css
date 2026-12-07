@@ -1,0 +1,252 @@
+/* Merry Merge Conflict: presents under the tree, on the TV and on the phones. */
+
+/* ---------- Present colours: --c the paper, --r the ribbon ---------- */
+.merge-c0 { --c: #d62839; --r: #f2b632; }
+.merge-c1 { --c: #1f9d55; --r: #f6f1e7; }
+.merge-c2 { --c: #f2b632; --r: #d62839; }
+.merge-c3 { --c: #3a86ff; --r: #f6f1e7; }
+.merge-c4 { --c: #f6f1e7; --r: #d62839; }
+.merge-c5 { --c: #2ec4b6; --r: #d62839; }
+.merge-c6 { --c: #c9184a; --r: #f2b632; }
+.merge-c7 { --c: #f3722c; --r: #f6f1e7; }
+.merge-c8 { --c: #6ec6ff; --r: #1f9d55; }
+.merge-c9 { --c: #90be6d; --r: #d62839; }
+.merge-c10 { --c: #9b5de5; --r: #f6f1e7; }
+.merge-mystery { --c: #4b2a7b; --r: #f2b632; }
+.merge-sack { --c: #a8743f; --r: #6b4423; }
+.merge-krampus { --c: #1f1b26; --r: #d62839; }
+
+/* ---------- A present, drawn in CSS. It scales with --w. ---------- */
+.merge-gift { position: relative; display: flex; flex-direction: column; align-items: center; width: var(--w, 160px); rotate: var(--tilt, 0deg); }
+.merge-box { position: relative; flex: none; width: var(--w, 160px); height: calc(var(--w, 160px) * 1.02); }
+.merge-body, .merge-lid, .merge-bow { position: absolute; display: block; }
+.merge-body {
+  left: 7%; right: 7%; bottom: 0; height: 66%;
+  border-radius: calc(var(--w, 160px) * 0.05);
+  background: linear-gradient(90deg, transparent 42%, var(--r) 42% 58%, transparent 58%), var(--c);
+  box-shadow: inset 0 calc(var(--w, 160px) * -0.05) 0 rgba(0, 0, 0, 0.16), 0 max(3px, calc(var(--w, 160px) * 0.035)) 0 var(--shadow);
+}
+.merge-lid {
+  z-index: 1; left: 0; right: 0; top: 18%; height: 18%;
+  border-radius: calc(var(--w, 160px) * 0.05);
+  background: linear-gradient(90deg, transparent 42%, var(--r) 42% 58%, transparent 58%), var(--c);
+  box-shadow: inset 0 calc(var(--w, 160px) * -0.04) 0 rgba(0, 0, 0, 0.22), 0 max(2px, calc(var(--w, 160px) * 0.025)) 0 rgba(0, 0, 0, 0.2);
+}
+.merge-bow { z-index: 2; left: 29%; width: 42%; top: 0; height: 20%; }
+.merge-bow::before, .merge-bow::after {
+  content: ''; position: absolute; bottom: -8%; width: 52%; height: 100%;
+  border: calc(var(--w, 160px) * 0.045) solid var(--r); border-radius: 50%;
+}
+.merge-bow::before { left: 0; transform: rotate(-22deg); }
+.merge-bow::after { right: 0; transform: rotate(22deg); }
+.merge-icon {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 14%;
+  text-align: center; font: 700 calc(var(--w, 160px) * 0.36) / 1 var(--font-ui);
+  color: var(--gold); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* The specials: a ? box, a sack with a rope, and a dark box with horns. */
+.merge-mystery .merge-body, .merge-krampus .merge-body { background: var(--c); }
+.merge-sack .merge-lid { display: none; }
+.merge-sack .merge-body { left: 9%; right: 9%; height: 80%; border-radius: 40% 40% 24% 24% / 46% 46% 22% 22%; background: var(--c); }
+.merge-sack .merge-bow { left: 33%; width: 34%; top: 17%; height: 8%; border-radius: 8px; background: var(--r); }
+.merge-sack .merge-bow::before, .merge-sack .merge-bow::after { display: none; }
+.merge-krampus .merge-lid::before, .merge-krampus .merge-lid::after {
+  content: ''; position: absolute; top: -90%; width: 14%; height: 95%;
+  background: #e6dfd0; clip-path: polygon(0 100%, 100% 100%, 55% 0);
+}
+.merge-krampus .merge-lid::before { left: 6%; transform: rotate(-14deg); }
+.merge-krampus .merge-lid::after { right: 6%; transform: rotate(14deg); }
+
+/* Name tags and results under the presents. */
+.merge-tag {
+  position: relative; z-index: 1; margin-top: 12px; padding: 2px 14px;
+  border-radius: 8px; background: var(--snow); color: var(--ink);
+  font: 600 max(28px, calc(var(--w, 160px) * 0.2)) / 1.2 var(--font-ui);
+  white-space: nowrap; box-shadow: 0 4px 0 var(--shadow);
+}
+.merge-final .merge-tag { background: var(--gold); }
+.merge-mark {
+  margin-top: 10px; padding: 2px 10px; border-radius: 999px;
+  background: rgba(246, 241, 231, 0.18); color: var(--snow);
+  font: 600 28px / 1.25 var(--font-ui); white-space: nowrap;
+}
+.merge-win .merge-mark { background: var(--green); }
+.merge-rip .merge-mark { background: var(--red); }
+.merge-push .merge-mark { background: var(--gold); color: var(--ink); }
+.merge-now .merge-mark { animation: merge-pop 0.3s 0.3s ease-out backwards; }
+
+/* The baubles of whoever grabbed it, piled on top. */
+.merge-pile {
+  position: absolute; z-index: 3; left: -8%; right: -8%; bottom: 100%;
+  display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 4px; padding-bottom: 4px;
+}
+.merge-pile .bauble { font-size: max(34px, calc(var(--w, 160px) * 0.28)); }
+.merge-now .merge-pile .bauble { animation: merge-drop 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
+.merge-now .merge-pile .bauble:nth-child(2) { animation-delay: 0.07s; }
+.merge-now .merge-pile .bauble:nth-child(3) { animation-delay: 0.14s; }
+.merge-now .merge-pile .bauble:nth-child(4) { animation-delay: 0.21s; }
+.merge-now .merge-pile .bauble:nth-child(n+5) { animation-delay: 0.28s; }
+
+/* Grabbed alone: the lid and bow fly off, and it glows. */
+.merge-win .merge-pile { bottom: 60%; }
+.merge-win .merge-body { box-shadow: 0 0 0 5px var(--gold), 0 0 44px rgba(242, 182, 50, 0.85), 0 6px 0 var(--shadow); }
+.merge-win .merge-lid, .merge-win .merge-bow { opacity: 0; transform: translate(40%, -130%) rotate(28deg); }
+.merge-win.merge-now .merge-lid, .merge-win.merge-now .merge-bow { animation: merge-off 0.6s 0.25s ease-in both; }
+
+/* Two or more: it shakes, cracks and loses its lid. */
+.merge-rip .merge-body, .merge-rip .merge-lid, .merge-rip .merge-bow { filter: saturate(0.7) brightness(0.85); }
+.merge-rip .merge-lid { transform: translate(-10%, -40%) rotate(-16deg); }
+.merge-rip .merge-bow { transform: translate(30%, -70%) rotate(30deg); }
+.merge-rip .merge-body::after, .merge-demo-two .merge-body::after {
+  content: ''; position: absolute; top: -4%; bottom: -2%; left: 38%; width: 24%;
+  background: var(--night);
+  clip-path: polygon(30% 0, 70% 0, 45% 20%, 80% 38%, 42% 58%, 76% 78%, 52% 100%, 22% 100%, 46% 78%, 10% 58%, 50% 38%, 14% 20%);
+}
+.merge-rip.merge-now .merge-box, .merge-push.merge-now .merge-box { animation: merge-shake 0.2s ease-in-out 3; }
+.merge-rip.merge-now .merge-lid, .merge-rip.merge-now .merge-bow { animation: merge-knock 0.4s 0.4s ease-out backwards; }
+.merge-rip.merge-now .merge-body::after { transform-origin: top; animation: merge-crack 0.3s 0.45s ease-out backwards; }
+.merge-stamp {
+  position: absolute; z-index: 5; left: 50%; top: calc(var(--w, 160px) * 0.5);
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 6px 14px; border: 5px solid var(--red); border-radius: 10px;
+  background: rgba(246, 241, 231, 0.95); color: var(--red);
+  font: 700 max(30px, calc(var(--w, 160px) * 0.17)) / 1.02 var(--font-ui);
+  letter-spacing: 1px; text-align: center; white-space: nowrap;
+  box-shadow: 0 6px 0 var(--shadow);
+  animation: merge-slam 0.35s 0.45s cubic-bezier(0.2, 1.4, 0.5, 1) backwards;
+}
+.merge-push .merge-stamp { border-color: var(--gold-2); background: var(--gold); color: var(--ink); }
+.merge-push .merge-body { box-shadow: 0 0 0 5px var(--red), 0 0 44px rgba(214, 40, 57, 0.8), 0 6px 0 var(--shadow); }
+
+/* Nobody wanted it, the sack had no quorum, or the ? box was a dud: grey and sad. */
+.merge-none :is(.merge-body, .merge-lid, .merge-bow, .merge-icon),
+.merge-shut :is(.merge-body, .merge-lid, .merge-bow, .merge-icon),
+.merge-dud :is(.merge-body, .merge-lid, .merge-bow, .merge-icon) { filter: grayscale(0.85) brightness(0.6); }
+.merge-none .merge-box { transform: translateY(4%) scaleY(0.95); transform-origin: bottom; }
+.merge-none.merge-now .merge-box { animation: merge-slump 0.7s ease-out backwards; }
+.merge-none .merge-tag { opacity: 0.7; }
+
+/* The last one waits for its drumroll. */
+.merge-drum .merge-box { animation: merge-wobble 0.16s ease-in-out infinite alternate; }
+/* The presents arrive one after another. */
+.merge-in { animation: merge-rise 0.5s ease-out backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+
+/* ---------- The TV scene ---------- */
+.merge, .merge-big, .merge-rules { --merge-plus: #5fd38d; --merge-minus: #ff7a7a; }
+.merge { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.merge-head { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.merge-num { font: 600 44px / 1.1 var(--font-ui); color: var(--gold); }
+.merge-final .merge-num { font-size: 56px; text-shadow: 0 5px 0 var(--shadow); }
+.merge-news { max-width: 1700px; font-size: 36px; line-height: 1.25; color: var(--snow); }
+.merge-news b { color: var(--gold); }
+.merge-yard { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+.merge-tree { position: absolute; z-index: 0; left: 50%; bottom: 60px; height: min(96%, 520px); width: auto; aspect-ratio: 600 / 560; transform: translateX(-50%); }
+.merge-star { animation: merge-twinkle 1.6s ease-in-out infinite alternate; }
+.merge-gifts { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; gap: var(--gap, 24px); }
+.merge-foot { flex: none; min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.merge-crew { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.merge-crew .bauble { font-size: 58px; opacity: 0.28; transition: opacity 0.2s, transform 0.2s; }
+.merge-crew .bauble.merge-on { opacity: 1; transform: translateY(-8px); }
+.merge-count { font-size: 36px; color: var(--snow); }
+.merge-count b { font-size: 48px; color: var(--gold); }
+.merge-line { max-width: 1700px; padding: 14px 32px; font-size: 38px; line-height: 1.3; text-align: center; animation: merge-pop 0.3s ease-out backwards; }
+.merge-line .bauble { font-size: 46px; vertical-align: -0.2em; margin-right: 6px; }
+.merge-git { margin-right: 0.5em; font: 700 0.8em ui-monospace, Menlo, Consolas, monospace; color: var(--red); white-space: nowrap; }
+.merge-plus { color: var(--merge-plus, #5fd38d); }
+.merge-minus { color: var(--merge-minus, #ff7a7a); }
+.merge-line .merge-plus { color: var(--green); }
+.merge-line .merge-minus { color: var(--red); }
+
+/* Who scored in this grab. */
+.merge-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 14px; }
+.merge-chip {
+  display: inline-flex; align-items: center; gap: 10px; padding: 5px 18px 5px 8px;
+  border-radius: 999px; background: var(--snow); color: var(--ink);
+  font: 600 30px / 1.2 var(--font-ui); box-shadow: 0 5px 0 var(--shadow);
+  animation: merge-pop 0.3s ease-out backwards;
+}
+.merge-chip .bauble { font-size: 40px; }
+.merge-who { min-width: 0; max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.merge-chip > b { color: var(--green); }
+.merge-chip.merge-neg > b { color: var(--red); }
+.merge-chip.merge-more { padding: 5px 20px; color: var(--ink-2); }
+
+/* The final grab's title, and the end of the round. */
+.merge-double { font: 600 72px / 1.1 var(--font-ui); color: var(--snow); animation: merge-pop 0.4s 0.2s ease-out backwards; }
+.merge-best { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 24px; max-width: 1700px; }
+.merge-best .merge-chip { font-size: 46px; padding: 10px 28px 10px 12px; }
+.merge-best .merge-chip .bauble { font-size: 70px; }
+.merge-best .merge-who { max-width: 520px; }
+.merge-total { font-size: 48px; color: var(--snow); }
+.merge-total b { font-size: 64px; color: var(--merge-minus); }
+
+/* The rules, with a little demo that loops. */
+.merge-rules .card.rules { gap: 16px; padding: 34px 48px; font-size: 40px; }
+.merge-demo { display: flex; align-items: flex-end; justify-content: center; gap: 140px; padding-top: 70px; }
+.merge-demo > div { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.merge-demo .merge-gift { --w: 110px; }
+.merge-demo-say { font-size: 36px; color: var(--snow); }
+.merge-demo .merge-pile .bauble { animation: merge-demo-drop 4s ease-out infinite; }
+.merge-demo .merge-pile .bauble + .bauble { animation-delay: 0.12s; }
+.merge-demo-one .merge-lid, .merge-demo-one .merge-bow { animation: merge-demo-off 4s ease-in infinite; }
+.merge-demo-one .merge-body { animation: merge-demo-glow 4s infinite; }
+.merge-demo-two .merge-box { animation: merge-demo-shake 4s ease-in-out infinite; }
+.merge-demo-two .merge-body::after { animation: merge-demo-crack 4s infinite; }
+
+@keyframes merge-rise { from { transform: translateY(80px); opacity: 0; } }
+@keyframes merge-pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes merge-drop { from { transform: translateY(-180px); opacity: 0; } }
+@keyframes merge-off { from { transform: none; opacity: 1; } to { transform: translate(40%, -130%) rotate(28deg); opacity: 0; } }
+@keyframes merge-knock { from { transform: none; } }
+@keyframes merge-crack { from { transform: scaleY(0); } }
+@keyframes merge-shake { 25% { transform: translateX(-10px) rotate(-3deg); } 75% { transform: translateX(10px) rotate(3deg); } }
+@keyframes merge-slam { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.6); opacity: 0; } }
+@keyframes merge-slump { from { transform: none; } }
+@keyframes merge-wobble { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes merge-twinkle { to { opacity: 0.45; } }
+@keyframes merge-demo-drop { 0%, 6% { transform: translateY(-140px); opacity: 0; } 22%, 92% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes merge-demo-off { 0%, 34% { transform: none; opacity: 1; } 48%, 90% { transform: translate(40%, -130%) rotate(28deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes merge-demo-glow {
+  0%, 38%, 96%, 100% { box-shadow: 0 6px 0 var(--shadow); }
+  48%, 90% { box-shadow: 0 0 0 5px var(--gold), 0 0 40px rgba(242, 182, 50, 0.85), 0 6px 0 var(--shadow); }
+}
+@keyframes merge-demo-shake {
+  0%, 34% { transform: none; }
+  38% { transform: translateX(-10px) rotate(-4deg); }
+  42% { transform: translateX(10px) rotate(4deg); }
+  46% { transform: translateX(-8px) rotate(-3deg); }
+  50%, 100% { transform: none; }
+}
+@keyframes merge-demo-crack { 0%, 48% { opacity: 0; } 54%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- The phone: big picture buttons ---------- */
+.phone .merge-ph-peek {
+  padding: 10px 14px; border-radius: 14px; background: var(--gold); color: var(--ink);
+  font-size: 17px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--gold-2);
+}
+.phone .merge-ph-rule { text-align: center; color: var(--snow-2); font-size: 15px; line-height: 1.35; }
+.phone .merge-ph-res {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 14px;
+  border-radius: 16px; background: var(--snow); color: var(--ink); text-align: center;
+  box-shadow: 0 5px 0 var(--shadow); overflow-wrap: anywhere;
+}
+.phone .merge-ph-res b { font-size: 30px; line-height: 1.1; color: var(--ink-2); }
+.phone .merge-ph-res b.merge-ph-up { color: var(--green); }
+.phone .merge-ph-res b.merge-ph-down { color: var(--red); }
+.phone .merge-ph-res span { font-size: 16px; line-height: 1.35; }
+.phone .merge-ph-grid { display: grid; gap: 10px; }
+.phone .merge-ph-tile {
+  --w: 56px; position: relative; min-width: 0; min-height: 104px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 12px 4px 8px; border: 0; border-radius: 16px;
+  background: rgba(246, 241, 231, 0.1); color: var(--snow);
+  font: 600 19px var(--font-ui); touch-action: manipulation; cursor: pointer;
+}
+.phone .merge-ph-tile:active { transform: translateY(2px); }
+.phone .merge-ph-tile.merge-ph-mine { background: rgba(242, 182, 50, 0.28); box-shadow: 0 0 0 4px var(--gold); }
+.phone .merge-ph-tile:disabled { opacity: 0.5; cursor: default; }
+.phone .merge-ph-tile.merge-ph-mine:disabled { opacity: 1; }
+.phone .merge-ph-tile > .bauble { position: absolute; z-index: 4; top: 6px; right: 6px; font-size: 30px; }
+.phone .merge-ph-val { white-space: nowrap; }
+.phone .merge-ph-status { min-height: 22px; text-align: center; color: var(--snow); font-size: 16px; line-height: 1.35; }

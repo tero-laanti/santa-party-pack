@@ -5,20 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Santa's Party Pack</title>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="rounds/merge.css">
+<link rel="stylesheet" href="rounds/rooftop.css">
+<link rel="stylesheet" href="rounds/casino.css">
+<link rel="stylesheet" href="rounds/derby.css">
 </head>
 <body class="phone">
 <div class="lights"></div>
 <div class="bar" id="bar" hidden>
   <span class="bauble" id="me-bauble"><span id="me-initial"></span></span>
   <span class="who" id="me-name"></span>
+  <button class="chip mission" id="me-mission" hidden>🕵 Mission</button>
   <span class="score" id="me-score"></span>
 </div>
 <main id="main"></main>
 <div class="hostbar" id="hostbar" hidden>
-  <span>Host</span>
-  <button class="chip" id="host-skip">Skip this step</button>
-  <button class="chip" id="host-end">End game</button>
+  <span id="host-label">Host</span>
+  <button class="chip go" id="host-start" hidden>Pick rounds and start</button>
+  <button class="chip" id="host-skip" hidden>Skip this step</button>
+  <button class="chip spy" id="host-tonttu" hidden>🕵 Tonttu!</button>
+  <button class="chip" id="host-end" hidden>End game</button>
 </div>
+<div class="sheet" id="sheet" hidden></div>
+<div class="secret" id="secret" hidden></div>
 <div class="veil" id="veil" hidden>
   <div class="big display" id="veil-title"></div>
   <p class="hint" id="veil-text"></p>
@@ -26,6 +35,12 @@
 </div>
 <script src="stamps.js"></script>
 <script src="draw.js"></script>
+<script src="ornament.js"></script>
+<script src="rounds/rounds.js"></script>
+<script src="rounds/merge-phone.js"></script>
+<script src="rounds/rooftop-phone.js"></script>
+<script src="rounds/casino-phone.js"></script>
+<script src="rounds/derby-phone.js"></script>
 <script src="phone.js"></script>
 </body>
 </html>

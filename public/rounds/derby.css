@@ -1,0 +1,144 @@
+/* Reindeer Derby: the TV scenes (derby.js) and the phone views (derby-phone.js).
+   TV rules use classes that start with derby-; phone rules sit under .phone. */
+
+/* ---------- TV ---------- */
+.derby { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; }
+.derby-head { display: flex; align-items: baseline; justify-content: space-between; gap: 30px; }
+.derby-big { font-size: 96px; line-height: 1; color: var(--gold); text-shadow: 0 6px 0 var(--shadow); white-space: nowrap; }
+.derby-small { font-size: 40px; color: var(--snow); text-align: right; }
+.derby-note { font-size: 36px; color: var(--snow-2); }
+
+/* A rider: bauble, name, reindeer. */
+.derby-tagtext { min-width: 0; display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
+.derby-tagtext b { font-size: 36px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.derby-tagtext small { font-size: 28px; color: var(--gold); white-space: nowrap; }
+
+/* The track: a lane per rider, a stride per right answer, the finish after three. */
+.derby-track { --lane: 104px; --deer: 150px; --stride: 360px; display: flex; flex-direction: column; gap: 12px; }
+.derby-track.derby-many { --lane: 80px; --deer: 112px; --stride: 380px; gap: 8px; }
+.derby-lane { display: flex; align-items: center; gap: 16px; height: var(--lane); }
+.derby-tag { flex: none; width: 400px; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.derby-tag .bauble { font-size: 56px; }
+.derby-run { position: relative; flex: 1; align-self: stretch; border-radius: 18px; background: rgba(246, 241, 231, 0.1); box-shadow: inset 0 -6px 0 rgba(4, 10, 24, 0.35); }
+.derby-mark { position: absolute; top: 10px; bottom: 10px; left: calc(var(--k) * var(--stride) + var(--deer) * 0.85); border-left: 4px dashed rgba(246, 241, 231, 0.25); }
+.derby-line { position: absolute; top: 0; bottom: 0; width: 22px; left: calc(3 * var(--stride) + var(--deer) * 0.85); background: repeating-conic-gradient(var(--ink) 0% 25%, var(--snow) 0% 50%) 50% / 22px 22px; }
+.derby-deer { position: absolute; bottom: 0; left: calc(var(--pos) * var(--stride) + 8px); width: var(--deer); }
+.derby-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 5px 0 var(--shadow)); }
+.derby-saddle { fill: var(--c, var(--red)); stroke: var(--snow); stroke-width: 3; }
+.derby-race .derby-deer .derby-svg { animation: derby-bob 0.42s ease-in-out infinite alternate; }
+.derby-race .derby-lane:nth-child(2n) .derby-svg { animation-delay: -0.21s; }
+@keyframes derby-bob { to { transform: translateY(-8px) rotate(-3deg); } }
+/* A right answer: the reindeer starts a stride back and leaps to its new place. */
+.derby-leap { animation: derby-leap 0.9s cubic-bezier(0.3, 0.6, 0.4, 1) 2s both; }
+@keyframes derby-leap {
+  from { transform: translateX(calc(var(--stride) * -1)); }
+  50% { transform: translate(calc(var(--stride) * -0.5), -40px) rotate(-6deg); }
+  to { transform: none; }
+}
+
+/* The rules */
+.derby-herd { display: flex; gap: 40px; }
+.derby-herd .derby-deer { position: static; width: 150px; animation: pop 0.4s ease-out backwards; }
+.derby-herd .derby-deer:nth-child(2) { animation-delay: 0.15s; }
+.derby-herd .derby-deer:nth-child(3) { animation-delay: 0.3s; }
+.derby-rules .card.rules { font-size: 42px; gap: 18px; }
+
+/* The tote board */
+.derby-tote { display: flex; flex-direction: column; gap: 14px; }
+.derby-trow { display: flex; align-items: center; gap: 18px; padding: 12px 26px; animation: pop 0.35s ease-out calc(var(--i) * 0.08s) backwards; }
+.derby-still .derby-trow { animation: none; }
+.derby-trow .bauble { font-size: 56px; }
+.derby-trow .derby-tagtext { flex: none; width: 330px; }
+.derby-trow .derby-tagtext small { color: var(--red); }
+.derby-bar { position: relative; flex: 1; height: 56px; border-radius: 14px; background: var(--snow-2); overflow: hidden; }
+.derby-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--c); }
+.derby-cnt { flex: none; width: 130px; font-size: 38px; font-weight: 600; }
+.derby-odds { flex: none; width: 150px; text-align: right; font-size: 46px; font-weight: 600; }
+.derby-badge { flex: none; width: 260px; font-size: 28px; font-weight: 600; text-align: center; }
+.derby-dark .derby-badge { padding: 6px 12px; border-radius: 999px; background: var(--ink); color: var(--gold); }
+.derby-pot { font-size: 40px; color: var(--snow); }
+.derby-pot b { font-size: 56px; color: var(--gold); }
+
+/* A leg and its reveal */
+.derby-q { padding: 20px 36px; font-size: 50px; font-weight: 500; line-height: 1.2; text-align: center; }
+.derby-qleg { display: block; margin-bottom: 4px; font-size: 28px; color: var(--ink-2); }
+.derby-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.derby-opt { min-height: 130px; padding: 16px 22px; display: flex; flex-direction: column; gap: 12px; animation: derby-dim 0.4s ease-out 1.2s both; }
+.derby-opt.derby-right { animation: derby-lit 0.4s ease-out 1.2s both; }
+@keyframes derby-lit { to { background: var(--gold); transform: scale(1.04); box-shadow: 0 8px 0 var(--gold-2); } }
+@keyframes derby-dim { to { opacity: 0.45; } }
+.derby-otext { font-size: 40px; font-weight: 600; line-height: 1.15; }
+.derby-pickers { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.derby-pk { display: inline-flex; align-items: center; gap: 8px; font-size: 28px; color: var(--ink-2); }
+.derby-pk .bauble { font-size: 48px; }
+.derby-late { font-size: 30px; color: var(--snow-2); }
+.derby-reveal .derby-track { --lane: 82px; --deer: 116px; --stride: 370px; gap: 10px; }
+.derby-reveal .derby-track.derby-many { --lane: 64px; --deer: 88px; --stride: 380px; gap: 6px; }
+.derby-reveal .derby-tag .bauble { font-size: 48px; }
+.derby-reveal .derby-tagtext b { font-size: 32px; }
+
+/* The photo finish */
+.derby-flash { position: absolute; inset: -30px -70px -20px; z-index: 3; background: #fff; pointer-events: none; animation: derby-flash 0.8s ease-out both; }
+@keyframes derby-flash { from { opacity: 0.85; } to { opacity: 0; visibility: hidden; } }
+.derby-result { font-size: 44px; color: var(--snow); }
+.derby-result b { color: var(--gold); }
+.derby-cols { flex: 1; min-height: 0; display: flex; gap: 40px; align-items: flex-start; justify-content: center; }
+.derby-results { flex: 1; max-width: 1000px; display: flex; flex-direction: column; gap: 12px; }
+.derby-res { display: flex; align-items: center; gap: 16px; padding: 10px 22px; font-size: 34px; animation: pop 0.35s ease-out calc(0.8s + var(--i) * 0.12s) backwards; }
+.derby-res.derby-win { background: var(--gold); }
+.derby-res .bauble { font-size: 50px; }
+.derby-res .derby-tagtext { flex: 1; }
+.derby-res .derby-tagtext small { color: var(--red); }
+.derby-place { flex: none; width: 66px; font-size: 30px; color: var(--ink-2); }
+.derby-legs { flex: none; display: flex; gap: 6px; }
+.derby-legs i { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; font-style: normal; font-weight: 700; color: var(--snow); }
+.derby-ok { background: var(--green); }
+.derby-no { background: #8a8f9c; }
+.derby-time { flex: none; width: 120px; text-align: right; font-size: 30px; color: var(--ink-2); }
+.derby-pts { flex: none; width: 110px; text-align: right; font-weight: 600; color: var(--green-2); }
+.derby-pay { flex: 1; max-width: 760px; padding: 24px 30px; display: flex; flex-direction: column; gap: 14px; text-align: left; animation: pop 0.4s ease-out 1.3s backwards; }
+.derby-paytop { font-size: 36px; line-height: 1.25; }
+.derby-paytop b { color: var(--red); }
+.derby-dh { font-size: 32px; font-weight: 600; color: var(--green-2); }
+.derby-backers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 22px; }
+.derby-backers.derby-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.derby-two .derby-won { display: none; } /* two columns: the points say it (10 a carrot) */
+.derby-backer { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 30px; }
+.derby-backer .bauble { font-size: 40px; }
+.derby-bname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.derby-won { flex: none; font-size: 28px; color: var(--ink-2); }
+.derby-bpts { flex: none; font-weight: 600; color: var(--green-2); }
+
+/* The winners' enclosure */
+.derby-finale { align-items: center; justify-content: center; gap: 30px; }
+.derby-awards { display: flex; justify-content: center; gap: 30px; max-width: 100%; }
+.derby-award { display: flex; align-items: center; gap: 22px; min-width: 0; max-width: 840px; padding: 22px 34px; animation: pop 0.4s ease-out backwards; }
+.derby-aicon { font-size: 80px; }
+.derby-atext { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.derby-atext small { font-size: 30px; color: var(--ink-2); }
+.derby-atext b { font-size: 46px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.derby-atext span { font-size: 32px; color: var(--red); }
+.derby-champs { display: flex; flex-direction: column; gap: 12px; width: 1300px; max-width: 100%; }
+.derby-champ { display: flex; align-items: center; gap: 16px; padding: 10px 26px; animation: pop 0.35s ease-out calc(0.4s + var(--i) * 0.1s) backwards; }
+.derby-champ .bauble { font-size: 46px; }
+.derby-champ .derby-tagtext { flex: 0 1 auto; margin-right: 20px; }
+.derby-champ .derby-tagtext small { color: var(--red); }
+.derby-champh { flex: none; width: 130px; font-size: 30px; color: var(--ink-2); text-align: left; }
+.derby-champc { flex: none; font-size: 40px; }
+
+/* ---------- Phone ---------- */
+.phone .derby-m-left { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; font-size: 26px; }
+.phone .derby-m-c.gone { opacity: 0.2; filter: grayscale(1); }
+.phone .derby-m-left b { margin-left: 10px; font-size: 17px; font-weight: 600; color: var(--snow-2); }
+.phone .derby-m-pick { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px; }
+.phone .derby-m-pick .bauble { font-size: 42px; }
+.phone .derby-m-pick.on { box-shadow: 0 0 0 4px var(--gold), 0 5px 0 #b9b19f; }
+.phone .derby-m-pick:disabled { opacity: 0.7; }
+.phone .derby-m-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.phone .derby-m-who b { font-size: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.phone .derby-m-who small { font-size: 15px; color: var(--ink-2); }
+.phone .derby-m-count { flex: none; min-width: 60px; text-align: right; font-size: 24px; font-weight: 600; color: var(--red); }
+.phone .derby-m-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.phone .derby-m-tip { font-size: 15px; color: var(--snow-2); }
+.phone .derby-m-leg { color: var(--gold); font-weight: 600; }
+.phone .derby-m-opt { min-height: 72px; font-size: 22px; font-weight: 600; }

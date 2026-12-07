@@ -1,5 +1,7 @@
 // The phone is a thin screen: it joins a room, shows whichever view the TV
-// sends (wait, lobby, text, choice, draw) and sends the answer back.
+// sends (wait, deck, text, choice, draw, mission, census, pad, tap) and sends
+// the answer back. Around the view it shows who you are, your secret mission,
+// and for the host the controls.
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
@@ -28,8 +30,12 @@ let viewEnd = 0;
 let shownId = null; // id of the question on screen, so a re-sent view keeps what is half done
 let outbox = null; // the answer sent for the question on screen, until the TV confirms it
 let onRetime = null; // lets the screen on show a new deadline
+let onUpdate = null; // lets the screen on take a newer version of its view (live views)
 let heard = Date.now();
 let tvOffTimer = null;
+let me = null; // about you, from the TV: name, score, mission, host controls
+let deckBits = null; // your answers in the lobby game, sent again after a reconnect
+const sync = { id: null, offset: null, rtt: Infinity }; // the TV's clock, for taps that must be timed
 
 // Work in progress survives a reconnect or a reload of this tab.
 const drafts = {
@@ -47,11 +53,19 @@ function el(tag, props = {}, ...children) {
     else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v);
   }
-  node.append(...children);
+  node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
   return node;
 }
+// Markup this page made itself (an ornament), never text from other people.
+function art(cls, html) {
+  const box = el('div', { class: cls });
+  box.innerHTML = html;
+  return box;
+}
+const firstChar = (s) => (Array.from(String(s).trim())[0] || '?').toUpperCase();
+const bauble = (p) => el('span', { class: 'bauble', style: `--c:${p.color}` }, el('span', { text: firstChar(p.name) }));
 
-function screen(...children) { $('#main').replaceChildren(...children); $('#main').scrollTop = 0; }
+function screen(...children) { $('#main').replaceChildren(...children.filter(Boolean)); $('#main').scrollTop = 0; }
 
 let veilAction = null;
 function veil(title, text, canLeave = false, button = null) {
@@ -75,6 +89,7 @@ function leave() {
 function joinScreen(error = '') {
   $('#bar').hidden = true;
   $('#hostbar').hidden = true;
+  closeSheet();
   const code = el('input', { class: 'field code', maxlength: '4', placeholder: 'CODE', value: room, autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Room code' });
   const who = el('input', { class: 'field', maxlength: '16', placeholder: 'Your name', value: name, autocomplete: 'off', enterkeyhint: 'go', 'aria-label': 'Your name' });
   const problem = el('p', { class: 'error', text: error });
@@ -105,7 +120,12 @@ function connect() {
   let opened = false;
   ws = sock;
   heard = Date.now();
-  sock.onopen = () => { opened = true; failures = 0; send({ t: 'hello' }); };
+  sock.onopen = () => {
+    opened = true;
+    failures = 0;
+    send({ t: 'hello' });
+    if (deckBits) send({ t: 'orn', bits: deckBits });
+  };
   sock.onmessage = (e) => { heard = Date.now(); try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   sock.onclose = () => {
     if (!joined || ws !== sock) return;
@@ -126,6 +146,8 @@ setInterval(() => {
 }, 15000);
 
 function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+// Live events go straight to the TV while a view is on screen (taps, a candle held).
+const live = (id, v) => send({ t: 'live', id, v });
 
 // An answer is kept until the TV confirms it, and sent again whenever the TV
 // may have missed it (it was away, or it shows the same question again).
@@ -141,12 +163,18 @@ function onMessage(m) {
     // taking turns kicking each other out.
     joined = false;
     ws = null;
+    closeSheet();
     veil('Open in another tab', 'You are playing in another tab or window.', false,
       { text: 'Play here instead', action: () => { veil(null); connect(); } });
   } else if (m.t === 'tv') {
     tvOn = m.on;
     clearTimeout(tvOffTimer);
-    if (tvOn) { veil(null); resend(); return; }
+    if (tvOn) {
+      veil(null);
+      resend();
+      if (deckBits) send({ t: 'orn', bits: deckBits });
+      return;
+    }
     if (!seenView) { veil('Waiting for the TV', `No game is open with the code ${room} right now.`, true); return; }
     // Mid-game this is nearly always a blip of the TV's connection.
     veil('The TV lost its connection', 'Hold on, it is coming back.');
@@ -160,24 +188,143 @@ function onMessage(m) {
     if (outbox && m.view.id === outbox.id) resend();
     else outbox = null;
     render(m.view);
+  } else if (m.t === 'pong') {
+    // Keep the ping with the shortest round trip: its halfway point is the best guess of the TV's clock.
+    if (m.id !== sync.id) return;
+    const rtt = performance.now() - m.t0;
+    if (rtt >= 0 && rtt < sync.rtt) { sync.rtt = rtt; sync.offset = m.tv - (m.t0 + rtt / 2); }
   }
 }
 
-function showMe(me) {
-  if (!me) return;
+function showMe(m) {
+  if (!m) return;
+  me = m;
   $('#bar').hidden = false;
-  $('#me-bauble').style.setProperty('--c', me.color);
-  $('#me-initial').textContent = me.initial || '?';
-  $('#me-name').textContent = me.name;
-  $('#me-score').textContent = [me.score ? `${me.score} pts` : '', me.rank || ''].filter(Boolean).join(' · ');
-  $('#hostbar').hidden = !me.host;
+  $('#me-bauble').style.setProperty('--c', m.color);
+  $('#me-initial').textContent = m.initial || '?';
+  $('#me-name').textContent = m.name;
+  $('#me-score').textContent = [m.score ? `${m.score} pts` : '', m.rank || ''].filter(Boolean).join(' · ');
+  const chip = $('#me-mission');
+  chip.hidden = !m.mission;
+  if (m.mission) chip.textContent = m.mission.done ? '✓ Mission' : '🕵 Mission';
+  if (!m.mission) $('#secret').hidden = true;
+  const h = m.host;
+  $('#hostbar').hidden = !h;
+  if (h) {
+    const lobby = h.phase === 'lobby';
+    $('#host-label').textContent = lobby ? `Host · ${h.players} in` : 'Host';
+    $('#host-start').hidden = !lobby;
+    $('#host-start').textContent = h.resume ? 'Continue or start' : 'Pick rounds and start';
+    $('#host-skip').hidden = lobby;
+    $('#host-end').hidden = lobby;
+    $('#host-tonttu').hidden = lobby || !(h.agents && h.agents.length);
+  }
+  if (sheet.kind && (!h || h.phase !== sheet.phase)) closeSheet();
+  else if (sheet.kind) sheet.refresh();
 }
 
-// ---------- Host controls during play ----------
+// ---------- Host controls ----------
 $('#host-skip').addEventListener('click', () => send({ t: 'host', action: 'skip' }));
 $('#host-end').addEventListener('click', () => {
   if (confirm('End the game now and show the final scores?')) send({ t: 'host', action: 'end' });
 });
+$('#host-start').addEventListener('click', () => openSheet('rounds', 'lobby', roundsSheet));
+$('#host-tonttu').addEventListener('click', () => openSheet('tonttu', 'play', tonttuSheet));
+
+// A sheet over the screen for the host: pick the rounds, or award a mission.
+const sheet = { kind: null, phase: null, refresh: () => {} };
+function openSheet(kind, phase, build) {
+  sheet.kind = kind;
+  sheet.phase = phase;
+  sheet.refresh = () => $('#sheet').replaceChildren(...build().filter(Boolean));
+  sheet.refresh();
+  $('#sheet').hidden = false;
+  $('#sheet').scrollTop = 0;
+}
+function closeSheet() {
+  sheet.kind = null;
+  $('#sheet').hidden = true;
+  $('#sheet').replaceChildren();
+}
+const sheetHead = (title) => el('div', { class: 'sheet-head' },
+  el('h2', { class: 'display', text: title }),
+  el('button', { class: 'chip big', text: 'Close', onclick: closeSheet }));
+
+let picked = null; // ids of the rounds the host ticked, kept on this phone
+function roundsSheet() {
+  const h = me && me.host;
+  if (!h || h.phase !== 'lobby') return [];
+  const ids = h.games.map((g) => g.id);
+  const recommended = () => new Set(h.games.filter((g) => g.on).map((g) => g.id));
+  if (!picked) {
+    try {
+      const saved = JSON.parse(store.get('rounds') || 'null');
+      if (Array.isArray(saved)) picked = new Set(saved.filter((id) => ids.includes(id)));
+    } catch {}
+    if (!picked || !picked.size) picked = recommended();
+  }
+  const keep = () => { store.set('rounds', JSON.stringify([...picked])); sheet.refresh(); };
+  const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + g.mins, 0);
+  const rows = h.games.map((g) => el('button', {
+    class: `pick ${picked.has(g.id) ? 'on' : ''}`,
+    onclick: () => { if (picked.has(g.id)) picked.delete(g.id); else picked.add(g.id); keep(); },
+  },
+  el('span', { class: 'tick', text: picked.has(g.id) ? '✓' : '' }),
+  el('span', { class: 'txt' }, el('b', { text: g.name }), el('small', { text: g.blurb })),
+  el('span', { class: 'mins', text: `${g.mins} min` })));
+  const start = el('button', {
+    class: 'btn green',
+    text: picked.size ? `Start · about ${Math.round(total)} min` : 'Tick at least one round',
+    onclick: () => { if (!picked.size) return; send({ t: 'start', games: [...picked] }); closeSheet(); },
+  });
+  start.disabled = !picked.size;
+  return [
+    sheetHead('Pick the rounds'),
+    h.resume ? el('button', { class: 'btn green', text: `Continue the game (${h.resume} ${h.resume === 1 ? 'round' : 'rounds'} left)`, onclick: () => { send({ t: 'continue' }); closeSheet(); } }) : null,
+    el('p', { class: 'hint', text: `${h.players} ${h.players === 1 ? 'player' : 'players'} in the room. The rounds play in this order.` }),
+    el('div', { class: 'stack' }, ...rows),
+    el('button', { class: 'chip', text: 'Back to the recommended rounds', onclick: () => { picked = recommended(); keep(); } }),
+    start,
+  ];
+}
+
+function tonttuSheet() {
+  const h = me && me.host;
+  const agents = (h && h.agents) || [];
+  return [
+    sheetHead('Tonttu!'),
+    el('p', { class: 'hint', text: 'Who completed their mission? Ask them to hold 🕵 Mission on their phone, and check that their target said the word.' }),
+    el('div', { class: 'stack' }, ...agents.map((a) => el('button', {
+      class: 'btn paper agent',
+      onclick: () => {
+        if (!confirm(`Give ${a.name} the mission points? Only if their target said the word.`)) return;
+        send({ t: 'host', action: 'tonttu', pid: a.pid });
+        closeSheet();
+      },
+    }, bauble(a), el('span', { text: a.name })))),
+    agents.length ? null : el('p', { class: 'hint', text: 'Every mission is done.' }),
+  ];
+}
+
+// ---------- Your secret mission: hold the chip to see it ----------
+function holdToShow(node, onShow, onHide) {
+  node.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { node.setPointerCapture(e.pointerId); } catch {}
+    onShow();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) node.addEventListener(type, onHide);
+  node.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+holdToShow($('#me-mission'), () => {
+  const m = me && me.mission;
+  if (!m) return;
+  $('#secret').replaceChildren(el('div', { class: 'card secret-card' },
+    el('div', { class: 'hint', text: m.done ? 'Mission complete' : 'Your secret mission' }),
+    m.done ? el('p', { text: `${m.target} said “${m.word}”.` }) : el('p', { text: `Get ${m.target} to say:` }),
+    m.done ? null : el('div', { class: 'word', text: m.word })));
+  $('#secret').hidden = false;
+}, () => { $('#secret').hidden = true; });
 
 // ---------- Views ----------
 // Counts down the time the TV allows. Just before the TV closes the question,
@@ -195,61 +342,93 @@ function countdown(view, onTick, onEnd) {
 }
 
 function render(view) {
-  // The TV re-sends the current view after a reconnect, or with less time when
-  // most people have answered. Keep the screen as it is, so a half-done drawing
-  // or answer is not wiped, and only fix the clock.
+  // The TV re-sends the current view after a reconnect, with less time when
+  // most people have answered, or with news (a live view). Keep the screen as
+  // it is, so a half-done drawing or answer is not wiped, and only update it.
   if (view.id && view.id === shownId) {
     if (viewTimer && view.left) viewEnd = Date.now() + view.left * 1000;
     if (onRetime) onRetime();
+    if (onUpdate) onUpdate(view);
     return;
   }
   shownId = view.id || null;
   onRetime = null;
+  onUpdate = null;
   clearInterval(viewTimer);
   viewTimer = null;
+  if (view.kind !== 'deck') deckBits = null;
   if (view.kind === 'wait') {
     screen(el('div', { class: 'center' },
       el('h1', { class: 'big display', text: view.title }),
       el('p', { class: 'hint', text: view.text || '' })));
-  } else if (view.kind === 'lobby') {
-    lobbyView(view);
-  } else if (view.kind === 'text') {
-    textView(view);
-  } else if (view.kind === 'choice') {
-    choiceView(view);
-  } else if (view.kind === 'draw') {
-    drawView(view);
-  }
+  } else if (view.kind === 'deck') deckView(view);
+  else if (view.kind === 'text') textView(view);
+  else if (view.kind === 'choice') choiceView(view);
+  else if (view.kind === 'draw') drawView(view);
+  else if (view.kind === 'mission') missionView(view);
+  else if (view.kind === 'census') censusView(view);
+  else if (view.kind === 'pad') padView(view);
+  else if (view.kind === 'tap') tapView(view);
+  else if (VIEWS[view.kind]) VIEWS[view.kind](view); // the views of the rounds in public/rounds/
 }
 
-function lobbyView(view) {
-  const count = `${view.players} ${view.players === 1 ? 'player' : 'players'} in the room.`;
-  const buttons = view.games.map((g) =>
-    el('button', { class: 'btn paper', onclick: () => send({ t: 'start', games: [g.id] }) },
-      el('div', { text: g.name }),
-      el('div', { style: 'font-size:15px;font-weight:400', text: g.blurb })));
-  const first = [];
-  if (view.resume) {
-    first.push(el('button', { class: 'btn green', text: `Continue the game (${view.resume} ${view.resume === 1 ? 'round' : 'rounds'} left)`, onclick: () => send({ t: 'continue' }) }));
-  }
-  if (view.games.length > 1) {
-    first.push(el('button', { class: view.resume ? 'btn' : 'btn green', text: view.resume ? 'Start over' : 'Play the whole pack', onclick: () => send({ t: 'start' }) }));
-  }
-  screen(el('div', { class: 'center' },
-    el('h1', { class: 'big display', text: "You're the host" }),
-    el('p', { class: 'hint', text: `${count} Start when everyone is in. During the game you can skip a step or end the game from the bar at the bottom.` }),
-    el('div', { class: 'stack' }, ...first, ...buttons)));
+// Ornament Hash, in the lobby: one question at a time, and each answer goes to
+// the TV at once, so your ornament changes on the big screen as you tap.
+function deckView(view) {
+  const bits = Ornament.clean(view.bits);
+  deckBits = bits;
+  let radar = view.radar;
+  const radarText = () => {
+    if (!radar) return 'Twin radar: scanning…';
+    if (radar.alone) return 'Twin radar: no other ornament is finished yet.';
+    if (radar.twins) return `Twin radar: HASH COLLISION! Same ornament as ${radar.twins.join(', ')}.`;
+    return `Twin radar: the nearest is ${radar.near}, ${radar.d} ${radar.d === 1 ? 'bit' : 'bits'} away.`;
+  };
+  const tell = () => send({ t: 'orn', bits });
+  const draw = () => {
+    const i = bits.findIndex((b) => b === null);
+    if (i === -1) {
+      screen(
+        el('p', { class: 'hint', text: 'Your ornament is on the TV' }),
+        art('orn-big', Ornament.svg(bits)),
+        el('div', { class: 'hash', text: Ornament.hash(bits) }),
+        el('p', { class: 'radar', text: radarText() }),
+        el('p', { class: 'hint', text: me && me.host ? 'Start the game from the bar at the bottom when everyone is in.' : 'The host starts the game when everyone is in.' }),
+        el('button', { class: 'chip big again', text: 'Change my answers', onclick: () => { bits.fill(null); tell(); draw(); } }));
+      return;
+    }
+    const card = Ornament.CARDS[i];
+    screen(
+      el('p', { class: 'hint', text: `North Pole HR · question ${i + 1} of ${Ornament.CARDS.length}` }),
+      el('div', { class: 'card prompt', text: card.q }),
+      el('div', { class: 'stack' }, ...card.a.map((label, k) => el('button', {
+        class: 'btn paper option',
+        onclick: () => { bits[i] = k; tell(); draw(); },
+      }, el('span', { class: 'label', text: label }), el('small', { class: 'effect', text: Ornament.LOOKS[i][k] })))),
+      art('orn-small', Ornament.svg(bits)),
+      el('p', { class: 'hint', text: 'Each answer changes your ornament on the TV.' }));
+  };
+  onUpdate = (v) => {
+    radar = v.radar;
+    const line = $('#main .radar');
+    if (line) line.textContent = radarText();
+  };
+  draw();
 }
 
 function textView(view) {
   const max = view.max || 80;
-  const box = el('textarea', { class: 'field', maxlength: String(max), placeholder: view.placeholder || '', enterkeyhint: 'send', 'aria-label': 'Your answer' });
+  // A one-word answer is a single line, without spaces.
+  const box = view.word
+    ? el('input', { class: 'field', maxlength: String(max), placeholder: view.placeholder || '', enterkeyhint: 'send', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Your word' })
+    : el('textarea', { class: 'field', maxlength: String(max), placeholder: view.placeholder || '', enterkeyhint: 'send', 'aria-label': 'Your answer' });
   const count = el('div', { class: 'count', text: `0 / ${max}` });
   const problem = el('p', { class: 'error' });
   const button = el('button', { class: 'btn green send', text: 'Send' });
   const saved = drafts.get(view.id);
   if (typeof saved === 'string') box.value = saved.slice(0, max);
   const changed = () => {
+    if (view.word && /\s/.test(box.value)) box.value = box.value.replace(/\s+/g, '');
     count.textContent = `${box.value.length} / ${max}`;
     problem.textContent = '';
     drafts.set(view.id, box.value);
@@ -258,7 +437,8 @@ function textView(view) {
   box.addEventListener('input', changed);
   const submit = (quiet) => {
     const value = box.value.replace(/\s+/g, ' ').trim();
-    if (!value) { if (!quiet) problem.textContent = 'Write something first.'; return; }
+    if (!value) { if (!quiet) problem.textContent = view.word ? 'Type a word, or tap one below.' : 'Write something first.'; return; }
+    if (button.disabled) return;
     button.disabled = true;
     button.textContent = 'Sending…';
     answer(view.id, value);
@@ -274,6 +454,12 @@ function textView(view) {
     parts.push(look);
   }
   parts.push(box, count);
+  // Quick picks send at once, for anyone who would rather not type.
+  if (view.chips && view.chips.length) {
+    parts.push(el('div', { class: 'chips' }, ...view.chips.map((c) => el('button', {
+      class: 'chip big', text: c, onclick: () => { box.value = c; changed(); submit(false); },
+    }))));
+  }
   if (view.idea) {
     parts.push(el('button', { class: 'chip idea', text: "Stuck? Use Santa's idea", onclick: () => { box.value = view.idea.slice(0, max); changed(); } }));
   }
@@ -438,6 +624,289 @@ function drawView(view) {
   mark();
   requestAnimationFrame(() => { repaint = Draw.render(canvas, drawing); });
   countdown(view, (s) => { if (!button.disabled) button.textContent = `Done · ${s}`; }, () => submit(true));
+}
+
+// Undercover Tonttu: the mission is shown only while you hold the card, so
+// the people next to you don't see it.
+function missionView(view) {
+  const card = el('div', { class: 'card secret-card hold' });
+  const cover = () => card.replaceChildren(el('div', { class: 'eye', text: '🕵' }), el('p', { text: 'Press and hold to see your mission' }));
+  holdToShow(card, () => card.replaceChildren(
+    el('p', { text: `Get ${view.target} to say:` }),
+    el('div', { class: 'word', text: view.word })), cover);
+  cover();
+  const button = el('button', { class: 'btn green send', text: 'Got it' });
+  button.addEventListener('click', () => {
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    answer(view.id, 'ok');
+    unstick(view.id, button, 'Got it');
+  });
+  screen(
+    el('h1', { class: 'big display', text: 'Your secret mission' }),
+    card,
+    // No names out here: the screen next to you is in plain view.
+    el('p', { class: 'hint', text: `Don't say the word yourself. When your target says it, shout “Tonttu!” and show the host your phone: +${view.points}. To check your mission later, hold 🕵 Mission at the top.` }),
+    button);
+  countdown(view, (s) => { if (!button.disabled) button.textContent = `Got it · ${s}`; }, null);
+}
+
+// Santa's Census: an anonymous yes or no, and a guess of how many said yes.
+function censusView(view) {
+  let yes = null;
+  let guess = null;
+  const problem = el('p', { class: 'error' });
+  const button = el('button', { class: 'btn green send', text: 'Send' });
+  const yesBtn = el('button', { class: 'btn paper yn', text: 'YES' });
+  const noBtn = el('button', { class: 'btn paper yn', text: 'NO' });
+  const nums = Array.from({ length: view.n + 1 }, (_, k) => el('button', { class: 'n', text: String(k) }));
+  const mark = () => {
+    yesBtn.classList.toggle('on', yes === true);
+    noBtn.classList.toggle('on', yes === false);
+    nums.forEach((b, k) => b.classList.toggle('on', k === guess));
+    problem.textContent = '';
+  };
+  yesBtn.addEventListener('click', () => { yes = true; mark(); });
+  noBtn.addEventListener('click', () => { yes = false; mark(); });
+  nums.forEach((b, k) => b.addEventListener('click', () => { guess = k; mark(); }));
+  const submit = (quiet) => {
+    if (button.disabled) return;
+    if (yes === null || guess === null) {
+      // Out of time: send whatever half is done.
+      if (quiet && (yes !== null || guess !== null)) answer(view.id, { yes, guess });
+      else if (!quiet) problem.textContent = yes === null ? 'Tap YES or NO first.' : 'Now guess how many said YES.';
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    answer(view.id, { yes, guess });
+    unstick(view.id, button, 'Send again');
+  };
+  button.addEventListener('click', () => submit(false));
+  screen(
+    el('div', { class: 'card prompt', text: view.prompt }),
+    el('div', { class: 'yesno' }, yesBtn, noBtn),
+    el('p', { class: 'hint', text: 'Nobody sees your answer, only the count.' }),
+    el('p', { class: 'hint strong', text: `How many of the ${view.n} of us said YES?` }),
+    el('div', { class: 'nums' }, ...nums),
+    problem,
+    button);
+  countdown(view, (s) => { if (!button.disabled) button.textContent = `Send · ${s}`; }, () => submit(true));
+}
+
+// The moment of a touch, on this phone's clock.
+const touchTime = (e) => (e && e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 1000 ? e.timeStamp : performance.now());
+
+// Santa's Stopwatch: the phone times you itself, so the network makes no difference.
+//   candle: hold, and let go at 7.00 s   star: three reaction times   clock: stop at 24.12
+function padView(view) {
+  const pad = el('button', { class: `pad ${view.mode}` });
+  const status = el('p', { class: 'hint' });
+  let sent = false;
+  const say = (...children) => pad.replaceChildren(...children);
+  const finish = (value, text) => {
+    sent = true;
+    pad.classList.add('out');
+    status.textContent = text;
+    answer(view.id, value);
+  };
+  pad.addEventListener('contextmenu', (e) => e.preventDefault());
+  let onEnd = null;
+
+  if (view.mode === 'candle') {
+    let start = null;
+    let retried = false;
+    const idle = () => { pad.className = 'pad candle'; say(el('span', { class: 'wick' }), el('b', { text: 'Press and hold' })); };
+    const up = (e) => {
+      if (sent || start === null) return;
+      const held = touchTime(e) - start;
+      start = null;
+      live(view.id, { up: 1 });
+      // A slip of the finger in the first second gets one more go.
+      if (held < 1000 && !retried) { retried = true; idle(); status.textContent = 'Too quick! One more go.'; return; }
+      pad.className = 'pad candle';
+      say(el('b', { class: 'face', text: `${(held / 1000).toFixed(2)} s` }));
+      finish({ ms: Math.round(held) }, 'Watch the TV.');
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (sent || start !== null) return;
+      try { pad.setPointerCapture(e.pointerId); } catch {}
+      start = touchTime(e);
+      pad.className = 'pad candle lit';
+      say(el('span', { class: 'flame' }), el('span', { class: 'wick' }), el('b', { text: 'Let go at 7.00 s' }));
+      status.textContent = '';
+      live(view.id, { down: 1 });
+    });
+    pad.addEventListener('pointerup', up);
+    pad.addEventListener('pointercancel', up);
+    // Still holding when time is up: the candle burnt out. That is no result,
+    // since the moment it went out was not yours.
+    onEnd = () => {
+      if (sent || start === null) return;
+      start = null;
+      sent = true;
+      live(view.id, { up: 1 });
+      pad.className = 'pad candle out';
+      say(el('b', { text: 'Burnt out' }));
+      status.textContent = 'Time ran out before you let go.';
+    };
+    idle();
+  } else if (view.mode === 'star') {
+    const tries = [];
+    let state = 'idle';
+    let shownAt = 0;
+    let timer = null;
+    const arm = () => {
+      state = 'waiting';
+      shownAt = 0; // a tap before the star is painted must not use the last try's time
+      pad.className = 'pad star dark';
+      say(el('b', { text: 'Wait for the star…' }));
+      timer = setTimeout(() => {
+        state = 'shown';
+        pad.className = 'pad star shown';
+        say(el('span', { class: 'big-star', text: '★' }));
+        requestAnimationFrame(() => { shownAt = performance.now(); });
+      }, 1500 + Math.random() * 2500);
+    };
+    const done = () => {
+      const middle = [...tries].sort((a, b) => a - b)[1];
+      pad.className = 'pad star';
+      say(el('b', { class: 'face', text: `${middle} ms` }));
+      finish({ ms: middle, tries }, `Your tries: ${tries.map((t) => `${t} ms`).join(' · ')}. Watch the TV.`);
+    };
+    const record = (ms, text) => {
+      tries.push(Math.round(ms));
+      status.textContent = tries.map((t) => `${t} ms`).join(' · ');
+      if (tries.length >= 3) { done(); return; }
+      state = 'pause';
+      pad.className = 'pad star';
+      say(el('b', { text }));
+      setTimeout(arm, 1400);
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (sent) return;
+      if (state === 'idle') arm();
+      else if (state === 'waiting') { clearTimeout(timer); record(999, 'Too early! 999 ms'); }
+      else if (state === 'shown' && shownAt) record(Math.max(0, touchTime(e) - shownAt), `${Math.round(touchTime(e) - shownAt)} ms`);
+    });
+    onEnd = () => {
+      if (sent || !tries.length) return;
+      clearTimeout(timer);
+      while (tries.length < 3) tries.push(999);
+      done();
+    };
+    say(el('b', { text: 'Tap to start' }));
+  } else {
+    let start = null;
+    let raf = 0;
+    const face = el('b', { class: 'face', text: '0.00' });
+    const run = () => {
+      const t = (performance.now() - start) / 1000;
+      face.textContent = t.toFixed(2);
+      // The clock fades away after five seconds: the rest is in your head.
+      face.style.opacity = String(t < 5 ? 1 : Math.max(0, 1 - (t - 5) / 0.6));
+      if (t < 6) raf = requestAnimationFrame(run);
+    };
+    const stop = (e) => {
+      cancelAnimationFrame(raf);
+      const ms = touchTime(e) - start;
+      face.style.opacity = '1';
+      face.textContent = (ms / 1000).toFixed(2);
+      pad.className = 'pad clock';
+      say(face);
+      finish({ ms: Math.round(ms) }, 'Watch the TV.');
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (sent) return;
+      if (start === null) {
+        start = touchTime(e);
+        pad.className = 'pad clock running';
+        say(face, el('small', { text: 'Tap again at 24.12' }));
+        raf = requestAnimationFrame(run);
+      } else if (touchTime(e) - start > 1000) stop(e);
+    });
+    // Still running when time is up: no result, since the stop would not be yours.
+    onEnd = () => {
+      if (sent || start === null) return;
+      cancelAnimationFrame(raf);
+      sent = true;
+      pad.className = 'pad clock out';
+      say(el('b', { text: 'Time is up' }));
+      status.textContent = 'Your stopwatch was still running.';
+    };
+    pad.className = 'pad clock';
+    say(el('b', { text: 'Tap to start' }));
+  }
+  screen(el('div', { class: 'card prompt', text: view.prompt }), pad, status);
+  countdown(view, () => {}, () => { if (onEnd) onEnd(); });
+}
+
+// The phone's guess of the TV's clock, from the pings at the start of a live view.
+function startSync(id) {
+  sync.id = id;
+  sync.offset = null;
+  sync.rtt = Infinity;
+  let n = 0;
+  const ping = () => {
+    if (shownId !== id || n++ >= 8) return;
+    live(id, { ping: performance.now() });
+    setTimeout(ping, 300);
+  };
+  ping();
+}
+const tvTime = (e) => (sync.offset === null ? null : touchTime(e) + sync.offset);
+
+// Gift Race Condition: one big button. The TV says when it is ready, locked,
+// done or in conflict; the phone sends the moment of the tap in TV time.
+function tapView(view) {
+  let state = view.state;
+  let retry = null;
+  const prompt = el('div', { class: 'card prompt' });
+  const button = el('button', { class: 'commit' });
+  const note = el('p', { class: 'hint' });
+  const looks = {
+    wait: ['wait', 'Get ready…', 'Read the rules on the TV.'],
+    ready: ['ready', 'COMMIT', 'Tap once. Only once.'],
+    sending: ['wait', '…', ''],
+    done: ['done', '✓', 'You loaded a present. Watch the TV.'],
+    locked: ['locked', '🔒', 'Locked by the mutex. Wait…'],
+    bounced: ['ready', 'COMMIT', 'Bounced off the mutex. Tap again.'],
+    conflict: ['conflict', 'CONFLICT', 'Merge conflict! Starting again…'],
+  };
+  const paint = () => {
+    const look = looks[state] || looks.wait;
+    prompt.textContent = `Load ${view.target} presents. Everyone taps once. Two at once is a merge conflict.`;
+    button.className = `commit ${look[0]}`;
+    button.textContent = state === 'done' && view.n ? `#${view.n}` : look[1];
+    note.textContent = state === 'done' && view.n ? `You loaded present #${view.n}. Watch the TV.`
+      : state === 'conflict' && view.note ? `Merge conflict! ${view.note}` : look[2];
+    button.disabled = !(state === 'ready' || state === 'bounced');
+  };
+  button.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (!(state === 'ready' || state === 'bounced')) return;
+    const tap = { a: view.attempt, at: tvTime(e) };
+    live(view.id, tap);
+    state = 'sending';
+    paint();
+    if (navigator.vibrate) navigator.vibrate(25);
+    // No word from the TV: send the same tap again. It is still the same moment.
+    clearTimeout(retry);
+    retry = setTimeout(() => { if (shownId === view.id && state === 'sending') live(view.id, tap); }, 1500);
+  });
+  button.addEventListener('contextmenu', (e) => e.preventDefault());
+  onUpdate = (v) => {
+    view = v;
+    state = v.state;
+    if (state === 'conflict' && navigator.vibrate) navigator.vibrate([80, 60, 80]);
+    paint();
+  };
+  screen(prompt, button, note);
+  paint();
+  startSync(view.id);
 }
 
 // Keeps the screen awake while playing, where the browser allows it. The lock

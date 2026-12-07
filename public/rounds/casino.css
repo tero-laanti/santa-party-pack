@@ -1,0 +1,184 @@
+/* Korvatunturi's Casino: the TV scenes (inside .cas) and the phone's bet view
+   (.phone .cas-p). Every rule is scoped to one of the two. */
+
+/* ---------- TV ---------- */
+.cas .cas-bb { font-size: 0.85em; vertical-align: -0.08em; }
+.cas .cas-nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+
+/* The rules, with the five bars underneath */
+.cas-intro { gap: 34px; }
+.cas-intro .card.rules { max-width: 1600px; padding: 36px 52px; gap: 16px; font-size: 42px; }
+.cas-intro .cas-eg { font-size: 34px; color: var(--ink-2); }
+
+/* The ladder of bars: narrowest first */
+.cas .cas-ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; width: 100%; max-width: 1640px; }
+.cas .cas-rung { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 10px 26px; text-align: center; animation: cas-in 0.4s ease-out both; }
+.cas .cas-rung:nth-child(2) { animation-delay: 0.08s; }
+.cas .cas-rung:nth-child(3) { animation-delay: 0.16s; }
+.cas .cas-rung:nth-child(4) { animation-delay: 0.24s; }
+.cas .cas-rung:nth-child(5) { animation-delay: 0.32s; }
+.cas .cas-ri { font-size: 60px; line-height: 1.1; }
+.cas .cas-rn { font-size: 36px; font-weight: 600; }
+.cas .cas-rs { font-size: 30px; color: var(--ink-2); white-space: nowrap; }
+.cas .cas-rm { font-size: 44px; font-weight: 600; color: var(--red); line-height: 1.1; }
+.cas .cas-mini { position: absolute; left: 50%; bottom: 10px; width: calc(var(--w) * 0.8); min-width: 8px; height: 8px; transform: translateX(-50%); border-radius: 4px; background: var(--gold-2); }
+.cas .cas-ladder.small { max-width: 1400px; }
+.cas .cas-ladder.small .cas-rung { padding: 12px 10px 16px; }
+.cas .cas-ladder.small .cas-ri { font-size: 48px; }
+
+/* A question, while the phones bet */
+.cas-q { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center; }
+.cas-q .cas-n { color: var(--gold); }
+.cas-q .cas-qcard { display: flex; align-items: center; gap: 36px; max-width: 1640px; padding: 36px 56px; text-align: left; }
+.cas-q .cas-qi { flex: none; font-size: 120px; line-height: 1; }
+.cas-q .cas-qt { font-size: 60px; font-weight: 500; line-height: 1.2; }
+.cas-q .cas-qcard.long .cas-qt { font-size: 52px; }
+.cas-q .cas-hint { font-size: 34px; color: var(--snow-2); }
+
+/* The reveal: every range on one axis, then the truth drops in */
+.cas-rev { --h: 58px; --gap: 7px; --fs: 36px; --T: 1.8s; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.cas-rev.mid { --h: 39px; --gap: 4px; --fs: 32px; }
+.cas-rev.dense { --h: 29px; --gap: 3px; --fs: 28px; }
+.cas-rev .cas-head { display: flex; align-items: center; gap: 18px; min-width: 0; font-size: 34px; color: var(--snow-2); }
+.cas-rev .cas-hi { flex: none; font-size: 44px; line-height: 1; }
+.cas-rev .cas-ht { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cas-rev .cas-chart { position: relative; display: flex; flex-direction: column; gap: var(--gap); padding-top: 60px; }
+.cas-rev .cas-row { display: grid; grid-template-columns: 250px 1140px 150px 190px; column-gap: 16px; align-items: center; height: var(--h); font-size: var(--fs); line-height: 1; animation: cas-in 0.35s ease-out both; animation-delay: calc(var(--i) * 45ms); }
+.cas-rev .cas-who { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 500; }
+.cas-rev .cas-who .bauble { font-size: calc(var(--h) * 0.78); }
+.cas-rev .cas-track { position: relative; height: 100%; }
+.cas-rev .cas-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: rgba(246, 241, 231, 0.12); }
+.cas-rev .cas-bar { position: absolute; top: 16%; bottom: 16%; border-radius: 999px; background: var(--c); box-shadow: 0 3px 0 var(--shadow); overflow: hidden; }
+.cas-rev .cas-bar.cut-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cas-rev .cas-bar.cut-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* A range wholly off the chart: an arrow at the edge, pointing to where it is. */
+.cas-rev .cas-bar.off-r, .cas-rev .cas-bar.off-l { top: 8%; bottom: 8%; border-radius: 0; box-shadow: none; }
+.cas-rev .cas-bar.off-r { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.cas-rev .cas-bar.off-l { clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.cas-rev .cas-bar > b { position: absolute; inset: 0; animation: cas-show 0.5s ease-out both; animation-delay: calc(var(--T) + 0.5s); }
+/* Inside: the bar lights up like a garland. Outside: it turns to coal. */
+.cas-rev .hit .cas-bar { animation: cas-glow 0.5s ease-out both; animation-delay: calc(var(--T) + 0.5s); }
+.cas-rev .hit .cas-bar > b {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.9) 0 2px, transparent 3px) 0 50% / 22px 100%,
+    repeating-linear-gradient(90deg, var(--red) 0 22px, var(--gold) 22px 44px, var(--green) 44px 66px, var(--ice) 66px 88px);
+}
+.cas-rev .miss .cas-bar > b {
+  background:
+    radial-gradient(circle at 30% 40%, #5d6372 0 2px, transparent 3px) 0 0 / 15px 11px,
+    radial-gradient(circle at 70% 70%, #3c414d 0 2px, transparent 3px) 0 0 / 11px 9px,
+    #1f222a;
+}
+.cas-rev .zero .cas-bar { opacity: 0.55; }
+.cas-rev .cas-bet { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; color: var(--snow-2); }
+.cas-rev .cas-out { text-align: right; white-space: nowrap; font-weight: 600; animation: cas-pop 0.4s ease-out both; animation-delay: calc(var(--T) + 0.8s); }
+.cas-rev .hit .cas-out { color: var(--gold); }
+.cas-rev .miss .cas-out { color: #a3abbd; }
+.cas-rev .cas-zero { font-weight: 400; color: var(--snow-2); }
+.cas-rev .cas-bet.sm, .cas-rev .cas-out.sm { font-size: 0.75em; }
+.cas-rev .cas-truth { position: absolute; top: 52px; bottom: calc(40px + var(--gap)); z-index: 2; border-radius: 3px; background: var(--gold); box-shadow: 0 0 0 2px rgba(11, 29, 58, 0.7), 0 0 20px rgba(242, 182, 50, 0.85); transform-origin: 50% 0; animation: cas-drop 0.6s cubic-bezier(0.3, 1.25, 0.5, 1) both; animation-delay: var(--T); }
+.cas .cas-pill { padding: 6px 24px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 34px; font-weight: 500; line-height: 1.2; white-space: nowrap; box-shadow: 0 5px 0 var(--gold-2); }
+.cas .cas-pill b { font-weight: 600; }
+.cas-rev .cas-pill { position: absolute; top: 0; z-index: 3; transform: translateX(-50%); animation: cas-pill 0.5s ease-out both; animation-delay: var(--T); }
+.cas-rev .cas-axis { position: relative; height: 40px; }
+.cas-rev .cas-axis::before { content: ''; position: absolute; left: 266px; width: 1140px; top: 0; height: 2px; background: rgba(246, 241, 231, 0.3); }
+.cas-rev .cas-axis span { position: absolute; top: 8px; transform: translateX(-50%); font-size: 28px; line-height: 1; color: var(--snow-2); white-space: nowrap; }
+.cas-rev .cas-axis span::before { content: ''; position: absolute; left: 50%; top: -8px; width: 2px; height: 8px; margin-left: -1px; background: rgba(246, 241, 231, 0.4); }
+.cas .cas-fact { font-size: 34px; line-height: 1.3; color: var(--snow); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cas .cas-fact::before { content: '💡 '; }
+.cas-rev .cas-fact { animation: cas-show 0.6s ease-out both; animation-delay: calc(var(--T) + 1.4s); }
+.cas-rev .cas-bail { font-size: 30px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: cas-show 0.6s ease-out both; animation-delay: calc(var(--T) + 1.4s); }
+
+/* No bets at all */
+.cas-none .cas-head { display: flex; align-items: center; gap: 24px; max-width: 1600px; font-size: 46px; line-height: 1.25; }
+.cas-none .cas-hi { flex: none; font-size: 80px; }
+.cas-none .cas-pill { font-size: 46px; padding: 10px 34px; }
+.cas-none .cas-fact { max-width: 1500px; }
+
+/* Santa's calibration report */
+.cas-end, .cas-cash { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.cas .cas-title { font-size: 96px; text-align: center; }
+.cas-end .cas-report { display: grid; grid-template-columns: 1000px minmax(0, 1fr); gap: 36px; width: 100%; align-items: start; }
+.cas-end .cas-cal { display: flex; flex-direction: column; gap: 10px; padding: 26px 34px; }
+.cas-end .cas-cr { display: grid; grid-template-columns: 60px 180px minmax(0, 1fr) auto 44px; align-items: center; column-gap: 14px; font-size: 36px; animation: cas-in 0.4s ease-out both; animation-delay: calc(var(--i) * 0.15s); }
+.cas-end .cas-ci { font-size: 46px; line-height: 1; text-align: center; }
+.cas-end .cas-cn { font-weight: 600; }
+.cas-end .cas-ce { font-size: 28px; color: var(--ink-2); white-space: nowrap; }
+.cas-end .cas-ck { font-size: 40px; font-weight: 700; text-align: center; color: var(--ink-2); }
+.cas-end .good .cas-ck, .cas-end .good .cas-cc { color: var(--green-2); }
+.cas-end .bad .cas-ck { color: var(--red); }
+.cas-end .none { opacity: 0.6; }
+.cas-end .cas-verdict { margin-top: 8px; padding-top: 16px; border-top: 3px dashed var(--snow-2); font-size: 38px; font-weight: 500; line-height: 1.25; color: var(--red-2); animation: cas-show 0.6s ease-out both; animation-delay: 1s; }
+.cas-end .cas-awards { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.cas-end .cas-award { display: flex; flex-direction: column; gap: 6px; padding: 18px 28px; min-width: 0; animation: cas-in 0.4s ease-out both; animation-delay: 1.4s; }
+.cas-end .cas-award:nth-child(2) { animation-delay: 1.7s; }
+.cas-end .cas-award:nth-child(3) { animation-delay: 2s; }
+.cas-end .cas-at { font-size: 34px; font-weight: 600; color: var(--red); }
+.cas-end .cas-aw { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 40px; font-weight: 500; }
+.cas-end .cas-aw .bauble { font-size: 44px; }
+.cas-end .cas-ad { font-size: 30px; line-height: 1.25; color: var(--ink-2); }
+
+/* Cashing out */
+.cas-cash .cas-rule { font-size: 36px; color: var(--snow-2); text-align: center; }
+.cas-cash .cas-rule b { color: var(--gold); }
+.cas-cash .cas-lb { --cols: 1; --rows: 8; display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--cols), minmax(0, 820px)); grid-template-rows: repeat(var(--rows), auto); gap: 12px 28px; justify-content: center; width: 100%; }
+.cas-cash .cas-line { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 8px 22px; font-size: 36px; font-weight: 500; animation: cas-in 0.4s ease-out both; animation-delay: calc(var(--i) * 70ms); }
+.cas-cash .cas-line .bauble { font-size: 46px; }
+.cas-cash .cas-line .cas-nm { flex: 1; }
+.cas-cash .cas-pl { flex: none; width: 70px; font-size: 30px; color: var(--ink-2); }
+.cas-cash .cas-sp { flex: none; color: var(--ink-2); white-space: nowrap; }
+.cas-cash .cas-pts { flex: none; min-width: 110px; text-align: right; font-weight: 600; color: var(--red); white-space: nowrap; }
+.cas-cash .cas-pts small { margin-right: 10px; font-size: 28px; font-weight: 500; color: var(--ink-2); }
+.cas-cash .cas-line.first { background: var(--gold); }
+.cas-cash .cas-more { font-size: 30px; color: var(--snow-2); }
+
+@keyframes cas-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes cas-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cas-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes cas-drop { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes cas-pill { from { opacity: 0; transform: translate(-50%, -26px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes cas-glow { from { box-shadow: 0 3px 0 var(--shadow); } to { box-shadow: 0 0 0 3px var(--gold), 0 0 24px 6px rgba(242, 182, 50, 0.7); } }
+
+/* ---------- Phone: the bet view ---------- */
+.phone .cas-p { display: flex; flex-direction: column; gap: 12px; }
+.phone .cas-p .clock { white-space: nowrap; }
+.phone .cas-p .error:empty { display: none; }
+.phone .cas-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; color: var(--snow-2); }
+.phone .cas-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.phone .cas-tab { min-height: 52px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 12px; background: rgba(246, 241, 231, 0.12); color: var(--snow); font: 500 15px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: manipulation; }
+.phone .cas-tab small { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.75; }
+.phone .cas-tab b { max-width: 100%; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone .cas-tab.on { background: var(--gold); color: var(--ink); }
+
+.phone .cas-disp { min-height: 84px; padding: 10px 14px; border-radius: 16px; background: var(--snow); color: var(--ink); box-shadow: 0 5px 0 #b9b19f; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.phone .cas-num { font-size: 40px; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.phone .cas-num.long { font-size: 30px; }
+.phone .cas-num.empty { font-size: 24px; font-weight: 500; color: var(--ink-2); }
+.phone .cas-unit { font-size: 16px; color: var(--ink-2); }
+.phone .cas-unit b { font-weight: 600; color: var(--red); }
+.phone .cas-keys { display: grid; grid-template-columns: 1fr 1fr 1fr 1.45fr; gap: 7px; }
+.phone .cas-keys.yr { grid-template-columns: repeat(3, 1fr); }
+.phone .cas-key { height: 50px; min-width: 0; padding: 0 4px; border: 0; border-radius: 12px; background: rgba(246, 241, 231, 0.16); color: var(--snow); font: 600 26px var(--font-ui); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.phone .cas-key:active { background: rgba(246, 241, 231, 0.34); }
+.phone .cas-key.fn { background: rgba(246, 241, 231, 0.08); color: var(--gold); }
+.phone .cas-key.word { font-size: 16px; }
+.phone .cas-key.zero { grid-column: span 2; }
+.phone .cas-key.go { background: var(--green); color: var(--snow); font-size: 20px; box-shadow: 0 4px 0 var(--green-2); }
+.phone .cas-key.go:active { background: var(--green-2); }
+
+.phone .cas-bars { display: flex; flex-direction: column; gap: 10px; }
+.phone .cas-barbtn { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; }
+.phone .cas-barbtn.on { box-shadow: 0 0 0 4px var(--gold), 0 5px 0 #b9b19f; }
+.phone .cas-ic { flex: none; width: 34px; font-size: 28px; line-height: 1; text-align: center; }
+.phone .cas-ic .cas-bb { font-size: 26px; }
+.phone .cas-bn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.phone .cas-bt { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 19px; }
+.phone .cas-bt b { font-weight: 600; }
+.phone .cas-bm { font-size: 22px; font-weight: 600; color: var(--red); }
+.phone .cas-bn small { font-size: 15px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.phone .cas-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.phone .cas-chip { min-height: 64px; min-width: 0; padding: 6px; border: 3px dashed rgba(10, 20, 40, 0.22); border-radius: 16px; background: var(--snow); color: var(--ink); box-shadow: 0 5px 0 #b9b19f; font: 600 20px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: manipulation; }
+.phone .cas-chip small { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.phone .cas-chip.on { background: var(--gold); border-color: rgba(10, 20, 40, 0.35); box-shadow: 0 0 0 4px var(--snow), 0 5px 0 var(--gold-2); }
+.phone .cas-preview { min-height: 24px; text-align: center; font-size: 18px; font-weight: 600; color: var(--gold); }
