@@ -4,8 +4,11 @@
 //
 //   phone -> server -> tv     {t:'p', pid, name, d:<phone message>}
 //   tv    -> server -> phone  {to:<pid>|'*', d:<message>}  (the phone receives d)
-//   server -> tv              {t:'join'|'leave', pid, name}
+//   server -> tv              {t:'join'|'leave', pid, name}, {t:'roster', pids}
 //   server -> phone           {t:'tv', on:true|false}
+//   server -> either          {t:'replaced'} (this page was opened again elsewhere),
+//                             {t:'taken'} (TV only: the room belongs to another TV),
+//                             {t:'hb'} (answer to the page's own {t:'hb'} heartbeat)
 'use strict';
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -16,8 +19,13 @@ const PORT = process.env.PORT || 3030;
 const PUBLIC = path.join(__dirname, '..', 'public');
 const MAX_MESSAGE = 512 * 1024; // a drawing is the largest message
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+const SILENT_MS = 45000; // a connection we have not heard from for this long is gone
+const MAX_PHONES = 64; // per room; the TV itself admits at most 16 players
 
-const rooms = new Map(); // code -> {tv: conn|null, phones: Map<pid, conn>}
+// code -> {tv: conn|null, key: string, phones: Map<pid, conn>}
+// The first TV binds the room to its key; only a TV with the same key (a reload
+// of that page) may take the room over, so the code on screen is not enough.
+const rooms = new Map();
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -28,12 +36,25 @@ const MIME = {
 
 // On Slopfest the platform serves the page; this static handler is for local runs.
 const server = http.createServer((req, res) => {
+  try { serve(req, res); } catch (err) {
+    console.error('request failed:', err && err.message);
+    if (!res.headersSent) res.writeHead(400, { 'content-type': 'text/plain' });
+    res.end('Bad request');
+  }
+});
+
+function serve(req, res) {
   const url = new URL(req.url, 'http://x');
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/lan.json') {
     // Lets the TV page print a join address that phones on the same Wi-Fi can open.
-    const nets = Object.values(require('node:os').networkInterfaces()).flat();
-    const lan = nets.find((n) => n && n.family === 'IPv4' && !n.internal);
+    // Prefer the Wi-Fi or Ethernet address over VPN, Docker and other virtual adapters.
+    const all = Object.entries(require('node:os').networkInterfaces())
+      .flatMap(([nic, list]) => (list || []).map((n) => ({ ...n, nic })))
+      .filter((n) => n.family === 'IPv4' && !n.internal);
+    const virtual = /^(docker|br-|veth|vbox|vmnet|utun|tun|tap|wg|zt|tailscale|virbr|lo|awdl|llw|bridge)/i;
+    const lan = all.find((n) => !virtual.test(n.nic) && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))
+      || all.find((n) => !virtual.test(n.nic)) || all[0];
     res.writeHead(200, { 'content-type': 'application/json' })
       .end(JSON.stringify({ origin: lan ? `http://${lan.address}:${PORT}` : null }));
     return;
@@ -48,9 +69,16 @@ const server = http.createServer((req, res) => {
       'cache-control': 'no-store',
     }).end(data);
   });
-});
+}
 
 server.on('upgrade', (req, socket) => {
+  try { upgrade(req, socket); } catch (err) {
+    console.error('upgrade failed:', err && err.message);
+    socket.destroy();
+  }
+});
+
+function upgrade(req, socket) {
   const url = new URL(req.url, 'http://x');
   const key = req.headers['sec-websocket-key'];
   if (url.pathname !== '/ws' || !key) { socket.destroy(); return; }
@@ -68,14 +96,16 @@ server.on('upgrade', (req, socket) => {
     pid: (q.get('pid') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40),
     // Slopfest adds slopfest_name itself and strips any the browser sent.
     name: (q.get('slopfest_name') || q.get('name') || 'Elf').slice(0, 24),
-    buf: Buffer.alloc(0), parts: [], open: true,
+    key: (q.get('key') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40),
+    buf: Buffer.alloc(0), parts: [], open: true, seen: Date.now(),
   };
-  if (!conn.room || (conn.role === 'phone' && !conn.pid)) { close(conn); return; }
-  attach(conn);
-  socket.on('data', (chunk) => read(conn, chunk));
+  if (!conn.room || (conn.role === 'phone' && !conn.pid) || (conn.role === 'tv' && !conn.key)) { close(conn); return; }
+  socket.on('data', (chunk) => { try { read(conn, chunk); } catch (err) { console.error('bad frame:', err && err.message); close(conn); } });
+  socket.on('end', () => { detach(conn); socket.destroy(); });
   socket.on('close', () => detach(conn));
   socket.on('error', () => detach(conn));
-});
+  attach(conn);
+}
 
 function frame(opcode, payload) {
   const n = payload.length;
@@ -88,7 +118,7 @@ function frame(opcode, payload) {
 
 function send(conn, obj) {
   if (!conn || !conn.open) return;
-  conn.socket.write(frame(0x1, Buffer.from(JSON.stringify(obj))));
+  try { conn.socket.write(frame(0x1, Buffer.from(JSON.stringify(obj)))); } catch {}
 }
 
 function close(conn) {
@@ -99,6 +129,7 @@ function close(conn) {
 }
 
 function read(conn, chunk) {
+  conn.seen = Date.now();
   conn.buf = conn.buf.length ? Buffer.concat([conn.buf, chunk]) : chunk;
   for (;;) {
     const b = conn.buf;
@@ -133,17 +164,27 @@ function read(conn, chunk) {
 
 function attach(conn) {
   let room = rooms.get(conn.room);
-  if (!room) { room = { tv: null, phones: new Map() }; rooms.set(conn.room, room); }
+  if (!room) { room = { tv: null, key: '', phones: new Map() }; rooms.set(conn.room, room); }
   if (conn.role === 'tv') {
-    if (room.tv) close(room.tv);
+    if (room.key && room.key !== conn.key) {
+      send(conn, { t: 'taken' });
+      close(conn);
+      if (!room.tv && room.phones.size === 0) rooms.delete(conn.room);
+      return;
+    }
+    room.key = conn.key;
+    if (room.tv) { send(room.tv, { t: 'replaced' }); close(room.tv); }
     room.tv = conn;
     for (const p of room.phones.values()) {
       send(conn, { t: 'join', pid: p.pid, name: p.name });
       send(p, { t: 'tv', on: true });
     }
+    // Players the TV still thinks are here but who left while it was away are gone.
+    send(conn, { t: 'roster', pids: [...room.phones.keys()] });
   } else {
     const old = room.phones.get(conn.pid);
-    if (old) close(old);
+    if (old) { send(old, { t: 'replaced' }); close(old); }
+    else if (room.phones.size >= MAX_PHONES) { close(conn); return; }
     room.phones.set(conn.pid, conn);
     send(conn, { t: 'tv', on: !!room.tv });
     send(room.tv, { t: 'join', pid: conn.pid, name: conn.name });
@@ -168,24 +209,35 @@ function detach(conn) {
 
 function route(conn, msg) {
   const room = rooms.get(conn.room);
-  if (!room) return;
+  if (!room || !msg || typeof msg !== 'object') return;
+  if (msg.t === 'hb') { send(conn, { t: 'hb' }); return; }
   if (conn.role === 'phone') {
+    if (room.phones.get(conn.pid) !== conn) return;
     send(room.tv, { t: 'p', pid: conn.pid, name: conn.name, d: msg });
-  } else if (msg && msg.to === '*') {
+  } else if (room.tv !== conn || msg.d === undefined) {
+    return;
+  } else if (msg.to === '*') {
     for (const p of room.phones.values()) send(p, msg.d);
-  } else if (msg && typeof msg.to === 'string') {
+  } else if (typeof msg.to === 'string') {
     send(room.phones.get(msg.to), msg.d);
   }
 }
 
-// Keeps idle connections open through proxies.
+// Keeps idle connections open through proxies, and drops the ones that went
+// silent (a phone that walked out of Wi-Fi never sends a close).
 setInterval(() => {
+  const now = Date.now();
   for (const room of rooms.values()) {
     for (const c of [room.tv, ...room.phones.values()]) {
-      if (c && c.open) c.socket.write(frame(0x9, Buffer.alloc(0)));
+      if (!c || !c.open) continue;
+      if (now - c.seen > SILENT_MS) { close(c); detach(c); continue; }
+      try { c.socket.write(frame(0x9, Buffer.alloc(0))); } catch {}
     }
   }
-}, 20000).unref();
+}, 15000).unref();
+
+// Last resort: one bad message must not take every room down with it.
+process.on('uncaughtException', (err) => console.error('uncaught:', err));
 
 process.on('SIGTERM', () => {
   for (const room of rooms.values()) {

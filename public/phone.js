@@ -22,6 +22,17 @@ let ws = null;
 let tvOn = false;
 let joined = false;
 let viewTimer = null;
+let viewEnd = 0;
+let shownId = null; // id of the question on screen, so a re-sent view keeps what is half done
+let heard = Date.now();
+
+// Work in progress survives a reconnect or a reload of this tab.
+const drafts = {
+  get(id) {
+    try { const d = JSON.parse(sessionStorage.getItem('draft') || 'null'); return d && d.id === id ? d.value : null; } catch { return null; }
+  },
+  set(id, value) { try { sessionStorage.setItem('draft', JSON.stringify({ id, value })); } catch {} },
+};
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -37,18 +48,22 @@ function el(tag, props = {}, ...children) {
 
 function screen(...children) { $('#main').replaceChildren(...children); }
 
-function veil(title, text, canLeave = false) {
+function veil(title, text, canLeave = false, button = null) {
   $('#veil').hidden = !title;
   $('#veil-title').textContent = title || '';
   $('#veil-text').textContent = text || '';
-  $('#veil-btn').hidden = !canLeave;
+  $('#veil-btn').hidden = !canLeave && !button;
+  $('#veil-btn').textContent = button ? button.text : 'Change room code';
+  veilAction = button ? button.action : null;
 }
-$('#veil-btn').addEventListener('click', () => {
+let veilAction = null;
+$('#veil-btn').addEventListener('click', () => (veilAction || leave)());
+function leave() {
   joined = false;
   if (ws) ws.close();
   veil(null);
   joinScreen();
-});
+}
 
 // ---------- Joining ----------
 function joinScreen(error = '') {
@@ -78,20 +93,37 @@ function connect() {
   veil('Joining', `Room ${room}`);
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const q = new URLSearchParams({ role: 'phone', room, pid, name });
-  ws = new WebSocket(`${proto}//${location.host}/ws?${q}`);
-  ws.onopen = () => send({ t: 'hello' });
-  ws.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
-  ws.onclose = () => {
-    if (!joined) return;
+  const sock = new WebSocket(`${proto}//${location.host}/ws?${q}`);
+  ws = sock;
+  heard = Date.now();
+  sock.onopen = () => send({ t: 'hello' });
+  sock.onmessage = (e) => { heard = Date.now(); try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
+  sock.onclose = () => {
+    if (!joined || ws !== sock) return;
     veil('Reconnecting', 'Hold on.');
-    setTimeout(() => { if (joined) connect(); }, 1000);
+    setTimeout(() => { if (joined && ws === sock) connect(); }, 1000);
   };
 }
+
+// A heartbeat both ways: the relay drops silent phones, and a phone whose
+// Wi-Fi died without a close notices and reconnects.
+setInterval(() => {
+  if (!joined || !ws || ws.readyState !== 1) return;
+  if (Date.now() - heard > 40000) { ws.close(); return; }
+  send({ t: 'hb' });
+}, 15000);
 
 function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 
 function onMessage(m) {
-  if (m.t === 'tv') {
+  if (m.t === 'replaced') {
+    // The same player opened the game in another tab. Stop here instead of
+    // taking turns kicking each other out.
+    joined = false;
+    ws = null;
+    veil('Open in another tab', 'You are playing in another tab or window.', false,
+      { text: 'Play here instead', action: () => { veil(null); connect(); } });
+  } else if (m.t === 'tv') {
     tvOn = m.on;
     if (tvOn) veil(null);
     else veil('Waiting for the TV', `No game is open with the code ${room} right now.`, true);
@@ -116,9 +148,9 @@ function showMe(me) {
 // onEnd runs so that unfinished work is sent instead of lost.
 function countdown(view, onTick, onEnd) {
   if (!view.left) return;
-  const end = Date.now() + view.left * 1000;
+  viewEnd = Date.now() + view.left * 1000;
   const tick = () => {
-    const ms = end - Date.now();
+    const ms = viewEnd - Date.now();
     onTick(Math.max(0, Math.ceil(ms / 1000)));
     if (ms <= 1500) { clearInterval(viewTimer); viewTimer = null; onEnd(); }
   };
@@ -127,6 +159,13 @@ function countdown(view, onTick, onEnd) {
 }
 
 function render(view) {
+  // The TV re-sends the current view after a reconnect. Keep the screen as it
+  // is, so a half-done drawing or answer is not wiped, and only fix the clock.
+  if (view.id && view.id === shownId) {
+    if (viewTimer && view.left) viewEnd = Date.now() + view.left * 1000;
+    return;
+  }
+  shownId = view.id || null;
   clearInterval(viewTimer);
   viewTimer = null;
   if (view.kind === 'wait') {
@@ -165,7 +204,14 @@ function textView(view) {
   const count = el('div', { class: 'count', text: `0 / ${max}` });
   const problem = el('p', { class: 'error' });
   const button = el('button', { class: 'btn green', text: 'Send' });
-  box.addEventListener('input', () => { count.textContent = `${box.value.length} / ${max}`; problem.textContent = ''; });
+  const saved = drafts.get(view.id);
+  if (typeof saved === 'string') box.value = saved.slice(0, max);
+  count.textContent = `${box.value.length} / ${max}`;
+  box.addEventListener('input', () => {
+    count.textContent = `${box.value.length} / ${max}`;
+    problem.textContent = '';
+    drafts.set(view.id, box.value);
+  });
   const submit = (quiet) => {
     const value = box.value.trim();
     if (!value) { if (!quiet) problem.textContent = 'Write something first.'; return; }
@@ -186,6 +232,9 @@ function textView(view) {
 function drawView(view) {
   const blank = view.template === 'blank';
   const drawing = { tpl: blank ? 'blank' : 'sweater', base: 0, ops: [] };
+  const saved = drafts.get(view.id);
+  if (saved && Array.isArray(saved.ops)) { drawing.ops = saved.ops; drawing.base = saved.base || 0; }
+  const keep = () => drafts.set(view.id, { ops: drawing.ops, base: drawing.base });
   let color = blank ? 1 : 0; // ink on paper, white on wool
   let size = 0;
   let stamp = null;
@@ -216,10 +265,10 @@ function drawView(view) {
   };
   dots.forEach((d, i) => d.addEventListener('click', () => { color = i; stamp = null; mark(); }));
   stamps.forEach((b, i) => b.addEventListener('click', () => { stamp = stamp === STAMPS[i].id ? null : STAMPS[i].id; mark(); }));
-  wool.forEach((w, i) => w.addEventListener('click', () => { drawing.base = i; mark(); paint(); }));
+  wool.forEach((w, i) => w.addEventListener('click', () => { drawing.base = i; mark(); paint(); keep(); }));
   sizeBtn.addEventListener('click', () => { size = 1 - size; sizeBtn.textContent = size ? 'Thick pen' : 'Thin pen'; });
   stampBtn.addEventListener('click', () => { stampSize = (stampSize + 1) % 3; stampBtn.textContent = `Stamp: ${'SML'[stampSize]}`; });
-  undoBtn.addEventListener('click', () => { drawing.ops.pop(); problem.textContent = ''; paint(); });
+  undoBtn.addEventListener('click', () => { drawing.ops.pop(); problem.textContent = ''; paint(); keep(); });
 
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -251,7 +300,7 @@ function drawView(view) {
     }
     paint();
   });
-  const lift = () => { current = null; };
+  const lift = () => { if (current) keep(); current = null; };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
 
@@ -274,10 +323,22 @@ function drawView(view) {
   countdown(view, (s) => { button.textContent = `Done · ${s}`; }, () => submit(true));
 }
 
-// Keeps the screen awake while playing, where the browser allows it.
-addEventListener('pointerdown', () => {
-  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
-}, { once: true });
+// Keeps the screen awake while playing, where the browser allows it. The lock
+// is dropped whenever the page is hidden, so ask again when it is back.
+let wakeLock = null;
+async function stayAwake() {
+  if (!navigator.wakeLock || document.visibilityState !== 'visible' || wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch {}
+}
+addEventListener('pointerdown', stayAwake);
+document.addEventListener('visibilitychange', () => {
+  stayAwake();
+  // Coming back from another app: reconnect at once if the socket died meanwhile.
+  if (document.visibilityState === 'visible' && joined && (!ws || ws.readyState > 1)) connect();
+});
 
 // ---------- Start ----------
 (async () => {

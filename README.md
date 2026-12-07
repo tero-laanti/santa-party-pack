@@ -19,7 +19,11 @@ node server/server.js
 
 Open `http://localhost:3030` on the computer connected to the TV. Phones on the same Wi-Fi join by scanning the QR code. The first phone to join is the host and starts the rounds.
 
-On the TV page, `B` adds a test player that answers by itself and `Space` starts the whole pack.
+To test without a full room, open the TV page as `http://localhost:3030/?test`. Then `B` adds a test player that answers by itself and `Space` starts the whole pack. Without `?test` the keys do nothing, so they are safe on party night.
+
+A room holds at most 16 people. Only the TV tab that opened a room can show it: another tab or computer that tries to use the same room code gets a new room instead. If you open the TV in a second tab, the first one stops.
+
+The TV and the phones ask the browser to keep the screen on. Also turn off display sleep on the computer connected to the TV, since not every browser allows it.
 
 ## How it fits together
 

@@ -33,16 +33,26 @@ const BOT_LINES = [
   'Glitter that finally leaves', 'A second monitor for my second monitor',
 ];
 
-const ROOM = (() => {
-  const make = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
-  try {
-    let code = sessionStorage.getItem('room');
-    if (!code) { code = make(); sessionStorage.setItem('room', code); }
-    return code;
-  } catch { return make(); }
-})();
+const MAX_PLAYERS = 16; // people; test players do not count
+const GRACE_MS = 8000; // a dropped phone gets this long to come back before the TV stops waiting for it
+const RECENT_MS = 60000; // a phone that dropped this recently is still dealt into new questions
+const TEST = new URLSearchParams(location.search).has('test');
 
-const players = new Map(); // pid -> {pid, name, color, score, online, bot, view}
+const randomCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+const session = {
+  get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { sessionStorage.setItem(key, value); } catch {} },
+};
+// The room code is on screen for everyone; the key is not. The relay gives the
+// room to the first TV key it sees, so nobody else can take the TV over.
+let ROOM = session.get('room') || randomCode();
+const TV_KEY = session.get('tvkey') || (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : String(Math.random()).slice(2) + String(Math.random()).slice(2));
+session.set('room', ROOM);
+session.set('tvkey', TV_KEY);
+// Ask ids differ between page loads, so a phone never mixes up an old question with a new one.
+const LOAD = Math.random().toString(36).slice(2, 6);
+
+const players = new Map(); // pid -> {pid, name, color, score, online, leftAt, bot, view}
 let phase = 'lobby';
 let joinOrigin = location.origin;
 let pending = null; // the ask in progress
@@ -86,38 +96,97 @@ function stopTimer() {
 
 // ---------- Network ----------
 let ws = null;
+let stopped = false; // this TV was opened in another tab
+let heard = Date.now();
 function connect() {
+  if (stopped) return;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${proto}//${location.host}/ws?role=tv&room=${ROOM}`);
-  ws.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
-  ws.onclose = () => setTimeout(connect, 1000);
+  const sock = new WebSocket(`${proto}//${location.host}/ws?role=tv&room=${ROOM}&key=${TV_KEY}`);
+  ws = sock;
+  heard = Date.now();
+  sock.onmessage = (e) => { heard = Date.now(); try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
+  sock.onclose = () => { if (ws === sock) setTimeout(connect, 1000); };
 }
 function tell(pid, d) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ to: pid, d }));
+}
+// A heartbeat both ways: the relay drops silent connections, and the TV
+// reconnects if the relay has gone quiet without closing.
+setInterval(() => {
+  if (!ws || ws.readyState !== 1) return;
+  if (Date.now() - heard > 40000) { ws.close(); return; }
+  ws.send(JSON.stringify({ t: 'hb' }));
+}, 15000);
+
+function pickColor() {
+  const used = new Set([...players.values()].map((p) => p.color));
+  return COLORS.find((c) => !used.has(c)) || COLORS[players.size % COLORS.length];
+}
+// People who count toward the cap: here now, or dropped a moment ago.
+function seats() {
+  const now = Date.now();
+  return [...players.values()].filter((p) => !p.bot && (p.online || now - p.leftAt < RECENT_MS)).length;
+}
+
+function goOffline(p) {
+  if (!p.online) return;
+  p.online = false;
+  p.leftAt = Date.now();
+  if (phase === 'lobby') { refreshLobby(); return; }
+  // Give the phone a moment to come back before the question stops waiting for it.
+  setTimeout(() => { if (pending) checkDone(pending); }, GRACE_MS + 100);
+  if (pending) renderWho(pending);
 }
 
 function onMessage(m) {
   if (m.t === 'join') {
     let p = players.get(m.pid);
     if (!p) {
-      p = { pid: m.pid, name: m.name, color: COLORS[players.size % COLORS.length], score: 0, online: true, bot: false, view: null };
+      if (phase === 'lobby') {
+        // Free the seats of people who left the lobby a while ago.
+        for (const q of [...players.values()]) if (!q.online && !q.bot && Date.now() - q.leftAt >= RECENT_MS) players.delete(q.pid);
+      }
+      if (seats() >= MAX_PLAYERS) {
+        tell(m.pid, { t: 'view', view: waitView('The room is full', `${MAX_PLAYERS} elves are already playing. Cheer them on!`) });
+        return;
+      }
+      p = { pid: m.pid, name: m.name, color: pickColor(), score: 0, online: true, leftAt: 0, bot: false, view: null };
       players.set(p.pid, p);
     }
     p.online = true;
     p.name = m.name;
     if (phase === 'lobby') refreshLobby();
-    else setView(p, p.view || waitView('Game in progress', 'You join at the next question.'));
+    else {
+      // An old question's view is no use any more; the current one is.
+      const stale = p.view && p.view.id && !(pending && pending.id === p.view.id);
+      setView(p, !p.view || stale ? waitView('Game in progress', 'You join at the next question.') : p.view);
+      if (pending) renderWho(pending);
+    }
   } else if (m.t === 'leave') {
     const p = players.get(m.pid);
-    if (!p) return;
-    p.online = false;
-    if (phase === 'lobby') { players.delete(p.pid); refreshLobby(); }
-    else if (pending) checkDone(pending);
+    if (p) goOffline(p);
+  } else if (m.t === 'roster') {
+    const here = new Set(m.pids || []);
+    for (const p of [...players.values()]) if (!p.bot && p.online && !here.has(p.pid)) goOffline(p);
+  } else if (m.t === 'replaced') {
+    stopped = true;
+    ws = null;
+    show(`<div class="center-col"><div class="tv-title display">This TV moved</div>
+      <div class="tv-sub">The game is open in another tab or window. Close this one.</div></div>`);
+  } else if (m.t === 'taken') {
+    // Another TV owns this room code. Start a fresh room rather than fight over it.
+    ROOM = randomCode();
+    session.set('room', ROOM);
+    if (phase === 'lobby') refreshLobby();
   } else if (m.t === 'p') {
     const p = players.get(m.pid);
     if (!p || !m.d) return;
-    if (m.d.t === 'hello') setView(p, p.view || waitView('Hello', 'Look at the TV.'));
-    else if (m.d.t === 'answer') receive(p, m.d.id, m.d.value);
+    if (m.d.t === 'hello') {
+      // A page that keeps saying hello would make the TV re-send big drawings.
+      if (Date.now() - (p.helloAt || 0) < 2000) return;
+      p.helloAt = Date.now();
+      setView(p, p.view || waitView('Hello', 'Look at the TV.'));
+    } else if (m.d.t === 'answer') receive(p, m.d.id, m.d.value);
     else if (m.d.t === 'start' && phase === 'lobby' && p === vip()) runPack(m.d.games);
   }
 }
@@ -134,6 +203,12 @@ function setView(p, view) {
 }
 
 function active() { return [...players.values()].filter((p) => p.online); }
+// Who gets the next question: everyone here, plus anyone who dropped a moment
+// ago, so a phone that is reconnecting is not left out of a whole round.
+function inPlay() {
+  const now = Date.now();
+  return [...players.values()].filter((p) => p.online || now - p.leftAt < RECENT_MS);
+}
 function vip() { return [...players.values()].find((p) => p.online && !p.bot) || null; }
 
 // Shows each player the view from makeView(player) and resolves with a Map of
@@ -142,7 +217,7 @@ function vip() { return [...players.values()].find((p) => p.online && !p.bot) ||
 // botLines are what test players type for a text view.
 function ask(list, makeView, { seconds = 45, botLines = BOT_LINES } = {}) {
   return new Promise((resolve) => {
-    const job = { id: `a${++askSeq}`, expect: [], views: new Map(), answers: new Map(), done: false, botLines };
+    const job = { id: `${LOAD}${++askSeq}`, expect: [], views: new Map(), answers: new Map(), done: false, botLines };
     job.finish = () => {
       if (job.done) return;
       job.done = true;
@@ -193,7 +268,9 @@ function receive(p, id, value) {
 }
 
 function checkDone(job) {
-  if (job.expect.every((p) => job.answers.has(p.pid) || !p.online)) job.finish();
+  if (job.done) return;
+  const now = Date.now();
+  if (job.expect.every((p) => job.answers.has(p.pid) || (!p.online && now - p.leftAt >= GRACE_MS))) job.finish();
 }
 
 function botAnswer(job, p, view) {
@@ -275,9 +352,10 @@ async function runPack(ids) {
   const list = GAMES.filter((g) => !Array.isArray(ids) || ids.includes(g.id));
   if (!list.length || phase !== 'lobby') return;
   phase = 'play';
+  for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
   for (const p of players.values()) p.score = 0;
   const api = {
-    players: active, ask, show, esc, sleep, shuffle, bauble,
+    players: inPlay, ask, show, esc, sleep, shuffle, bauble,
     get: (pid) => players.get(pid),
     // Draws list[i].drawing into every <canvas data-i="i"> of the scene.
     paint: (list) => document.querySelectorAll('#scene canvas[data-i]')
@@ -301,20 +379,35 @@ async function runPack(ids) {
   refreshLobby();
 }
 
-// ---------- Keys on the TV, for testing without a full room ----------
-$('#keys').textContent = 'B: add a test player   Space: start';
+// ---------- Keys on the TV, for testing without a full room (open with ?test) ----------
+if (TEST) $('#keys').textContent = 'B: add a test player   Space: start';
 addEventListener('keydown', (e) => {
-  if (phase !== 'lobby') return;
+  if (!TEST || phase !== 'lobby') return;
   if (e.key === 'b' || e.key === 'B') {
     const n = botSeq++;
     const pid = `bot${n}`;
-    players.set(pid, { pid, name: BOT_NAMES[n % BOT_NAMES.length], color: COLORS[players.size % COLORS.length], score: 0, online: true, bot: true, view: null });
+    players.set(pid, { pid, name: BOT_NAMES[n % BOT_NAMES.length], color: pickColor(), score: 0, online: true, leftAt: 0, bot: true, view: null });
     refreshLobby();
   } else if (e.key === ' ') {
     e.preventDefault();
     if (active().length) runPack();
   }
 });
+
+// ---------- Keep the TV awake ----------
+// The lock is dropped whenever the page is hidden, so ask again when it is back.
+let wakeLock = null;
+async function stayAwake() {
+  if (!navigator.wakeLock || document.visibilityState !== 'visible' || wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch {}
+}
+document.addEventListener('visibilitychange', stayAwake);
+addEventListener('pointerdown', stayAwake);
+addEventListener('keydown', stayAwake);
+stayAwake();
 
 // ---------- Start ----------
 (async () => {
