@@ -48,7 +48,8 @@ const COLORS = [
   '#d62839', '#1f9d55', '#f2a20c', '#3a86ff', '#c9184a', '#2ec4b6', '#9b5de5', '#f3722c',
   '#577590', '#90be6d', '#b5179e', '#bc6c25', '#4cc9f0', '#588157', '#e5383b', '#7209b7',
 ];
-const BOT_NAMES = ['Rudolph', 'Blitzen', 'Mrs Claus', 'Frosty', 'Tonttu', 'Grinch', 'Comet', 'Vixen'];
+const BOT_NAMES = ['Rudolph', 'Blitzen', 'Mrs Claus', 'Frosty', 'Tonttu', 'Grinch', 'Comet', 'Vixen',
+  'Dasher', 'Cupid', 'Prancer', 'Jack Frost', 'Gingerbread', 'Olaf', 'Donner'];
 const BOT_LINES = [
   'A rubber duck that reviews my code', 'Socks. Again.', 'World peace and a faster CI',
   'One week without meetings', 'Artisanal coal', 'A reindeer with a pilot licence',
@@ -59,7 +60,10 @@ const MAX_PLAYERS = 16; // people; test players do not count
 const GRACE_MS = 8000; // a dropped phone gets this long to come back before the TV stops waiting for it
 const RECENT_MS = 60000; // a phone that dropped this recently is still dealt into new questions
 const HURRY_S = 15; // once most have answered, the rest get this long
-const TEST = new URLSearchParams(location.search).has('test');
+// ?test: B adds a test player and Space starts. ?practice: practice.html drives the
+// same test mode from its own bar (see Practice at the end of this file).
+const PRACTICE = new URLSearchParams(location.search).has('practice');
+const TEST = PRACTICE || new URLSearchParams(location.search).has('test');
 
 const randomCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
 const session = {
@@ -146,8 +150,13 @@ const Sound = (() => {
   function unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    if (!ctx) ctx = new AC();
-    if (ctx.state === 'suspended') ctx.resume().then(() => { if (phase === 'lobby') refreshLobby(); }, () => {});
+    if (!ctx) {
+      ctx = new AC();
+      // The lobby's "click to turn the sound on" goes away once the sound is on,
+      // whether the context starts running at once or only after resume().
+      ctx.onstatechange = () => { if (phase === 'lobby') refreshLobby(); };
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
   function note(freq, at, dur, type = 'triangle', vol = 0.16) {
     const t = ctx.currentTime + at;
@@ -183,10 +192,17 @@ const Sound = (() => {
     go: () => { note(G5, 0, 0.1, 'square', 0.08); note(G5, 0.16, 0.1, 'square', 0.08); note(C6, 0.32, 0.45, 'square', 0.1); },
     lock: () => note(300, 0, 0.05, 'square', 0.05),
   };
+  let muted = false; // only the practice page mutes
   return {
     unlock,
-    get on() { return !!ctx && ctx.state === 'running'; },
-    play(name) { try { if (ctx && ctx.state === 'running' && CUES[name]) CUES[name](); } catch {} },
+    get on() { return !muted && !!ctx && ctx.state === 'running'; },
+    get muted() { return muted; },
+    mute(flag) {
+      muted = !!flag;
+      if (muted) { try { speechSynthesis.cancel(); } catch {} }
+      if (phase === 'lobby') refreshLobby();
+    },
+    play(name) { try { if (!muted && ctx && ctx.state === 'running' && CUES[name]) CUES[name](); } catch {} },
   };
 })();
 
@@ -757,7 +773,7 @@ function refreshLobby() {
   $('#lobby-sub').textContent = list.length
     ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Waiting for a phone to start.'}`
     : 'Scan the code to join.';
-  $('#lobby-sound').textContent = Sound.on ? '' : 'Click anywhere on this screen to turn the sound on.';
+  $('#lobby-sound').textContent = Sound.on || Sound.muted ? '' : 'Click anywhere on this screen to turn the sound on.';
   const crowd = $('#crowd');
   crowd.classList.toggle('many', list.length > 10);
   crowd.innerHTML = list.map((p) => `
@@ -879,7 +895,8 @@ function makeApi() {
 }
 
 // ids: the rounds the host picked; without a list, the recommended ones.
-async function runPack(ids, { resume = false } = {}) {
+// intro: false skips the look at the lobby game's ornaments (practice runs of one round).
+async function runPack(ids, { resume = false, intro = true } = {}) {
   const list = GAMES.filter((g) => (Array.isArray(ids) ? ids.includes(g.id) : g.on));
   if (!list.length || phase !== 'lobby') return;
   phase = 'play';
@@ -894,7 +911,7 @@ async function runPack(ids, { resume = false } = {}) {
   save();
   const api = makeApi();
   // The lobby game ends with a look at everyone's ornaments.
-  if (!resume) { try { await ornamentCheck(api); } catch (err) { console.error(err); } }
+  if (!resume && intro) { try { await ornamentCheck(api); } catch (err) { console.error(err); } }
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
     show(`<div class="center-col"><div class="tv-title display">${esc(game.name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
@@ -938,21 +955,57 @@ async function runPack(ids, { resume = false } = {}) {
   refreshLobby();
 }
 
-// ---------- Keys on the TV, for testing without a full room (open with ?test) ----------
-if (TEST) $('#keys').textContent = 'B: add a test player   Space: start';
+// ---------- Test players, for trying the game without a full room ----------
+// They answer by themselves (botAnswer) and never become the host.
+function makeBot() {
+  const n = botSeq++;
+  const pid = `bot${n}`;
+  const orn = Ornament.CARDS.map(() => (Math.random() < 0.5 ? 0 : 1));
+  players.set(pid, { pid, name: uniqueName(BOT_NAMES[n % BOT_NAMES.length], pid), color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: true, view: null, orn, mission: null });
+}
+const bots = () => [...players.values()].filter((p) => p.bot);
+
+// Keys on the TV (open with ?test): B adds a test player, Space starts.
+if (TEST && !PRACTICE) $('#keys').textContent = 'B: add a test player   Space: start';
 addEventListener('keydown', (e) => {
   if (!TEST || phase !== 'lobby') return;
   if (e.key === 'b' || e.key === 'B') {
-    const n = botSeq++;
-    const pid = `bot${n}`;
-    const orn = Ornament.CARDS.map(() => (Math.random() < 0.5 ? 0 : 1));
-    players.set(pid, { pid, name: uniqueName(BOT_NAMES[n % BOT_NAMES.length], pid), color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: true, view: null, orn, mission: null });
+    makeBot();
     refreshLobby();
   } else if (e.key === ' ') {
     e.preventDefault();
     if (active().length) runPack();
   }
 });
+
+// What practice.html reads and calls in the TV page it shows (same origin).
+if (TEST) {
+  globalThis.Practice = {
+    state() {
+      const next = phase === 'play' ? GAMES.find((g) => g.id === plan.find((id) => !played.includes(id))) : null;
+      return {
+        room: ROOM, phase, round: next ? next.name : '',
+        bots: bots().length, people: active().filter((p) => !p.bot).length, muted: Sound.muted,
+        games: GAMES.map(({ id, name, mins, on }) => ({ id, name, mins, on: !!on })),
+      };
+    },
+    // Test players come and go between games, and the room holds 16 in all.
+    setBots(n) {
+      if (phase !== 'lobby') return;
+      while (bots().length < n && active().length < MAX_PLAYERS) makeBot();
+      for (const p of bots().slice(Math.max(0, n))) players.delete(p.pid);
+      refreshLobby();
+    },
+    // One round starts at once; without ids, the rounds that are on by default, as from the host's phone.
+    play(ids) {
+      if (phase !== 'lobby' || !active().length) return;
+      runPack(ids, { intro: !Array.isArray(ids) });
+    },
+    skip, end: endPack,
+    mute: (flag) => Sound.mute(flag),
+    unlock: () => Sound.unlock(),
+  };
+}
 
 // ---------- Keep the TV awake, and allow sound ----------
 // The lock is dropped whenever the page is hidden, so ask again when it is back.

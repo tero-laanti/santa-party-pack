@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Practice · Santa's Party Pack</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="practice.css">
+</head>
+<body class="practice">
+<header class="pbar">
+  <b class="display ptitle">Practice</b>
+  <div class="pgroup" title="Test players that answer by themselves. Change them between games.">
+    <span>NPCs</span>
+    <button class="chip" id="npc-less" aria-label="One NPC fewer">−</button>
+    <b class="pcount" id="npc-count">·</b>
+    <button class="chip" id="npc-more" aria-label="One NPC more">+</button>
+  </div>
+  <div class="pgroup" id="pick">
+    <select id="round" aria-label="What to play"></select>
+    <button class="chip go" id="play">▶ Play</button>
+  </div>
+  <div class="pgroup" id="playing" hidden>
+    <span class="pnow" id="now"></span>
+    <button class="chip" id="skip">Skip step</button>
+    <button class="chip stop" id="end">End game</button>
+  </div>
+  <span class="pspace"></span>
+  <button class="chip" id="sound"></button>
+  <button class="chip" id="fresh" title="Start over in a new room: clears the scores and the players">New room</button>
+</header>
+<main class="pstage">
+  <div class="ptv"><iframe id="tv" title="The TV" src="index.html?practice" allow="autoplay; screen-wake-lock"></iframe></div>
+  <div class="pphone"><div class="pframe"><iframe id="phone" title="Your phone" allow="screen-wake-lock"></iframe></div></div>
+</main>
+<p class="pnote" id="note">You're the host on the phone on the right, and the NPCs answer by themselves. A real phone can join too: scan the code on the TV.</p>
+<script src="practice.js"></script>
+</body>
+</html>

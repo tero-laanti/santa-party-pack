@@ -1,0 +1,141 @@
+// Practice against NPCs: the TV and your phone side by side in one window, with
+// test players (NPCs) that answer by themselves. The TV runs in test mode
+// (index.html?practice), and this page drives it through the TV page's
+// Practice object (end of tv.js). Both frames are on this page's origin.
+'use strict';
+
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+  const store = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch {} },
+  };
+  const MAX_PLAYERS = 16; // as on the TV
+  const MIN_NPCS = 2; // the rounds are made for three players or more
+  const tvFrame = $('#tv');
+  const phoneFrame = $('#phone');
+
+  let npcs = Math.min(MAX_PLAYERS - 1, Math.max(MIN_NPCS, Number(store.get('practice-npcs')) || 7));
+  let muted = store.get('practice-muted') === '1';
+  // Your phone keeps one player id, so reloading this page rejoins as the same player.
+  const pid = store.get('practice-pid') || (() => {
+    const made = `practice-${Math.random().toString(36).slice(2, 10)}`;
+    store.set('practice-pid', made);
+    return made;
+  })();
+  let name = 'You';
+  let phoneRoom = null; // the room your phone was sent to
+  let listed = false;
+  let loadedAt = Date.now(); // when the TV frame last started loading
+  let last = null; // the TV's latest state
+
+  const tv = () => { try { return tvFrame.contentWindow.Practice || null; } catch { return null; } };
+
+  // The name your phone joined with before in this browser, or the one Slopfest knows.
+  async function myName() {
+    const saved = (store.get('name') || '').trim();
+    if (saved) return saved;
+    try {
+      const res = await fetch('/.slopfest/me');
+      if (res.ok) {
+        const n = String((await res.json()).name || '').trim();
+        if (n) return n;
+      }
+    } catch {}
+    return 'You';
+  }
+
+  function listGames(games) {
+    const select = $('#round');
+    const mins = games.filter((g) => g.on).reduce((sum, g) => sum + g.mins, 0);
+    select.replaceChildren(
+      new Option(`The default pack · ${Math.round(mins)} min`, ''),
+      ...games.map((g) => new Option(`${g.name} · ${g.mins} min`, g.id)));
+    const saved = store.get('practice-round');
+    if (saved && games.some((g) => g.id === saved)) select.value = saved;
+    listed = true;
+  }
+
+  function render(s) {
+    const lobby = s.phase === 'lobby';
+    $('#npc-count').textContent = s.bots;
+    $('#npc-less').disabled = !lobby || npcs <= MIN_NPCS;
+    $('#npc-more').disabled = !lobby || npcs >= MAX_PLAYERS - 1 || s.bots + s.people >= MAX_PLAYERS;
+    $('#pick').hidden = !lobby;
+    $('#playing').hidden = lobby;
+    $('#now').textContent = s.round || 'Final scores';
+    $('#sound').textContent = muted ? '🔇 Muted' : '🔊 Sound';
+  }
+
+  function tick() {
+    const api = tv();
+    let s = null;
+    try { s = api && api.state(); } catch {}
+    if (!s) {
+      if (Date.now() - loadedAt > 10000) {
+        $('#note').textContent = "The TV didn't start in this window. Open the TV page with ?test instead, press B to add NPCs, and join with your phone.";
+      }
+      return;
+    }
+    last = s;
+    if (s.room !== phoneRoom) {
+      phoneRoom = s.room;
+      phoneFrame.src = `phone.html?${new URLSearchParams({ room: s.room, pid, name })}`;
+    }
+    if (s.muted !== muted) api.mute(muted);
+    // Bring the NPCs to the number picked, between games and within the room's 16.
+    if (s.phase === 'lobby' && (s.bots > npcs || (s.bots < npcs && s.bots + s.people < MAX_PLAYERS))) {
+      api.setBots(npcs);
+      s = api.state();
+      last = s;
+    }
+    if (!listed) listGames(s.games);
+    render(s);
+  }
+
+  function changeNpcs(by) {
+    npcs = Math.min(MAX_PLAYERS - 1, Math.max(MIN_NPCS, npcs + by));
+    store.set('practice-npcs', String(npcs));
+    tick();
+  }
+  $('#npc-less').addEventListener('click', () => changeNpcs(-1));
+  $('#npc-more').addEventListener('click', () => changeNpcs(1));
+
+  $('#play').addEventListener('click', () => {
+    const api = tv();
+    if (!api) return;
+    const id = $('#round').value;
+    store.set('practice-round', id);
+    if (!muted) api.unlock();
+    api.play(id ? [id] : null);
+    tick();
+  });
+  $('#skip').addEventListener('click', () => { const api = tv(); if (api) api.skip(); });
+  $('#end').addEventListener('click', () => { const api = tv(); if (api) api.end(); });
+
+  $('#sound').addEventListener('click', () => {
+    muted = !muted;
+    store.set('practice-muted', muted ? '1' : '0');
+    const api = tv();
+    if (api) {
+      api.mute(muted);
+      if (!muted) api.unlock();
+    }
+    if (last) render(last);
+  });
+
+  // The TV keeps its room in this tab's session storage; without it, it opens a new one.
+  $('#fresh').addEventListener('click', () => {
+    for (const key of ['room', 'tvkey', 'pack']) { try { sessionStorage.removeItem(key); } catch {} }
+    phoneRoom = null;
+    phoneFrame.src = 'about:blank';
+    loadedAt = Date.now();
+    tvFrame.contentWindow.location.reload();
+  });
+
+  myName().then((n) => {
+    name = n.slice(0, 16);
+    tick();
+    setInterval(tick, 400);
+  });
+})();

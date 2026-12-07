@@ -11,8 +11,9 @@
 <link rel="stylesheet" href="rounds/casino.css">
 <link rel="stylesheet" href="rounds/derby.css">
 <script>
-  // A phone that lands here wants the controller, not the TV screen.
-  if (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 700) {
+  // A phone that lands here wants the controller, not the TV screen. (The practice
+  // page shows this TV in a small frame, even on a phone, so a frame stays.)
+  if (window.top === window && matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 700) {
     location.replace('phone.html' + location.search);
   }
 </script>

@@ -49,13 +49,24 @@ node server/server.js
 
 Open `http://localhost:3030` on the computer connected to the TV. Phones on the same Wi-Fi join by scanning the QR code. The first phone to join is the host and starts the rounds.
 
-To test without a full room, open the TV page as `http://localhost:3030/?test`. Then `B` adds a test player that answers by itself and `Space` starts the rounds that are on by default. Without `?test` the keys do nothing, so they are safe on party night.
+To try the rounds alone, use the [practice page](#practice-against-npcs). To test with real phones but without a full room, open the TV page as `http://localhost:3030/?test`. Then `B` adds a test player that answers by itself and `Space` starts the rounds that are on by default. Without `?test` the keys do nothing, so they are safe on party night.
 
 A room holds at most 16 people. Only the TV tab that opened a room can show it: another tab or computer that tries to use the same room code gets a new room instead. If you open the TV in a second tab, the first one stops.
 
 The TV and the phones ask the browser to keep the screen on. Also turn off display sleep on the computer connected to the TV, since not every browser allows it. Phones on a plain `http://` address can't keep their screen on.
 
 Click anywhere on the TV page once to turn the sound on; browsers block sound until then.
+
+## Practice against NPCs
+
+Open `http://localhost:3030/practice.html` to try the rounds by yourself. One window shows the TV and your phone side by side, and NPCs fill the room and answer by themselves. Your phone is the host.
+
+- **NPCs**: how many play with you, from 2 to 15. Change it between games.
+- **Play**: starts one round at once, or the default pack. The host's phone can pick rounds as usual too.
+- **Skip step** and **End game** do what they do on the host's phone.
+- **Sound** turns the TV's sound on or off. **New room** starts over with new scores.
+
+A real phone can join the practice room too, by scanning the code on the TV. On a phone screen, the TV sits above your phone. The NPCs answer at random, so they are easy to beat.
 
 ## During the game
 
@@ -105,6 +116,7 @@ Keep the mission words out of these too.
 
   The kinds they add are `grab` (Merry Merge Conflict), `pair` (Rooftop Run), `bet` (Korvatunturi's Casino), and `carrots` and `quiz` (Reindeer Derby). Memory Leak uses the built-in `choice`, so it has no phone file. To add a round, add its tags next to the others: the TV script and the CSS in `public/index.html`, and the phone script and the CSS in `public/phone.html`.
 - `public/ornament.js` is Ornament Hash, shared by the TV and the phones.
+- `public/practice.html` and `public/practice.js` are the practice page. It shows the TV (`index.html?practice`, the same test mode as `?test`) and a phone in frames, and drives the TV through the `Practice` object at the end of `tv.js`.
 - `public/draw.js` draws and checks drawings. A drawing travels as a list of strokes and stamps, not as a picture.
 - `public/theme.css` is the shared look.
 
