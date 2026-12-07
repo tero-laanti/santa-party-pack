@@ -21,10 +21,15 @@ const pid = query.get('pid') || store.get('pid') || (() => {
 let ws = null;
 let tvOn = false;
 let joined = false;
+let seenView = false; // the TV has talked to this phone before
+let failures = 0; // connection attempts in a row that never opened
 let viewTimer = null;
 let viewEnd = 0;
 let shownId = null; // id of the question on screen, so a re-sent view keeps what is half done
+let outbox = null; // the answer sent for the question on screen, until the TV confirms it
+let onRetime = null; // lets the screen on show a new deadline
 let heard = Date.now();
+let tvOffTimer = null;
 
 // Work in progress survives a reconnect or a reload of this tab.
 const drafts = {
@@ -46,8 +51,9 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-function screen(...children) { $('#main').replaceChildren(...children); }
+function screen(...children) { $('#main').replaceChildren(...children); $('#main').scrollTop = 0; }
 
+let veilAction = null;
 function veil(title, text, canLeave = false, button = null) {
   $('#veil').hidden = !title;
   $('#veil-title').textContent = title || '';
@@ -56,10 +62,10 @@ function veil(title, text, canLeave = false, button = null) {
   $('#veil-btn').textContent = button ? button.text : 'Change room code';
   veilAction = button ? button.action : null;
 }
-let veilAction = null;
 $('#veil-btn').addEventListener('click', () => (veilAction || leave)());
 function leave() {
   joined = false;
+  clearTimeout(tvOffTimer);
   if (ws) ws.close();
   veil(null);
   joinScreen();
@@ -68,8 +74,9 @@ function leave() {
 // ---------- Joining ----------
 function joinScreen(error = '') {
   $('#bar').hidden = true;
+  $('#hostbar').hidden = true;
   const code = el('input', { class: 'field code', maxlength: '4', placeholder: 'CODE', value: room, autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Room code' });
-  const who = el('input', { class: 'field', maxlength: '16', placeholder: 'Your name', value: name, autocomplete: 'off', 'aria-label': 'Your name' });
+  const who = el('input', { class: 'field', maxlength: '16', placeholder: 'Your name', value: name, autocomplete: 'off', enterkeyhint: 'go', 'aria-label': 'Your name' });
   const problem = el('p', { class: 'error', text: error });
   const go = () => {
     const c = code.value.trim().toUpperCase();
@@ -81,6 +88,7 @@ function joinScreen(error = '') {
     store.set('name', name);
     connect();
   };
+  who.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   screen(el('div', { class: 'center' },
     el('h1', { class: 'big display', text: "Santa's Party Pack" }),
     el('p', { class: 'hint', text: 'Enter the room code from the TV.' }),
@@ -90,17 +98,21 @@ function joinScreen(error = '') {
 
 function connect() {
   joined = true;
-  veil('Joining', `Room ${room}`);
+  if (!seenView) veil('Joining', `Room ${room}`);
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const q = new URLSearchParams({ role: 'phone', room, pid, name });
   const sock = new WebSocket(`${proto}//${location.host}/ws?${q}`);
+  let opened = false;
   ws = sock;
   heard = Date.now();
-  sock.onopen = () => send({ t: 'hello' });
+  sock.onopen = () => { opened = true; failures = 0; send({ t: 'hello' }); };
   sock.onmessage = (e) => { heard = Date.now(); try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   sock.onclose = () => {
     if (!joined || ws !== sock) return;
-    veil('Reconnecting', 'Hold on.');
+    if (!opened) failures++;
+    veil('Reconnecting', failures >= 5
+      ? "Can't reach the game. Are you on the same Wi-Fi as the TV?"
+      : 'Hold on.', failures >= 5);
     setTimeout(() => { if (joined && ws === sock) connect(); }, 1000);
   };
 }
@@ -115,6 +127,14 @@ setInterval(() => {
 
 function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 
+// An answer is kept until the TV confirms it, and sent again whenever the TV
+// may have missed it (it was away, or it shows the same question again).
+function answer(id, value) {
+  outbox = { id, value };
+  send({ t: 'answer', id, value });
+}
+function resend() { if (outbox) send({ t: 'answer', id: outbox.id, value: outbox.value }); }
+
 function onMessage(m) {
   if (m.t === 'replaced') {
     // The same player opened the game in another tab. Stop here instead of
@@ -125,11 +145,20 @@ function onMessage(m) {
       { text: 'Play here instead', action: () => { veil(null); connect(); } });
   } else if (m.t === 'tv') {
     tvOn = m.on;
-    if (tvOn) veil(null);
-    else veil('Waiting for the TV', `No game is open with the code ${room} right now.`, true);
+    clearTimeout(tvOffTimer);
+    if (tvOn) { veil(null); resend(); return; }
+    if (!seenView) { veil('Waiting for the TV', `No game is open with the code ${room} right now.`, true); return; }
+    // Mid-game this is nearly always a blip of the TV's connection.
+    veil('The TV lost its connection', 'Hold on, it is coming back.');
+    tvOffTimer = setTimeout(() => {
+      if (!tvOn) veil('The TV is still away', `No game is open with the code ${room} right now.`, true);
+    }, 30000);
   } else if (m.t === 'view') {
+    seenView = true;
     veil(null);
     showMe(m.me);
+    if (outbox && m.view.id === outbox.id) resend();
+    else outbox = null;
     render(m.view);
   }
 }
@@ -138,10 +167,17 @@ function showMe(me) {
   if (!me) return;
   $('#bar').hidden = false;
   $('#me-bauble').style.setProperty('--c', me.color);
-  $('#me-initial').textContent = me.name.trim().charAt(0).toUpperCase() || '?';
+  $('#me-initial').textContent = me.initial || '?';
   $('#me-name').textContent = me.name;
-  $('#me-score').textContent = me.score ? `${me.score} pts` : '';
+  $('#me-score').textContent = [me.score ? `${me.score} pts` : '', me.rank || ''].filter(Boolean).join(' · ');
+  $('#hostbar').hidden = !me.host;
 }
+
+// ---------- Host controls during play ----------
+$('#host-skip').addEventListener('click', () => send({ t: 'host', action: 'skip' }));
+$('#host-end').addEventListener('click', () => {
+  if (confirm('End the game now and show the final scores?')) send({ t: 'host', action: 'end' });
+});
 
 // ---------- Views ----------
 // Counts down the time the TV allows. Just before the TV closes the question,
@@ -152,20 +188,23 @@ function countdown(view, onTick, onEnd) {
   const tick = () => {
     const ms = viewEnd - Date.now();
     onTick(Math.max(0, Math.ceil(ms / 1000)));
-    if (ms <= 1500) { clearInterval(viewTimer); viewTimer = null; onEnd(); }
+    if (ms <= 1500) { clearInterval(viewTimer); viewTimer = null; if (onEnd) onEnd(); }
   };
   viewTimer = setInterval(tick, 250);
   tick();
 }
 
 function render(view) {
-  // The TV re-sends the current view after a reconnect. Keep the screen as it
-  // is, so a half-done drawing or answer is not wiped, and only fix the clock.
+  // The TV re-sends the current view after a reconnect, or with less time when
+  // most people have answered. Keep the screen as it is, so a half-done drawing
+  // or answer is not wiped, and only fix the clock.
   if (view.id && view.id === shownId) {
     if (viewTimer && view.left) viewEnd = Date.now() + view.left * 1000;
+    if (onRetime) onRetime();
     return;
   }
   shownId = view.id || null;
+  onRetime = null;
   clearInterval(viewTimer);
   viewTimer = null;
   if (view.kind === 'wait') {
@@ -173,60 +212,114 @@ function render(view) {
       el('h1', { class: 'big display', text: view.title }),
       el('p', { class: 'hint', text: view.text || '' })));
   } else if (view.kind === 'lobby') {
-    const count = `${view.players} ${view.players === 1 ? 'player' : 'players'} in the room.`;
-    const buttons = view.games.map((g) =>
-      el('button', { class: 'btn paper', onclick: () => send({ t: 'start', games: [g.id] }) },
-        el('div', { text: g.name }),
-        el('div', { style: 'font-size:15px;font-weight:400', text: g.blurb })));
-    screen(el('div', { class: 'center' },
-      el('h1', { class: 'big display', text: "You're the host" }),
-      el('p', { class: 'hint', text: `${count} Start when everyone is in.` }),
-      el('div', { class: 'stack' },
-        ...(view.games.length > 1
-          ? [el('button', { class: 'btn green', text: 'Play the whole pack', onclick: () => send({ t: 'start' }) })]
-          : []),
-        ...buttons)));
+    lobbyView(view);
   } else if (view.kind === 'text') {
     textView(view);
   } else if (view.kind === 'choice') {
-    screen(
-      el('div', { class: 'card prompt', text: view.prompt }),
-      el('div', { class: 'stack' }, ...view.options.map((text, index) =>
-        el('button', { class: 'btn paper', text, onclick: () => send({ t: 'answer', id: view.id, value: index }) }))));
+    choiceView(view);
   } else if (view.kind === 'draw') {
     drawView(view);
   }
 }
 
+function lobbyView(view) {
+  const count = `${view.players} ${view.players === 1 ? 'player' : 'players'} in the room.`;
+  const buttons = view.games.map((g) =>
+    el('button', { class: 'btn paper', onclick: () => send({ t: 'start', games: [g.id] }) },
+      el('div', { text: g.name }),
+      el('div', { style: 'font-size:15px;font-weight:400', text: g.blurb })));
+  const first = [];
+  if (view.resume) {
+    first.push(el('button', { class: 'btn green', text: `Continue the game (${view.resume} ${view.resume === 1 ? 'round' : 'rounds'} left)`, onclick: () => send({ t: 'continue' }) }));
+  }
+  if (view.games.length > 1) {
+    first.push(el('button', { class: view.resume ? 'btn' : 'btn green', text: view.resume ? 'Start over' : 'Play the whole pack', onclick: () => send({ t: 'start' }) }));
+  }
+  screen(el('div', { class: 'center' },
+    el('h1', { class: 'big display', text: "You're the host" }),
+    el('p', { class: 'hint', text: `${count} Start when everyone is in. During the game you can skip a step or end the game from the bar at the bottom.` }),
+    el('div', { class: 'stack' }, ...first, ...buttons)));
+}
+
 function textView(view) {
   const max = view.max || 80;
-  const box = el('textarea', { class: 'field', maxlength: String(max), placeholder: view.placeholder || '', 'aria-label': 'Your answer' });
+  const box = el('textarea', { class: 'field', maxlength: String(max), placeholder: view.placeholder || '', enterkeyhint: 'send', 'aria-label': 'Your answer' });
   const count = el('div', { class: 'count', text: `0 / ${max}` });
   const problem = el('p', { class: 'error' });
-  const button = el('button', { class: 'btn green', text: 'Send' });
+  const button = el('button', { class: 'btn green send', text: 'Send' });
   const saved = drafts.get(view.id);
   if (typeof saved === 'string') box.value = saved.slice(0, max);
-  count.textContent = `${box.value.length} / ${max}`;
-  box.addEventListener('input', () => {
+  const changed = () => {
     count.textContent = `${box.value.length} / ${max}`;
     problem.textContent = '';
     drafts.set(view.id, box.value);
-  });
+  };
+  count.textContent = `${box.value.length} / ${max}`;
+  box.addEventListener('input', changed);
   const submit = (quiet) => {
-    const value = box.value.trim();
+    const value = box.value.replace(/\s+/g, ' ').trim();
     if (!value) { if (!quiet) problem.textContent = 'Write something first.'; return; }
-    send({ t: 'answer', id: view.id, value });
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    answer(view.id, value);
+    unstick(view.id, button, 'Send again');
   };
   button.addEventListener('click', () => submit(false));
+  // Answers are one line, so Enter sends instead of starting a new line.
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(false); } });
   const parts = [el('div', { class: view.drawing ? 'card prompt small' : 'card prompt', text: view.prompt })];
   let look = null;
   if (view.drawing) {
     look = el('canvas', { class: 'look', 'aria-label': 'The drawing to write about' });
     parts.push(look);
   }
-  screen(...parts, box, count, problem, button);
+  parts.push(box, count);
+  if (view.idea) {
+    parts.push(el('button', { class: 'chip idea', text: "Stuck? Use Santa's idea", onclick: () => { box.value = view.idea.slice(0, max); changed(); } }));
+  }
+  screen(...parts, problem, button);
   if (look) requestAnimationFrame(() => Draw.render(look, view.drawing));
-  countdown(view, (s) => { button.textContent = `Send · ${s}`; }, () => submit(true));
+  countdown(view, (s) => { if (!button.disabled) button.textContent = `Send · ${s}`; }, () => submit(true));
+}
+
+// If the TV has not confirmed an answer after a few seconds, let it be sent again.
+function unstick(id, button, label) {
+  setTimeout(() => {
+    if (shownId !== id || !button.isConnected) return;
+    button.disabled = false;
+    button.textContent = label;
+  }, 4000);
+}
+
+function choiceView(view) {
+  const clock = el('div', { class: 'clock' });
+  const status = el('p', { class: 'error' });
+  let retry = null;
+  const buttons = view.options.map((text, index) => el('button', {
+    class: 'btn paper option',
+    onclick: () => {
+      // Show at once that the vote is on its way, and let it be tapped again if it gets lost.
+      buttons.forEach((b, i) => { b.disabled = true; b.classList.toggle('picked', i === index); });
+      status.textContent = 'Sending…';
+      answer(view.id, index);
+      clearTimeout(retry);
+      retry = setTimeout(() => {
+        if (shownId !== view.id) return;
+        buttons.forEach((b) => { b.disabled = false; b.classList.remove('picked'); });
+        status.textContent = 'Not delivered. Tap again.';
+        outbox = null;
+        if (ws) ws.close();
+      }, 3000);
+    },
+  },
+  ...(view.nums ? [el('span', { class: 'num', text: String(view.nums[index]) })] : []),
+  el('span', { class: 'label', text })));
+  screen(
+    el('div', { class: 'card prompt' }, el('span', { text: view.prompt }), clock),
+    el('p', { class: 'hint', text: view.nums ? 'The numbers match the TV.' : '' }),
+    el('div', { class: 'stack' }, ...buttons),
+    status);
+  countdown(view, (s) => { clock.textContent = `${s} s`; }, null);
 }
 
 function drawView(view) {
@@ -240,6 +333,7 @@ function drawView(view) {
   let stamp = null;
   let stampSize = 1;
   let current = null;
+  let pointer = null; // only one finger draws at a time
   let repaint = null;
   let queued = false;
   const paint = () => {
@@ -250,14 +344,15 @@ function drawView(view) {
 
   const canvas = el('canvas', { class: 'easel', 'aria-label': 'Your drawing. Draw with your finger.' });
   const problem = el('p', { class: 'error' });
-  const button = el('button', { class: 'btn green', text: 'Done' });
+  const button = el('button', { class: 'btn green send', text: 'Done' });
+  const full = 'This drawing is full. Undo something first.';
 
   const dots = Draw.COLORS.map((c, i) => el('button', { class: 'dot', style: `background:${c}`, 'aria-label': `Colour ${i + 1}` }));
-  const stamps = STAMPS.map((s) => el('button', { 'aria-label': `Stamp: ${s.label}` }, el('img', { src: s.src, alt: '' })));
+  const stamps = view.stamps === false ? [] : STAMPS.map((s) => el('button', { 'aria-label': `Stamp: ${s.label}` }, el('img', { src: s.src, alt: '', draggable: 'false' })));
   const wool = Draw.WOOL.map((c, i) => el('button', { class: 'dot wool', style: `background:${c}`, 'aria-label': `Wool colour ${i + 1}` }));
   const sizeBtn = el('button', { class: 'chip', text: 'Thin pen' });
   const stampBtn = el('button', { class: 'chip', text: 'Stamp: M' });
-  const undoBtn = el('button', { class: 'chip', text: 'Undo' });
+  const undoBtn = el('button', { class: 'chip big', text: 'Undo' });
   const mark = () => {
     dots.forEach((d, i) => d.classList.toggle('on', stamp === null && i === color));
     stamps.forEach((b, i) => b.classList.toggle('on', STAMPS[i].id === stamp));
@@ -268,45 +363,67 @@ function drawView(view) {
   wool.forEach((w, i) => w.addEventListener('click', () => { drawing.base = i; mark(); paint(); keep(); }));
   sizeBtn.addEventListener('click', () => { size = 1 - size; sizeBtn.textContent = size ? 'Thick pen' : 'Thin pen'; });
   stampBtn.addEventListener('click', () => { stampSize = (stampSize + 1) % 3; stampBtn.textContent = `Stamp: ${'SML'[stampSize]}`; });
-  undoBtn.addEventListener('click', () => { drawing.ops.pop(); problem.textContent = ''; paint(); keep(); });
-
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
     const unit = (v) => Math.max(0, Math.min(1000, Math.round(v * 1000)));
     return [unit((e.clientX - r.left) / r.width), unit((e.clientY - r.top) / r.height)];
   };
+  // The TV keeps at most Draw.MAX_TOTAL numbers of ink, so the phone stops there too, and says so.
+  let used = Draw.size(drawing);
+  const hasInk = () => drawing.ops.length < Draw.MAX_OPS && used < Draw.MAX_TOTAL - 2;
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (drawing.ops.length >= Draw.MAX_OPS) { problem.textContent = 'This drawing is full. Undo something first.'; return; }
+    if (pointer !== null) return;
+    if (!hasInk()) { problem.textContent = full; return; }
+    pointer = e.pointerId;
     canvas.setPointerCapture(e.pointerId);
     const [x, y] = at(e);
     current = stamp
       ? { t: 'i', id: stamp, x, y, s: stampSize, r: Math.round(Math.random() * 24 - 12) }
       : { t: 's', c: color, w: size, p: [x, y] };
+    if (current.t === 's') used += 2;
     drawing.ops.push(current);
     problem.textContent = '';
     paint();
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!current) return;
+    if (!current || e.pointerId !== pointer) return;
     const [x, y] = at(e);
     if (current.t === 'i') { current.x = x; current.y = y; }
     else {
       const p = current.p;
       const dx = x - p[p.length - 2];
       const dy = y - p[p.length - 1];
-      if (dx * dx + dy * dy < 36 || p.length >= Draw.MAX_STROKE) return;
-      p.push(x, y);
+      if (dx * dx + dy * dy < 36) return;
+      if (used >= Draw.MAX_TOTAL - 2) { problem.textContent = full; return; }
+      if (p.length >= Draw.MAX_STROKE) {
+        // A long stroke carries on as a new one instead of stopping mid-line.
+        if (drawing.ops.length >= Draw.MAX_OPS) { problem.textContent = full; return; }
+        current = { t: 's', c: current.c, w: current.w, p: [p[p.length - 2], p[p.length - 1]] };
+        drawing.ops.push(current);
+        used += 2;
+      }
+      current.p.push(x, y);
+      used += 2;
     }
     paint();
   });
-  const lift = () => { if (current) keep(); current = null; };
+  const lift = (e) => {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    if (current) keep();
+    current = null;
+  };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
+  undoBtn.addEventListener('click', () => { drawing.ops.pop(); used = Draw.size(drawing); problem.textContent = ''; paint(); keep(); });
 
   const submit = (quiet) => {
     if (!drawing.ops.length) { if (!quiet) problem.textContent = 'Draw something first.'; return; }
-    send({ t: 'answer', id: view.id, value: drawing });
+    button.disabled = true;
+    button.textContent = 'Sending…';
+    answer(view.id, drawing);
+    unstick(view.id, button, 'Send again');
   };
   button.addEventListener('click', () => submit(false));
 
@@ -315,12 +432,12 @@ function drawView(view) {
     canvas,
     el('div', { class: 'tools' }, ...dots),
     el('div', { class: 'tools' }, sizeBtn, undoBtn, ...(blank ? [] : wool)),
-    el('div', { class: 'tray' }, ...stamps),
-    el('div', { class: 'tools' }, stampBtn, problem),
+    ...(stamps.length ? [el('div', { class: 'tray' }, ...stamps), el('div', { class: 'tools' }, stampBtn)] : []),
+    problem,
     button);
   mark();
   requestAnimationFrame(() => { repaint = Draw.render(canvas, drawing); });
-  countdown(view, (s) => { button.textContent = `Done · ${s}`; }, () => submit(true));
+  countdown(view, (s) => { if (!button.disabled) button.textContent = `Done · ${s}`; }, () => submit(true));
 }
 
 // Keeps the screen awake while playing, where the browser allows it. The lock

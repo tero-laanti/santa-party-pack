@@ -1,16 +1,17 @@
 // The TV page runs the whole party: it owns the players, the scores and the
 // round in play. Phones only show the view the TV sends them and answer it.
 //
-// A round (see games.js) is an async function built from three calls:
+// A round (see games.js) is an async function built from these calls:
 //   api.show(html)                 put a scene on the TV
 //   await api.ask(players, view)   show each phone a view and collect the answers
+//   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
+//   api.sound(name)                play a cue (see Sound below)
 // Views a phone can show: text (optionally under a drawing), choice, and draw
 // (template 'sweater' or 'blank').
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = (list) => {
@@ -21,6 +22,23 @@ const shuffle = (list) => {
   }
   return a;
 };
+const ordinal = (n) => {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+// The first character as a person sees it, so an emoji or a flag stays whole.
+const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
+function initial(name) {
+  const s = String(name).trim();
+  const first = segmenter ? (segmenter.segment(s)[Symbol.iterator]().next().value || {}).segment : Array.from(s)[0];
+  return first ? first.toUpperCase() : '?';
+}
+// Names come from phones: drop control characters and stacked accents, and keep them short.
+function cleanName(raw) {
+  return String(raw || '').normalize('NFC').replace(/\p{C}/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1')
+    .replace(/\s+/g, ' ').trim().slice(0, 16) || 'Elf';
+}
 
 const COLORS = [
   '#d62839', '#1f9d55', '#f2a20c', '#3a86ff', '#c9184a', '#2ec4b6', '#9b5de5', '#f3722c',
@@ -36,6 +54,7 @@ const BOT_LINES = [
 const MAX_PLAYERS = 16; // people; test players do not count
 const GRACE_MS = 8000; // a dropped phone gets this long to come back before the TV stops waiting for it
 const RECENT_MS = 60000; // a phone that dropped this recently is still dealt into new questions
+const HURRY_S = 15; // once most have answered, the rest get this long
 const TEST = new URLSearchParams(location.search).has('test');
 
 const randomCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
@@ -52,12 +71,15 @@ session.set('tvkey', TV_KEY);
 // Ask ids differ between page loads, so a phone never mixes up an old question with a new one.
 const LOAD = Math.random().toString(36).slice(2, 6);
 
-const players = new Map(); // pid -> {pid, name, color, score, online, leftAt, bot, view}
+const players = new Map(); // pid -> {pid, name, color, score, rank, online, leftAt, bot, view}
 let phase = 'lobby';
 let joinOrigin = location.origin;
 let pending = null; // the ask in progress
 let askSeq = 0;
 let botSeq = 0;
+let ending = false; // the host ended the pack early
+let plan = []; // ids of the rounds in the pack being played
+let played = []; // ids of the rounds already finished
 
 // ---------- Stage ----------
 function fit() {
@@ -71,21 +93,22 @@ fit();
 function show(html) { $('#scene').innerHTML = html; }
 
 function bauble(p, cls = '') {
-  return `<span class="bauble ${cls}" style="--c:${p.color}"><span>${esc(p.name.trim().charAt(0).toUpperCase() || '?')}</span></span>`;
+  return `<span class="bauble ${cls}" style="--c:${p.color}"><span>${esc(initial(p.name))}</span></span>`;
 }
 
 function renderWho(job) {
-  $('#who').innerHTML = job
-    ? job.expect.map((p) => bauble(p, job.answers.has(p.pid) ? 'done' : '')).join('')
-    : '';
+  if (!job) { $('#who').innerHTML = ''; return; }
+  const waiting = job.hurried ? job.expect.filter((p) => !job.answers.has(p.pid) && p.online) : [];
+  $('#who').innerHTML = job.expect.map((p) => bauble(p, job.answers.has(p.pid) ? 'done' : '')).join('') +
+    (waiting.length ? `<span class="waiting">Waiting for ${esc(waiting.map((p) => p.name).join(', '))}</span>` : '');
 }
 
 let timerAnim = null;
-function startTimer(seconds) {
+function startTimer(seconds, from = 1) {
   stopTimer();
   $('#timer').classList.add('on');
   timerAnim = $('#timer > i').animate(
-    [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }],
+    [{ transform: `scaleX(${from})` }, { transform: 'scaleX(0)' }],
     { duration: seconds * 1000, fill: 'forwards' });
 }
 function stopTimer() {
@@ -94,18 +117,70 @@ function stopTimer() {
   $('#timer').classList.remove('on');
 }
 
+// ---------- Sound: short cues made with WebAudio, no files ----------
+// Browsers only allow sound after someone clicks or presses a key on the page.
+const Sound = (() => {
+  let ctx = null;
+  function unlock() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ctx) ctx = new AC();
+    if (ctx.state === 'suspended') ctx.resume().then(() => { if (phase === 'lobby') refreshLobby(); }, () => {});
+  }
+  function note(freq, at, dur, type = 'triangle', vol = 0.16) {
+    const t = ctx.currentTime + at;
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+  const C5 = 523.25, D5 = 587.33, E5 = 659.25, G5 = 783.99, A5 = 880, C6 = 1046.5, B4 = 493.88;
+  const CUES = {
+    join: () => { note(G5, 0, 0.12); note(C6, 0.08, 0.2); },
+    start: () => [C5, E5, G5, C6].forEach((f, i) => note(f, i * 0.12, 0.3)),
+    tick: () => note(1400, 0, 0.06, 'square', 0.05),
+    allIn: () => { note(E5, 0, 0.12, 'sine', 0.2); note(A5, 0.1, 0.3, 'sine', 0.2); },
+    timeUp: () => { note(G5, 0, 0.15); note(C5, 0.15, 0.35); },
+    swish: () => note(C6, 0, 0.18, 'sine', 0.08),
+    drumroll: () => { for (let i = 0; i < 16; i++) note(110 + (i % 2) * 8, i * 0.06, 0.07, 'square', 0.04 + i * 0.004); },
+    fanfare: () => [[C5, 0], [E5, 0.15], [G5, 0.3], [C6, 0.45], [G5, 0.75], [C6, 0.9]]
+      .forEach(([f, t]) => note(f, t, t >= 0.9 ? 0.7 : 0.18, 'sawtooth', 0.09)),
+    // The opening of a well-known carol, in the public domain.
+    jingle: () => [E5, E5, E5, E5, E5, E5, E5, G5, C5, D5, E5]
+      .forEach((f, i) => note(f, [0, 0.2, 0.4, 0.7, 0.9, 1.1, 1.4, 1.6, 1.8, 2.0, 2.2][i], i === 10 ? 0.6 : 0.16, 'triangle', 0.12)),
+    sad: () => { note(G5, 0, 0.25); note(B4, 0.25, 0.5); },
+  };
+  return {
+    unlock,
+    get on() { return !!ctx && ctx.state === 'running'; },
+    play(name) { try { if (ctx && ctx.state === 'running' && CUES[name]) CUES[name](); } catch {} },
+  };
+})();
+
 // ---------- Network ----------
 let ws = null;
 let stopped = false; // this TV was opened in another tab
 let heard = Date.now();
+let offlineTimer = null;
 function connect() {
   if (stopped) return;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const sock = new WebSocket(`${proto}//${location.host}/ws?role=tv&room=${ROOM}&key=${TV_KEY}`);
   ws = sock;
   heard = Date.now();
+  sock.onopen = () => setOffline(false);
   sock.onmessage = (e) => { heard = Date.now(); try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
-  sock.onclose = () => { if (ws === sock) setTimeout(connect, 1000); };
+  sock.onclose = () => {
+    if (ws !== sock) return;
+    setOffline(true);
+    setTimeout(connect, 1000);
+  };
 }
 function tell(pid, d) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ to: pid, d }));
@@ -118,9 +193,30 @@ setInterval(() => {
   ws.send(JSON.stringify({ t: 'hb' }));
 }, 15000);
 
+// A short blip is not worth a message; a real outage is.
+function setOffline(off) {
+  const strip = $('#status');
+  if (!strip) return;
+  clearTimeout(offlineTimer);
+  if (!off) { strip.hidden = true; return; }
+  offlineTimer = setTimeout(() => {
+    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    strip.textContent = `Not connected to the game server. Retrying… ${local
+      ? 'Is node server/server.js still running?' : "Is the game's server approved and running?"}`;
+    strip.hidden = false;
+  }, 2000);
+}
+
 function pickColor() {
   const used = new Set([...players.values()].map((p) => p.color));
   return COLORS.find((c) => !used.has(c)) || COLORS[players.size % COLORS.length];
+}
+// Two people called Anna become "Anna" and "Anna 2".
+function uniqueName(name, pid) {
+  const taken = (n) => [...players.values()].some((q) => q.pid !== pid && q.name.toLowerCase() === n.toLowerCase());
+  let out = name;
+  for (let n = 2; taken(out); n++) out = `${name.slice(0, 13)} ${n}`;
+  return out;
 }
 // People who count toward the cap: here now, or dropped a moment ago.
 function seats() {
@@ -150,11 +246,12 @@ function onMessage(m) {
         tell(m.pid, { t: 'view', view: waitView('The room is full', `${MAX_PLAYERS} elves are already playing. Cheer them on!`) });
         return;
       }
-      p = { pid: m.pid, name: m.name, color: pickColor(), score: 0, online: true, leftAt: 0, bot: false, view: null };
+      p = { pid: m.pid, name: '', color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: false, view: null };
       players.set(p.pid, p);
+      if (phase === 'lobby') Sound.play('join');
     }
     p.online = true;
-    p.name = m.name;
+    p.name = uniqueName(cleanName(m.name), p.pid);
     if (phase === 'lobby') refreshLobby();
     else {
       // An old question's view is no use any more; the current one is.
@@ -162,6 +259,7 @@ function onMessage(m) {
       setView(p, !p.view || stale ? waitView('Game in progress', 'You join at the next question.') : p.view);
       if (pending) renderWho(pending);
     }
+    save();
   } else if (m.t === 'leave') {
     const p = players.get(m.pid);
     if (p) goOffline(p);
@@ -171,6 +269,7 @@ function onMessage(m) {
   } else if (m.t === 'replaced') {
     stopped = true;
     ws = null;
+    setOffline(false);
     show(`<div class="center-col"><div class="tv-title display">This TV moved</div>
       <div class="tv-sub">The game is open in another tab or window. Close this one.</div></div>`);
   } else if (m.t === 'taken') {
@@ -181,13 +280,20 @@ function onMessage(m) {
   } else if (m.t === 'p') {
     const p = players.get(m.pid);
     if (!p || !m.d) return;
-    if (m.d.t === 'hello') {
+    const d = m.d;
+    if (d.t === 'hello') {
       // A page that keeps saying hello would make the TV re-send big drawings.
       if (Date.now() - (p.helloAt || 0) < 2000) return;
       p.helloAt = Date.now();
       setView(p, p.view || waitView('Hello', 'Look at the TV.'));
-    } else if (m.d.t === 'answer') receive(p, m.d.id, m.d.value);
-    else if (m.d.t === 'start' && phase === 'lobby' && p === vip()) runPack(m.d.games);
+    } else if (d.t === 'answer') receive(p, d.id, d.value);
+    else if (p !== vip()) return;
+    else if (d.t === 'start' && phase === 'lobby') runPack(d.games);
+    else if (d.t === 'continue' && phase === 'lobby') runPack(plan.filter((id) => !played.includes(id)), { resume: true });
+    else if (d.t === 'host' && phase === 'play') {
+      if (d.action === 'skip') skip();
+      else if (d.action === 'end') endPack();
+    }
   }
 }
 
@@ -199,60 +305,97 @@ function setView(p, view) {
   if (p.bot) return;
   // The phone counts down from the time that is left, so it can send unfinished work in time.
   const sent = view.endAt ? { ...view, left: Math.max(0, (view.endAt - Date.now()) / 1000) } : view;
-  tell(p.pid, { t: 'view', view: sent, me: { name: p.name, color: p.color, score: p.score } });
+  tell(p.pid, {
+    t: 'view',
+    view: sent,
+    me: { name: p.name, initial: initial(p.name), color: p.color, score: p.score, rank: p.rank, host: phase === 'play' && p === vip() },
+  });
 }
 
 function active() { return [...players.values()].filter((p) => p.online); }
+function vip() { return [...players.values()].find((p) => p.online && !p.bot) || null; }
 // Who gets the next question: everyone here, plus anyone who dropped a moment
 // ago, so a phone that is reconnecting is not left out of a whole round.
 function inPlay() {
   const now = Date.now();
   return [...players.values()].filter((p) => p.online || now - p.leftAt < RECENT_MS);
 }
-function vip() { return [...players.values()].find((p) => p.online && !p.bot) || null; }
+
+// ---------- Host controls: skip a step, or end the pack ----------
+const naps = new Set(); // ways to end the waits in progress early
+function nap(ms) {
+  if (ending) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => { clearTimeout(timer); naps.delete(done); resolve(); };
+    const timer = setTimeout(done, ms);
+    naps.add(done);
+  });
+}
+function skip() {
+  if (pending) pending.finish();
+  else for (const done of [...naps]) done();
+}
+function endPack() {
+  ending = true;
+  skip();
+  for (const done of [...naps]) done();
+}
 
 // Shows each player the view from makeView(player) and resolves with a Map of
 // pid -> answer once everyone still connected has answered, or when time is up.
 // A player whose makeView returns null is not asked.
 // botLines are what test players type for a text view.
 function ask(list, makeView, { seconds = 45, botLines = BOT_LINES } = {}) {
+  if (ending) return Promise.resolve(new Map());
   return new Promise((resolve) => {
-    const job = { id: `${LOAD}${++askSeq}`, expect: [], views: new Map(), answers: new Map(), done: false, botLines };
+    const endAt = Date.now() + seconds * 1000;
+    const job = { id: `${LOAD}${++askSeq}`, expect: [], views: new Map(), answers: new Map(), done: false, botLines, seconds, endAt, ticks: [] };
     job.finish = () => {
       if (job.done) return;
       job.done = true;
       clearTimeout(job.timer);
+      job.ticks.forEach(clearTimeout);
       pending = null;
       stopTimer();
-      for (const p of job.expect) {
-        if (!job.answers.has(p.pid)) setView(p, waitView('Time is up', 'Look at the TV.'));
-      }
+      const missing = job.expect.filter((p) => !job.answers.has(p.pid));
+      for (const p of missing) setView(p, waitView('Time is up', 'Look at the TV.'));
+      Sound.play(missing.length ? 'timeUp' : 'allIn');
       setTimeout(() => { renderWho(null); resolve(job.answers); }, 700);
     };
     for (const p of list) {
       const view = makeView(p);
       if (!view) { setView(p, waitView('Sit this one out', 'Look at the TV.')); continue; }
-      const full = { ...view, id: job.id, endAt: Date.now() + seconds * 1000 };
+      const full = { ...view, id: job.id, endAt };
       job.expect.push(p);
       job.views.set(p.pid, full);
       setView(p, full);
       if (p.bot) botAnswer(job, p, full);
     }
     pending = job;
-    job.timer = setTimeout(job.finish, seconds * 1000);
+    clock(job);
     startTimer(seconds);
     renderWho(job);
     checkDone(job);
   });
 }
 
+// (Re)starts the deadline of an ask, with a tick for each of the last five seconds.
+function clock(job) {
+  clearTimeout(job.timer);
+  job.ticks.forEach(clearTimeout);
+  const left = job.endAt - Date.now();
+  job.timer = setTimeout(job.finish, left);
+  job.ticks = [5, 4, 3, 2, 1].filter((s) => left > s * 1000).map((s) => setTimeout(() => Sound.play('tick'), left - s * 1000));
+}
+
 function receive(p, id, value) {
   const job = pending;
-  if (!job || job.id !== id || job.answers.has(p.pid)) return;
+  // A phone that re-sends an answer the TV already has just needs to hear "Got it" again.
+  if (!job || job.id !== id || job.answers.has(p.pid)) { if (p.view && p.view.kind === 'wait') setView(p, p.view); return; }
   const view = job.views.get(p.pid);
   if (!view) return;
   if (view.kind === 'text') {
-    value = String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, view.max || 80);
+    value = String(value ?? '').replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, view.max || 80);
     if (!value) return;
   } else if (view.kind === 'choice') {
     value = Number(value);
@@ -263,8 +406,28 @@ function receive(p, id, value) {
   }
   job.answers.set(p.pid, value);
   setView(p, waitView('Got it', 'Look at the TV.'));
+  hurry(job);
   renderWho(job);
   checkDone(job);
+}
+
+// Once three quarters of the room has answered, the rest get HURRY_S seconds,
+// so one slow phone does not hold up fifteen people.
+function hurry(job) {
+  if (job.hurried || job.done || job.expect.length < 4) return;
+  if (job.answers.size < Math.ceil(job.expect.length * 0.75)) return;
+  const left = job.endAt - Date.now();
+  if (left <= (HURRY_S + 3) * 1000) return;
+  job.hurried = true;
+  job.endAt = Date.now() + HURRY_S * 1000;
+  clock(job);
+  startTimer(HURRY_S, HURRY_S / job.seconds);
+  for (const p of job.expect) {
+    if (job.answers.has(p.pid)) continue;
+    const view = { ...job.views.get(p.pid), endAt: job.endAt };
+    job.views.set(p.pid, view);
+    setView(p, view);
+  }
 }
 
 function checkDone(job) {
@@ -281,11 +444,32 @@ function botAnswer(job, p, view) {
   }, 1200 + Math.random() * 4000);
 }
 
+// ---------- Keeping the pack across a reload of the TV page ----------
+function save() {
+  session.set('pack', JSON.stringify({
+    plan, played,
+    players: [...players.values()].filter((p) => !p.bot).map(({ pid, name, color, score }) => ({ pid, name, color, score })),
+  }));
+}
+function restore() {
+  try {
+    const saved = JSON.parse(session.get('pack') || 'null');
+    if (!saved) return;
+    // The phones rejoin by themselves and come back online with their scores.
+    for (const p of saved.players || []) {
+      players.set(p.pid, { ...p, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
+    }
+    plan = saved.plan || [];
+    played = saved.played || [];
+  } catch {}
+}
+
 // ---------- Lobby ----------
 function refreshLobby() {
   const list = active();
   const host = vip();
   const joinUrl = `${joinOrigin}/phone.html?room=${ROOM}`;
+  const left = plan.filter((id) => !played.includes(id));
   show(`
     <div class="row grow">
       <div class="card join">
@@ -295,14 +479,15 @@ function refreshLobby() {
         <div class="lbl">Room code</div>
         <div class="code">${ROOM}</div>
       </div>
-      <div class="grow" style="display:flex;flex-direction:column;gap:30px">
+      <div class="grow" style="display:flex;flex-direction:column;gap:26px">
         <div>
           <div class="tv-title display">Santa's Party Pack</div>
           <div class="tv-sub">${list.length
-            ? `${list.length} in the room. ${host ? esc(host.name) + ' starts the game.' : 'Waiting for a phone to start.'}`
+            ? `${list.length} in the room. ${host ? esc(host.name) + (left.length ? ' can continue the game.' : ' starts the game.') : 'Waiting for a phone to start.'}`
             : 'Scan the code to join.'}</div>
+          ${Sound.on ? '' : '<div class="sound-hint">Click anywhere on this screen to turn the sound on.</div>'}
         </div>
-        <div class="crowd">
+        <div class="crowd ${list.length > 12 ? 'many' : ''}">
           ${list.map((p) => `<div class="elf">${bauble(p)}<span>${esc(p.name)}</span>${p === host ? '<small>host</small>' : ''}</div>`).join('')}
         </div>
       </div>
@@ -310,7 +495,7 @@ function refreshLobby() {
   drawQr(joinUrl);
   for (const p of list) {
     setView(p, p === host
-      ? { kind: 'lobby', players: list.length, games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb })) }
+      ? { kind: 'lobby', players: list.length, resume: left.length, games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb })) }
       : waitView("You're in", `${host ? host.name : 'The host'} starts the game.`));
   }
 }
@@ -334,48 +519,81 @@ function drawQr(text) {
 }
 
 // ---------- Pack flow ----------
+// Everyone on the board, in two columns above eight, with shared places for ties.
+// Each player's place also goes to their phone.
 function scoreboard(title) {
-  const list = [...players.values()].sort((a, b) => b.score - a.score);
+  const list = [...players.values()].filter((p) => p.online || p.score > 0).sort((a, b) => b.score - a.score);
+  for (const p of list) {
+    const above = list.filter((q) => q.score > p.score).length;
+    const tied = list.filter((q) => q.score === p.score).length > 1;
+    p.rank = `${tied ? '=' : ''}${ordinal(above + 1)} of ${list.length}`;
+  }
+  const cols = list.length > 8 ? 2 : 1;
+  const top = list.length ? list[0].score : 0;
   show(`
     <div class="center-col">
-      <div class="tv-title display" style="font-size:90px">${esc(title)}</div>
-      <div class="board">
-        ${list.slice(0, 8).map((p, i) => `
-          <div class="card line ${i === 0 ? 'first' : ''}" style="animation-delay:${i * 0.12}s">
-            ${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
+      <div class="tv-title display" style="font-size:${title.length > 40 ? 70 : 90}px">${esc(title)}</div>
+      <div class="board" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
+        ${list.map((p, i) => `
+          <div class="card line ${top > 0 && p.score === top ? 'first' : ''}" style="animation-delay:${i * 0.08}s">
+            <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
           </div>`).join('')}
       </div>
     </div>`);
+  return list;
 }
 
-async function runPack(ids) {
+async function runPack(ids, { resume = false } = {}) {
   const list = GAMES.filter((g) => !Array.isArray(ids) || ids.includes(g.id));
   if (!list.length || phase !== 'lobby') return;
   phase = 'play';
+  ending = false;
   for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
-  for (const p of players.values()) p.score = 0;
+  if (!resume) {
+    for (const p of players.values()) { p.score = 0; p.rank = ''; }
+    plan = list.map((g) => g.id);
+    played = [];
+  }
+  save();
   const api = {
-    players: inPlay, ask, show, esc, sleep, shuffle, bauble,
+    players: inPlay, ask, show, esc, sleep: nap, shuffle, bauble,
+    sound: (name) => Sound.play(name),
     get: (pid) => players.get(pid),
     // Draws list[i].drawing into every <canvas data-i="i"> of the scene.
     paint: (list) => document.querySelectorAll('#scene canvas[data-i]')
       .forEach((c) => Draw.render(c, list[Number(c.dataset.i)].drawing)),
     score: (pid, pts) => { const p = players.get(pid); if (p) p.score += pts; },
   };
-  for (let i = 0; i < list.length; i++) {
+  for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
     show(`<div class="center-col"><div class="tv-title display">${esc(game.name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
+    Sound.play(i === 0 ? 'jingle' : 'start');
     for (const p of active()) setView(p, waitView(game.name, 'Look at the TV.'));
-    await sleep(3500);
+    await nap(3500);
     try { await game.run(api); } catch (err) { console.error(err); }
-    if (i < list.length - 1) { scoreboard('Scores so far'); await sleep(6000); }
+    played.push(game.id);
+    save();
+    if (!ending && i < list.length - 1) {
+      scoreboard('Scores so far');
+      for (const p of active()) setView(p, waitView('Scores so far', `You are ${p.rank} with ${p.score} points.`));
+      await nap(6000);
+    }
   }
-  const top = [...players.values()].sort((a, b) => b.score - a.score)[0];
-  scoreboard(top ? `The real Santa is ${top.name}` : 'The end');
-  for (const p of active()) setView(p, waitView('The end', `You scored ${p.score}.`));
-  await sleep(10000);
+  ending = false;
+  const board = [...players.values()].filter((p) => p.online || p.score > 0).sort((a, b) => b.score - a.score);
+  const leaders = board.length && board[0].score > 0 ? board.filter((p) => p.score === board[0].score) : [];
+  const names = leaders.map((p) => p.name);
+  scoreboard(leaders.length === 1 ? `The real Santa is ${names[0]}`
+    : leaders.length > 1 ? `The real Santas are ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      : 'The end');
+  Sound.play('fanfare');
+  for (const p of active()) setView(p, waitView('The end', `You came ${p.rank} with ${p.score} points.`));
+  await nap(10000);
   phase = 'lobby';
+  plan = [];
+  played = [];
   for (const p of [...players.values()]) if (!p.online) players.delete(p.pid);
+  save();
   refreshLobby();
 }
 
@@ -386,7 +604,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'b' || e.key === 'B') {
     const n = botSeq++;
     const pid = `bot${n}`;
-    players.set(pid, { pid, name: BOT_NAMES[n % BOT_NAMES.length], color: pickColor(), score: 0, online: true, leftAt: 0, bot: true, view: null });
+    players.set(pid, { pid, name: BOT_NAMES[n % BOT_NAMES.length], color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: true, view: null });
     refreshLobby();
   } else if (e.key === ' ') {
     e.preventDefault();
@@ -394,7 +612,7 @@ addEventListener('keydown', (e) => {
   }
 });
 
-// ---------- Keep the TV awake ----------
+// ---------- Keep the TV awake, and allow sound ----------
 // The lock is dropped whenever the page is hidden, so ask again when it is back.
 let wakeLock = null;
 async function stayAwake() {
@@ -405,12 +623,12 @@ async function stayAwake() {
   } catch {}
 }
 document.addEventListener('visibilitychange', stayAwake);
-addEventListener('pointerdown', stayAwake);
-addEventListener('keydown', stayAwake);
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { stayAwake(); Sound.unlock(); });
 stayAwake();
 
 // ---------- Start ----------
 (async () => {
+  restore();
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
     try {
       const lan = await (await fetch('/lan.json')).json();

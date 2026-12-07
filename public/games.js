@@ -4,8 +4,8 @@
 
 const LETTERS = [
   'Dear Santa, all I want for Christmas is…',
-  'Dear Santa, I can explain what happened to production. It started when…',
-  'Dear Santa, please bring my team lead…',
+  'Dear Santa, I would like to return last year\'s present, because…',
+  'Dear Santa, the office coffee machine has asked me to tell you…',
   'Dear Santa, I was good all year, except for the time I…',
   'Dear Santa, the office needs one thing, and it is…',
 ];
@@ -20,23 +20,30 @@ const BOT_CATCHES = [
   'Granted, but it smells of gingerbread forever.', 'It works, but only while you sing.',
 ];
 
-// Hands each player `each` wishes to twist, never their own, spread as evenly as it goes.
+// Hands each player `each` wishes to twist, never their own. The players walk
+// round the circle of wishes from evenly spaced starting points, so every wish
+// gets about the same number of catches.
 function dealWishes(players, wishes, each, shuffle) {
-  const load = new Map(wishes.map((w) => [w, 0]));
   const hands = new Map();
-  for (const p of shuffle(players)) {
+  const k = wishes.length;
+  shuffle(players).forEach((p, j, all) => {
+    const start = Math.floor((j * k) / all.length);
     const hand = [];
-    for (let n = 0; n < each; n++) {
-      const open = shuffle(wishes.filter((w) => w.pid !== p.pid && !hand.includes(w)))
-        .sort((a, b) => load.get(a) - load.get(b));
-      if (!open.length) break;
-      hand.push(open[0]);
-      load.set(open[0], load.get(open[0]) + 1);
+    for (let step = 0; step < k && hand.length < each; step++) {
+      const wish = wishes[(start + step) % k];
+      if (wish.pid !== p.pid) hand.push(wish);
     }
     hands.set(p.pid, hand);
-  }
+  });
   return hands;
 }
+
+// A vote on the phone: big numbered buttons that match the numbered cards on the TV.
+const vote = (prompt, items, all, text) => ({
+  kind: 'choice', prompt,
+  options: items.map(text),
+  nums: items.map((item) => all.indexOf(item) + 1),
+});
 
 const BOT_SLOGANS = [
   'Ho ho no', 'Knitted under protest', 'Santa saw your commits', 'All I want is a rollback',
@@ -80,7 +87,7 @@ const GAMES = [
       const slogans = await api.ask(api.players(), (p) => {
         const item = passed.get(p.pid);
         return item
-          ? { kind: 'text', prompt: 'Write the slogan for this sweater.', drawing: item.drawing, placeholder: 'Ho ho no', max: 50 }
+          ? { kind: 'text', prompt: 'Write the slogan for this sweater.', drawing: item.drawing, placeholder: 'Ho ho no', idea: BOT_SLOGANS[Math.floor(Math.random() * BOT_SLOGANS.length)], max: 50 }
           : null;
       }, { seconds: 50, botLines: BOT_SLOGANS });
       for (const [pid, text] of slogans) {
@@ -94,6 +101,7 @@ const GAMES = [
           <canvas class="sweater-big" data-i="${i}"></canvas>
           <div class="card tag">${esc(items[i].slogan || 'No slogan. It speaks for itself.')}</div>`);
         api.paint(items);
+        api.sound('swish');
         await api.sleep(4500);
       }
 
@@ -103,31 +111,29 @@ const GAMES = [
       const rack = (reveal) => `
         <div class="center-col">
           <div class="tv-sub">${reveal ? 'The ugliest sweater of the year' : 'Which sweater wins the ugly contest?'}</div>
-          <div class="rack" style="--cols:${cols};--s:${size}px">
+          <div class="rack ${items.length > 8 ? 'many' : ''}" style="--cols:${cols};--s:${size}px">
             ${items.map((item, i) => `
               <div class="item ${reveal && item.win ? 'win' : ''}" style="animation-delay:${i * 0.06}s">
                 <canvas data-i="${i}"></canvas>
                 <div class="num">${i + 1}</div>
                 ${reveal ? `<div class="votes">${item.votes}</div>` : ''}
                 <div class="card slogan">${esc(item.slogan || '…')}</div>
-                ${reveal ? `<div class="by">Knitted by ${esc(api.get(item.pid).name)}${item.by ? `, slogan by ${esc(api.get(item.by).name)}` : ''}</div>` : ''}
+                ${reveal ? `<div class="by">${items.length > 8 ? '' : 'Knitted by '}${esc(api.get(item.pid).name)}${item.by ? `${items.length > 8 ? ' & ' : ', slogan by '}${esc(api.get(item.by).name)}` : ''}</div>` : ''}
               </div>`).join('')}
           </div>
         </div>`;
       api.show(rack(false));
       api.paint(items);
 
-      // Nobody votes for a sweater they knitted or captioned.
+      // Nobody votes for a sweater they knitted or captioned. In a tiny room
+      // that leaves a single choice, so there only your own knitting is out.
       const ballots = new Map();
       const votes = await api.ask(api.players(), (p) => {
-        const open = items.filter((item) => item.pid !== p.pid && item.by !== p.pid);
+        let open = items.filter((item) => item.pid !== p.pid && item.by !== p.pid);
+        if (open.length < 2) open = items.filter((item) => item.pid !== p.pid);
         if (!open.length) return null;
         ballots.set(p.pid, open);
-        return {
-          kind: 'choice',
-          prompt: 'Which sweater wins the ugly contest?',
-          options: open.map((item) => `Sweater ${items.indexOf(item) + 1}${item.slogan ? `: ${item.slogan}` : ''}`),
-        };
+        return vote('Which sweater wins the ugly contest?', open, items, (item) => item.slogan || 'No slogan');
       }, { seconds: 40 });
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
       const best = Math.max(...items.map((item) => item.votes));
@@ -136,6 +142,7 @@ const GAMES = [
         api.score(item.pid, item.votes * 100);
         if (item.by) api.score(item.by, item.votes * 100);
       }
+      api.sound('fanfare');
       api.show(rack(true));
       api.paint(items);
       await api.sleep(10000);
@@ -179,13 +186,22 @@ const GAMES = [
             : 'Look at your phone. Draw what you read, or describe what you see.'}</div>`);
         const got = await api.ask(order, (p) => {
           const job = jobs.get(p.pid);
-          if (job.kind === 'start') return { kind: 'text', prompt: 'Write something for the next elf to draw.', placeholder: pick(SCENES), max: 60 };
-          if (job.kind === 'draw') return { kind: 'draw', template: 'blank', prompt: `Draw this: ${job.last.text}` };
+          if (job.kind === 'start') {
+            const scene = pick(SCENES);
+            return { kind: 'text', prompt: 'Write something for the next elf to draw.', placeholder: scene, idea: scene, max: 60 };
+          }
+          // No stamps here: a reindeer stamp for "Rudolph…" would give the game away.
+          if (job.kind === 'draw') return { kind: 'draw', template: 'blank', stamps: false, prompt: `Draw this: ${job.last.text}` };
           return { kind: 'text', prompt: 'What is this? Describe it for the next elf.', drawing: job.last.drawing, placeholder: 'It looks like…', max: 60 };
         }, { seconds: drawing ? 75 : 45, botLines: SCENES });
         for (const [pid, value] of got) {
           const job = jobs.get(pid);
           job.chain.entries.push(job.kind === 'draw' ? { pid, drawing: value } : { pid, text: value });
+        }
+        // A drawing nobody made becomes Santa's scribble, so the chain keeps its
+        // rhythm and the next step is not another long drawing step.
+        for (const [pid, job] of jobs) {
+          if (job.kind === 'draw' && !got.has(pid)) job.chain.entries.push({ pid: null, drawing: Draw.doodle('blank') });
         }
         // A chain nobody started gets a line from Santa.
         if (step === 0) for (const chain of chains) if (!chain.entries.length) chain.entries.push({ pid: null, text: pick(SCENES) });
@@ -196,7 +212,7 @@ const GAMES = [
         const entries = chains[c].entries;
         for (let shown = 1; shown <= entries.length; shown++) {
           center(`<div class="tv-sub">Chain ${c + 1} of ${chains.length}</div>
-            <div class="strip">
+            <div class="strip" style="--w:${entries.length <= 3 ? 440 : entries.length <= 4 ? 360 : 290}px">
               ${entries.slice(0, shown).map((e, i) => `
                 <div class="link ${i === shown - 1 ? 'new' : ''}">
                   ${e.drawing ? `<canvas data-i="${i}"></canvas>` : `<div class="card say">${esc(e.text)}</div>`}
@@ -204,6 +220,7 @@ const GAMES = [
                 </div>`).join('<div class="arrow">→</div>')}
             </div>`);
           api.paint(entries);
+          api.sound('swish');
           await api.sleep(entries[shown - 1].drawing ? 4000 : 3000);
         }
         await api.sleep(2500);
@@ -213,13 +230,14 @@ const GAMES = [
       const label = (chain) => {
         const first = chain.entries[0];
         const last = chain.entries[chain.entries.length - 1];
+        if (chain.entries.length === 1) return `${first.text} (nobody picked it up)`;
         return `${first.text} → ${last.text || 'a drawing'}`;
       };
-      const cols = chains.length > 8 ? 2 : 1;
+      const cols = chains.length > 6 ? 2 : 1;
       const list = (reveal) => `
         <div class="center-col">
           <div class="tv-sub">${reveal ? 'The best whispers' : 'Which chain was the funniest?'}</div>
-          <div class="chains" style="--cols:${cols}">
+          <div class="chains ${chains.length > 12 ? 'many' : ''}" style="--cols:${cols}">
             ${chains.map((chain, i) => `
               <div class="card ${reveal && chain.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
                 <span class="n">${i + 1}</span><span>${esc(label(chain))}</span>
@@ -228,12 +246,15 @@ const GAMES = [
           </div>
         </div>`;
       api.show(list(false));
+      // Nobody votes for a chain they worked on (which would pay them too). In a
+      // small room that can leave nothing, so then only the chain you started is out.
       const ballots = new Map();
       const votes = await api.ask(api.players(), (p) => {
-        const open = chains.filter((chain) => chain.entries[0].pid !== p.pid);
+        let open = chains.filter((chain) => !chain.entries.some((e) => e.pid === p.pid));
+        if (open.length < 2) open = chains.filter((chain) => chain.entries[0].pid !== p.pid);
         if (!open.length) return null;
         ballots.set(p.pid, open);
-        return { kind: 'choice', prompt: 'Which chain was the funniest?', options: open.map((chain) => `Chain ${chains.indexOf(chain) + 1}: ${chain.entries[0].text}`) };
+        return vote('Which chain was the funniest?', open, chains, (chain) => chain.entries[0].text);
       }, { seconds: 40 });
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
       const best = Math.max(...chains.map((chain) => chain.votes));
@@ -244,6 +265,7 @@ const GAMES = [
           if (pid) api.score(pid, chain.votes * (pid === starter ? 100 : 50));
         }
       }
+      api.sound('fanfare');
       api.show(list(true));
       await api.sleep(9000);
     },
@@ -256,21 +278,25 @@ const GAMES = [
       const { esc } = api;
       const center = (html) => api.show(`<div class="center-col">${html}</div>`);
 
-      // 1. Everyone makes a wish.
-      center(`<div class="tv-sub">On your phone</div>
+      // 1. Up to eight people make a wish; a bigger room would take too long.
+      // They are picked before anyone writes, so no wish is thrown away.
+      const wishers = new Set(api.shuffle(api.players()).slice(0, 8).map((p) => p.pid));
+      const everyone = api.players().length <= 8;
+      center(`<div class="tv-sub">${everyone ? 'On your phone' : 'Santa picked these elves to make a wish'}</div>
+        ${everyone ? '' : `<div class="tv-sub">${esc([...wishers].map((pid) => api.get(pid).name).join(', '))}</div>`}
         <div class="card prompt-card">Dear Santa, I wish…</div>
-        <div class="tv-sub">Keep it short. The others get to grant it.</div>`);
+        <div class="tv-sub">Keep it short. ${everyone ? 'The others' : 'Everyone else'} get to grant it.</div>`);
       const wished = await api.ask(api.players(),
-        () => ({ kind: 'text', prompt: 'Make a wish. Start with "I wish…"', placeholder: 'I wish I was taller', max: 60 }),
+        (p) => (wishers.has(p.pid)
+          ? { kind: 'text', prompt: 'Make a wish. Start with "I wish…"', placeholder: 'I wish I was taller', idea: BOT_WISHES[Math.floor(Math.random() * BOT_WISHES.length)], max: 60 }
+          : null),
         { seconds: 50, botLines: BOT_WISHES });
-      let wishes = api.shuffle([...wished].map(([pid, text]) => ({ pid, text, catches: [] })));
+      const wishes = api.shuffle([...wished].map(([pid, text]) => ({ pid, text, catches: [] })));
       if (wishes.length < 2) {
         center('<div class="tv-sub">Santa needs at least two wishes. Next round.</div>');
         await api.sleep(3500);
         return;
       }
-      // A big room would take too long, so at most eight wishes get granted.
-      wishes = wishes.slice(0, 8);
 
       // 2. Everyone grants a few of the others' wishes, each with a catch.
       const players = api.players();
@@ -301,7 +327,7 @@ const GAMES = [
             <div class="answers">
               ${list.map((c, i) => `
                 <div class="card answer ${reveal && c.win ? 'win' : ''}" style="animation-delay:${i * 0.5}s">
-                  ${esc(c.text)}
+                  ${list.length > 1 ? `<span class="num">${i + 1}</span>` : ''}${esc(c.text)}
                   ${reveal ? `<div class="by">${api.bauble(api.get(c.pid))}${esc(api.get(c.pid).name)}${c.pick ? ` · ${esc(wisher.name)}'s pick` : ''}</div>
                               <div class="votes">${c.votes}</div>` : ''}
                 </div>`).join('')}
@@ -315,7 +341,7 @@ const GAMES = [
           const writers = new Set(list.map((c) => c.pid));
           const votes = await api.ask(api.players(), (p) => (writers.has(p.pid)
             ? null
-            : { kind: 'choice', prompt: `"${wish.text}" Which catch is the best?`, options: list.map((c) => c.text) }),
+            : vote(`"${wish.text}" Which catch is the best?`, list, list, (c) => c.text)),
           { seconds: 30 });
           for (const [pid, index] of votes) {
             list[index].votes += pid === wish.pid ? 2 : 1;
@@ -324,11 +350,14 @@ const GAMES = [
         } else {
           list[0].votes = 1;
         }
+        // This round has many more votes than the others, so each is worth less,
+        // or it alone would decide who wins the pack.
         const best = Math.max(...list.map((c) => c.votes));
         for (const c of list) {
           c.win = best > 0 && c.votes === best;
-          api.score(c.pid, c.votes * 100);
+          api.score(c.pid, c.votes * 30);
         }
+        api.sound('fanfare');
         api.show(scene(true));
         await api.sleep(6000);
       }
@@ -357,19 +386,37 @@ const GAMES = [
         return;
       }
 
-      const size = entries.length > 9 ? 26 : 34;
-      const cards = (reveal) => `
+      // Read out one letter at a time, big, so the room laughs together.
+      for (let i = 0; i < entries.length; i++) {
+        api.show(`
+          <div class="center-col">
+            <div class="tv-sub">Letter ${i + 1} of ${entries.length}</div>
+            <div class="card prompt-card letter"><span class="opening">${esc(letter)}</span> ${esc(entries[i].text)}</div>
+          </div>`);
+        api.sound('swish');
+        await api.sleep(Math.min(6000, 2500 + entries[i].text.length * 40));
+      }
+
+      // Then all of them at once, numbered, for the vote. Above eight they go in two columns.
+      const many = entries.length > 8;
+      // The reveal of a big room shows the six best, with who wrote them.
+      const cards = (reveal) => {
+        const shown = reveal && many
+          ? entries.filter((e) => e.votes > 0).sort((a, b) => b.votes - a.votes).slice(0, 6)
+          : entries;
+        return `
         <div class="center-col">
           <div class="card prompt-card small">${esc(letter)}</div>
-          <div class="answers">
-            ${entries.map((e, i) => `
-              <div class="card answer ${reveal && e.win ? 'win' : ''}" style="font-size:${size}px;animation-delay:${i * 0.08}s">
-                ${esc(e.text)}
+          <div class="answers ${many && !reveal ? 'many' : ''}">
+            ${shown.map((e, i) => `
+              <div class="card answer ${reveal && e.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
+                <span class="num">${entries.indexOf(e) + 1}</span>${esc(e.text)}
                 ${reveal ? `<div class="by">${api.bauble(api.get(e.pid))}${esc(api.get(e.pid).name)}</div>
                             <div class="votes">${e.votes}</div>` : ''}
               </div>`).join('')}
           </div>
         </div>`;
+      };
       api.show(cards(false));
 
       // Nobody votes for their own letter.
@@ -378,7 +425,7 @@ const GAMES = [
         const mine = entries.filter((e) => e.pid !== p.pid);
         if (!mine.length) return null;
         ballots.set(p.pid, mine);
-        return { kind: 'choice', prompt: 'Which ending is the best?', options: mine.map((e) => e.text) };
+        return vote('Which ending is the best?', mine, entries, (e) => e.text);
       }, { seconds: 40 });
 
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
@@ -387,6 +434,7 @@ const GAMES = [
         e.win = best > 0 && e.votes === best;
         api.score(e.pid, e.votes * 100);
       }
+      api.sound('fanfare');
       api.show(cards(true));
       await api.sleep(8000);
     },

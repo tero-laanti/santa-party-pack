@@ -18,9 +18,16 @@ const Draw = (() => {
 
   const images = new Map();
   const waiting = new Set(); // repaint callbacks for canvases drawn before a stamp loaded
+  let loading = STAMPS.length;
   for (const stamp of STAMPS) {
     const img = new Image();
-    img.onload = () => { for (const repaint of waiting) repaint(); };
+    const done = () => {
+      for (const repaint of waiting) repaint();
+      // Once every picture is in, nothing needs repainting later, so let the canvases go.
+      if (--loading <= 0) waiting.clear();
+    };
+    img.onload = done;
+    img.onerror = done;
     img.src = stamp.src;
     images.set(stamp.id, img);
   }
@@ -136,7 +143,7 @@ const Draw = (() => {
       paint(canvas, drawing);
     };
     paint(canvas, drawing);
-    waiting.add(repaint);
+    if (loading > 0) waiting.add(repaint);
     return repaint;
   }
 
@@ -176,5 +183,8 @@ const Draw = (() => {
     return { tpl: tpl === 'blank' ? 'blank' : 'sweater', base: int(rnd(0, 3), 0, 3), ops };
   }
 
-  return { COLORS, WOOL, MAX_OPS, MAX_STROKE, render, clean, doodle };
+  // Numbers a drawing uses, counted the way clean() counts them.
+  const size = (drawing) => drawing.ops.reduce((n, op) => n + (op.t === 's' ? op.p.length : 0), 0);
+
+  return { COLORS, WOOL, MAX_OPS, MAX_STROKE, MAX_TOTAL, render, clean, doodle, size };
 })();

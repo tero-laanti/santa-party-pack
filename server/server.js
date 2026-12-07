@@ -97,7 +97,7 @@ function upgrade(req, socket) {
     // Slopfest adds slopfest_name itself and strips any the browser sent.
     name: (q.get('slopfest_name') || q.get('name') || 'Elf').slice(0, 24),
     key: (q.get('key') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40),
-    buf: Buffer.alloc(0), parts: [], open: true, seen: Date.now(),
+    buf: Buffer.alloc(0), parts: [], partsLen: 0, open: true, seen: Date.now(),
   };
   if (!conn.room || (conn.role === 'phone' && !conn.pid) || (conn.role === 'tv' && !conn.key)) { close(conn); return; }
   socket.on('data', (chunk) => { try { read(conn, chunk); } catch (err) { console.error('bad frame:', err && err.message); close(conn); } });
@@ -152,10 +152,16 @@ function read(conn, chunk) {
     if (opcode === 0x8) { close(conn); return; }
     if (opcode === 0x9) { conn.socket.write(frame(0xA, payload)); continue; }
     if (opcode === 0xA) continue;
+    // A continuation needs a message in progress, and a new message must not
+    // start in the middle of one (RFC 6455, 5.4). The size limit is per message.
+    if ((opcode === 0x0) !== (conn.parts.length > 0)) { close(conn); return; }
+    conn.partsLen += payload.length;
+    if (conn.partsLen > MAX_MESSAGE) { close(conn); return; }
     conn.parts.push(payload);
     if (!fin) continue;
     const text = Buffer.concat(conn.parts).toString('utf8');
     conn.parts = [];
+    conn.partsLen = 0;
     let msg;
     try { msg = JSON.parse(text); } catch { continue; }
     route(conn, msg);
