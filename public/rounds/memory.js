@@ -741,7 +741,7 @@ ROUNDS.memory = {
     'A Christmas picture flashes on the TV for a few seconds, then you answer questions about it on your phone. Whoever remembers the most is the biggest memory leak.',
   ],
   mins: 3,
-  on: false,
+  on: true,
   kind: 'round',
   async run(api) {
     const { esc } = api;

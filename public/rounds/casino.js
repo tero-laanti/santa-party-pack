@@ -315,7 +315,7 @@
       "Guess the number and bet Christmas spirit that you're close. The closer you claim to be, the more it pays. Your spirit turns into points at the end.",
     ],
     mins: 5,
-    on: false,
+    on: true,
     kind: 'round',
     // For the tests in the scratch folder.
     math: { BARS, QUESTIONS, CHIPS, START, FLOOR, CAP, range, inside, settle, points, pickSet, makeAxis, fmt, short },

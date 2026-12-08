@@ -273,7 +273,7 @@
       "Answer each roof's question right and you ride on and share the presents. Get one wrong and you fall off and lose your sack, so jump off while you're ahead.",
     ],
     mins: 4.5,
-    on: false,
+    on: true,
     kind: 'round',
     pairs: PAIRS,
     async run(api) {

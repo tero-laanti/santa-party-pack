@@ -92,7 +92,7 @@
       "Grab a present on your phone. If nobody else grabs the same one, it's yours. If two of you grab it, it rips and nobody gets it.",
     ],
     mins: 3.5,
-    on: false,
+    on: true,
     kind: 'round',
     async run(api) {
       const { esc } = api;

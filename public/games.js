@@ -179,8 +179,7 @@ const GAMES = [
     },
   },
   ROUNDS.merge,
-  MORE.candle,
-  MORE.census,
+  ROUNDS.memory,
   {
     id: 'chain',
     name: 'Chimney Whispers',
@@ -190,7 +189,7 @@ const GAMES = [
       'Write a line for the next elf to draw. The elf after that describes the drawing, and so on down the chimney. Then the room votes for the funniest chain.',
     ],
     mins: 6,
-    on: false,
+    on: true,
     kind: 'round',
     async run(api) {
       const { esc } = api;
@@ -314,10 +313,10 @@ const GAMES = [
       await api.sleep(9000);
     },
   },
+  MORE.candle,
   ROUNDS.rooftop,
+  MORE.elf,
   MORE.fetch,
-  ROUNDS.memory,
-  MORE.star,
   ROUNDS.casino,
   {
     id: 'wishes',
@@ -328,7 +327,7 @@ const GAMES = [
       'Up to 8 of you make a wish on your phone. The others grant them with a catch, and the room picks the best catch for each wish.',
     ],
     mins: 6,
-    on: false,
+    on: true,
     kind: 'round',
     async run(api) {
       const { esc } = api;
@@ -421,8 +420,9 @@ const GAMES = [
       }
     },
   },
+  MORE.star,
+  MORE.census,
   ROUNDS.derby,
-  MORE.elf,
   {
     id: 'letters',
     name: 'Letters to Santa',
