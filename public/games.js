@@ -410,7 +410,6 @@ const GAMES = [
   },
   ROUNDS.derby,
   MORE.elf,
-  MORE.clock,
   {
     id: 'letters',
     name: 'Letters to Santa',

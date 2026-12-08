@@ -836,7 +836,7 @@ function censusView(view) {
 const touchTime = (e) => (e && e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 1000 ? e.timeStamp : performance.now());
 
 // Santa's Stopwatch: the phone times you itself, so the network makes no difference.
-//   candle: hold, and let go at 7.00 s   star: three reaction times   clock: stop at 24.12
+//   candle: hold, and let go at 7.00 s   star: three reaction times
 function padView(view) {
   const pad = el('button', { class: `pad ${view.mode}` });
   const status = el('p', { class: 'hint' });
@@ -938,47 +938,6 @@ function padView(view) {
     };
     say(el('b', { text: 'Tap to start' }));
     status.textContent = 'You get three tries, and the middle one counts.';
-  } else {
-    let start = null;
-    let raf = 0;
-    const face = el('b', { class: 'face', text: '0.00' });
-    const run = () => {
-      const t = (performance.now() - start) / 1000;
-      face.textContent = t.toFixed(2);
-      // The clock fades away after five seconds: the rest is in your head.
-      face.style.opacity = String(t < 5 ? 1 : Math.max(0, 1 - (t - 5) / 0.6));
-      if (t < 6) raf = requestAnimationFrame(run);
-    };
-    const stop = (e) => {
-      cancelAnimationFrame(raf);
-      const ms = touchTime(e) - start;
-      face.style.opacity = '1';
-      face.textContent = (ms / 1000).toFixed(2);
-      pad.className = 'pad clock';
-      say(face);
-      finish({ ms: Math.round(ms) }, 'Watch the TV.');
-    };
-    pad.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      if (sent) return;
-      if (start === null) {
-        start = touchTime(e);
-        pad.className = 'pad clock running';
-        say(face, el('small', { text: 'Tap again at 24.12' }));
-        raf = requestAnimationFrame(run);
-      } else if (touchTime(e) - start > 1000) stop(e);
-    });
-    // Still running when time is up: no result, since the stop would not be yours.
-    onEnd = () => {
-      if (sent || start === null) return;
-      cancelAnimationFrame(raf);
-      sent = true;
-      pad.className = 'pad clock out';
-      say(el('b', { text: 'Time is up' }));
-      status.textContent = 'Your stopwatch was still running.';
-    };
-    pad.className = 'pad clock';
-    say(el('b', { text: 'Tap to start' }));
   }
   screen(el('div', { class: 'card prompt', text: view.prompt }), pad, status);
   countdown(view, () => {}, () => { if (onEnd) onEnd(); });

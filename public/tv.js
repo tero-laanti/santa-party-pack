@@ -733,8 +733,7 @@ function botAnswer(job, p, view) {
     else if (view.kind === 'mission') receive(p, job.id, 'ok');
     else if (view.kind === 'census') receive(p, job.id, { yes: Math.random() < 0.5, guess: Math.floor(Math.random() * (view.n + 1)) });
     else if (view.kind === 'pad') {
-      const ms = view.mode === 'star' ? 230 + Math.random() * 200
-        : view.mode === 'clock' ? 24120 + gauss() * 2000 : 7000 + gauss() * 1200;
+      const ms = view.mode === 'star' ? 230 + Math.random() * 200 : 7000 + gauss() * 1200;
       receive(p, job.id, { ms: Math.max(0, ms) });
     } else if (kind && kind.bot) receive(p, job.id, kind.bot(view, p));
   }, 1200 + Math.random() * 4000);

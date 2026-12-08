@@ -414,20 +414,6 @@ const STOPWATCH = {
     axis: [100, 700],
     mark: 300,
   },
-  clock: {
-    name: "Santa's Stopwatch: 24.12",
-    blurb: 'Stop the clock at exactly 24.12 seconds.',
-    on: false,
-    seconds: 50,
-    rules: 'Tap to start the stopwatch on your phone. It disappears after 5 seconds. Tap again at exactly <b>24.12</b>.',
-    title: 'Closest to 24.12',
-    off: (ms) => Math.abs(ms - 24120),
-    near: (ms) => Math.abs(ms - 24120) <= 1000,
-    nearText: 'within a second',
-    fmt: (ms) => `${(ms / 1000).toFixed(2)} s`,
-    axis: [19000, 29000],
-    mark: 24120,
-  },
 };
 
 function stopwatch(mode) {
@@ -1156,7 +1142,6 @@ const MORE = {
   race: RACE,
   candle: stopwatch('candle'),
   star: stopwatch('star'),
-  clock: stopwatch('clock'),
   census: CENSUS,
   fetch: FETCH,
   elf: ELF,

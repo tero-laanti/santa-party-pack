@@ -20,14 +20,13 @@ These are off by default; turn them on in the round picker:
 
 - **Chimney whispers**: write a line, the next player draws it, the next describes the drawing, and so on.
 - **Secret Santa from hell**: make a wish, the others grant it with a catch, the room votes for the best catch.
-- **Santa's Stopwatch: 24.12**: start a stopwatch that hides after 5 seconds, and stop it at exactly 24.12.
 - **Merry Merge Conflict** (about 3.5 min): six grabs. Presents of different values sit under the tree, and everyone grabs one on their phone. Alone, it's yours; two or more on the same present and it rips, and nobody gets it. Later grabs add a mystery box, a quorum sack, a Krampus box and a final grab at double value.
 - **Rooftop Run** (about 4.5 min): the whole room rides the sleigh. Each roof asks which of two things is bigger, older, faster or colder. Right answers stay aboard and share the roof's presents; a wrong answer drops you in the snowbank with your sack lost, unless you jumped off first to keep it. Three rides, and the last one, Christmas Eve, counts double.
 - **Memory Leak** (about 3 min): a Christmas picture shows on the TV for six seconds, then three questions about it, such as how many reindeer or what colour Santa's hat was. Three pictures, +50 for each right answer.
 - **Korvatunturi's Casino** (about 5 min): Santa's error bars. Everyone starts with 100 Christmas spirit. For each of five numbers, guess, pick an error bar and bet 0–100 % of your spirit. A narrower bar pays more if the truth is inside it. At the end your spirit turns into points.
 - **Reindeer Derby** (about 5.5 min): heats of a few riders, who race through three quick questions on their phones. Everyone else bets five carrots on the winner, and the winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and backing it pays double.
 
-The stopwatches time everything on the phone itself, so a slow network makes no difference. A candle still held, or a stopwatch still running, when the time runs out doesn't count.
+The stopwatches time everything on the phone itself, so a slow network makes no difference. A candle still held when the time runs out doesn't count.
 
 ### Ornament Hash, in the lobby
 
