@@ -502,12 +502,14 @@ function endPack() {
 // pid -> answer once everyone still connected has answered, or when time is up.
 // A player whose makeView returns null is not asked.
 // botLines are what test players type for a text view. onLive(player, value)
-// gets the live events phones send while the question is open.
-function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null } = {}) {
+// gets the live events phones send while the question is open. hurry: false
+// keeps the whole time open after most have answered, for a stopwatch that
+// would otherwise be cut off while it runs.
+function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null, hurry: hurries = true } = {}) {
   if (ending) return Promise.resolve(new Map());
   return new Promise((resolve) => {
     const endAt = Date.now() + seconds * 1000;
-    const job = { id: `${LOAD}${++askSeq}`, expect: [], views: new Map(), answers: new Map(), done: false, botLines, seconds, endAt, ticks: [] };
+    const job = { id: `${LOAD}${++askSeq}`, expect: [], views: new Map(), answers: new Map(), done: false, botLines, seconds, endAt, ticks: [], hurries };
     job.finish = () => {
       if (job.done) return;
       job.done = true;
@@ -605,7 +607,7 @@ function receive(p, id, value) {
 // Once three quarters of the room has answered, the rest get HURRY_S seconds,
 // so one slow phone does not hold up fifteen people.
 function hurry(job) {
-  if (job.hurried || job.done || job.expect.length < 4) return;
+  if (!job.hurries || job.hurried || job.done || job.expect.length < 4) return;
   if (job.answers.size < Math.ceil(job.expect.length * 0.75)) return;
   const left = job.endAt - Date.now();
   if (left <= (HURRY_S + 3) * 1000) return;
@@ -632,18 +634,19 @@ const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 function botAnswer(job, p, view) {
   const kind = KINDS[view.kind];
   if (kind && kind.live) botLive(job.id, p, view, kind);
+  const pad = view.kind !== 'pad' ? 0 : view.mode === 'star' ? 230 + Math.random() * 200
+    : view.mode === 'clock' ? 24120 + gauss() * 2000 : 7000 + gauss() * 1200;
+  // A few seconds to answer, plus the stopwatch's own run in 24.12.
+  const delay = 1200 + Math.random() * 4000 + (view.kind === 'pad' && view.mode === 'clock' ? pad : 0);
   setTimeout(() => {
     if (view.kind === 'text') receive(p, job.id, view.chips && view.chips.length ? pick(view.chips) : pick(job.botLines));
     else if (view.kind === 'choice') receive(p, job.id, Math.floor(Math.random() * view.options.length));
     else if (view.kind === 'draw') receive(p, job.id, Draw.doodle(view.template));
     else if (view.kind === 'mission') receive(p, job.id, 'ok');
     else if (view.kind === 'census') receive(p, job.id, { yes: Math.random() < 0.5, guess: Math.floor(Math.random() * (view.n + 1)) });
-    else if (view.kind === 'pad') {
-      const ms = view.mode === 'star' ? 230 + Math.random() * 200
-        : view.mode === 'clock' ? 24120 + gauss() * 2000 : 7000 + gauss() * 1200;
-      receive(p, job.id, { ms: Math.max(0, ms) });
-    } else if (kind && kind.bot) receive(p, job.id, kind.bot(view, p));
-  }, 1200 + Math.random() * 4000);
+    else if (view.kind === 'pad') receive(p, job.id, { ms: Math.max(0, pad) });
+    else if (kind && kind.bot) receive(p, job.id, kind.bot(view, p));
+  }, delay);
 }
 // The live events a test player sends for a view kind from public/rounds/,
 // for as long as that view is open.
