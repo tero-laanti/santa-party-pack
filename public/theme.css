@@ -493,6 +493,17 @@ body.tv { overflow: hidden; background: #050d1c; }
 .board.still .line { animation: none; }
 .board.sealed .line.covered .bauble, .board.sealed .line.covered .name, .board.sealed .line.covered .pts { visibility: hidden; }
 .board.sealed .line.covered { background: var(--snow-2); }
+/* On the host's phone, the break that's been asked for shows under the host bar. */
+.host-break { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 10px 7px 14px; background: var(--gold); color: var(--ink); font-size: 15px; font-weight: 600; }
+.host-break .tick { flex: none; width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: var(--green); color: var(--snow); font-weight: 700; }
+.host-break .txt { flex: 1; min-width: 0; }
+.host-break .chip { flex: none; padding: 5px 12px; background: var(--ink); font-weight: 600; }
+/* The break on a phone: your points and place, and for the host a big Carry on. */
+.phone .break .standing { align-self: center; min-width: 200px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 30px; border-radius: 18px; background: var(--snow); color: var(--ink); box-shadow: 0 5px 0 #b9b19f; }
+.phone .break .standing b { font-size: 32px; font-weight: 600; line-height: 1.1; color: var(--red); }
+.phone .break .standing small { font-size: 18px; font-weight: 500; color: var(--ink-2); }
+.phone .break .btn { margin-top: 6px; padding: 24px 18px; font-size: 26px; }
+.phone .break .hint { text-wrap: balance; }
 
 /* ---------- Phone: secret missions, host sheets, the new views ---------- */
 .phone .bar .mission { flex: none; padding: 6px 10px; font-size: 14px; font-weight: 600; background: var(--gold); color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
