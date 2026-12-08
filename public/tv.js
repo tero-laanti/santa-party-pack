@@ -1484,16 +1484,19 @@ if (TEST) {
       const next = phase === 'play' ? GAMES.find((g) => g.id === plan.find((id) => !played.includes(id))) : null;
       return {
         room: ROOM, phase, round: next ? next.name : '', done: phase === 'final' && finaleDone,
+        paused: !!onBreak, // a break is on, until the host carries on
         bots: bots().length, people: active().filter((p) => !p.bot).length, muted: Sound.muted,
         games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       };
     },
     // Test players come and go between games, and the room holds 16 in all.
+    // They aren't kept across a reload, so a break that came back gets new ones.
     setBots(n) {
-      if (phase !== 'lobby') return;
+      if (phase !== 'lobby' && !onBreak) return;
       while (bots().length < n && active().length < MAX_PLAYERS) makeBot();
       for (const p of bots().slice(Math.max(0, n))) players.delete(p.pid);
-      refreshLobby();
+      if (onBreak) showBreak();
+      else refreshLobby();
     },
     // One round starts at once; without ids, the rounds that are on by default, as from the host's phone.
     play(ids) {

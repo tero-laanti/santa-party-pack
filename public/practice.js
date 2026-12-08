@@ -98,7 +98,9 @@
     if (!lobby && !$('#about').hidden) toggleAbout(false);
     $('#playing').hidden = lobby;
     // After the last round: the mission debrief (still in play), then the final board.
-    $('#now').textContent = s.round || (s.phase === 'final' ? 'Final scores' : 'Mission debrief');
+    // During a break the host asked for, Skip carries on, as on the host's phone.
+    $('#now').textContent = s.paused ? 'Break' : s.round || (s.phase === 'final' ? 'Final scores' : 'Mission debrief');
+    $('#skip').textContent = s.paused ? 'Carry on' : 'Skip';
     // The final board stays until Back to lobby, as on the host's phone.
     $('#skip').hidden = s.phase === 'final';
     $('#end').hidden = s.phase === 'final';
@@ -129,7 +131,8 @@
     }
     if (s.muted !== muted) api.mute(muted);
     // Bring the NPCs to the number picked, between games and within the room's 16.
-    if (s.phase === 'lobby' && (s.bots > npcs || (s.bots < npcs && s.bots + s.people < MAX_PLAYERS))) {
+    // A break that came back after a reload has lost its NPCs, so it gets them too.
+    if ((s.phase === 'lobby' || s.paused) && (s.bots > npcs || (s.bots < npcs && s.bots + s.people < MAX_PLAYERS))) {
       api.setBots(npcs);
       s = api.state();
       last = s;
