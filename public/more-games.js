@@ -540,11 +540,20 @@ const CENSUS = {
   kind: 'round',
   async run(api) {
     const { esc } = api;
+    // The reveal's sounds and the phones' results wait for the TV's count-up.
+    // Each question clears its timers, so a reveal the host skips can't play
+    // into the next question or cover its view on a phone.
+    const timers = new Set();
+    const later = (ms, fn) => {
+      const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
+      timers.add(t);
+    };
+    const flush = () => { for (const t of timers) clearTimeout(t); timers.clear(); };
     api.show(`
       <div class="center-col">
         <div class="card rules">
           <div>Santa is counting office sins. Answer <b>YES</b> or <b>NO</b>: nobody sees your answer, only the count.</div>
-          <div>Then guess how many of us said <b>YES</b>.</div>
+          <div>Then guess how many of you said yes.</div>
           <div>Exact: <b>+100</b> · One off: <b>+50</b> · Two off: <b>+20</b></div>
         </div>
       </div>`);
@@ -560,7 +569,7 @@ const CENSUS = {
         <div class="center-col">
           <div class="tv-sub">Question ${i + 1} of ${questions.length}</div>
           <div class="card prompt-card">${esc(q)}</div>
-          <div class="tv-sub">Then guess: how many of the ${n} of us said YES?</div>
+          <div class="tv-sub">Now guess how many of the ${n} of you said yes.</div>
         </div>`);
       const got = await api.ask(crew, () => ({ kind: 'census', prompt: q, n }), { seconds: 25 });
       const said = [...got.values()].filter((a) => a.yes !== null);
@@ -589,8 +598,8 @@ const CENSUS = {
       api.show(`
         <div class="center-col census">
           <div class="tv-sub">${esc(q)}</div>
-          <div class="elves">${said.map((_, k) => `<span class="cel ${k < yes ? 'on' : ''}" style="--d:${k < yes ? steps[k] : 0}s"></span>`).join('')}</div>
-          <div class="count" style="--d:${total}s"><b>${yes}</b> of ${said.length} said YES</div>
+          <div class="elves">${Array.from({ length: n }, (_, k) => `<span class="cel ${k < yes ? 'on' : ''}" style="--d:${k < yes ? steps[k] : 0}s"></span>`).join('')}</div>
+          <div class="count" style="--d:${total}s"><b>${yes}</b> of ${n} said yes</div>
           <div class="ruler" style="--d:${total + 0.6}s;height:${56 + tallest * 58}px">
             ${Array.from({ length: n + 1 }, (_, k) => `<span class="tick ${k === yes ? 'truth' : ''}" style="left:${k * step}px">${k}</span>`).join('')}
             ${pins.map((g) => `<div class="pin ${g.d === closest ? 'best' : ''}" style="left:${g.guess * step}px;bottom:${46 + g.k * 58}px">${api.bauble(api.get(g.pid))}</div>`).join('')}
@@ -599,32 +608,48 @@ const CENSUS = {
             : `${closest === 0 ? 'Bullseye! ' : ''}The room guessed ${avg.toFixed(1)} on average. It was ${yes}.`}</div>
         </div>`);
       api.sound('drumroll');
-      steps.forEach((s) => setTimeout(() => api.sound('tick'), s * 1000));
-      setTimeout(() => api.sound(closest === 0 ? 'fanfare' : 'swish'), (total + 0.6) * 1000);
+      steps.forEach((s) => later(s * 1000, () => api.sound('tick')));
+      later((total + 0.6) * 1000, () => api.sound(closest === 0 ? 'fanfare' : 'swish'));
+      const notes = [];
       for (const g of pins) {
         const pts = [100, 50, 20][g.d] || 0;
         if (pts) {
           api.score(g.pid, pts);
           earned.set(g.pid, (earned.get(g.pid) || 0) + pts);
         }
-        const p = api.get(g.pid);
-        if (p) api.view(p, api.wait(pts ? `+${pts}` : 'No points', `${yes} of ${said.length} said YES. You guessed ${g.guess}.`));
+        notes.push([g.pid, pts ? `+${pts}` : 'No points', `${yes} of ${n} said yes. You guessed ${g.guess}.`]);
       }
-      if (avg !== null) gaps.push({ q, yes, of: said.length, avg });
+      // The phones hear the result as the count lands on the TV, or at once if
+      // the host skips ahead, and never after the next question has started.
+      let told = false;
+      const tell = () => {
+        if (told) return;
+        told = true;
+        for (const [pid, title, text] of notes) {
+          const p = api.get(pid);
+          if (p) api.view(p, api.wait(title, text));
+        }
+      };
+      later(total * 1000, tell);
+      if (avg !== null) gaps.push({ q, yes, of: n, avg });
       await api.sleep(total * 1000 + 5500);
+      tell();
+      flush();
     }
 
     // Santa's verdict: the room's biggest misjudgement, and the sharpest eyes.
     if (!gaps.length) return;
     const worst = gaps.reduce((a, g) => (Math.abs(g.avg - g.yes) > Math.abs(a.avg - a.yes) ? g : a));
     const top = Math.max(0, ...earned.values());
-    const eyes = [...earned].filter(([, pts]) => pts === top && top > 0).map(([pid]) => api.get(pid).name);
+    const best = [...earned].filter(([pid, pts]) => pts === top && top > 0 && api.get(pid)).map(([pid]) => api.get(pid));
+    for (const p of best) api.award?.('Best guesser', p.pid, `${top} points in the census`);
     api.show(`
       <div class="center-col">
         <div class="tv-title display" style="font-size:96px">Santa's verdict</div>
+        <div class="tv-sub">The room's worst guess</div>
         <div class="card prompt-card small">“${esc(worst.q)}”<br>
-          You thought ${worst.avg.toFixed(1)} of us. The truth: ${worst.yes} of ${worst.of}.</div>
-        ${eyes.length ? `<div class="tv-sub">Santa's best eyes: <b>${esc(api.andList(eyes))}</b>, ${top} points</div>` : ''}
+          You guessed ${worst.avg.toFixed(1)} on average. It was ${worst.yes} of ${worst.of}.</div>
+        ${best.length ? `<div class="tv-sub"><b>${esc(api.andList(best.map((p) => p.name)))}</b> read the room best, with ${top} points.</div>` : ''}
       </div>`);
     api.sound('fanfare');
     await api.sleep(8000);
