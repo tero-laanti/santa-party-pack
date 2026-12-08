@@ -84,7 +84,7 @@ const Draw = (() => {
   function paint(canvas, drawing) {
     const css = canvas.clientWidth || canvas.width;
     const px = Math.round(css * Math.min(window.devicePixelRatio || 1, 2));
-    if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
+    if (canvas.width !== px || canvas.height !== px) { canvas.width = px; canvas.height = px; }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(px / 1000, 0, 0, px / 1000, 0, 0);
     ctx.clearRect(0, 0, 1000, 1000);
