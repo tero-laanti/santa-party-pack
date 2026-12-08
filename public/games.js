@@ -323,8 +323,8 @@ const GAMES = [
     name: 'Secret Santa from hell',
     blurb: 'Make a wish. The others grant it, with a catch.',
     intro: [
-      'The Secret Santa budget was cut to zero, so this year everyone gets a wish granted instead. HR wrote the fine print.',
-      'Make a wish on your phone. The others grant it, each with a catch, and the room votes for the best catch.',
+      'The Secret Santa budget was cut to zero, so this year Santa grants wishes instead. HR wrote the fine print.',
+      'Up to 8 of you make a wish on your phone. The others grant them with a catch, and the room picks the best catch for each wish.',
     ],
     mins: 6,
     on: false,
@@ -340,7 +340,7 @@ const GAMES = [
       center(`<div class="tv-sub">${everyone ? 'On your phone' : 'Santa picked these elves to make a wish'}</div>
         ${everyone ? '' : `<div class="tv-sub">${esc([...wishers].map((pid) => api.get(pid).name).join(', '))}</div>`}
         <div class="card prompt-card">Dear Santa, I wish…</div>
-        <div class="tv-sub">Keep it short. ${everyone ? 'The others get' : 'Everyone else gets'} to grant it.</div>`);
+        <div class="tv-sub">Keep it short. A few of the others will grant it.</div>`);
       const wished = await api.ask(api.players(),
         (p) => (wishers.has(p.pid)
           ? { kind: 'text', prompt: 'Make a wish. Start with "I wish…"', placeholder: 'I wish I was taller', idea: BOT_WISHES[Math.floor(Math.random() * BOT_WISHES.length)], max: 60 }

@@ -21,7 +21,7 @@ const TONTTU = {
   name: 'Undercover Tonttu',
   blurb: 'Everyone gets a secret mission that runs all game.',
   intro: [
-    "Security thinks there are undercover tonttus on the staff. They're right, and it's all of you.",
+    "Security thinks there are undercover elves on the staff. They're right, and it's all of you.",
     'Each of you has a target and a secret word. Get your target to say the word out loud without saying it yourself. Somebody here has the same plan for you.',
   ],
   mins: 1,
@@ -399,7 +399,7 @@ const STOPWATCH = {
     blurb: 'Let go at exactly 7.00 seconds.',
     intro: [
       'The NTP server went down on Friday, and nobody at Korvatunturi knows what time it is. Santa needs an elf with a reliable internal clock.',
-      "Hold the candle on your phone and let go at exactly seven seconds. There's no clock, so count in your head.",
+      "Hold the candle on your phone and let go at exactly 7.00 seconds. There's no clock, so count in your head.",
     ],
     on: true,
     seconds: 30,
@@ -557,7 +557,7 @@ const CENSUS = {
   blurb: 'Confess anonymously. Guess how many said yes.',
   intro: [
     "It's audit season. Santa has to file the naughty list by Friday, and Legal insists the survey is anonymous.",
-    'Answer each question yes or no in secret, then guess how many of the room said yes.',
+    'Answer each question yes or no in secret, then guess how many of you said yes.',
   ],
   mins: 3.5,
   on: true,
@@ -703,8 +703,8 @@ const FETCH = {
   name: 'Fetch Request',
   blurb: 'Be the first to bring the item to the table by the TV.',
   intro: [
-    "The office tree has lost its lights, and Facilities have closed their tickets until January. We'll light it ourselves.",
-    'When an item appears on the TV, go and fetch one. The first elf to put it on the table by the TV lights a bulb.',
+    "The office tree has lost its lights, and Facilities have closed their tickets until January, so it's up to you.",
+    'When an item appears on the TV, go and fetch one. The first elf to put it on the table by the TV lights one more light on the tree.',
   ],
   mins: 3,
   on: true,

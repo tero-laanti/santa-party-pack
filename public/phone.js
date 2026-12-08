@@ -376,6 +376,14 @@ const sheetHead = (title) => el('div', { class: 'sheet-head' },
 
 let picked = null; // ids of the rounds the host ticked, kept on this phone
 let about = null; // the round whose story the host opened with (i)
+// A round's minutes with its story: the TV shows the story for 4 seconds plus
+// 2.5 words a second, from 8 to 25 seconds (showIntro in tv.js).
+function roundMins(g) {
+  const story = g.intro || [];
+  const words = story.join(' ').split(/\s+/).length;
+  return g.mins + (story.length ? Math.min(25, Math.max(8, 4 + words / 2.5)) / 60 : 0);
+}
+const halfMins = (g) => Math.round(roundMins(g) * 2) / 2; // to the nearest half minute, for one round
 function roundsSheet() {
   const h = me && me.host;
   if (!h || h.phase !== 'lobby') return [];
@@ -391,7 +399,7 @@ function roundsSheet() {
     if (!picked || !picked.size) picked = recommended();
   }
   const keep = () => { store.set('rounds', JSON.stringify([...picked])); sheet.refresh(); };
-  const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + g.mins, 0);
+  const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + roundMins(g), 0);
   const rows = h.games.map((g) => el('div', { class: 'pick-row' },
     el('button', {
       class: `pick ${picked.has(g.id) ? 'on' : ''}`,
@@ -399,7 +407,7 @@ function roundsSheet() {
     },
     el('span', { class: 'tick', text: picked.has(g.id) ? '✓' : '' }),
     el('span', { class: 'txt' }, el('b', { text: g.name }), el('small', { text: g.blurb })),
-    el('span', { class: 'mins', text: `${g.mins} min` })),
+    el('span', { class: 'mins', text: `${halfMins(g)} min` })),
     el('button', {
       class: 'chip about', text: 'i', 'aria-label': `About ${g.name}`,
       onclick: () => { about = g.id; sheet.refresh(); $('#sheet').scrollTop = 0; },
@@ -449,7 +457,7 @@ function aboutRound(g) {
       el('h2', { class: 'display', text: g.name }),
       el('button', { class: 'chip big', text: 'Back', onclick: back })),
     ...(g.intro && g.intro.length ? g.intro : [g.blurb]).map((t) => el('p', { class: 'story', text: t })),
-    el('p', { class: 'hint', text: `About ${g.mins} ${g.mins === 1 ? 'minute' : 'minutes'}.` }),
+    el('p', { class: 'hint', text: `About ${halfMins(g)} ${halfMins(g) === 1 ? 'minute' : 'minutes'}.` }),
   ];
 }
 
