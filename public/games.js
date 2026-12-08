@@ -177,6 +177,21 @@ const GAMES = [
       api.sound('fanfare');
       api.show(rack(true));
       api.paint(items);
+      // Each knitter hears how their own sweater did, and the one they wrote the
+      // slogan for: the votes and the points of each.
+      const got = (n) => `${n} ${n === 1 ? 'vote' : 'votes'}, for ${n * per} points`;
+      for (const mine of items) {
+        const p = api.get(mine.pid);
+        if (!p) continue;
+        const theirs = items.find((item) => item.by === mine.pid);
+        const votes = mine.votes + (theirs ? theirs.votes : 0);
+        let text;
+        if (!votes) text = `Nobody voted for your sweater${theirs ? ' or your slogan' : ''}. Legal calls that tasteful.`;
+        else if (!theirs) text = `Your sweater got ${got(mine.votes)}.`;
+        else if (!mine.votes) text = `The sweater with your slogan got ${got(theirs.votes)}. Your own got none.`;
+        else text = `Your sweater got ${got(mine.votes)}. The one with your slogan got ${theirs.votes ? got(theirs.votes) : 'none'}.`;
+        api.view(p, api.wait(votes ? `+${votes * per}` : 'No votes', text));
+      }
       await api.sleep(10000);
     },
   },
