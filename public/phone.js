@@ -419,7 +419,7 @@ holdToShow($('#me-mission'), () => {
   if (!m) return;
   $('#secret').replaceChildren(el('div', { class: 'card secret-card' },
     el('div', { class: 'hint', text: m.done ? 'Mission complete' : 'Your secret mission' }),
-    m.done ? el('p', { text: `${m.target} said “${m.word}”.` }) : el('p', { text: `Get ${m.target} to say:` }),
+    m.done ? el('p', { text: `${m.target} said "${m.word}".` }) : el('p', { text: `Get ${m.target} to say:` }),
     m.done ? null : el('div', { class: 'word', text: m.word })));
   $('#secret').hidden = false;
 }, () => { $('#secret').hidden = true; });
@@ -752,7 +752,7 @@ function missionView(view) {
     el('h1', { class: 'big display', text: 'Your secret mission' }),
     card,
     // No names out here: the screen next to you is in plain view.
-    el('p', { class: 'hint', text: `Don't say the word yourself. When your target says it, shout “Tonttu!”, hold 🕵 Mission at the top and show the host for ${view.points} points.` }),
+    el('p', { class: 'hint', text: `Don't say the word yourself. When your target says it, shout "Tonttu!", hold 🕵 Mission at the top and show the host for ${view.points} points.` }),
     button);
   countdown(view, (s) => { if (!button.disabled) button.textContent = `Got it · ${s}`; }, null);
 }

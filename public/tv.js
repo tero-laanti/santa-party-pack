@@ -817,7 +817,7 @@ function completeMission(pid) {
   p.score += MISSION_POINTS;
   const target = players.get(p.mission.target);
   banner(`<span class="spy">🕵</span><span><b>Mission complete!</b> ${bauble(p)} ${esc(p.name)} got
-    ${esc(target ? target.name : 'their target')} to say “${esc(p.mission.word)}” <span class="plus">+${MISSION_POINTS}</span></span>`);
+    ${esc(target ? target.name : 'their target')} to say "${esc(p.mission.word)}" <span class="plus">+${MISSION_POINTS}</span></span>`);
   Sound.play('fanfare');
   if (p.view) setView(p, p.view);
   const host = vip();
