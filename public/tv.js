@@ -95,6 +95,8 @@ let ending = false; // the host ended the pack early
 let plan = []; // ids of the rounds in the pack being played
 let played = []; // ids of the rounds already finished
 let missionsOver = false; // the rounds are over: the missions are revealed and can no longer be completed
+let hostPid = null; // the host: the first person to join, or whoever the host handed over to
+let toldHost = null; // the host the phones last heard about
 
 // ---------- Stage ----------
 function fit() {
@@ -343,6 +345,7 @@ function goOffline(p) {
   if (!p.online) return;
   p.online = false;
   p.leftAt = Date.now();
+  checkHost();
   if (phase === 'lobby') { refreshLobby(); return; }
   // Give the phone a moment to come back before the question stops waiting for it.
   setTimeout(() => { if (pending) checkDone(pending); }, GRACE_MS + 100);
@@ -367,8 +370,7 @@ function onMessage(m) {
     }
     p.online = true;
     p.name = uniqueName(cleanName(m.name), p.pid);
-    if (phase === 'lobby') refreshLobby();
-    else {
+    if (phase === 'lobby') { refreshLobby(); checkHost(); } else {
       const dealt = lateMission(p);
       // An old question's view is no use any more; the current one is.
       const stale = p.view && p.view.id && !(pending && pending.id === p.view.id) && !liveRoutes.has(p.view.id);
@@ -376,6 +378,7 @@ function onMessage(m) {
         ? 'You join at the next question. You also have a secret mission: hold 🕵 Mission at the top to see it.'
         : 'You join at the next question.') : p.view);
       if (pending) renderWho(pending);
+      checkHost();
     }
     save();
   } else if (m.t === 'leave') {
@@ -408,6 +411,7 @@ function onMessage(m) {
     else if (d.t === 'live') onLive(p, d);
     else if (d.t === 'orn') { if (phase === 'lobby') setOrnament(p, d.bits); }
     else if (p !== vip()) return;
+    else if (d.t === 'host' && d.action === 'handover') handOver(p, d.pid);
     else if (d.t === 'start' && phase === 'lobby') runPack(Array.isArray(d.games) ? d.games.filter((id) => typeof id === 'string') : null);
     else if (d.t === 'continue' && phase === 'lobby') runPack(plan.filter((id) => !played.includes(id)), { resume: true });
     else if (d.t === 'host' && phase === 'play') {
@@ -437,14 +441,19 @@ function aboutMe(p) {
   const target = m && players.get(m.target);
   let host = null;
   if (p === vip()) {
+    // Who the host can hand over to: the other people here, not the NPCs.
+    const people = [...players.values()].filter((q) => q.online && !q.bot && q !== p)
+      .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
+      .map((q) => ({ pid: q.pid, name: q.name, color: q.color }));
     host = phase === 'lobby'
       ? {
+        people,
         phase, players: active().length,
         resume: plan.filter((id) => !played.includes(id)).length,
         games: GAMES.map(({ id, name, blurb, mins, on }) => ({ id, name, blurb, mins, on: !!on })),
       }
       : {
-        phase,
+        phase, people,
         // Skip throws away unsent work while a question or a live view is open,
         // so the phone asks for a hold then.
         open: !!pending || liveRoutes.size > 0,
@@ -465,7 +474,47 @@ function aboutMe(p) {
 }
 
 function active() { return [...players.values()].filter((p) => p.online); }
-function vip() { return [...players.values()].find((p) => p.online && !p.bot) || null; }
+// The host is the first person to join, or whoever the host handed over to.
+// While the host's phone is away, the first person here stands in.
+function vip() {
+  const chosen = players.get(hostPid);
+  if (chosen && chosen.online && !chosen.bot) return chosen;
+  return [...players.values()].find((p) => p.online && !p.bot) || null;
+}
+// Runs whenever someone comes or goes. When the host changes, the new host's
+// phone gets the controls with a line that says why, and the last one loses them.
+function checkHost() {
+  if (!players.has(hostPid)) {
+    const first = vip();
+    hostPid = first ? first.pid : null;
+  }
+  const h = vip();
+  const was = players.get(toldHost);
+  if ((h ? h.pid : null) === toldHost) return;
+  toldHost = h ? h.pid : null;
+  if (was && was !== h) pushMe(was);
+  if (!h) return;
+  const chosen = players.get(hostPid);
+  // Just after the TV (re)connects, the phones come back in any order: no news then.
+  const quiet = Date.now() - onlineSince < 10000;
+  let note;
+  if (h !== chosen) note = `${chosen.name}'s phone dropped out, so you're the host until it's back.`;
+  else if (was && was.online) note = "You're the host again.";
+  else if (!was) note = "You joined first, so you're the host.";
+  pushMe(h, quiet ? null : note);
+  if (was && was.online && h === chosen) pushMe(was, quiet ? null : `${h.name} is back and is the host again.`);
+  save();
+}
+function handOver(from, pid) {
+  const to = players.get(pid);
+  if (!to || to === from || !to.online || to.bot) return;
+  hostPid = to.pid;
+  toldHost = to.pid;
+  if (phase === 'lobby') refreshLobby();
+  pushMe(to, `${from.name} made you the host.`);
+  pushMe(from, `${to.name} is the host now.`);
+  save();
+}
 // Who gets the next question: everyone here, plus anyone who dropped a moment
 // ago, so a phone that is reconnecting is not left out of a whole round.
 function inPlay() {
@@ -762,7 +811,7 @@ function completeMission(pid) {
 // ---------- Keeping the pack across a reload of the TV page ----------
 function save() {
   session.set('pack', JSON.stringify({
-    plan, played,
+    plan, played, host: hostPid,
     players: [...players.values()].filter((p) => !p.bot)
       .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
   }));
@@ -777,6 +826,7 @@ function restore() {
     }
     plan = saved.plan || [];
     played = saved.played || [];
+    hostPid = saved.host || null;
   } catch {}
 }
 
@@ -831,7 +881,7 @@ function refreshLobby() {
     <div class="elf ${lobbyShown.has(p.pid) ? '' : 'new'}">
       ${Ornament.svg(p.orn)}
       <span class="tagname">${bauble(p)}<span>${esc(p.name)}</span></span>
-      <small>${p === host ? 'host · ' : ''}${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</small>
+      <small>${p === host ? '<span class="host-tag">Host</span>' : ''}${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</small>
     </div>`).join('');
   for (const p of list) lobbyShown.add(p.pid);
   $('#hash-news').innerHTML = hashNews(list);
@@ -968,6 +1018,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   ending = false;
   missionsOver = false;
   for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
+  checkHost();
   if (!resume) {
     for (const p of players.values()) { p.score = 0; p.rank = ''; p.mission = null; }
     plan = list.map((g) => g.id);
@@ -1017,6 +1068,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     p.mission = null;
     if (!p.online) players.delete(p.pid);
   }
+  checkHost();
   save();
   refreshLobby();
 }

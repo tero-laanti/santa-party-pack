@@ -47,7 +47,7 @@ Needs Node and nothing else to install. The TV page loads its fonts and the QR c
 node server/server.js
 ```
 
-Open `http://localhost:3030` on the computer connected to the TV. Phones on the same Wi-Fi join by scanning the QR code. The first phone to join is the host and starts the rounds.
+Open `http://localhost:3030` on the computer connected to the TV. Phones on the same Wi-Fi join by scanning the QR code. The first phone to join is the host and starts the rounds, so join with your own phone before you show the QR code. The host can hand the job over later by tapping **Host** on their phone.
 
 To try the rounds alone, use the [practice page](#practice-against-npcs). To test with real phones but without a full room, open the TV page as `http://localhost:3030/?test`. Then `B` adds a test player that answers by itself and `Space` starts the rounds that are on by default. Without `?test` the keys do nothing, so they are safe on party night.
 

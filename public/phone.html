@@ -20,12 +20,13 @@
 </div>
 <!-- At the top, away from the Send and Done buttons at the bottom of a view. -->
 <div class="hostbar" id="hostbar" hidden>
-  <span class="host-me"><span id="host-label">Host</span><small id="host-count"></small></span>
+  <button class="chip host-me" id="host-me"><span id="host-label">Host</span><small id="host-count"></small></button>
   <button class="chip go" id="host-start" hidden>Pick rounds and start</button>
   <button class="chip skip" id="host-skip" hidden>Skip</button>
   <button class="chip" id="host-end" hidden>End game</button>
   <button class="chip spy" id="host-tonttu" hidden>🕵 Tonttu!</button>
 </div>
+<div class="host-note" id="host-note" role="status" hidden></div>
 <main id="main"></main>
 <div class="sheet" id="sheet" hidden></div>
 <div class="secret" id="secret" hidden></div>

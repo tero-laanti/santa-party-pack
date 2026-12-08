@@ -90,6 +90,7 @@ function leave() {
 function joinScreen(error = '') {
   $('#bar').hidden = true;
   $('#hostbar').hidden = true;
+  $('#host-note').hidden = true;
   closeSheet();
   const code = el('input', { class: 'field code', maxlength: '4', placeholder: 'CODE', value: room, autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Room code' });
   const who = el('input', { class: 'field', maxlength: '16', placeholder: 'Your name', value: name, autocomplete: 'off', enterkeyhint: 'go', 'aria-label': 'Your name' });
@@ -183,8 +184,10 @@ function onMessage(m) {
       if (!tvOn) veil('The TV is still away', `No game is open with the code ${room} right now.`, true);
     }, 30000);
   } else if (m.t === 'me') {
-    // Your header or the host controls changed without a new view.
+    // Your header or the host controls changed without a new view, maybe with
+    // a line about why (you just became the host, say).
     if (seenView) showMe(m.me);
+    if (m.note) hostNote(m.note);
   } else if (m.t === 'view') {
     seenView = true;
     veil(null);
@@ -267,6 +270,18 @@ $('#host-end').addEventListener('click', () => {
   if (confirm('End the game now and show the final scores?')) send({ t: 'host', action: 'end' });
 });
 $('#host-start').addEventListener('click', () => openSheet('rounds', 'lobby', roundsSheet));
+$('#host-me').addEventListener('click', () => { if (me && me.host) openSheet('host', me.host.phase, hostSheet); });
+
+// A line under the host bar when the host changes. Tap it to put it away.
+let noteTimer = null;
+function hostNote(text) {
+  const box = $('#host-note');
+  box.textContent = text;
+  box.hidden = false;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { box.hidden = true; }, 12000);
+}
+$('#host-note').addEventListener('click', () => { $('#host-note').hidden = true; });
 $('#host-tonttu').addEventListener('click', () => openSheet('tonttu', 'play', tonttuSheet));
 
 // A sheet over the screen for the host: pick the rounds, or award a mission.
@@ -323,6 +338,27 @@ function roundsSheet() {
     el('div', { class: 'stack' }, ...rows),
     el('button', { class: 'chip', text: 'Back to the recommended rounds', onclick: () => { picked = recommended(); keep(); } }),
     start,
+  ];
+}
+
+// What the host does, and who they can hand the job to.
+function hostSheet() {
+  const h = me && me.host;
+  if (!h) return [];
+  const people = h.people || [];
+  return [
+    sheetHead("You're the host"),
+    el('p', { class: 'hint', text: 'You start the game, skip a stuck step and give out the Tonttu points.' }),
+    el('h3', { class: 'sheet-sub', text: 'Make someone else host' }),
+    el('div', { class: 'stack' }, ...people.map((q) => el('button', {
+      class: 'btn paper agent',
+      onclick: () => {
+        if (!confirm(`Make ${q.name} the host? You'll lose the host controls.`)) return;
+        send({ t: 'host', action: 'handover', pid: q.pid });
+        closeSheet();
+      },
+    }, bauble(q), el('span', { text: q.name })))),
+    people.length ? null : el('p', { class: 'hint', text: 'Nobody else has joined yet.' }),
   ];
 }
 

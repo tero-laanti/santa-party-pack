@@ -373,9 +373,13 @@ body.tv { overflow: hidden; background: #050d1c; }
 .join .url-warn { font-size: 24px; line-height: 1.25; font-weight: 600; color: var(--red); }
 .tv-series { margin-bottom: -18px; font-size: 44px; font-weight: 600; letter-spacing: 2px; color: var(--snow-2); }
 .hostbar { border-top: 2px solid rgba(246, 241, 231, 0.12); }
-.hostbar .host-me { flex: none; display: flex; flex-direction: column; line-height: 1.15; }
+/* The Host chip opens the host sheet, where the host can hand the job over. */
+.hostbar .chip.host-me { flex: none; display: flex; flex-direction: column; align-items: flex-start; padding: 6px 10px; line-height: 1.15; color: var(--gold); font-weight: 600; }
 .hostbar .host-me small { font-size: 12px; font-weight: 500; color: var(--snow-2); }
 .hostbar .host-me small:empty { display: none; }
+.host-note { flex: none; margin: 8px 14px 0; padding: 10px 14px; border-radius: 12px; background: var(--gold); color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.sheet .sheet-sub { font-size: 18px; color: var(--gold); }
+.elf small .host-tag { margin-right: 8px; padding: 0 8px; border-radius: 8px; background: var(--gold); color: var(--ink); font-family: var(--font-ui); font-weight: 600; }
 /* Hold to skip: the button fills with red while it's held. */
 .hostbar .chip.skip { background-image: linear-gradient(var(--red), var(--red)); background-repeat: no-repeat; background-size: 0% 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .hostbar .chip.skip.holding { background-size: 100% 100%; transition: background-size 1s linear; }
