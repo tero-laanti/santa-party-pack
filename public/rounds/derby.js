@@ -667,7 +667,7 @@ async function derbyRace(api, timers) {
         kind: 'carrots',
         prompt: `Bet up to ${DERBY.carrots} carrots on the winner`,
         heat: h + 1, heats: heats.length, cat: catLabel, max: DERBY.carrots, jackpot,
-        riders: lanes.map((l) => ({ name: l.name, color: l.color, deer: l.deer })),
+        riders: lanes.map((l) => ({ name: l.name, color: l.color, deer: l.deer, initial: api.letters(l) })),
       };
       const got = await api.ask(bettors, () => view, { seconds: DERBY.betS, onLive });
       open = false;

@@ -217,7 +217,8 @@ const RACE = {
           <div class="sleigh ${look}">
             <div class="load">${commits.map((c, i) => {
               const p = api.get(c.pid);
-              return `<div class="present ${i === commits.length - 1 ? 'new' : ''}" style="--c:${p ? p.color : '#999'}"><span>${esc(p ? api.initial(p.name) : '?')}</span></div>`;
+              const color = p ? p.color : '#999';
+              return `<div class="present ${i === commits.length - 1 ? 'new' : ''}" style="--c:${color};color:${api.ink(color)}"><span>${esc(p ? api.letters(p) : '?')}</span></div>`;
             }).join('')}</div>
             <svg viewBox="0 0 420 150" aria-hidden="true">
               <path d="M30 18H300Q348 18 360 62L370 98H64Q30 98 30 66Z" fill="#d62839" stroke="#8f1622" stroke-width="6"/>

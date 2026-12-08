@@ -28,7 +28,7 @@ VIEWS.carrots = (view) => {
     const color = derbyPhoneColor(r.color);
     const count = el('span', { class: 'derby-m-count' });
     const button = el('button', { class: 'btn paper derby-m-pick', style: `--c:${color}` },
-      bauble({ name: r.name, color }),
+      bauble({ name: r.name, color, initial: r.initial }),
       el('span', { class: 'derby-m-who' }, el('b', { text: r.name }), el('small', { text: `on ${r.deer}` })),
       count);
     button.addEventListener('click', () => add(i));

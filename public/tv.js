@@ -27,6 +27,11 @@
 //                                  ('Best sweater', pid, '5 votes'). One per title:
 //                                  winners tied in one run of a round share it.
 //   api.sound(name)                play a cue (see Sound below)
+//   api.bauble(player)             the player's bauble as HTML: their colour, with
+//                                  the letters that tell them apart from the others
+//   api.letters(player), api.ink(colour)  those letters, and the colour to write
+//                                  them in on a player's colour, for a round that
+//                                  draws its own shape instead of a bauble
 // api.ask also takes { seconds, onLive, botLines } (see ask below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
 // drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
@@ -54,9 +59,9 @@ const ordinal = (n) => {
 };
 // The first character as a person sees it, so an emoji or a flag stays whole.
 const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
+const chars = (s) => (segmenter ? [...segmenter.segment(String(s))].map((x) => x.segment) : Array.from(String(s)));
 function initial(name) {
-  const s = String(name).trim();
-  const first = segmenter ? (segmenter.segment(s)[Symbol.iterator]().next().value || {}).segment : Array.from(s)[0];
+  const first = chars(String(name).trim())[0];
   return first ? first.toUpperCase() : '?';
 }
 // Names come from phones: drop control characters and stacked accents, and keep them short.
@@ -64,11 +69,61 @@ function cleanName(raw) {
   return String(raw || '').normalize('NFC').replace(/\p{C}/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1')
     .replace(/\s+/g, ' ').trim().slice(0, 16) || 'Elf';
 }
+// The letters on each player's bauble. One letter, unless two players share it.
+// Then a name in two parts shows both initials (Anna-Kaisa M is AM, Jack Frost is
+// JF) and a one-word name its first two letters (Aino is Ai, Anna is An). If those
+// are taken too, the second letter is the next one in the name that is free, or
+// a number. Whoever joined first chooses first, so a newcomer changes nobody's
+// second letter. list: [{ pid, name }] in joining order. Returns a Map of pid -> letters.
+function lettersFor(list) {
+  const fits = (c) => /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(c);
+  const groups = new Map();
+  for (const p of list) {
+    const first = initial(p.name);
+    if (!groups.has(first)) groups.set(first, []);
+    groups.get(first).push(p);
+  }
+  const out = new Map();
+  for (const [first, group] of groups) {
+    if (group.length === 1) { out.set(group[0].pid, first); continue; }
+    const taken = new Set();
+    for (const p of group) {
+      const parts = String(p.name).trim().split(/[\s-]+/).filter(Boolean);
+      const last = parts.length > 1 ? chars(parts[parts.length - 1]).find(fits) : '';
+      const options = [
+        ...(last ? [first + last.toUpperCase()] : []),
+        ...chars(parts[0] || '').slice(1).filter(fits).map((c) => first + c.toLowerCase()),
+        ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => first + n),
+      ];
+      const mine = options.find((t) => !taken.has(t.toUpperCase())) || first;
+      taken.add(mine.toUpperCase());
+      out.set(p.pid, mine);
+    }
+  }
+  return out;
+}
 
+// Sixteen colours a room can tell apart and name: red, blue, yellow, green, orange,
+// purple, pink and turquoise, then brown, grey, lime, sky, magenta, lavender, tan
+// and teal. They differ in lightness as well as hue (which also helps anyone who
+// mixes up red and green), so a bauble's letters are dark on a light colour: see
+// inkOn. Players get them in this order, and the first eight are the furthest apart.
 const COLORS = [
-  '#d62839', '#1f9d55', '#f2a20c', '#3a86ff', '#c9184a', '#2ec4b6', '#9b5de5', '#f3722c',
-  '#577590', '#90be6d', '#b5179e', '#bc6c25', '#4cc9f0', '#588157', '#e5383b', '#7209b7',
+  '#c33347', '#1981f9', '#ffc709', '#40ae1f', '#ff6c00', '#7b30da', '#ff79c0', '#02b9c1',
+  '#905a01', '#8c8c8c', '#a3f379', '#94cdff', '#a62295', '#b094f6', '#d0af8b', '#047c77',
 ];
+// The colour of the letters on a player's colour: dark on a light one, light on a dark one.
+function inkOn(color) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || ''));
+  if (!m) return 'var(--snow)';
+  const hex = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  // Above this brightness the dark ink has more contrast than the snow.
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? 'var(--ink)' : 'var(--snow)';
+}
 const BOT_NAMES = ['Rudolph', 'Blitzen', 'Mrs Claus', 'Frosty', 'Tonttu', 'Grinch', 'Comet', 'Vixen',
   'Dasher', 'Cupid', 'Prancer', 'Jack Frost', 'Gingerbread', 'Olaf', 'Donner'];
 const BOT_LINES = [
@@ -143,8 +198,22 @@ fit();
 
 function show(html) { $('#scene').innerHTML = html; }
 
+// The letters on p's bauble (see lettersFor), worked out again whenever the
+// players or their names have changed. Someone who has left keeps a plain initial.
+let lettersKey = '';
+let lettersNow = new Map();
+function lettersOf(p) {
+  const key = [...players.values()].map((q) => `${q.pid}\n${q.name}`).join('\n');
+  if (key !== lettersKey) {
+    lettersKey = key;
+    lettersNow = lettersFor([...players.values()]);
+  }
+  const live = players.get(p.pid);
+  return (live && live.name === p.name && lettersNow.get(p.pid)) || initial(p.name);
+}
 function bauble(p, cls = '') {
-  return `<span class="bauble ${cls}" style="--c:${p.color}"><span>${esc(initial(p.name))}</span></span>`;
+  const letters = lettersOf(p);
+  return `<span class="bauble ${cls}${chars(letters).length > 1 ? ' two' : ''}" style="--c:${p.color};color:${inkOn(p.color)}"><span>${esc(letters)}</span></span>`;
 }
 
 function renderWho(job) {
@@ -488,7 +557,7 @@ function aboutMe(p) {
     // Who the host can hand over to: the other people here, not the NPCs.
     const people = [...players.values()].filter((q) => q.online && !q.bot && q !== p)
       .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
-      .map((q) => ({ pid: q.pid, name: q.name, color: q.color }));
+      .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q) }));
     host = phase === 'lobby'
       ? {
         people,
@@ -514,12 +583,12 @@ function aboutMe(p) {
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
-          .map((q) => ({ pid: q.pid, name: q.name, color: q.color })),
+          .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q) })),
       };
   }
   const board = onBoard();
   return {
-    name: p.name, initial: initial(p.name), color: p.color, score: p.score,
+    name: p.name, initial: lettersOf(p), color: p.color, score: p.score,
     // From the scores as they are now, so it's never a scoreboard behind.
     rank: board.includes(p) && board.some((q) => q.score > 0) ? placeIn(board, p) : '',
     mission: m ? { target: target ? target.name : 'your target', word: m.word, done: m.done } : null,
@@ -1278,7 +1347,7 @@ function scoreboard(title) {
 function makeApi() {
   return {
     players: inPlay, all: () => [...players.values()], host: vip,
-    ask, esc, sleep: nap, shuffle, pick, bauble, initial, ordinal, andList, speak, banner,
+    ask, esc, sleep: nap, shuffle, pick, bauble, initial, letters: lettersOf, ink: inkOn, ordinal, andList, speak, banner,
     show: (html) => { if (!ending) show(html); },
     channel,
     step: () => { if (!ending) nextStep(); },

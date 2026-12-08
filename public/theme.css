@@ -139,6 +139,8 @@ h1, h2, h3, p { margin: 0; }
   background: var(--gold);
 }
 .bauble > span { font: 600 0.46em var(--font-ui); line-height: 1; }
+/* Two letters, for players whose initial is taken (Co and Cu, or JF). */
+.bauble.two > span { font-size: 0.38em; letter-spacing: -0.02em; }
 
 /* ---------- Phone ---------- */
 body.phone {

@@ -485,11 +485,11 @@
           </div>
           <div class="merge-demo" aria-hidden="true">
             <div class="merge-demo-one">
-              <div class="merge-gift merge-c0"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#3a86ff"><span>A</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
+              <div class="merge-gift merge-c0"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#1981f9"><span>A</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
               <span class="merge-demo-say"><b class="merge-plus">+300</b> alone</span>
             </div>
             <div class="merge-demo-two">
-              <div class="merge-gift merge-c1"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#f2a20c"><span>J</span></span><span class="bauble" style="--c:#9b5de5"><span>L</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
+              <div class="merge-gift merge-c1"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#ffc709;color:var(--ink)"><span>J</span></span><span class="bauble" style="--c:#7b30da"><span>L</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
               <span class="merge-demo-say"><b class="merge-minus">CONFLICT</b> two or more</span>
             </div>
           </div>
