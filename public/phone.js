@@ -28,6 +28,7 @@ let failures = 0; // connection attempts in a row that never opened
 let viewTimer = null;
 let viewEnd = 0;
 let shownId = null; // id of the question on screen, so a re-sent view keeps what is half done
+let shownKind = null; // and its kind
 let outbox = null; // the answer sent for the question on screen, until the TV confirms it
 let onRetime = null; // lets the screen on show a new deadline
 let onUpdate = null; // lets the screen on take a newer version of its view (live views)
@@ -66,7 +67,32 @@ const firstChar = (s) => (Array.from(String(s).trim())[0] || '?').toUpperCase();
 const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 const bauble = (p) => el('span', { class: 'bauble', style: `--c:${p.color}` }, el('span', { text: firstChar(p.name) }));
 
-function screen(...children) { $('#main').replaceChildren(...children.filter(Boolean)); $('#main').scrollTop = 0; }
+function screen(...children) {
+  // A host bar that went away during the last question gives its space back now.
+  if (barGone) { barGone = false; $('#hostbar').hidden = true; $('#hostbar').style.visibility = ''; }
+  shiftedAt = -Infinity;
+  $('#main').replaceChildren(...children.filter(Boolean));
+  $('#main').scrollTop = 0;
+}
+
+// The bars above a question can change while you answer it: you become the
+// stand-in host, say. The question shouldn't move under your thumb, so main
+// scrolls by as much as it moved. When it can't, taps wait a moment.
+let barGone = false; // the host bar is gone but keeps its space until the next screen
+let shiftedAt = -Infinity; // when the view last moved by itself
+function steady(change) {
+  const main = $('#main');
+  const top = main.getBoundingClientRect().top;
+  change();
+  const moved = main.getBoundingClientRect().top - top;
+  if (!moved) return;
+  const want = main.scrollTop + moved;
+  main.scrollTop = want;
+  if (Math.abs(main.scrollTop - want) >= 1) shiftedAt = performance.now();
+}
+$('#main').addEventListener('click', (e) => {
+  if (performance.now() - shiftedAt < 400) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 let veilAction = null;
 function veil(title, text, canLeave = false, button = null) {
@@ -206,6 +232,19 @@ function onMessage(m) {
 function showMe(m) {
   if (!m) return;
   me = m;
+  const h = m.host;
+  // A hold is for the question that was open when it started. If that question
+  // closes by itself (or you stop being the host), the hold stops too.
+  if (skipHold && (!h || h.phase !== 'play' || !h.open || h.step !== holdStep)) stopHold();
+  steady(() => showBars(m));
+  if (sheet.kind && (!h || h.phase !== sheet.phase)) closeSheet();
+  else if (sheet.kind && sheetData(h) !== sheet.data) sheet.refresh();
+}
+// What the host's sheets show. The TV sends the host controls at every step,
+// and an open sheet is only built again when something in it changed, so a tap
+// on it isn't lost.
+const sheetData = (h) => JSON.stringify(h ? [h.phase, h.people, h.agents, h.players, h.resume, h.games] : null);
+function showBars(m) {
   $('#bar').hidden = false;
   $('#me-bauble').style.setProperty('--c', m.color);
   $('#me-initial').textContent = m.initial || '?';
@@ -218,68 +257,108 @@ function showMe(m) {
   if (m.mission) chip.textContent = m.mission.done ? '✓ Mission' : '🕵 Mission'; // voice-ok: the 🕵 mission chip is a deliberate picture
   if (!m.mission) $('#secret').hidden = true;
   const h = m.host;
-  $('#hostbar').hidden = !h;
+  const bar = $('#hostbar');
+  if (!h && !bar.hidden && shownId && shownKind !== 'deck') {
+    // Mid-question: hide the buttons but keep their space until the next screen.
+    bar.style.visibility = 'hidden';
+    barGone = true;
+  } else {
+    bar.hidden = !h;
+    bar.style.visibility = '';
+    barGone = false;
+  }
+  // Back to lobby shows once the winners and the awards are up, and takes taps
+  // a second later, so a tap meant for something else can't throw the board away.
+  // Without the host controls it's hidden too, so it waits that second again
+  // when they come back.
+  const back = $('#host-back');
+  if (!h) back.hidden = true;
   if (h) {
     const lobby = h.phase === 'lobby';
     $('#host-count').textContent = lobby ? `${h.players} in the room` : '';
     $('#host-start').hidden = !lobby;
     $('#host-start').textContent = h.resume ? 'Continue or start' : 'Pick rounds and start';
-    $('#host-back').hidden = h.phase !== 'final';
+    const showBack = h.phase === 'final' && !!h.done;
+    if (showBack && back.hidden) {
+      back.disabled = true;
+      clearTimeout(backTimer);
+      backTimer = setTimeout(() => { back.disabled = false; }, 1000);
+    }
+    back.hidden = !showBack;
     $('#host-skip').hidden = h.phase !== 'play';
     if (!skipping) $('#host-skip').textContent = h.open ? 'Hold to skip' : 'Skip';
     $('#host-end').hidden = h.phase !== 'play';
     $('#host-tonttu').hidden = h.phase !== 'play' || !(h.agents && h.agents.length);
   }
-  if (sheet.kind && (!h || h.phase !== sheet.phase)) closeSheet();
-  else if (sheet.kind) sheet.refresh();
 }
 
 // ---------- Host controls ----------
 // Skip is one tap between questions. While a question is open it closes it for
 // everyone, so it takes a one-second hold, with the button filling up as you hold.
+// The TV numbers its steps, and a skip says which step it is for, so the TV
+// can ignore one that arrives after that step is over. When the TV has nothing
+// to skip (say, between a question and its reveal), a tap does nothing,
+// so the button is ready again as soon as the reveal starts.
 const SKIP_HOLD_MS = 1000;
 let skipHold = null;
+let holdStep = null; // the step a hold is for
+let press = null; // when the finger went down: the step, whether it's a hold, and whether there was nothing to skip
 let skipping = null; // the label says "Skipping…" for a moment after a skip
-function skipNow() {
-  send({ t: 'host', action: 'skip' });
+function skipNow(step) {
+  send({ t: 'host', action: 'skip', step });
   const btn = $('#host-skip');
   btn.textContent = 'Skipping…';
   clearTimeout(skipping);
   skipping = setTimeout(() => { skipping = null; showMe(me); }, 1500);
 }
+function stopHold() {
+  clearTimeout(skipHold);
+  skipHold = null;
+  $('#host-skip').classList.remove('holding');
+}
 const skipOpen = () => !!(me && me.host && me.host.open);
+const skipIdle = () => !!(me && me.host && me.host.idle);
+const stepNow = () => (me && me.host ? me.host.step : null);
 $('#host-skip').addEventListener('pointerdown', (e) => {
-  if (!skipOpen() || skipping) return; // a tap does it (see click)
+  press = { step: stepNow(), hold: skipOpen() && !skipping, idle: skipIdle() };
+  if (!press.hold) return; // a tap does it (see click)
   e.preventDefault();
   const btn = $('#host-skip');
   try { btn.setPointerCapture(e.pointerId); } catch {}
   btn.classList.add('holding');
   clearTimeout(skipHold);
-  skipHold = setTimeout(() => { skipHold = null; btn.classList.remove('holding'); skipNow(); }, SKIP_HOLD_MS);
+  holdStep = press.step;
+  skipHold = setTimeout(() => { skipHold = null; btn.classList.remove('holding'); skipNow(holdStep); }, SKIP_HOLD_MS);
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  $('#host-skip').addEventListener(type, () => {
-    if (!skipHold) return;
-    clearTimeout(skipHold);
-    skipHold = null;
-    $('#host-skip').classList.remove('holding');
-  });
+  $('#host-skip').addEventListener(type, () => { if (skipHold) stopHold(); });
 }
-$('#host-skip').addEventListener('click', () => { if (!skipOpen() && !skipping) skipNow(); });
+$('#host-skip').addEventListener('pointercancel', () => { press = null; });
+$('#host-skip').addEventListener('click', () => {
+  const p = press;
+  press = null;
+  // The click that ends a hold does nothing, even if the question closed during it.
+  if (p && p.hold) return;
+  // So does a tap that starts or ends while there's nothing to skip.
+  if (skipIdle() || (p && p.idle)) return;
+  if (!skipOpen() && !skipping) skipNow(p ? p.step : stepNow());
+});
 $('#host-skip').addEventListener('contextmenu', (e) => e.preventDefault());
 $('#host-end').addEventListener('click', () => {
   if (confirm('End the game now and show the final scores?')) send({ t: 'host', action: 'end' });
 });
 $('#host-start').addEventListener('click', () => openSheet('rounds', 'lobby', roundsSheet));
 // The final board stays on the TV until the host leaves it.
+let backTimer = null; // Back to lobby takes taps a second after it shows
 $('#host-back').addEventListener('click', () => send({ t: 'host', action: 'back' }));
 $('#host-me').addEventListener('click', () => { if (me && me.host) openSheet('host', me.host.phase, hostSheet); });
 
-// A line under the host bar when the host changes. Tap it to put it away.
+// A note over the name bar when the host changes. Tap it to put it away.
 let noteTimer = null;
 function hostNote(text) {
   const box = $('#host-note');
   box.textContent = text;
+  box.style.top = `${Math.max(0, $('#bar').getBoundingClientRect().top)}px`;
   box.hidden = false;
   clearTimeout(noteTimer);
   noteTimer = setTimeout(() => { box.hidden = true; }, 12000);
@@ -288,11 +367,14 @@ $('#host-note').addEventListener('click', () => { $('#host-note').hidden = true;
 $('#host-tonttu').addEventListener('click', () => openSheet('tonttu', 'play', tonttuSheet));
 
 // A sheet over the screen for the host: pick the rounds, or award a mission.
-const sheet = { kind: null, phase: null, refresh: () => {} };
+const sheet = { kind: null, phase: null, data: null, refresh: () => {} };
 function openSheet(kind, phase, build) {
   sheet.kind = kind;
   sheet.phase = phase;
-  sheet.refresh = () => $('#sheet').replaceChildren(...build().filter(Boolean));
+  sheet.refresh = () => {
+    sheet.data = sheetData(me && me.host);
+    $('#sheet').replaceChildren(...build().filter(Boolean));
+  };
   sheet.refresh();
   $('#sheet').hidden = false;
   $('#sheet').scrollTop = 0;
@@ -309,6 +391,14 @@ const sheetHead = (title) => el('div', { class: 'sheet-head' },
 
 let picked = null; // ids of the rounds the host ticked, kept on this phone
 let about = null; // the round whose story the host opened with (i)
+// A round's minutes with its story: the TV shows the story for 4 seconds plus
+// 2.5 words a second, from 8 to 25 seconds (showIntro in tv.js).
+function roundMins(g) {
+  const story = g.intro || [];
+  const words = story.join(' ').split(/\s+/).length;
+  return g.mins + (story.length ? Math.min(25, Math.max(8, 4 + words / 2.5)) / 60 : 0);
+}
+const halfMins = (g) => Math.round(roundMins(g) * 2) / 2; // to the nearest half minute, for one round
 function roundsSheet() {
   const h = me && me.host;
   if (!h || h.phase !== 'lobby') return [];
@@ -324,7 +414,7 @@ function roundsSheet() {
     if (!picked || !picked.size) picked = recommended();
   }
   const keep = () => { store.set('rounds', JSON.stringify([...picked])); sheet.refresh(); };
-  const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + g.mins, 0);
+  const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + roundMins(g), 0);
   const rows = h.games.map((g) => el('div', { class: 'pick-row' },
     el('button', {
       class: `pick ${picked.has(g.id) ? 'on' : ''}`,
@@ -332,7 +422,7 @@ function roundsSheet() {
     },
     el('span', { class: 'tick', text: picked.has(g.id) ? '✓' : '' }),
     el('span', { class: 'txt' }, el('b', { text: g.name }), el('small', { text: g.blurb })),
-    el('span', { class: 'mins', text: `${g.mins} min` })),
+    el('span', { class: 'mins', text: `${halfMins(g)} min` })),
     el('button', {
       class: 'chip about', text: 'i', 'aria-label': `About ${g.name}`,
       onclick: () => { about = g.id; sheet.refresh(); $('#sheet').scrollTop = 0; },
@@ -384,7 +474,7 @@ function aboutRound(g) {
       el('h2', { class: 'display', text: g.name }),
       el('button', { class: 'chip big', text: 'Back', onclick: back })),
     ...(g.intro && g.intro.length ? g.intro : [g.blurb]).map((t) => el('p', { class: 'story', text: t })),
-    el('p', { class: 'hint', text: `About ${g.mins} ${g.mins === 1 ? 'minute' : 'minutes'}.` }),
+    el('p', { class: 'hint', text: `About ${halfMins(g)} ${halfMins(g) === 1 ? 'minute' : 'minutes'}.` }),
   ];
 }
 
@@ -452,6 +542,7 @@ function render(view) {
     return;
   }
   shownId = view.id || null;
+  shownKind = view.kind;
   onRetime = null;
   onUpdate = null;
   clearInterval(viewTimer);
@@ -818,7 +909,12 @@ function censusView(view) {
     if (yes === null || guess === null) {
       // Out of time: send whatever half is done.
       if (quiet && (yes !== null || guess !== null)) answer(view.id, { yes, guess });
-      else if (!quiet) problem.textContent = yes === null ? 'Tap YES or NO first.' : 'Now guess how many said yes.';
+      else if (!quiet) {
+        problem.textContent = yes === null ? 'Tap YES or NO first.' : 'Now guess how many said yes.';
+        // The line sits just above Send: on a short phone, scroll down to it.
+        const main = $('#main');
+        main.scrollTop = main.scrollHeight;
+      }
       return;
     }
     button.disabled = true;
@@ -832,7 +928,7 @@ function censusView(view) {
     el('div', { class: 'yesno' }, yesBtn, noBtn),
     el('p', { class: 'hint', text: 'Nobody sees your answer, only the count.' }),
     el('p', { class: 'hint strong', text: `How many of the ${view.n} of you said yes?` }),
-    el('div', { class: 'nums' }, ...nums),
+    el('div', { class: view.n > 11 ? 'nums many' : 'nums' }, ...nums),
     problem,
     button);
   countdown(view, (s) => { clock.textContent = `${s} s`; }, () => submit(true));

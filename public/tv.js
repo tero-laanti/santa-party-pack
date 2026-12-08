@@ -12,10 +12,14 @@
 //   await api.ask(players, view)   show each phone a view and collect the answers
 //   api.channel(players, view, onEvent)  a live view: phones send events at any
 //                                  time and the TV changes their views on the fly
+//   api.step()                     a live view moves on to its next part (say, from
+//                                  the grab to the reveal), so a host's Skip meant
+//                                  for the last part doesn't cut this one
 //   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
 //   api.award(title, pid, detail)  an award for the final board, such as
-//                                  ('Best sweater', pid, '5 votes'). One per title.
+//                                  ('Best sweater', pid, '5 votes'). One per title:
+//                                  winners tied in one run of a round share it.
 //   api.sound(name)                play a cue (see Sound below)
 // api.ask also takes { seconds, onLive, botLines } (see ask below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
@@ -100,13 +104,24 @@ let phase = 'lobby';
 let joinOrigin = location.origin;
 let pending = null; // the ask in progress
 let askSeq = 0;
+// Goes up whenever a question or a live view opens or closes, a wait starts
+// outside them, or a live view moves on (api.step). The host's phone sends it
+// back with a skip, so a skip that arrives after the step it was meant for has
+// ended does not land on the next one.
+let skipStep = 0;
 let botSeq = 0;
 let ending = false; // the host ended the pack early
 let plan = []; // ids of the rounds in the pack being played
 let played = []; // ids of the rounds already finished
 let missionsOver = false; // the rounds are over: the missions are revealed and can no longer be completed
-let awards = []; // {title, pid, name, color, detail}: the awards of the night, for the final board
+let awards = []; // {title, run, winners: [{pid, name, color}], detail}: the awards of the night, for the final board
+let roundRun = ''; // the run of a round in progress, so the winners it awards together share an award
+let runSeq = 0;
+// The round in progress: {run, gain: pid -> points it has given}. It's saved with
+// the scores, so after a reload the round can be played again without its points counting twice.
+let current = null;
 let finaleRun = 0; // counts finales, so a finale left early stops revealing
+let finaleDone = false; // the final board has revealed the winners and the awards
 let hostPid = null; // the host: the first person to join, or whoever the host handed over to
 let toldHost = null; // the host the phones last heard about
 
@@ -229,7 +244,7 @@ const Sound = (() => {
 // not every browser speaks.
 function speak(words, onWord) {
   if (ending) return Promise.resolve();
-  return new Promise((resolve) => {
+  const reading = new Promise((resolve) => {
     let lit = -1;
     let settled = false;
     let spoken = false; // the voice reports word boundaries
@@ -241,7 +256,7 @@ function speak(words, onWord) {
     const done = () => {
       if (settled) return;
       settled = true;
-      naps.delete(stop);
+      if (naps.delete(stop)) waitOver();
       clearInterval(timer);
       clearTimeout(limit);
       light(words.length - 1);
@@ -280,6 +295,8 @@ function speak(words, onWord) {
       synth.speak(say);
     } catch { voiceDone = true; }
   });
+  waitStep();
+  return reading;
 }
 
 // ---------- Network ----------
@@ -402,6 +419,7 @@ function onMessage(m) {
   } else if (m.t === 'roster') {
     const here = new Set(m.pids || []);
     for (const p of [...players.values()]) if (!p.bot && p.online && !here.has(p.pid)) goOffline(p);
+    finaleAgain();
   } else if (m.t === 'replaced') {
     stopped = true;
     ws = null;
@@ -427,11 +445,11 @@ function onMessage(m) {
     else if (d.t === 'orn') { if (phase === 'lobby') setOrnament(p, d.bits); }
     else if (p !== vip()) return;
     else if (d.t === 'host' && d.action === 'handover') handOver(p, d.pid);
-    else if (d.t === 'host' && d.action === 'back' && phase === 'final') backToLobby();
+    else if (d.t === 'host' && d.action === 'back' && phase === 'final' && finaleDone) backToLobby();
     else if (d.t === 'start' && phase === 'lobby') runPack(Array.isArray(d.games) ? d.games.filter((id) => typeof id === 'string') : null);
     else if (d.t === 'continue' && phase === 'lobby') runPack(plan.filter((id) => !played.includes(id)), { resume: true });
     else if (d.t === 'host' && phase === 'play') {
-      if (d.action === 'skip') skip();
+      if (d.action === 'skip') { if (d.step === skipStep) skip(); }
       else if (d.action === 'end') endPack();
       else if (d.action === 'tonttu') completeMission(d.pid);
     }
@@ -473,6 +491,12 @@ function aboutMe(p) {
         // Skip throws away unsent work while a question or a live view is open,
         // so the phone asks for a hold then.
         open: !!pending || liveRoutes.size > 0,
+        // Nothing to skip, as in the moment between a question and its reveal:
+        // a tap then does nothing, and the button is ready again for the reveal.
+        idle: !pending && !liveRoutes.size && !naps.size,
+        step: skipStep,
+        // The final board has revealed everything, so Back to lobby can show.
+        done: phase === 'final' && finaleDone,
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
@@ -540,6 +564,21 @@ function inPlay() {
 
 // ---------- Host controls: skip a step, or end the pack ----------
 const naps = new Set(); // ways to end the waits in progress early
+// A new step: the host's phone hears its number, and a skip for the last one is ignored.
+function nextStep() {
+  skipStep++;
+  refreshHost();
+}
+// A wait outside a question and a live view is a step of its own. One inside
+// them is part of that step: a live view marks its parts with api.step().
+function waitStep() {
+  if (!pending && !liveRoutes.size) nextStep();
+}
+// The last wait is over and nothing else is open: the host's phone hears that
+// there's nothing to skip until the next step.
+function waitOver() {
+  if (!naps.size && !pending && !liveRoutes.size) refreshHost();
+}
 // A wait the host can skip. The round can also end it itself: wait.end().
 function nap(ms) {
   if (ending) {
@@ -549,11 +588,12 @@ function nap(ms) {
   }
   let done;
   const wait = new Promise((resolve) => {
-    done = () => { clearTimeout(timer); naps.delete(done); resolve(); };
+    done = () => { clearTimeout(timer); if (naps.delete(done)) waitOver(); resolve(); };
     const timer = setTimeout(done, ms);
     naps.add(done);
   });
   wait.end = done;
+  waitStep();
   return wait;
 }
 function skip() {
@@ -589,6 +629,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       job.ticks.forEach(clearTimeout);
       liveRoutes.delete(job.id);
       pending = null;
+      skipStep++;
       stopTimer();
       const missing = job.expect.filter((p) => !job.answers.has(p.pid));
       for (const p of missing) setView(p, waitView(job.skipped ? 'The host moved on' : "Time's up", 'Look at the TV.'));
@@ -598,6 +639,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
     };
     if (onLive) liveRoutes.set(job.id, (p, v) => { if (job.views.has(p.pid)) onLive(p, v); });
     pending = job;
+    skipStep++;
     for (const p of list) {
       const view = makeView(p);
       if (!view) { setView(p, waitView('Sit this one out', 'Look at the TV.')); continue; }
@@ -769,6 +811,7 @@ function channel(list, makeView, onEvent) {
     if (!ending) setView(p, full); // see makeApi: nothing new reaches the phones once the game is ending
   };
   liveRoutes.set(id, (p, v) => { if (views.has(p.pid)) onEvent(p, v); });
+  skipStep++;
   for (const p of list) {
     put(p, makeView(p));
     const kind = KINDS[views.get(p.pid).kind];
@@ -779,7 +822,7 @@ function channel(list, makeView, onEvent) {
     id,
     view: (p) => views.get(p.pid),
     update(p, changes) { const old = views.get(p.pid); if (old) put(p, { ...old, ...changes }); },
-    close() { if (liveRoutes.delete(id)) refreshHost(); },
+    close() { if (liveRoutes.delete(id)) { skipStep++; refreshHost(); } },
   };
 }
 
@@ -824,6 +867,9 @@ function completeMission(pid) {
 function save() {
   session.set('pack', JSON.stringify({
     plan, played, host: hostPid, awards,
+    // The rounds are over, so after a reload the final board comes back.
+    final: phase === 'final' || (phase === 'play' && missionsOver),
+    current,
     players: [...players.values()].filter((p) => !p.bot)
       .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
   }));
@@ -832,15 +878,37 @@ function restore() {
   try {
     const saved = JSON.parse(session.get('pack') || 'null');
     if (!saved) return;
+    // A round that was still in play starts again from the beginning when the
+    // pack continues, so the points and awards it had given so far go.
+    const cut = saved.current && typeof saved.current === 'object' ? saved.current : null;
+    const undo = cut && cut.gain && typeof cut.gain === 'object' ? cut.gain : {};
     // The phones rejoin by themselves and come back online with their scores.
     for (const p of saved.players || []) {
-      players.set(p.pid, { orn: null, mission: null, ...p, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
+      const score = (Number(p.score) || 0) - (Object.hasOwn(undo, p.pid) ? Number(undo[p.pid]) || 0 : 0);
+      players.set(p.pid, { orn: null, mission: null, ...p, score, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
     }
     plan = saved.plan || [];
     played = saved.played || [];
     hostPid = saved.host || null;
-    awards = Array.isArray(saved.awards) ? saved.awards : [];
+    // An award saved by an older TV page has one winner.
+    awards = (Array.isArray(saved.awards) ? saved.awards : [])
+      .map((a) => (a.winners ? a : { title: a.title, run: '', winners: [{ pid: a.pid, name: a.name, color: a.color }], detail: a.detail }))
+      .filter((a) => !cut || a.run !== cut.run);
+    if (saved.final) {
+      phase = 'final';
+      missionsOver = true;
+      resumeFinal = true;
+    }
   } catch {}
+}
+// After a reload during the finale (or the mission debrief just before it), the
+// final board starts again once the phones are back. The relay names them as
+// soon as the TV connects, and ends the list with a roster.
+let resumeFinal = false;
+function finaleAgain() {
+  if (!resumeFinal) return;
+  resumeFinal = false;
+  finale();
 }
 
 // ---------- Lobby: join, and play Ornament Hash while the others arrive ----------
@@ -1044,6 +1112,7 @@ function makeApi() {
     ask, esc, sleep: nap, shuffle, pick, bauble, initial, ordinal, andList, speak, banner,
     show: (html) => { if (!ending) show(html); },
     channel,
+    step: () => { if (!ending) nextStep(); },
     sound: (name) => { if (!ending) Sound.play(name); },
     get: (pid) => players.get(pid),
     view: (p, view) => { if (!ending) setView(p, view); },
@@ -1054,12 +1123,26 @@ function makeApi() {
     // Draws list[i].drawing into every <canvas data-i="i"> of the scene.
     paint: (list) => document.querySelectorAll('#scene canvas[data-i]')
       .forEach((c) => Draw.render(c, list[Number(c.dataset.i)].drawing)),
-    score: (pid, pts) => { const p = players.get(pid); if (p) p.score += pts; },
+    score: (pid, pts) => {
+      const p = players.get(pid);
+      if (!p) return;
+      p.score += pts;
+      if (current) current.gain[pid] = (current.gain[pid] || 0) + pts;
+    },
+    // A round calls this once for each tied winner: in the same run they share
+    // the award. A later run of a round replaces it.
     award: (title, pid, detail = '') => {
       const p = players.get(pid);
       if (!p || !title) return;
-      awards = awards.filter((a) => a.title !== String(title));
-      awards.push({ title: String(title).slice(0, 40), pid, name: p.name, color: p.color, detail: String(detail || '').slice(0, 60) });
+      const what = String(title).slice(0, 40);
+      const who = { pid, name: p.name, color: p.color };
+      const old = awards.find((a) => a.title === what);
+      if (old && old.run === roundRun) {
+        if (!old.winners.some((w) => w.pid === pid)) old.winners.push(who);
+      } else {
+        awards = awards.filter((a) => a !== old);
+        awards.push({ title: what, run: roundRun, winners: [who], detail: String(detail || '').slice(0, 60) });
+      }
       save();
     },
   };
@@ -1093,9 +1176,12 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);
     if (!ending && introOf(game).length) await showIntro(game, name);
+    roundRun = `${LOAD}${++runSeq}`;
+    current = { run: roundRun, gain: Object.create(null) };
     try { await game.run(api); } catch (err) { console.error(err); }
     stopTimer();
     played.push(game.id);
+    current = null;
     save();
     // The scores after each big round; the quick ones go straight on.
     if (!ending && game.kind === 'round' && i < list.length - 1) {
@@ -1106,11 +1192,29 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   }
   // From here on a mission can't be completed: the reveal and the final scores are about to show.
   missionsOver = true;
+  save(); // a reload from here on goes back to the final board
   refreshHost(); // hides the 🕵 Tonttu! button
   if (!ending && missionsLive()) { try { await missionDebrief(api); } catch (err) { console.error(err); } }
   ending = false;
   await finale();
 }
+
+// An award's winners on the awards card: the baubles and names of the first k,
+// and how many more. Each name (and "and Aino") stays on one line.
+function winnersHtml(winners, k) {
+  const names = winners.slice(0, k).map((w) => esc(w.name));
+  const one = (html) => `<span>${html}</span>`;
+  const more = winners.length - k;
+  const text = more ? `${names.map(one).join(', ')} ${one(`and ${more}\u00a0more`)}`
+    : names.length < 2 ? names.map(one).join('')
+      : `${names.slice(0, -1).map(one).join(', ')} ${one(`and ${names[names.length - 1]}`)}`;
+  return `${winners.slice(0, k).map((w) => bauble(w)).join('')}<b>${text}</b>`;
+}
+// A detail shared by tied winners: "3 votes each", "320 points each in the census".
+const each = (detail) => {
+  const lead = /^[\d.,]+\s+\S+/.exec(detail);
+  return lead ? `${lead[0]} each${detail.slice(lead[0].length)}` : `${detail} each`;
+};
 
 // The final board stays up until the host taps Back to lobby. It reveals 3rd,
 // 2nd and 1st with a drumroll each (ties share a place, so there can be fewer
@@ -1118,6 +1222,8 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
 async function finale() {
   phase = 'final';
   const run = ++finaleRun;
+  finaleDone = false;
+  save();
   refreshHost();
   const list = onBoard().sort((a, b) => b.score - a.score);
   for (const p of list) p.rank = placeIn(list, p);
@@ -1143,15 +1249,22 @@ async function finale() {
         ${shown.length ? `
         <div class="card awards later" id="awards">
           <h3 class="display">Awards of the night</h3>
-          ${shown.map((a) => `
-            <div class="award">
+          ${shown.map((a, i) => `
+            <div class="award ${a.winners.length > 1 ? 'tie' : ''}" data-i="${i}">
               <span class="what">${esc(a.title)}</span>
-              <span class="who">${bauble(a)}<b>${esc(a.name)}</b></span>
-              ${a.detail ? `<small>${esc(a.detail)}</small>` : ''}
+              ${a.detail ? `<small>${esc(a.winners.length > 1 ? each(a.detail) : a.detail)}</small>` : ''}
+              <span class="who">${winnersHtml(a.winners, a.winners.length)}</span>
             </div>`).join('')}
         </div>` : ''}
       </div>
     </div>`);
+  // Tied winners share a row, on up to two lines that never break inside a name:
+  // all of them when they fit, or as many as fit and how many more.
+  shown.forEach((a, i) => {
+    const who = document.querySelector(`#awards .award[data-i="${i}"] .who`);
+    const over = () => { const b = who.querySelector('b'); return b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1; };
+    for (let k = a.winners.length - 1; who && k >= 1 && over(); k--) who.innerHTML = winnersHtml(a.winners, k);
+  });
   for (const p of active()) setView(p, waitView('Final scores', 'Look at the TV.'));
   const reveal = (n) => {
     for (const p of list) {
@@ -1174,6 +1287,8 @@ async function finale() {
   // The awards' place is kept from the start, so the board doesn't move when they come in.
   const card = $('#awards');
   if (card) { card.classList.remove('later'); Sound.play('bell'); }
+  // Now the host can leave the board: the host's phone hears it with this view.
+  finaleDone = true;
   for (const p of active()) setView(p, waitView('Hyvää joulua', `You came ${inWords(p.rank)} with ${p.score} points.`));
 }
 
@@ -1207,7 +1322,7 @@ const bots = () => [...players.values()].filter((p) => p.bot);
 // Keys on the TV (open with ?test): B adds a test player, Space starts.
 if (TEST && !PRACTICE) $('#keys').textContent = 'Press B to add a test player and Space to start.';
 addEventListener('keydown', (e) => {
-  if (TEST && phase === 'final' && e.key === ' ') { e.preventDefault(); backToLobby(); return; }
+  if (TEST && phase === 'final' && e.key === ' ') { e.preventDefault(); if (finaleDone) backToLobby(); return; }
   if (!TEST || phase !== 'lobby') return;
   if (e.key === 'b' || e.key === 'B') {
     makeBot();
@@ -1224,7 +1339,7 @@ if (TEST) {
     state() {
       const next = phase === 'play' ? GAMES.find((g) => g.id === plan.find((id) => !played.includes(id))) : null;
       return {
-        room: ROOM, phase, round: next ? next.name : '',
+        room: ROOM, phase, round: next ? next.name : '', done: phase === 'final' && finaleDone,
         bots: bots().length, people: active().filter((p) => !p.bot).length, muted: Sound.muted,
         games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       };
@@ -1286,6 +1401,8 @@ setInterval(() => { if (phase === 'lobby') findJoinOrigin(); }, 10000);
 (async () => {
   restore();
   await findJoinOrigin();
-  refreshLobby();
+  // Back to the final board: when the phones are back, or in 3 seconds without them.
+  if (resumeFinal) setTimeout(finaleAgain, 3000);
+  else refreshLobby();
   connect();
 })();

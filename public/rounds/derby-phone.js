@@ -90,7 +90,7 @@ VIEWS.carrots = (view) => {
     el('p', { class: 'hint strong', text: `Heat ${view.heat} of ${view.heats}` }),
     el('p', { class: 'hint' }, view.cat, view.jackpot ? el('br') : null, view.jackpot ? `${view.jackpot} ${view.jackpot === 1 ? 'carrot' : 'carrots'} rolled over into this pot.` : null),
     left,
-    el('div', { class: 'stack' }, ...picks.map((x) => x.button)),
+    el('div', { class: 'stack derby-m-picks' }, ...picks.map((x) => x.button)),
     el('div', { class: 'derby-m-row' }, reset, el('span', { class: 'derby-m-tip', text: 'Odds on the TV' })),
     status,
     lock);

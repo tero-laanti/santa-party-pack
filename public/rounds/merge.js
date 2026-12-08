@@ -304,6 +304,7 @@
           open = false;
           api.timer(0);
           if (over) return;
+          api.step(); // the reveal: a skip meant for the grab doesn't cut it
           api.sound('bell');
           for (const p of crew) ch.update(p, { phase: 'closed' });
 
@@ -455,6 +456,7 @@
             news: lost ? `<b>${fmt(lost)}</b> points lost to merge conflicts so far` : 'No points lost to merge conflicts so far',
             foot: chips.length ? `<div class="merge-chips">${chips.join('')}</div>` : line('Nobody scored in this grab.'),
           }));
+          api.step(); // the points: a skip meant for the reveal doesn't cut them
           await wait(list.length > 4 ? 4000 : 3200);
         } finally {
           open = false;

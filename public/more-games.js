@@ -21,7 +21,7 @@ const TONTTU = {
   name: 'Undercover Tonttu',
   blurb: 'Everyone gets a secret mission that runs all game.',
   intro: [
-    "Security thinks there are undercover tonttus on the staff. They're right, and it's all of you.",
+    "Security thinks there are undercover elves on the staff. They're right, and it's all of you.",
     'Each of you has a target and a secret word. Get your target to say the word out loud without saying it yourself. Somebody here has the same plan for you.',
   ],
   mins: 1,
@@ -348,6 +348,7 @@ const RACE = {
         </div>
       </div>`);
     await api.sleep(8000);
+    api.step(); // the race starts: a skip meant for the rules card doesn't end it
     const wait = api.sleep(CAP);
     if (!over) next();
     api.timer(CAP / 1000);
@@ -398,7 +399,7 @@ const STOPWATCH = {
     blurb: 'Let go at exactly 7.00 seconds.',
     intro: [
       'The NTP server went down on Friday, and nobody at Korvatunturi knows what time it is. Santa needs an elf with a reliable internal clock.',
-      "Hold the candle on your phone and let go at exactly seven seconds. There's no clock, so count in your head.",
+      "Hold the candle on your phone and let go at exactly 7.00 seconds. There's no clock, so count in your head.",
     ],
     on: true,
     seconds: 30,
@@ -482,13 +483,26 @@ function stopwatch(mode) {
       const [lo, hi] = M.axis;
       const W = 1500;
       const x = (ms) => Math.round(((Math.min(hi, Math.max(lo, ms)) - lo) / (hi - lo)) * W);
-      const rows = [];
-      const dots = [...results].sort((a, b) => a.ms - b.ms).map((r) => {
-        const px = x(r.ms);
-        let row = rows.findIndex((last) => px - last >= 62);
-        if (row === -1) { row = Math.min(rows.length, 4); rows[row] = px; } else rows[row] = px;
-        return { ...r, px, row };
-      });
+      // Close times stack up, in up to 434 px: 7 rows of full-size baubles. A
+      // tighter bunch gets smaller baubles, so no bauble hides another.
+      const stack = (room) => {
+        let size = 56;
+        let rows;
+        let dots;
+        for (;;) {
+          rows = [];
+          dots = [...results].sort((a, b) => a.ms - b.ms).map((r) => {
+            const px = x(r.ms);
+            let row = rows.findIndex((last) => px - last >= size + 6);
+            if (row === -1) row = rows.length;
+            rows[row] = px;
+            return { ...r, px, row };
+          });
+          if (rows.length * (size + 6) <= room || size <= 24) break;
+          size -= 4;
+        }
+        return { size, rows: rows.length, dots, lift: Math.min(size + 6, Math.floor(room / rows.length)) };
+      };
       const byMs = [...results].sort((a, b) => a.ms - b.ms);
       const near = results.filter((r) => M.near(r.ms)).length;
       const nameOf = (r) => esc(api.get(r.pid).name);
@@ -497,12 +511,12 @@ function stopwatch(mode) {
         ? `${results.length > 2 ? `Half of you caught it within ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)}, and the slowest took ${M.fmt(byMs[byMs.length - 1].ms)}. ` : ''}${close}`
         : `${results.length > 2 ? `${nameOf(byMs[0])} let go first and ${nameOf(byMs[byMs.length - 1])} held on longest. ` : ''}${close}`;
       const medals = ['🥇', '🥈', '🥉'];
-      api.show(`
+      const board = (s) => api.show(`
         <div class="center-col">
           <div class="tv-sub">${esc(M.title)}</div>
-          <div class="timeline" style="--rows:${rows.length}">
+          <div class="timeline" style="--rows:${s.rows};--lift:${s.lift}px;--size:${s.size}px">
             <div class="mark" style="left:${x(M.mark)}px"><span>${M.fmt(M.mark)}</span></div>
-            ${dots.map((d) => `<div class="dot" style="left:${d.px}px;bottom:${50 + d.row * 62}px">${api.bauble(api.get(d.pid))}</div>`).join('')}
+            ${s.dots.map((d) => `<div class="dot" style="left:${d.px}px;bottom:${50 + d.row * s.lift}px">${api.bauble(api.get(d.pid))}</div>`).join('')}
             <div class="axis"><span style="left:0">${M.fmt(lo)}</span><span style="left:${W}px">${M.fmt(hi)}</span></div>
           </div>
           <div class="podium">${results.filter((r) => r.place <= 3).slice(0, 5).map((r) => `
@@ -510,6 +524,16 @@ function stopwatch(mode) {
           </div>
           <div class="stats">${stats}</div>
         </div>`);
+      const first = stack(434);
+      board(first);
+      // Long names or ties can put the podium on two or three rows. Then the
+      // stack gets that much less room, so the stats stay above the snow.
+      const scene = document.querySelector('#scene');
+      const col = scene.querySelector('.center-col');
+      if (col && col.querySelector('.timeline')) {
+        const over = col.offsetTop + col.offsetHeight - (scene.clientHeight - parseFloat(getComputedStyle(scene).paddingBottom));
+        if (over > 0) board(stack(Math.max(120, first.rows * first.lift - over)));
+      }
       api.sound('fanfare');
       for (const r of results) {
         api.view(api.get(r.pid), api.wait(r.pts ? `+${r.pts}` : M.fmt(r.ms),
@@ -549,7 +573,7 @@ const CENSUS = {
   blurb: 'Who here has done it? Answer in secret, then guess how many.',
   intro: [
     "It's audit season. Santa has to file the naughty list by Friday, and Legal insists the survey is anonymous.",
-    'Answer each question yes or no in secret, then guess how many of the room said yes.',
+    'Answer each question yes or no in secret, then guess how many of you said yes.',
   ],
   mins: 3.5,
   on: true,
@@ -608,16 +632,19 @@ const CENSUS = {
         return { ...g, k, d: Math.abs(g.guess - yes) };
       });
       const closest = pins.length ? Math.min(...pins.map((g) => g.d)) : null;
-      const tallest = Math.max(1, ...stacks.values());
+      // A stack of more than 5 of one guess packs closer, with smaller baubles,
+      // so the line and the result below it stay on the screen.
+      const liftOf = (guess) => Math.min(58, Math.floor(330 / stacks.get(guess)));
+      const high = Math.max(58, ...[...stacks.keys()].map((guess) => stacks.get(guess) * liftOf(guess)));
       const avg = guesses.length ? guesses.reduce((s, g) => s + g.guess, 0) / guesses.length : null;
       api.show(`
         <div class="center-col census">
           <div class="tv-sub">${esc(q)}</div>
           <div class="elves">${Array.from({ length: n }, (_, k) => `<span class="cel ${k < yes ? 'on' : ''}" style="--d:${k < yes ? steps[k] : 0}s"></span>`).join('')}</div>
           <div class="count" style="--d:${total}s"><b>${yes}</b> of ${n} said yes</div>
-          <div class="ruler" style="--d:${total + 0.6}s;height:${56 + tallest * 58}px">
+          <div class="ruler" style="--d:${total + 0.6}s;height:${56 + high}px">
             ${Array.from({ length: n + 1 }, (_, k) => `<span class="tick ${k === yes ? 'truth' : ''}" style="left:${k * step}px">${k}</span>`).join('')}
-            ${pins.map((g) => `<div class="pin ${g.d === closest ? 'best' : ''}" style="left:${g.guess * step}px;bottom:${46 + g.k * 58}px">${api.bauble(api.get(g.pid))}</div>`).join('')}
+            ${pins.map((g) => `<div class="pin ${g.d === closest ? 'best' : ''}" style="left:${g.guess * step}px;bottom:${46 + g.k * liftOf(g.guess)}px;--pin:${Math.min(50, liftOf(g.guess) - 4)}px">${api.bauble(api.get(g.pid))}</div>`).join('')}
           </div>
           <div class="gap" style="--d:${total + 1.2}s">${avg === null ? ''
             : `${closest === 0 ? 'Bullseye! ' : ''}The room guessed ${avg.toFixed(1)} on average. It was ${yes}.`}</div>
@@ -691,8 +718,8 @@ const FETCH = {
   name: 'Fetch Request',
   blurb: 'Be first to bring each item to the table by the TV.',
   intro: [
-    "The office tree has lost its lights, and Facilities have closed their tickets until January. We'll light it ourselves.",
-    'When an item appears on the TV, go and fetch one. The first elf to put it on the table by the TV lights a bulb.',
+    "The office tree has lost its lights, and Facilities have closed their tickets until January, so it's up to you.",
+    'When an item appears on the TV, go and fetch one. The first elf to put it on the table by the TV lights one more light on the tree.',
   ],
   mins: 3,
   on: true,

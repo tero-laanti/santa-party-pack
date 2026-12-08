@@ -158,7 +158,7 @@ body.phone {
 .phone .bar .score { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .phone .bar .score b { font-weight: 600; font-size: 19px; color: var(--gold); }
 .phone .bar .score small { font-weight: 500; font-size: 13px; color: var(--snow-2); }
-.phone main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.phone main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; scroll-padding-bottom: 76px; }
 .phone .big { font-size: 38px; text-align: center; color: var(--gold); line-height: 1.1; }
 .phone .hint { text-align: center; color: var(--snow-2); font-size: 16px; line-height: 1.4; }
 .phone .prompt { padding: 16px; font-size: 20px; font-weight: 500; line-height: 1.35; }
@@ -178,7 +178,9 @@ body.phone {
 .phone .stack { display: flex; flex-direction: column; gap: 12px; }
 .phone .center { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 .phone .prompt.small { padding: 10px 14px; font-size: 16px; }
-.phone .look { align-self: center; width: min(100%, 36vh); aspect-ratio: 1; }
+/* The drawing to write about gives up height first, so the answer box, the idea
+   and Send fit on a short phone. It stays square. */
+.phone .look { align-self: center; flex: 0 1 auto; height: min(36vh, 100vw - 32px); min-height: 120px; aspect-ratio: 1; }
 /* The drawing screen: the easel takes the height the tools leave, so the
    tools, the stamps and Done all fit on the phone without scrolling. */
 .phone .draw { flex: 1 0 auto; display: flex; flex-direction: column; gap: 10px; }
@@ -212,6 +214,15 @@ body.phone {
 .chip.big { padding: 10px 20px; font-size: 17px; font-weight: 600; }
 .chip.idea { align-self: center; }
 .phone .send { position: sticky; bottom: 0; z-index: 2; flex: none; }
+/* Short phones (360x640, 375x667): smaller boxes, so the views fit above Send. */
+@media (max-height: 700px) {
+  .phone textarea.field { min-height: 76px; }
+}
+/* Narrow phones: the pen, Undo and the wool colours stay on one line. */
+@media (max-width: 374px) {
+  .phone .tools { gap: 8px; }
+  .phone .tools .chip.big { padding: 10px 14px; }
+}
 .phone .send:disabled { opacity: 0.8; }
 .phone .prompt { display: flex; align-items: flex-start; gap: 12px; }
 .phone .prompt > span { flex: 1; }
@@ -427,11 +438,17 @@ body.tv { overflow: hidden; background: #050d1c; }
    on one line on a 375-pixel phone. */
 .hostbar { gap: 8px; padding: 8px 10px; border-top: 2px solid rgba(246, 241, 231, 0.12); }
 .hostbar .chip { flex: 1 1 auto; padding: 8px 10px; }
+/* At 360 px too, so the bar doesn't grow a second line. */
+@media (max-width: 374px) {
+  .hostbar { gap: 6px; padding: 8px; }
+  .hostbar .chip { padding: 8px 7px; font-size: 14px; }
+}
 /* The Host chip opens the host sheet, where the host can hand the job over. */
 .hostbar .chip.host-me { flex: none; display: flex; flex-direction: column; align-items: flex-start; padding: 6px 10px; line-height: 1.15; color: var(--gold); font-weight: 600; }
 .hostbar .host-me small { font-size: 12px; font-weight: 500; color: var(--snow-2); }
 .hostbar .host-me small:empty { display: none; }
-.host-note { flex: none; margin: 8px 14px 0; padding: 10px 14px; border-radius: 12px; background: var(--gold); color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
+/* Over the name bar (phone.js sets its top), so showing or hiding it moves nothing. */
+.host-note { position: fixed; z-index: 7; left: 10px; right: 10px; padding: 10px 14px; border-radius: 12px; background: var(--gold); color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
 .sheet .sheet-sub { font-size: 18px; color: var(--gold); }
 /* The final board: the top three are covered until the drumroll, and the
    awards of the night sit beside the board. */
@@ -448,12 +465,18 @@ body.tv { overflow: hidden; background: #050d1c; }
 .awards { flex: none; width: 560px; padding: 22px 28px 26px; display: flex; flex-direction: column; gap: 16px; text-align: left; animation: pop 0.45s ease-out; }
 .awards.later { visibility: hidden; animation: none; }
 .awards h3 { font-size: 52px; line-height: 1; color: var(--red); }
-.award { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 14px; }
-.award .what { grid-column: 1 / -1; font-size: 22px; font-weight: 600; letter-spacing: 1px; color: var(--ink-2); }
-.award .who { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 34px; }
+/* The title with the detail beside it, then the winners on a line of their own. */
+.award { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 14px; }
+.award .what { font-size: 22px; font-weight: 600; letter-spacing: 1px; color: var(--ink-2); }
+.award .who { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 34px; }
 .award .who b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .award .who .bauble { flex: none; font-size: 44px; }
 .award small { font-size: 24px; color: var(--ink-2); white-space: nowrap; }
+/* Tied winners: their baubles close together, and their names on up to two lines. */
+.award.tie .who .bauble { font-size: 38px; }
+.award.tie .who .bauble + .bauble { margin-left: -16px; }
+.award.tie .who b { font-size: 30px; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.award.tie .who b span { white-space: nowrap; }
 .elf small .host-tag { margin-right: 8px; padding: 0 8px; border-radius: 8px; background: var(--gold); color: var(--ink); font-family: var(--font-ui); font-weight: 600; }
 /* Hold to skip: the button fills with red while it's held. */
 .hostbar .chip.skip { background-image: linear-gradient(var(--red), var(--red)); background-repeat: no-repeat; background-size: 0% 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
@@ -462,6 +485,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 /* ---------- Phone: secret missions, host sheets, the new views ---------- */
 .phone .bar .mission { flex: none; padding: 6px 10px; font-size: 14px; font-weight: 600; background: var(--gold); color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .hostbar .chip.go { background: var(--green); font-weight: 600; }
+.hostbar .chip:disabled { opacity: 0.5; }
 .hostbar .chip.spy { background: var(--gold); color: var(--ink); font-weight: 600; }
 .sheet { position: fixed; inset: 0; z-index: 8; overflow-y: auto; background: var(--night); padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -498,6 +522,10 @@ body.tv { overflow: hidden; background: #050d1c; }
 .nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .nums .n { height: 48px; border: 0; border-radius: 12px; background: rgba(246, 241, 231, 0.14); color: var(--snow); font: 600 20px var(--font-ui); touch-action: manipulation; }
 .nums .n.on { background: var(--gold); color: var(--ink); }
+/* 12 to 16 players on a short phone: two rows of guesses instead of three. */
+@media (max-height: 700px) {
+  .nums.many { grid-template-columns: repeat(9, 1fr); gap: 6px; }
+}
 .pad, .commit { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .pad { align-self: center; width: min(100%, 340px); aspect-ratio: 1; border: 0; border-radius: 28px; background: var(--night-2); color: var(--snow); font: 600 24px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; box-shadow: inset 0 0 0 4px rgba(246, 241, 231, 0.25); }
 .pad .face { font: 600 54px ui-monospace, Menlo, Consolas, monospace; transition: opacity 0.2s; }
@@ -510,6 +538,10 @@ body.tv { overflow: hidden; background: #050d1c; }
 .pad.star.shown { background: var(--gold); color: var(--ink); }
 .pad .big-star { font-size: 160px; line-height: 1; }
 .pad.out { box-shadow: inset 0 0 0 4px var(--gold); }
+/* Short phones: a smaller pad, so the hint under it stays on the screen. */
+@media (max-height: 700px) {
+  .pad { width: min(100%, 300px); }
+}
 .commit { align-self: center; width: min(78vw, 320px); aspect-ratio: 1; border-radius: 50%; border: 0; font: 600 40px var(--font-ui); color: var(--snow); background: #5b6478; box-shadow: 0 10px 0 #343b4a; }
 .commit.ready { background: var(--green); box-shadow: 0 10px 0 var(--green-2); }
 .commit.ready:active { transform: translateY(8px); box-shadow: 0 2px 0 var(--green-2); }
@@ -579,13 +611,13 @@ body.tv { overflow: hidden; background: #050d1c; }
 .candles .candle::before { content: ''; width: 34px; height: 90px; border-radius: 8px; background: var(--snow); order: 1; box-shadow: inset -8px 0 0 var(--snow-2); }
 .candles .candle .bauble { font-size: 48px; order: 2; margin-top: 8px; }
 .candles .candle.lit::after { content: ''; position: absolute; top: 4px; width: 34px; height: 58px; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; background: radial-gradient(circle at 50% 70%, #fff6c2 0 20%, var(--gold) 45%, #f3722c 80%); box-shadow: 0 0 34px 10px rgba(242, 182, 50, 0.5); animation: flicker 0.18s infinite alternate; }
-.timeline { position: relative; width: 1500px; height: calc(110px + var(--rows, 1) * 62px); }
+.timeline { position: relative; width: 1500px; height: calc(110px + var(--rows, 1) * var(--lift, 62px)); }
 .timeline .axis { position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; border-radius: 3px; background: var(--snow-2); }
 .timeline .axis span { position: absolute; top: 14px; transform: translateX(-50%); white-space: nowrap; font-size: 24px; color: var(--snow-2); }
 .timeline .mark { position: absolute; top: 0; bottom: 24px; width: 6px; margin-left: -3px; background: var(--gold); border-radius: 3px; }
 .timeline .mark span { position: absolute; top: -40px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 28px; font-weight: 600; color: var(--gold); }
 .timeline .dot { position: absolute; transform: translateX(-50%); animation: pop 0.4s ease-out both; }
-.timeline .dot .bauble { font-size: 56px; }
+.timeline .dot .bauble { font-size: var(--size, 56px); }
 .podium { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
 .podium .step { display: flex; align-items: center; gap: 14px; padding: 12px 26px; font-size: 36px; animation: pop 0.4s ease-out both; }
 .podium .step .bauble { font-size: 48px; }
@@ -606,7 +638,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .ruler .tick { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 26px; color: var(--snow-2); }
 .ruler .tick.truth { color: var(--gold); font-weight: 600; font-size: 34px; }
 .ruler .pin { position: absolute; transform: translateX(-50%); }
-.ruler .pin .bauble { font-size: 50px; }
+.ruler .pin .bauble { font-size: var(--pin, 50px); }
 .ruler .pin.best .bauble { box-shadow: 0 0 0 5px var(--gold), 0 0 24px var(--gold); }
 .gap { font-size: 38px; animation: fadein 0.5s var(--d) both; }
 
@@ -704,6 +736,8 @@ body.tv { overflow: hidden; background: #050d1c; }
 @keyframes llm-hide { to { opacity: 0; } }
 
 /* The caller's message on the phone, above Santa's reply so far. */
-.phone .quote { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px 16px 16px 4px; background: rgba(246, 241, 231, 0.12); font-size: 15px; line-height: 1.4; }
+/* A long message scrolls inside its bubble when the phone is short, so the
+   answer box stays above Send. */
+.phone .quote { flex: 0 1 auto; min-height: 96px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px 16px 16px 4px; background: rgba(246, 241, 231, 0.12); font-size: 15px; line-height: 1.4; }
 .phone .quote b { font-size: 14px; font-weight: 600; color: var(--gold); }
 .phone .quote p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }

@@ -47,13 +47,21 @@
     return 'Elf';
   }
 
+  // A round's minutes with its story: the TV shows the story for 4 seconds plus
+  // 2.5 words a second, from 8 to 25 seconds (showIntro in tv.js).
+  function roundMins(g) {
+    const story = g.intro || [];
+    const words = story.join(' ').split(/\s+/).length;
+    return g.mins + (story.length ? Math.min(25, Math.max(8, 4 + words / 2.5)) / 60 : 0);
+  }
+
   function listGames(list) {
     games = list;
     const select = $('#round');
-    const mins = games.filter((g) => g.on).reduce((sum, g) => sum + g.mins, 0);
+    const mins = games.filter((g) => g.on).reduce((sum, g) => sum + roundMins(g), 0);
     select.replaceChildren(
       new Option(`The default pack (${Math.round(mins)} min)`, ''),
-      ...games.map((g) => new Option(`${g.name} (${g.mins} min)`, g.id)));
+      ...games.map((g) => new Option(`${g.name} (${Math.round(roundMins(g) * 2) / 2} min)`, g.id)));
     const saved = store.get('practice-round');
     if (saved && games.some((g) => g.id === saved)) select.value = saved;
     listed = true;
@@ -94,7 +102,13 @@
     // The final board stays until Back to lobby, as on the host's phone.
     $('#skip').hidden = s.phase === 'final';
     $('#end').hidden = s.phase === 'final';
-    $('#back').hidden = s.phase !== 'final';
+    // Back to lobby once the winners and the awards are up, and clickable a second later.
+    const back = s.phase === 'final' && !!s.done;
+    if (back && $('#back').hidden) {
+      $('#back').disabled = true;
+      setTimeout(() => { $('#back').disabled = false; }, 1000);
+    }
+    $('#back').hidden = !back;
     $('#sound').textContent = muted ? 'Sound off' : 'Sound on';
   }
 

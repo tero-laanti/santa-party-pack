@@ -145,3 +145,15 @@
 .phone .derby-m-tip { font-size: 15px; color: var(--snow-2); }
 .phone .derby-m-leg { color: var(--gold); font-weight: 600; }
 .phone .derby-m-opt { min-height: 72px; font-size: 22px; font-weight: 600; }
+/* Short phones (360x640, 375x667): the riders two to a row, so every rider and
+   Reset sit above Lock without scrolling. In a half-width button the name has
+   the whole top line, and the carrot count ends the line under it. */
+@media (max-height: 700px) {
+  .phone .derby-m-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .phone .derby-m-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-width: 0; min-height: 58px; padding: 6px 10px; }
+  .phone .derby-m-pick .bauble { grid-row: 1 / 3; font-size: 32px; }
+  .phone .derby-m-who { display: contents; }
+  .phone .derby-m-who b { grid-column: 2 / 4; font-size: 17px; }
+  .phone .derby-m-who small { grid-column: 2; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone .derby-m-count { grid-column: 3; grid-row: 2; min-width: 0; font-size: 15px; line-height: 1.1; }
+}
