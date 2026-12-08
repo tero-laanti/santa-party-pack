@@ -371,6 +371,14 @@ body.tv { overflow: hidden; background: #050d1c; }
 
 /* ---------- TV and phone: joining, the host, intros and the finale ---------- */
 .join .url-warn { font-size: 24px; line-height: 1.25; font-weight: 600; color: var(--red); }
+/* Late joiners: the join card in the corner of title cards and scoreboards,
+   dark so it stands out on the snow, and low enough to clear a full board. */
+.join-strip { position: absolute; right: 40px; bottom: -128px; z-index: 2; display: flex; align-items: center; gap: 18px; padding: 4px 22px 4px 4px; border-radius: 18px; text-align: left; background: var(--night-2); box-shadow: 0 0 0 3px rgba(246, 241, 231, 0.3), 0 6px 0 var(--shadow); }
+.join-strip canvas { flex: none; box-sizing: content-box; width: 156px; height: 156px; padding: 8px; border-radius: 14px; background: var(--snow); image-rendering: pixelated; }
+.join-strip .txt { display: flex; flex-direction: column; gap: 4px; font-size: 22px; color: var(--snow-2); }
+.join-strip .txt > b { font-size: 26px; font-weight: 600; color: var(--gold); }
+.join-strip .url { color: var(--snow); }
+.join-strip .code { font-size: 30px; letter-spacing: 3px; color: var(--gold); }
 .tv-series { margin-bottom: -18px; font-size: 44px; font-weight: 600; letter-spacing: 2px; color: var(--snow-2); }
 .hostbar { border-top: 2px solid rgba(246, 241, 231, 0.12); }
 /* The Host chip opens the host sheet, where the host can hand the job over. */

@@ -938,8 +938,7 @@ function radar(p, list) {
   return { near: near.name, d: Ornament.distance(near.orn, p.orn) };
 }
 
-function drawQr(text) {
-  const canvas = $('#qr');
+function drawQr(text, canvas = $('#qr')) {
   if (!canvas || typeof qrcode !== 'function') return;
   const qr = qrcode(0, 'M');
   qr.addData(text);
@@ -954,6 +953,22 @@ function drawQr(text) {
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
   }
+}
+
+// A small join card in the corner of title cards and scoreboards, for people who
+// arrive late: the lobby's QR code, address and room code.
+function showWithJoin(html) {
+  const url = `${joinOrigin}/phone.html?room=${ROOM}`;
+  show(`${html}
+    <div class="join-strip">
+      <canvas width="156" height="156"></canvas>
+      <div class="txt">
+        <b>Join on your phone</b>
+        <span class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</span>
+        <span>Room code <b class="code">${esc(ROOM)}</b></span>
+      </div>
+    </div>`);
+  drawQr(url, $('#scene .join-strip canvas'));
 }
 
 // ---------- Pack flow ----------
@@ -982,7 +997,7 @@ function scoreboard(title) {
   for (const p of list) p.rank = placeIn(list, p);
   const cols = list.length > 8 ? 2 : 1;
   const top = list.length ? list[0].score : 0;
-  show(`
+  showWithJoin(`
     <div class="center-col">
       <div class="tv-title display" style="font-size:${title.length > 40 ? 70 : 90}px">${esc(title)}</div>
       <div class="board" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
@@ -1048,7 +1063,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
     const { series, name } = nameParts(game);
-    show(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
+    showWithJoin(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
     Sound.play(i === 0 ? 'jingle' : 'start');
     for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);
