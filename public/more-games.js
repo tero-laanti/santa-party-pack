@@ -669,7 +669,7 @@ const CENSUS = {
   },
 };
 
-// ---------- Light Up the Tree: a fetch race ----------
+// ---------- Fetch Request: a fetch race ----------
 // The first elf to bring the item to the table by the TV lights a light. The
 // host judges on their phone. The items come one at a time, in a random order.
 // Change them here (up to ten, one light each): what, an optional note, an icon.
@@ -686,7 +686,7 @@ const BULBS = [[200, 118], [160, 186], [244, 204], [128, 276], [212, 288], [286,
 
 const FETCH = {
   id: 'fetch',
-  name: 'Light Up the Tree',
+  name: 'Fetch Request',
   blurb: 'Be the first to bring the item to the table by the TV.',
   intro: [
     "The office tree has lost its lights, and Facilities have closed their tickets until January. We'll light it ourselves.",

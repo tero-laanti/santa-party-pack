@@ -11,7 +11,7 @@ The host picks the rounds on their phone before starting, and the (i) beside a r
 - **Ugly sweater**: knit a sweater on your phone, someone else writes its slogan, the room votes.
 - **Santa's Stopwatch: Hold the candle**: hold the candle on your phone and let go at exactly 7.00 seconds.
 - **Santa's Census**: anonymous yes-or-no confessions. Guess how many of the room said yes.
-- **Light Up the Tree**: the TV names an item, and the first to bring it to the table by the TV lights a light on the tree. The host judges on their phone.
+- **Fetch Request**: the TV names an item, and the first to bring it to the table by the TV lights a light on the tree. The host judges on their phone.
 - **Santa's Stopwatch: Catch the falling star**: tap the star the moment it appears. The middle of three tries counts.
 - **Large Elf Model**: the room is the AI. Everyone sends the next word of the text, and popular words are more likely to be picked.
 - **Letters to Santa**: everyone finishes the same letter, the room votes for the best ending.
@@ -118,7 +118,7 @@ The rest happens by itself:
 
 - Join first, before anyone sees the QR code, and pick the rounds.
 - When someone shouts "Tonttu!", tap **🕵 Tonttu!**, check the mission on their phone, and tap their name.
-- In Light Up the Tree, stand at the table by the TV and tap who brought each item first, or **Nobody brought it** to move on. Judging leaves no time to fetch anything, so hand the host role over first if you'd rather play.
+- In Fetch Request, stand at the table by the TV and tap who brought each item first, or **Nobody brought it** to move on. Judging leaves no time to fetch anything, so hand the host role over first if you'd rather play.
 - Skip only a stuck step. Skipping a question closes it for everyone.
 - After a TV reload, tap **Continue or start** on your phone and click the TV for sound.
 
@@ -126,21 +126,21 @@ The rest happens by itself:
 
 1. A few days before, pick the computer. Your own laptop works best, with Node 16 or newer and the rights to allow incoming connections. Pack its charger and an HDMI adapter.
 2. Pick the network. The venue's own Wi-Fi works if the phones can reach the laptop on it, which guest Wi-Fi often blocks. Otherwise bring a travel router, ideally with internet. A phone hotspot only works for small groups.
-3. Rehearse alone on the practice page, in its own tab. Check that the venue has the things Light Up the Tree asks for (`FETCH_ITEMS` in `public/more-games.js`).
+3. Rehearse alone on the practice page, in its own tab. Check that the venue has the things Fetch Request asks for (`FETCH_ITEMS` in `public/more-games.js`).
 4. Test at the venue, on the party network, with the party laptop. Turn the VPN off, let node through the firewall (on Windows, tick Public as well as Private), check that the address under the QR code is on the party network, and join with a phone that has mobile data off.
 5. Put the Wi-Fi name and "turn mobile data off" on a sign by the TV. Latecomers can join from the small QR code on the title cards and scoreboards.
 6. On the night, plug the laptop in, turn on Do Not Disturb, close Slack and Teams, join the party Wi-Fi and turn the VPN off. On a Mac, start the server with `caffeinate -di node server/server.js` to keep the screen awake.
 7. Open `http://localhost:3030` in a fresh tab, go full screen on the TV, click once for sound, and check the volume.
 8. Join first with your own phone, and check that the TV names you as the one who starts the game.
 9. Ask everyone to set Auto-Lock to 5 minutes, because phones can't keep their screen on over plain `http://`.
-10. During the game, award Tonttu claims, judge Light Up the Tree at the table, and skip only a stuck step.
+10. During the game, award Tonttu claims, judge Fetch Request at the table, and skip only a stuck step.
 11. If something breaks:
     - Reload a stuck phone.
     - If the TV reloads, tap **Continue or start** on your phone and click the TV for sound again.
     - If the TV tab closes, use Reopen Closed Tab. A new tab means a new room.
     - If the server window closes, start it again and everything reconnects.
 
-Leave room at the table by the TV for Light Up the Tree.
+Leave room at the table by the TV for Fetch Request.
 
 On Slopfest, every phone has to get past the Cloudflare Access sign-in, so make sure every guest has an allowed account, and test one phone on mobile data beforehand. Don't push to `main` during the party, since every push redeploys and restarts the relay.
 
@@ -149,7 +149,7 @@ On Slopfest, every phone has to get past the Cloudflare Access sign-in, so make 
 These lists are in `public/more-games.js`:
 
 - `MISSION_WORDS`: the secret words for missions. Keep them out of the text the rounds show, or reading the TV aloud would complete a mission.
-- `FETCH_ITEMS`: what Light Up the Tree asks for, in random order. The host has `FETCH_SECONDS` to judge each one.
+- `FETCH_ITEMS`: what Fetch Request asks for, in random order. The host has `FETCH_SECONDS` to judge each one.
 - `CENSUS_QUESTIONS`: each game asks `CENSUS_COUNT` of them.
 - `ELF_OPENINGS` and `ELF_DECK`: how the Large Elf Model's texts start, and the words the phones suggest.
 
