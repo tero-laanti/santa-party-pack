@@ -228,10 +228,10 @@ body.phone {
 .phone .send:disabled { opacity: 0.8; }
 .phone .prompt { display: flex; align-items: flex-start; gap: 12px; }
 .phone .prompt > span { flex: 1; }
-.phone .clock { flex: none; font-weight: 600; color: var(--red); }
+.phone .clock { flex: none; font-weight: 600; color: var(--night-2); }
 .phone .hint .clock { color: var(--gold); }
 .phone .option { display: flex; align-items: center; gap: 14px; }
-.phone .option .num { flex: none; min-width: 46px; height: 46px; padding: 0 10px; border-radius: 999px; background: var(--red); color: var(--snow); font-size: 24px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.phone .option .num { flex: none; min-width: 46px; height: 46px; padding: 0 10px; border-radius: 999px; background: var(--night-2); color: var(--snow); font-size: 24px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .phone .option .label { flex: 1; }
 .phone .option.picked { box-shadow: 0 0 0 4px var(--gold), 0 5px 0 #b9b19f; opacity: 1; }
 .hostbar { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--pine); font-size: 14px; color: var(--gold); font-weight: 600; }
@@ -319,7 +319,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 /* The join card: a code a phone can scan from the back of the room, with the
    address and the room code for anyone who types them in. */
 .join { width: 560px; align-self: flex-start; padding: 24px 30px 26px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.join h2 { font-size: 46px; line-height: 1.1; color: var(--red); }
+.join h2 { font-size: 46px; line-height: 1.1; color: var(--green-2); }
 .join canvas { width: 480px; height: 480px; image-rendering: pixelated; }
 .join .url { font-size: 30px; line-height: 1.15; color: var(--ink-2); word-break: break-all; }
 .join .code { font: 600 96px var(--font-ui); letter-spacing: 14px; line-height: 1; color: var(--ink); }
@@ -359,7 +359,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 22px; width: 100%; }
 .answer { position: relative; padding: 22px 26px; font-size: 38px; font-weight: 500; line-height: 1.25; text-align: left; animation: pop 0.35s ease-out backwards; }
 .answer .by { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 30px; color: var(--ink-2); }
-.answer .num { display: inline-flex; align-items: center; justify-content: center; min-width: 50px; height: 50px; margin-right: 14px; border-radius: 999px; background: var(--red); color: var(--snow); font-size: 30px; font-weight: 600; vertical-align: middle; }
+.answer .num { display: inline-flex; align-items: center; justify-content: center; min-width: 50px; height: 50px; margin-right: 14px; border-radius: 999px; background: var(--night-2); color: var(--snow); font-size: 30px; font-weight: 600; vertical-align: middle; }
 .answers.many { grid-template-columns: 1fr 1fr; gap: 14px 22px; }
 .answers.many .answer { padding: 10px 20px; font-size: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; animation-name: none; }
 .letter { font-size: 64px; }
@@ -367,7 +367,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .answer .by .bauble { font-size: 36px; }
 .answer .votes { position: absolute; top: -18px; right: -14px; min-width: 64px; padding: 6px 14px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 30px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--green-2); }
 .answer.win { background: var(--gold); }
-.answer.win .votes { background: var(--red); box-shadow: 0 4px 0 var(--red-2); }
+.answer.win .votes { background: var(--green-2); box-shadow: 0 4px 0 var(--pine); }
 /* Letters in a big room: the reveal lists the endings that got votes in two columns, each with its writer and votes. */
 .answers.tally .answer { display: flex; align-items: center; gap: 14px; padding: 8px 16px; font-size: 30px; line-height: 1.2; white-space: normal; overflow: visible; }
 .answers.tally .num { flex: none; margin-right: 0; }
@@ -383,7 +383,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .rack .item { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; animation: pop 0.35s ease-out backwards; }
 .rack .pic { position: relative; }
 .rack canvas { display: block; width: var(--s); height: var(--s); }
-.rack .num { position: absolute; top: 0; left: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--red); color: var(--snow); font-size: 28px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 var(--red-2); }
+.rack .num { position: absolute; top: 0; left: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--night-2); color: var(--snow); font-size: 28px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px var(--snow), 0 5px 0 4px var(--shadow); }
 .rack .slogan { padding: 6px 14px; font-size: 30px; line-height: 1.15; font-weight: 600; text-align: center; max-width: min(100%, calc(var(--s) + 190px)); overflow-wrap: anywhere; box-shadow: 0 4px 0 var(--shadow); }
 .rack .by { font-size: 26px; line-height: 1.15; color: var(--snow); text-align: center; background: rgba(11, 29, 58, 0.85); border-radius: 12px; padding: 4px 12px; max-width: min(100%, calc(var(--s) + 190px)); overflow-wrap: anywhere; }
 /* Each part of a credit goes onto the next line whole, and only breaks inside if it's wider than the credit. */
@@ -406,7 +406,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .chains { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 12px 22px; width: 100%; }
 .chains .card { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px 20px; font-size: 36px; font-weight: 500; text-align: left; animation: pop 0.35s ease-out backwards; }
 .chains .n, .chains .v { flex: none; min-width: 48px; height: 48px; padding: 0 12px; border-radius: 999px; color: var(--snow); font-weight: 600; display: flex; align-items: center; justify-content: center; }
-.chains .n { background: var(--red); }
+.chains .n { background: var(--night-2); }
 .chains .v { margin-left: auto; background: var(--green); }
 .chains .card.win { background: var(--gold); }
 .chains .ends { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -421,7 +421,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .board .line .place { flex: none; width: 76px; text-align: left; color: var(--ink-2); font-size: 32px; }
 .board .line .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .board .line .name { flex: 1; text-align: left; }
-.board .line .pts { font-weight: 600; color: var(--red); }
+.board .line .pts { font-weight: 600; color: var(--ink); }
 .board .line.first { background: var(--gold); }
 /* From a pack's second scoreboard on: the points since the board before, beside
    each total, and a note that says so. The note sits close to the title and the
@@ -489,7 +489,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .finale.with-awards .final-board[style*="--cols:2"] .line .place { width: 66px; font-size: 28px; }
 .awards { flex: none; width: 560px; padding: 22px 28px 26px; display: flex; flex-direction: column; gap: 16px; text-align: left; animation: pop 0.45s ease-out; }
 .awards.later { visibility: hidden; animation: none; }
-.awards h3 { font-size: 52px; line-height: 1; color: var(--red); }
+.awards h3 { font-size: 52px; line-height: 1; color: var(--green-2); }
 /* The title with the detail beside it, then the winners on a line of their own. */
 .award { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 14px; }
 .award .what { font-size: 22px; font-weight: 600; letter-spacing: 1px; color: var(--ink-2); }
@@ -525,7 +525,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .host-break .chip { flex: none; padding: 5px 12px; background: var(--ink); font-weight: 600; }
 /* The break on a phone: your points and place, and for the host a big Carry on. */
 .phone .break .standing { align-self: center; min-width: 200px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 30px; border-radius: 18px; background: var(--snow); color: var(--ink); box-shadow: 0 5px 0 #b9b19f; }
-.phone .break .standing b { font-size: 32px; font-weight: 600; line-height: 1.1; color: var(--red); }
+.phone .break .standing b { font-size: 32px; font-weight: 600; line-height: 1.1; color: var(--ink); }
 .phone .break .standing small { font-size: 18px; font-weight: 500; color: var(--ink-2); }
 .phone .break .btn { margin-top: 6px; padding: 24px 18px; font-size: 26px; }
 .phone .break .hint { text-wrap: balance; }
@@ -551,7 +551,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .secret { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(11, 29, 58, 0.9); pointer-events: none; }
 .secret-card { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-size: 20px; width: 100%; }
 .secret-card .hint { color: var(--ink-2); }
-.secret-card .word { font-size: 40px; font-weight: 600; color: var(--red); line-height: 1.1; overflow-wrap: anywhere; }
+.secret-card .word { font-size: 40px; font-weight: 600; color: var(--green-2); line-height: 1.1; overflow-wrap: anywhere; }
 .secret-card.hold { min-height: 200px; justify-content: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; cursor: pointer; }
 .secret-card .eye { font-size: 64px; }
 .orn-big { align-self: center; }
@@ -606,12 +606,13 @@ body.tv { overflow: hidden; background: #050d1c; }
 .banner .plus { display: inline-block; margin-left: 10px; padding: 2px 16px; border-radius: 999px; background: var(--green); color: var(--snow); font-weight: 600; }
 @keyframes drop-in { from { transform: translate(-50%, -140%); } }
 .card.rules { display: flex; flex-direction: column; gap: 22px; max-width: 1500px; padding: 44px 56px; font-size: 46px; line-height: 1.3; text-align: left; }
-.card.rules b { color: var(--red); }
+.card.rules b { color: var(--green-2); }
+.card.rules b.minus { color: var(--red); }
 .plus { color: var(--green); font-weight: 600; }
 
 .checks { display: grid; grid-template-columns: repeat(3, 520px); gap: 30px; }
 .check { padding: 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 28px; line-height: 1.3; animation: pop 0.45s ease-out both; }
-.check h3 { margin: 0; font-size: 36px; color: var(--red); }
+.check h3 { margin: 0; font-size: 36px; color: var(--green-2); }
 .check .ornament { width: 110px; height: 130px; }
 .check .ornament.big { width: 170px; height: 200px; }
 .check code { font: 600 26px ui-monospace, Menlo, Consolas, monospace; }
@@ -622,7 +623,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .debrief .bauble { font-size: 42px; }
 .debrief .who { max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .debrief .to { color: var(--ink-2); }
-.debrief .word { flex: 1; text-align: right; color: var(--red); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.debrief .word { flex: 1; text-align: right; color: var(--night-2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .debrief .mark { flex: none; width: 40px; text-align: center; font-weight: 700; color: var(--ink-2); }
 .debrief .won { background: var(--gold); }
 .debrief .won .mark { color: var(--green-2); }
@@ -650,7 +651,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .news b { color: var(--gold); }
 .terminal { margin: 0; padding: 18px 24px; border-radius: 14px; background: #02060f; color: #7ee787; font: 24px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .notes { padding: 40px 60px; display: flex; flex-direction: column; gap: 14px; font-size: 40px; text-align: left; font-family: ui-monospace, Menlo, Consolas, monospace; }
-.notes h3 { margin: 0 0 10px; font: 700 54px var(--font-ui); color: var(--red); }
+.notes h3 { margin: 0 0 10px; font: 700 54px var(--font-ui); color: var(--green-2); }
 .notes .plus { font-family: var(--font-ui); }
 
 .candles { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; max-width: 1600px; }
@@ -669,7 +670,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .podium { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
 .podium .step { display: flex; align-items: center; gap: 14px; padding: 12px 26px; font-size: 36px; animation: pop 0.4s ease-out both; }
 .podium .step .bauble { font-size: 48px; }
-.podium .step b { color: var(--red); }
+.podium .step b { color: var(--ink); }
 .podium .step i { font-style: normal; color: var(--green); font-weight: 600; }
 .stats { font-size: 30px; color: var(--snow-2); max-width: 1600px; }
 

@@ -480,7 +480,7 @@
       api.show(`
         <div class="center-col merge-rules">
           <div class="card rules">
-            <div>Grab a present on your phone. If anyone else grabs the same one, <b>it rips</b>.</div>
+            <div>Grab a present on your phone. If anyone else grabs the same one, <b class="minus">it rips</b>.</div>
             <div>Switch and bluff all you like until the bell.</div>
           </div>
           <div class="merge-demo" aria-hidden="true">

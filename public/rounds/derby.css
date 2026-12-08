@@ -52,7 +52,7 @@
 .derby-still .derby-trow { animation: none; }
 .derby-trow .bauble { font-size: 56px; }
 .derby-trow .derby-tagtext { flex: none; width: 330px; }
-.derby-trow .derby-tagtext small { color: var(--red); }
+.derby-trow .derby-tagtext small { color: var(--ink-2); }
 .derby-bar { position: relative; flex: 1; height: 56px; border-radius: 14px; background: var(--snow-2); overflow: hidden; }
 .derby-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--c); }
 .derby-cnt { flex: none; width: 130px; font-size: 38px; font-weight: 600; }
@@ -91,7 +91,7 @@
 .derby-res.derby-win { background: var(--gold); }
 .derby-res .bauble { font-size: 50px; }
 .derby-res .derby-tagtext { flex: 1; }
-.derby-res .derby-tagtext small { color: var(--red); }
+.derby-res .derby-tagtext small { color: var(--ink-2); }
 .derby-place { flex: none; width: 66px; font-size: 30px; color: var(--ink-2); }
 .derby-legs { flex: none; display: flex; gap: 6px; }
 .derby-legs i { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; font-style: normal; font-weight: 700; color: var(--snow); }
@@ -101,7 +101,7 @@
 .derby-pts { flex: none; width: 110px; text-align: right; font-weight: 600; color: var(--green-2); }
 .derby-pay { flex: 1; max-width: 760px; padding: 24px 30px; display: flex; flex-direction: column; gap: 14px; text-align: left; animation: pop 0.4s ease-out 1.3s backwards; }
 .derby-paytop { font-size: 36px; line-height: 1.25; }
-.derby-paytop b { color: var(--red); }
+.derby-paytop b { color: var(--green-2); }
 .derby-dh { font-size: 32px; font-weight: 600; color: var(--green-2); }
 .derby-backers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 22px; }
 .derby-backers.derby-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -120,12 +120,12 @@
 .derby-atext { display: flex; flex-direction: column; min-width: 0; text-align: left; }
 .derby-atext small { font-size: 30px; color: var(--ink-2); }
 .derby-atext b { font-size: 46px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-.derby-atext span { font-size: 32px; color: var(--red); }
+.derby-atext span { font-size: 32px; color: var(--green-2); }
 .derby-champs { display: flex; flex-direction: column; gap: 12px; width: 1300px; max-width: 100%; }
 .derby-champ { display: flex; align-items: center; gap: 16px; padding: 10px 26px; animation: pop 0.35s ease-out calc(0.4s + var(--i) * 0.1s) backwards; }
 .derby-champ .bauble { font-size: 46px; }
 .derby-champ .derby-tagtext { flex: 0 1 auto; margin-right: 20px; }
-.derby-champ .derby-tagtext small { color: var(--red); }
+.derby-champ .derby-tagtext small { color: var(--ink-2); }
 .derby-champh { flex: none; width: 130px; font-size: 30px; color: var(--ink-2); text-align: left; }
 .derby-champc { flex: none; font-size: 40px; }
 
@@ -140,7 +140,7 @@
 .phone .derby-m-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .phone .derby-m-who b { font-size: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .phone .derby-m-who small { font-size: 15px; color: var(--ink-2); }
-.phone .derby-m-count { flex: none; min-width: 60px; text-align: right; font-size: 24px; font-weight: 600; color: var(--red); }
+.phone .derby-m-count { flex: none; min-width: 60px; text-align: right; font-size: 24px; font-weight: 600; color: var(--ink); }
 .phone .derby-m-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .phone .derby-m-tip { font-size: 15px; color: var(--snow-2); }
 .phone .derby-m-leg { color: var(--gold); font-weight: 600; }

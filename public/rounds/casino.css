@@ -20,7 +20,7 @@
 .cas .cas-ri { font-size: 60px; line-height: 1.1; }
 .cas .cas-rn { font-size: 36px; font-weight: 600; }
 .cas .cas-rs { font-size: 30px; color: var(--ink-2); white-space: nowrap; }
-.cas .cas-rm { font-size: 44px; font-weight: 600; color: var(--red); line-height: 1.1; }
+.cas .cas-rm { font-size: 44px; font-weight: 600; color: var(--green-2); line-height: 1.1; }
 .cas .cas-mini { position: absolute; left: 50%; bottom: 10px; width: calc(var(--w) * 0.8); min-width: 8px; height: 8px; transform: translateX(-50%); border-radius: 4px; background: var(--gold-2); }
 .cas .cas-ladder.small { max-width: 1400px; }
 .cas .cas-ladder.small .cas-rung { padding: 12px 10px 16px; }
@@ -108,12 +108,12 @@
 .cas-end .good .cas-ck, .cas-end .good .cas-cc { color: var(--green-2); }
 .cas-end .bad .cas-ck { color: var(--red); }
 .cas-end .none { opacity: 0.6; }
-.cas-end .cas-verdict { margin-top: 8px; padding-top: 16px; border-top: 3px dashed var(--snow-2); font-size: 38px; font-weight: 500; line-height: 1.25; color: var(--red-2); animation: cas-show 0.6s ease-out both; animation-delay: 1s; }
+.cas-end .cas-verdict { margin-top: 8px; padding-top: 16px; border-top: 3px dashed var(--snow-2); font-size: 38px; font-weight: 500; line-height: 1.25; color: var(--ink); animation: cas-show 0.6s ease-out both; animation-delay: 1s; }
 .cas-end .cas-awards { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .cas-end .cas-award { display: flex; flex-direction: column; gap: 6px; padding: 18px 28px; min-width: 0; animation: cas-in 0.4s ease-out both; animation-delay: 1.4s; }
 .cas-end .cas-award:nth-child(2) { animation-delay: 1.7s; }
 .cas-end .cas-award:nth-child(3) { animation-delay: 2s; }
-.cas-end .cas-at { font-size: 34px; font-weight: 600; color: var(--red); }
+.cas-end .cas-at { font-size: 34px; font-weight: 600; color: var(--green-2); }
 .cas-end .cas-aw { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 40px; font-weight: 500; }
 .cas-end .cas-aw .bauble { font-size: 44px; }
 .cas-end .cas-ad { font-size: 30px; line-height: 1.25; color: var(--ink-2); }
@@ -127,7 +127,7 @@
 .cas-cash .cas-line .cas-nm { flex: 1; }
 .cas-cash .cas-pl { flex: none; width: 70px; font-size: 30px; color: var(--ink-2); }
 .cas-cash .cas-sp { flex: none; color: var(--ink-2); white-space: nowrap; }
-.cas-cash .cas-pts { flex: none; min-width: 110px; text-align: right; font-weight: 600; color: var(--red); white-space: nowrap; }
+.cas-cash .cas-pts { flex: none; min-width: 110px; text-align: right; font-weight: 600; color: var(--green-2); white-space: nowrap; }
 .cas-cash .cas-pts small { margin-right: 10px; font-size: 28px; font-weight: 500; color: var(--ink-2); }
 .cas-cash .cas-line.first { background: var(--gold); }
 .cas-cash .cas-more { font-size: 30px; color: var(--snow-2); }
@@ -155,7 +155,7 @@
 .phone .cas-num.long { font-size: 30px; }
 .phone .cas-num.empty { font-size: 24px; font-weight: 500; color: var(--ink-2); }
 .phone .cas-unit { font-size: 16px; color: var(--ink-2); }
-.phone .cas-unit b { font-weight: 600; color: var(--red); }
+.phone .cas-unit b { font-weight: 600; color: var(--ink); }
 .phone .cas-keys { display: grid; grid-template-columns: 1fr 1fr 1fr 1.45fr; gap: 7px; }
 .phone .cas-keys.yr { grid-template-columns: repeat(3, 1fr); }
 .phone .cas-key { height: 50px; min-width: 0; padding: 0 4px; border: 0; border-radius: 12px; background: rgba(246, 241, 231, 0.16); color: var(--snow); font: 600 26px var(--font-ui); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
@@ -174,7 +174,7 @@
 .phone .cas-bn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .phone .cas-bt { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 19px; }
 .phone .cas-bt b { font-weight: 600; }
-.phone .cas-bm { font-size: 22px; font-weight: 600; color: var(--red); }
+.phone .cas-bm { font-size: 22px; font-weight: 600; color: var(--green-2); }
 .phone .cas-bn small { font-size: 15px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .phone .cas-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
