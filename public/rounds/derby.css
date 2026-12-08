@@ -6,6 +6,7 @@
 .derby-head { display: flex; align-items: baseline; justify-content: space-between; gap: 30px; }
 .derby-big { font-size: 96px; line-height: 1; color: var(--gold); text-shadow: 0 6px 0 var(--shadow); white-space: nowrap; }
 .derby-small { font-size: 40px; color: var(--snow); text-align: right; }
+.derby-small > span { display: block; }
 .derby-note { font-size: 36px; color: var(--snow-2); }
 
 /* A rider: bauble, name, reindeer. */
@@ -42,6 +43,8 @@
 .derby-herd .derby-deer:nth-child(2) { animation-delay: 0.15s; }
 .derby-herd .derby-deer:nth-child(3) { animation-delay: 0.3s; }
 .derby-rules .card.rules { font-size: 42px; gap: 18px; }
+.derby-chips { display: flex; flex-wrap: wrap; gap: 14px 18px; margin-top: 6px; }
+.derby-chips span { padding: 6px 24px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 36px; font-weight: 600; box-shadow: 0 5px 0 var(--green-2); }
 
 /* The tote board */
 .derby-tote { display: flex; flex-direction: column; gap: 14px; }

@@ -6,6 +6,7 @@
 .rt .rt-head { display: flex; align-items: center; justify-content: space-between; gap: 30px; min-height: 58px; }
 .rt .rt-where { min-width: 0; font-size: 32px; font-weight: 600; color: var(--snow-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rt.rt-eve .rt-where { color: var(--gold); }
+.rt .rt-aboard { margin-left: 30px; font-size: 28px; font-weight: 500; opacity: 0.8; }
 .rt .rt-pile { flex: none; padding: 8px 26px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 34px; font-weight: 500; white-space: nowrap; box-shadow: 0 5px 0 var(--green-2); }
 .rt .rt-pile b { color: var(--gold); font-weight: 700; }
 .rt.rt-eve .rt-pile { background: var(--red); box-shadow: 0 5px 0 var(--red-2); }

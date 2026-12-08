@@ -8,12 +8,12 @@
 (() => {
   const GRABS = 6;
   const PLAN = [
-    { shape: 'mixed', news: 'Grab one present on your phone. Alone it is yours. Two or more and it rips.', rule: 'Alone: it is yours. Two or more: it rips.' },
-    { shape: 'twins', news: "Twins: most presents are worth the same. Spread out, or don't.", rule: 'Twins: most presents are worth the same.' },
+    { shape: 'mixed', news: 'Grab a present on your phone. If anyone else grabs it too, it rips.', rule: "It's yours if nobody else grabs it, and it rips if they do." },
+    { shape: 'twins', news: 'Most presents are worth the same this time. No point fighting over one.', rule: 'Most presents are worth the same this time.' },
     { shape: 'mixed', special: 'mystery' },
     { shape: 'jackpot', special: 'sack' },
     { shape: 'twins', special: 'krampus' },
-    { shape: 'mixed', double: true, news: '<b>All values double.</b> Last chance to merge.', rule: 'Final grab: all values double.' },
+    { shape: 'mixed', double: true, news: "<b>Everything's worth double.</b> Last chance to merge.", rule: 'Every present is worth double.' },
   ];
 
   // ---------- Values ----------
@@ -67,7 +67,7 @@
     const r = a < 100 ? Math.max(10, Math.round(a / 10) * 10) : Math.round(a / 50) * 50;
     return v < 0 ? -r : r;
   };
-  const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
   const signed = (n) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(n)}` : '0');
   const width = (k) => [230, 230, 230, 230, 220, 200, 186, 170, 156, 146, 134, 124][k] || 124;
 
@@ -86,7 +86,7 @@
   ROUNDS.merge = {
     id: 'merge',
     name: 'Merry Merge Conflict',
-    blurb: 'Grab a present. Alone it is yours. Two or more and it rips.',
+    blurb: 'Grab the present nobody else wants.',
     intro: [
       'Every elf has been working on their own branch since November. Tonight it all gets merged into main.',
       "Grab a present on your phone. If nobody else grabs the same one, it's yours. If two of you grab it, it rips and nobody gets it.",
@@ -216,21 +216,27 @@
           const vals = BOX.map((b) => nice(b.v * f));
           for (const p of api.shuffle(crew.filter((q) => q.online)).slice(0, n >= 7 ? 2 : 1)) peekers.add(p.pid);
           const what3 = `coal (${signed(vals[0])}), socks (0), ${fmt(vals[2])} or ${fmt(vals[3])}`;
-          news = `New: the <b>? box</b> holds ${what3}.${peekers.size ? ` ${peekers.size === 1 ? 'One of you has' : 'Two of you have'} peeked.` : ''}`;
-          rule = `? box: ${what3}.`;
+          news = `The new <b>? box</b> holds ${what3}.${peekers.size ? ` ${peekers.size === 1 ? 'One of you has' : 'Two of you have'} peeked.` : ''}`;
+          rule = `The ? box holds ${what3}.`;
         } else if (plan.special === 'sack') {
           sack = { q: Math.max(1, Math.ceil(online / 2)), u: Math.max(10, Math.round((SACK * f) / n / 10) * 10) };
-          news = `New: the <b>quorum sack</b> never rips. If ${sack.q} or more grab it, each of them gets ${sack.u} × the number of grabbers. If fewer, nothing.`;
-          rule = `Quorum sack: never rips. ${sack.q} or more grabbers: each gets ${sack.u} × grabbers. Fewer: nothing.`;
+          news = `The <b>quorum sack</b> never rips. If ${sack.q} or more grab it, each gets ${sack.u} for every elf on it.`;
+          rule = `The quorum sack never rips. If ${sack.q} or more grab it, each gets ${sack.u} for every elf on it.`;
         } else if (plan.special === 'krampus') {
           // The leader when the grab starts, ties in random order.
           const ranked = api.shuffle(crew).sort((a, b) => b.score - a.score);
           const lead = ranked[0] && ranked[0].score > 0 ? ranked[0] : null;
           const next = ranked[1] && ranked[1].score > 0 ? ranked[1] : null;
           krampus = { steal: nice(STEAL * f), fine: nice(FINE * f), lead: lead && lead.pid, next: next && next.pid };
-          news = `New: the <b>Krampus box</b>, a force push. Grab it alone: steal ${krampus.steal} from the leader${lead ? `, ${esc(lead.name)}` : ''}. Two or more: −${krampus.fine} each.`;
-          rule = `Krampus box: alone, steal ${krampus.steal} from ${lead ? lead.name : 'the leader'}. Two or more: −${krampus.fine} each.`;
-          if (lead) ruleFor.set(lead.pid, `Krampus box: you lead, so alone you steal ${krampus.steal} from ${next ? next.name : 'the next elf'}. Two or more: −${krampus.fine} each.`);
+          const fine = `If it rips, you each lose ${krampus.fine}.`;
+          news = lead ? `Grab the <b>Krampus box</b> alone to steal ${krampus.steal} from ${esc(lead.name)}, the leader. ${fine}`
+            : `Nobody has points yet. The <b>Krampus box</b> has nothing to steal. ${fine}`;
+          rule = lead ? `Grab the Krampus box alone to steal ${krampus.steal} from ${lead.name}. ${fine}`
+            : `Nobody has points yet. The Krampus box has nothing to steal. ${fine}`;
+          if (lead) {
+            ruleFor.set(lead.pid, next ? `Grab the Krampus box alone to steal ${krampus.steal} from ${next.name}, since you lead. ${fine}`
+              : `You're the only one with points. The Krampus box has nothing to steal. ${fine}`);
+          }
         }
 
         // 1. The presents appear.
@@ -238,7 +244,7 @@
           api.show(`
             <div class="center-col merge-big">
               <div class="tv-title display">Final grab</div>
-              <div class="merge-double">All values double</div>
+              <div class="merge-double">Everything's worth double</div>
             </div>`);
           api.sound('fanfare');
           if (!(await wait(2500)) && over) return;
@@ -264,13 +270,13 @@
         const draw = () => api.show(yard({ ...st, foot: crewRow(crew, seen, counter()) }));
         const ch = api.channel(crew, (p) => ({
           kind: 'grab',
-          prompt: `Grab ${g} of ${GRABS}`,
+          prompt: plan.double ? 'Final grab' : `Grab ${g} of ${GRABS}`,
           g, of: GRABS, final: !!plan.double,
           items: pub,
           pick: -1,
           phase: 'open',
           endAt,
-          peek: peekers.has(p.pid) ? `Psst: the ? box holds ${box.name}.` : '',
+          peek: peekers.has(p.pid) ? `Psst, the ? box holds ${box.name}.` : '',
           rule: ruleFor.get(p.pid) || rule,
           head: '',
           line: '',
@@ -328,11 +334,11 @@
               else if (pids.length === 1) {
                 add(pids[0], it.v);
                 Object.assign(r, { look: 'win', mark: `+${fmt(it.v)}`, sound: 'allIn',
-                  tv: `${api.bauble(who(pids[0]))} ${crowd(pids)}: <b class="merge-plus">+${fmt(it.v)}</b> · fast-forward merge` });
+                  tv: `${api.bauble(who(pids[0]))} ${crowd(pids)} gets <b class="merge-plus">${fmt(it.v)}</b> points.` });
               } else {
                 lostNow += it.v;
                 Object.assign(r, { look: 'rip', mark: 'conflict', sound: 'crash',
-                  tv: `${GIT}${crowd(pids)} grabbed ${what(it)}. Nobody gets it.` });
+                  tv: `${crowd(pids)} grabbed ${what(it)}. Nobody gets it.` });
               }
             } else if (it.k === 'mystery') {
               r.mark = box.name;
@@ -341,11 +347,11 @@
                 const real = add(pids[0], box.v);
                 Object.assign(r, { look: box.v > 0 ? 'win' : 'dud', mark: real ? signed(real) : box.name,
                   sound: box.v > 0 ? (box.v >= nice(BOX[3].v * f) ? 'fanfare' : 'allIn') : 'sad',
-                  tv: `${api.bauble(who(pids[0]))} ${crowd(pids)} opens the ? box: ${box.name}. <b class="${real < 0 ? 'merge-minus' : 'merge-plus'}">${signed(real)}</b>` });
+                  tv: `${api.bauble(who(pids[0]))} ${crowd(pids)} opens the ? box and finds ${box.name}.${real ? ` <b class="${real < 0 ? 'merge-minus' : 'merge-plus'}">${signed(real)}</b>` : ''}` });
               } else {
                 lostNow += Math.max(0, box.v);
                 Object.assign(r, { look: 'rip', mark: 'conflict', sound: 'crash',
-                  tv: `${GIT}${crowd(pids)} grabbed the ? box. It held ${box.name}.` });
+                  tv: `${crowd(pids)} grabbed the ? box. It held ${box.name}.` });
               }
             } else if (it.k === 'sack') {
               const k = pids.length;
@@ -353,10 +359,10 @@
               else if (k >= sack.q) {
                 for (const pid of pids) add(pid, sack.u * k);
                 Object.assign(r, { look: 'win', mark: `+${fmt(sack.u * k)} each`, sound: 'fanfare',
-                  tv: `Quorum! ${k} on the sack: <b class="merge-plus">+${fmt(sack.u * k)}</b> each for ${crowd(pids)}.` });
+                  tv: `Quorum! ${crowd(pids)} opened the sack. <b class="merge-plus">+${fmt(sack.u * k)}</b> each.` });
               } else {
                 Object.assign(r, { look: 'shut', mark: 'no quorum', sound: 'sad',
-                  tv: `No quorum: ${k} of the ${sack.q} needed. Split brain. The sack stays shut.` });
+                  tv: `Only ${crowd(pids)} grabbed the sack and it needed ${sack.q}, so it stays shut.` });
               }
             } else if (it.k === 'krampus') {
               if (!pids.length) r.tv = 'Nobody touched the Krampus box.';
@@ -377,7 +383,7 @@
                 for (const pid of pids) fined -= add(pid, -krampus.fine);
                 lostNow += fined;
                 Object.assign(r, { look: 'rip', mark: `−${krampus.fine} each`, sound: 'crash',
-                  tv: `${GIT}${crowd(pids)} grabbed the Krampus box: <b class="merge-minus">−${krampus.fine}</b> each.` });
+                  tv: `${GIT}${crowd(pids)} grabbed the Krampus box. <b class="merge-minus">−${krampus.fine}</b> each.` });
               }
             }
             if (pids.length >= 2 && it.k !== 'sack' && (!pileUp || pids.length > pileUp.n)) pileUp = { n: pids.length, what: what(it), g };
@@ -425,11 +431,14 @@
             else {
               const it = items[i];
               const r = res[i];
-              if (it.k === 'gift') text = r.look === 'win' ? 'Fast-forward merge.' : `Merge conflict with ${others(r, p.pid)}.`;
-              else if (it.k === 'mystery') text = `${r.look === 'rip' ? `Merge conflict with ${others(r, p.pid)}. ` : ''}The ? box held ${box.name}.`;
-              else if (it.k === 'sack') text = r.look === 'win' ? `Quorum! ${r.who.length} on the sack.` : `No quorum: ${r.who.length} of the ${sack.q} needed.`;
-              else if (r.look === 'push') text = r.amt ? `Force push! You took ${r.amt} from ${who(r.victim).name}.` : 'Force push, but there was nothing to take.';
-              else text = `Merge conflict on the Krampus box with ${others(r, p.pid)}.`;
+              if (it.k === 'gift') text = r.look === 'win' ? 'Nobody else grabbed it.' : `${others(r, p.pid)} grabbed it too.`;
+              else if (it.k === 'mystery') text = `${r.look === 'rip' ? `${others(r, p.pid)} grabbed it too. ` : ''}The ? box held ${box.name}.`;
+              else if (it.k === 'sack') {
+                const k = r.who.length;
+                text = r.look === 'win' ? `Quorum! ${k} of you opened the sack.`
+                  : k === 1 ? `Nobody joined you on the sack, and it needed ${sack.q}.` : `Only ${k} of you grabbed the sack, and it needed ${sack.q}.`;
+              } else if (r.look === 'push') text = r.amt ? `Force push! You took ${r.amt} from ${who(r.victim).name}.` : 'Force push, but there was nothing to take.';
+              else text = `${others(r, p.pid)} grabbed the Krampus box too.`;
             }
             if (robbed.has(p.pid)) text += ` The Krampus box took ${robbed.get(p.pid)} from you.`;
             const head = d ? signed(d) : i === undefined ? 'No grab' : res[i].look === 'rip' ? 'Merge conflict' : 'No points';
@@ -458,10 +467,8 @@
       api.show(`
         <div class="center-col merge-rules">
           <div class="card rules">
-            <div>Presents are under the tree. <b>Grab one</b> on your phone.</div>
-            <div>Grab it <b>alone</b>: it is yours. A fast-forward merge.</div>
-            <div><b>Two or more</b> on the same present: it rips. Merge conflict, nobody gets it.</div>
-            <div>You can switch until the bell. Six grabs. Bluffing is encouraged.</div>
+            <div>Grab a present on your phone. If anyone else grabs the same one, <b>it rips</b>.</div>
+            <div>Switch and bluff all you like until the bell.</div>
           </div>
           <div class="merge-demo" aria-hidden="true">
             <div class="merge-demo-one">
@@ -491,15 +498,15 @@
           <div class="tv-title display">${top.length > 1 ? 'Best mergers' : top.length ? 'Best merger' : 'Everything ripped'}</div>
           ${top.length ? `<div class="merge-best">${top.slice(0, 4).map((p) => `<span class="merge-chip">${api.bauble(p)}<span class="merge-who">${esc(p.name)}</span><b>+${fmt(best)}</b></span>`).join('')}</div>` : ''}
           <div class="merge-total"><b>${fmt(lost)}</b> points lost to merge conflicts</div>
-          ${pileUp ? `<div class="tv-sub">Biggest pile-up: ${pileUp.n} elves on ${pileUp.what} ${pileUp.g === GRABS ? 'in the final grab' : `in grab ${pileUp.g}`}</div>` : ''}
+          ${pileUp ? `<div class="tv-sub">The biggest pile-up was ${pileUp.n} elves on ${pileUp.what} ${pileUp.g === GRABS ? 'in the final grab' : `in grab ${pileUp.g}`}.</div>` : ''}
         </div>`);
       api.sound('fanfare');
       const bestNames = api.andList(top.slice(0, 4).map((p) => p.name));
       for (const p of api.players()) {
         const mine = gains.get(p.pid) || 0;
         api.view(p, top.includes(p)
-          ? api.wait('Best merger!', `You gained ${signed(mine)} in this round.`)
-          : api.wait(mine ? `${signed(mine)} this round` : 'No points this round', top.length ? `Best merger: ${bestNames}.` : 'Look at the TV.'));
+          ? api.wait('Best merger!', `You gained ${fmt(mine)} points in this round.`)
+          : api.wait(mine ? `${signed(mine)} this round` : 'No points this round', top.length ? `${bestNames} gained the most.` : 'Look at the TV.'));
       }
       await wait(6500);
     },

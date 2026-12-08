@@ -66,19 +66,19 @@ const DERBY_CATS = [
   {
     name: 'Christmas songs', icon: '🎵', qs: [
       // https://en.wikipedia.org/wiki/All_I_Want_for_Christmas_Is_You (recorded by Mariah Carey, 1994)
-      ["Who first sang 'All I Want for Christmas Is You'?", 'Mariah Carey', 'Whitney Houston', 'Celine Dion'],
+      ['Who first sang "All I Want for Christmas Is You"?', 'Mariah Carey', 'Whitney Houston', 'Celine Dion'],
       // https://en.wikipedia.org/wiki/Last_Christmas (by the duo Wham!, December 1984)
-      ['Last Christmas (1984) was a hit for which duo?', 'Wham!', 'Pet Shop Boys', 'Roxette'],
+      ['"Last Christmas" (1984) was a hit for which duo?', 'Wham!', 'Pet Shop Boys', 'Roxette'],
       // https://en.wikipedia.org/wiki/Feliz_Navidad_(song) (written and recorded by José Feliciano in 1970)
-      ["Who wrote and first recorded 'Feliz Navidad' in 1970?", 'José Feliciano', 'Julio Iglesias', 'Ricky Martin'],
+      ['Who wrote and first recorded "Feliz Navidad" in 1970?', 'José Feliciano', 'Julio Iglesias', 'Ricky Martin'],
       // https://en.wikipedia.org/wiki/Do_They_Know_It%27s_Christmas%3F (first recorded by the supergroup Band Aid, 1984)
-      ["Which charity supergroup first recorded 'Do They Know It's Christmas?'", 'Band Aid', 'Live Aid', 'USA for Africa'],
+      ['Which charity supergroup first recorded "Do They Know It\'s Christmas?"', 'Band Aid', 'Live Aid', 'USA for Africa'],
       // https://en.wikipedia.org/wiki/Fairytale_of_New_York (The Pogues, sung by Shane MacGowan, featuring Kirsty MacColl, 1987)
-      ["Who duets with Shane MacGowan on 'Fairytale of New York'?", 'Kirsty MacColl', "Sinéad O'Connor", "Dolores O'Riordan"],
+      ['Who duets with Shane MacGowan on "Fairytale of New York"?', 'Kirsty MacColl', "Sinéad O'Connor", "Dolores O'Riordan"],
       // https://en.wikipedia.org/wiki/Rockin%27_Around_the_Christmas_Tree (recorded by Brenda Lee in 1958, when she was 13)
-      ["Who first recorded 'Rockin' Around the Christmas Tree', aged 13?", 'Brenda Lee', 'Dolly Parton', 'Patsy Cline'],
+      ['Who first recorded "Rockin\' Around the Christmas Tree", aged 13?', 'Brenda Lee', 'Dolly Parton', 'Patsy Cline'],
       // https://en.wikipedia.org/wiki/Driving_Home_for_Christmas (written and recorded by Chris Rea, first released 1986)
-      ["Who wrote and sang 'Driving Home for Christmas'?", 'Chris Rea', 'Phil Collins', 'Sting'],
+      ['Who wrote and sang "Driving Home for Christmas"?', 'Chris Rea', 'Phil Collins', 'Sting'],
     ],
   },
   {
@@ -86,11 +86,11 @@ const DERBY_CATS = [
       // https://en.wikipedia.org/wiki/Declaration_of_Christmas_Peace (declared in Turku on Christmas Eve)
       ["In which city is Finland's Christmas Peace declared?", 'Turku', 'Helsinki', 'Porvoo'],
       // https://en.wikipedia.org/wiki/Joulupukki (the name literally means 'Christmas goat' or 'Yule goat')
-      ["What does 'joulupukki' literally mean?", 'Yule goat', 'Christmas elf', 'Winter father'],
+      ['What does joulupukki literally mean?', 'Yule goat', 'Christmas elf', 'Winter father'],
       // https://en.wikipedia.org/wiki/Joulutorttu (Finnish Christmas pastry, traditionally star-shaped)
-      ["What are Finland's star-shaped Christmas pastries called?", 'Joulutorttu', 'Korvapuusti', 'Karjalanpiirakka'],
+      ["What is Finland's star-shaped Christmas pastry called?", 'Joulutorttu', 'Korvapuusti', 'Karjalanpiirakka'],
       // https://en.wikipedia.org/wiki/Lanttulaatikko (a swede, or rutabaga, casserole eaten at Christmas)
-      ['Lanttulaatikko is a Christmas casserole made from what?', 'Swede (rutabaga)', 'Carrot', 'Potato'],
+      ['Lanttulaatikko is a Christmas casserole made from what?', 'Swede', 'Carrot', 'Potato'],
       // https://en.wikipedia.org/wiki/Rosolli (a Christmas salad; the beetroot colours it red)
       ['Which vegetable turns the Christmas salad rosolli red?', 'Beetroot', 'Carrot', 'Tomato'],
       // https://finland.fi/?p=113931 (Joulupukki knocks on the door on Christmas Eve)
@@ -116,7 +116,7 @@ const DERBY_CATS = [
       // https://en.wikipedia.org/wiki/Rare_Exports:_A_Christmas_Tale (a 2010 Finnish Christmas fantasy horror film)
       ['Rare Exports, a Christmas horror film, comes from which country?', 'Finland', 'Iceland', 'Canada'],
       // https://en.wikipedia.org/wiki/The_Polar_Express_(film) (the boy picks a bell from the sleigh as the first gift of Christmas)
-      ['The Polar Express: what is the first gift of Christmas?', 'A bell', 'A train ticket', 'A snow globe'],
+      ["In The Polar Express, what's the first gift of Christmas?", 'A bell', 'A train ticket', 'A snow globe'],
     ],
   },
   {
@@ -132,7 +132,7 @@ const DERBY_CATS = [
       // https://en.wikipedia.org/wiki/Ada_Lovelace (often regarded as the first computer programmer)
       ['Who is often called the first computer programmer?', 'Ada Lovelace', 'Grace Hopper', 'Alan Turing'],
       // https://en.wikipedia.org/wiki/Brendan_Eich (created JavaScript in ten days in 1995)
-      ['Brendan Eich created which language in about ten days?', 'JavaScript', 'Java', 'PHP'],
+      ['Brendan Eich created which language in about 10 days?', 'JavaScript', 'Java', 'PHP'],
       // https://en.wikipedia.org/wiki/GNU (a recursive acronym for "GNU's Not Unix")
       ['What does the recursive acronym GNU stand for?', "GNU's Not Unix", 'General New Utilities', 'Great Network Unit'],
     ],
@@ -140,17 +140,17 @@ const DERBY_CATS = [
   {
     name: 'Winter in Finland', icon: '❄️', qs: [
       // https://en.wiktionary.org/wiki/kaamos (polar night)
-      ["What is 'kaamos', a Finnish winter word?", 'The polar night', 'The first snow', 'A snowstorm'],
+      ['What is kaamos, a Finnish winter word?', 'The polar night', 'The first snow', 'A snowstorm'],
       // https://en.wiktionary.org/wiki/revontulet (the northern lights; literally 'fox fires')
       ['Revontulet, the Finnish northern lights, literally means what?', 'Fox fires', 'Sky curtains', 'Cold lights'],
       // https://en.ilmatieteenlaitos.fi/weather-records (lowest temperature: −51.5 °C, Kittilä Pokka, 28 January 1999)
       ["How cold is Finland's official record, from Kittilä in 1999?", '−51.5 °C', '−41.5 °C', '−61.5 °C'],
       // https://en.wiktionary.org/wiki/lumiukko (lumi 'snow' + ukko 'old man')
-      ["In 'lumiukko', Finnish for snowman, what does 'ukko' mean?", 'Old man', 'Ball', 'Friend'],
+      ['Lumiukko is Finnish for snowman. What does ukko mean?', 'Old man', 'Ball', 'Friend'],
       // https://en.wiktionary.org/wiki/loska (slush)
-      ["What is 'loska', a common Finnish winter word?", 'Slush', 'Powder snow', 'Black ice'],
+      ['What is loska, a common Finnish winter word?', 'Slush', 'Powder snow', 'Black ice'],
       // https://en.wiktionary.org/wiki/avanto (a hole in the ice)
-      ["In Finnish, an 'avanto' is a hole in what?", 'The ice', 'A snowdrift', 'A fence'],
+      ['In Finnish, an avanto is a hole in what?', 'The ice', 'A snowdrift', 'A fence'],
       // https://www.timeanddate.com/sun/finland/helsinki?month=12 (5 h 49 min of daylight at the December solstice)
       ['About how long is the shortest day in Helsinki?', 'About 6 hours', 'About 3 hours', 'About 9 hours'],
     ],
@@ -168,7 +168,7 @@ const DERBY_CATS = [
       // https://en.wikipedia.org/wiki/Reindeer (the tapetum lucidum of Arctic reindeer turns from gold in summer to blue in winter)
       ['In winter, Arctic reindeer eyes reflect which colour?', 'Blue', 'Red', 'Green'],
       // https://en.wikipedia.org/wiki/Santa_Claus%27s_reindeer (A Visit from St. Nicholas, 1823, names eight)
-      ["How many reindeer does 'The Night Before Christmas' name?", 'Eight', 'Nine', 'Six'],
+      ['How many reindeer does "The Night Before Christmas" name?', '8', '9', '6'],
     ],
   },
 ];
@@ -456,12 +456,12 @@ async function derbyRace(api, timers) {
     <div class="center-col derby-rules">
       ${herd}
       <div class="card rules">${bets ? `
-        <div>Each heat, a few of you <b>ride</b> as reindeer and answer three quick questions on your phone. Most right answers wins. Faster answers break ties.</div>
-        <div>Everyone else bets up to <b>5 carrots</b>, on one reindeer or several. The winner's backers share the pot, and each carrot won is worth 10 points.</div>
-        <div>Riders: <b>+40</b> per right answer, <b>+80</b> for the win. Back the <b>dark horse</b> (fewest carrots) and your winnings double.</div>` : `
-        <div>You all <b>ride</b> as reindeer and answer three quick questions on your phone, in a surprise category.</div>
-        <div>Most right answers wins. Faster answers break ties.</div>
-        <div><b>+40</b> per right answer, <b>+80</b> for the win.</div>`}
+        <div>Each heat, a few of you ride reindeer through three quick questions.</div>
+        <div>Everyone else bets up to <b>${DERBY.carrots} carrots</b> on who gets the most right.</div>
+        <div class="derby-chips"><span>+${DERBY.perRight} for each right answer</span><span>+${DERBY.winBonus} for the win</span><span>+${DERBY.carrot} for each carrot won</span></div>` : `
+        <div>You all ride reindeer and answer three quick questions on your phone.</div>
+        <div>Whoever gets the most right wins, and faster answers break ties.</div>
+        <div class="derby-chips"><span>+${DERBY.perRight} for each right answer</span><span>+${DERBY.winBonus} for the win</span></div>`}
       </div>
     </div>`;
 
@@ -482,14 +482,14 @@ async function derbyRace(api, timers) {
             <span class="derby-badge">${i === dark ? 'Dark horse ×2' : ''}</span>
           </div>`).join('')}
         </div>
-        <div class="derby-pot">Pot <b>${pot}</b> ${pot === 1 ? 'carrot' : 'carrots'}${pot0 ? ` (${pot0} rolled over)` : ''}. The winner's backers share it.</div>
+        <div class="derby-pot"><b>${pot}</b> ${pot === 1 ? 'carrot' : 'carrots'} in the pot${pot0 ? `, ${pot0} rolled over` : ''}. The winner's backers share it.</div>
       </div>`;
   };
 
   const legHtml = (h, i, cat, lanes) => `
     <div class="derby derby-leg">
-      ${head(`Leg ${i + 1} of ${DERBY.legs}`, `Heat ${h + 1} · ${cat.icon} ${esc(cat.name)}`)}
-      <div class="derby-note">The riders have the question on their phones. You see it after.</div>
+      ${head(`Leg ${i + 1} of ${DERBY.legs}`, `<span>Heat ${h + 1} of ${heats.length}</span><span>${cat.icon} ${esc(cat.name)}</span>`)}
+      <div class="derby-note">The riders have the question on their phones. You'll see it after.</div>
       ${track(lanes, 'race')}
     </div>`;
 
@@ -505,7 +505,7 @@ async function derbyRace(api, timers) {
               .map((l) => `<span class="derby-pk">${api.bauble(l)}<small>${secs(l.picks[i].ms)}</small></span>`).join('')}</div>
           </div>`).join('')}
         </div>
-        ${late.length ? `<div class="derby-late">Out of time: ${esc(api.andList(late.map((l) => `${l.name} on ${l.deer}`)))}</div>` : ''}
+        ${late.length ? `<div class="derby-late">${esc(api.andList(late.map((l) => `${l.name} on ${l.deer}`)))} ran out of time.</div>` : ''}
         ${track(lanes, 'reveal')}
       </div>`;
   };
@@ -513,9 +513,9 @@ async function derbyRace(api, timers) {
   const finishHtml = (h, lanes, result, bettors, last) => {
     const wins = result.winners.map((w) => lanes[w]);
     const line = wins.length === 1
-      ? `<b>${esc(wins[0].deer)}</b> wins! ${esc(wins[0].name)}: ${plural(wins[0].right, 'right answer', 'right answers')} in ${secs(wins[0].ms)}`
-      : wins.length ? `Dead heat! <b>${esc(api.andList(wins.map((l) => l.deer)))}</b> share the win`
-        : 'No winner: nobody got a question right';
+      ? `<b>${esc(wins[0].deer)}</b> wins! ${esc(wins[0].name)} got ${wins[0].right} right in ${secs(wins[0].ms)}.`
+      : wins.length ? `Dead heat! <b>${esc(api.andList(wins.map((l) => l.deer)))}</b> share the win.`
+        : 'Nobody got a question right.';
     const ranked = derbyRank(lanes);
     const rows = ranked.map(({ i, place }, n) => {
       const l = lanes[i];
@@ -535,8 +535,8 @@ async function derbyRace(api, timers) {
         : `The <b>${result.pot}</b> ${result.pot === 1 ? 'carrot rolls' : 'carrots roll'} into the next heat.`;
       if (result.payouts.length) {
         const slice = result.pot / result.backed.length;
-        parts.push(`<div class="derby-paytop">Pot <b>${result.pot}</b> carrots. ${result.backed.map((w) => `${esc(lanes[w].deer)} ${result.winners.length > 1 ? 'pays' : 'wins at'} <b>${derbyOdds(slice, result.totals[w])}</b>`).join(', ')}.</div>`);
-        if (result.backed.includes(result.dark)) parts.push(`<div class="derby-dh">🐴 ${esc(lanes[result.dark].deer)} was the dark horse: winnings double.</div>`);
+        parts.push(`<div class="derby-paytop">Pot <b>${result.pot}</b> ${result.pot === 1 ? 'carrot' : 'carrots'}. ${result.backed.map((w) => `${esc(lanes[w].deer)} ${result.winners.length > 1 ? 'pays' : 'wins at'} <b>${derbyOdds(slice, result.totals[w])}</b>`).join(', ')}.</div>`);
+        if (result.backed.includes(result.dark)) parts.push(`<div class="derby-dh">${esc(lanes[result.dark].deer)} was the dark horse. Its backers win double.</div>`);
         const list = result.payouts.map((x) => ({ ...x, p: api.get(x.key) })).filter((x) => x.p);
         parts.push(`<div class="derby-backers${list.length > 7 ? ' derby-two' : ''}">${list.map((x) => `
           <div class="derby-backer">${api.bauble(x.p)}<span class="derby-bname">${esc(x.p.name)}</span><span class="derby-won">${x.carrots} 🥕${x.capped ? ' (max)' : ''}</span><span class="derby-bpts">+${x.carrots * DERBY.carrot}</span></div>`).join('')}
@@ -552,7 +552,7 @@ async function derbyRace(api, timers) {
     return `
       <div class="derby derby-finish">
         <div class="derby-flash"></div>
-        ${head('📸 Photo finish', `Heat ${h + 1} of ${heats.length}`)}
+        ${head('Photo finish', `Heat ${h + 1} of ${heats.length}`)}
         <div class="derby-result">${line}</div>
         <div class="derby-cols"><div class="derby-results">${rows}</div>${pay}</div>
       </div>`;
@@ -563,11 +563,11 @@ async function derbyRace(api, timers) {
     const tipsters = [...won].filter(([, c]) => best > 0 && c === best).map(([pid]) => api.get(pid)).filter(Boolean);
     const awards = [];
     if (tipsters.length) {
-      awards.push(`<div class="card derby-award"><span class="derby-aicon">🥕</span><span class="derby-atext"><small>Best tipster</small>
+      awards.push(`<div class="card derby-award"><span class="derby-atext"><small>Best tipster</small>
         <b>${esc(api.andList(tipsters.map((p) => p.name)))}</b><span>${plural(best, 'carrot', 'carrots')} won${tipsters.length > 1 ? ' each' : ''}</span></span></div>`);
     }
     if (fastest) {
-      awards.push(`<div class="card derby-award"><span class="derby-aicon">⚡</span><span class="derby-atext"><small>Fastest reindeer</small>
+      awards.push(`<div class="card derby-award"><span class="derby-atext"><small>Fastest reindeer</small>
         <b>${esc(fastest.name)} on ${esc(fastest.deer)}</b><span>right in ${secs(fastest.ms)}</span></span></div>`);
     }
     const rows = champions.map((c, n) => `
@@ -576,7 +576,7 @@ async function derbyRace(api, timers) {
       <div class="derby derby-finale">
         <div class="derby-big display">Derby results</div>
         ${awards.length ? `<div class="derby-awards">${awards.join('')}</div>` : ''}
-        ${rows ? `<div class="derby-champs">${rows}</div>` : '<div class="derby-note">No reindeer found a right answer, so nobody won any carrots.</div>'}
+        ${rows ? `<div class="derby-champs">${rows}</div>` : '<div class="derby-note">No reindeer got a question right, so nobody won any carrots.</div>'}
       </div>`;
   };
 
@@ -628,14 +628,14 @@ async function derbyRace(api, timers) {
       <div class="derby derby-paddock">
         ${head(`Heat ${h + 1} of ${heats.length}`, `${cat.icon} ${esc(cat.name)}`)}
         ${track(lanes)}
-        <div class="derby-note">${bettors.length ? 'Riders, the questions come to your phones. Everyone else: get your carrots ready.'
+        <div class="derby-note">${bettors.length ? 'Riders, the questions come to your phones. Everyone else, get your carrots ready.'
           : 'Riders, the questions come to your phones. Faster answers break ties.'}</div>
       </div>`);
     api.sound('bell');
     for (const l of lanes) {
       const p = rider(l);
-      if (p) api.view(p, api.wait(`You ride as ${l.deer}`, bettors.length ? `Heat ${h + 1}: ${cat.name}. The others bet on you, then your three questions come.`
-        : `Heat ${h + 1}: ${cat.name}. Your three questions come in a moment.`));
+      if (p) api.view(p, api.wait(`You ride ${l.deer}`, bettors.length ? `The category is ${cat.name}. The others bet on you, then your three questions come.`
+        : `The category is ${cat.name}. Your three questions come in a moment.`));
     }
     for (const p of bettors) api.view(p, api.wait(`Heat ${h + 1} of ${heats.length}`, `Bets open in a moment. You have ${DERBY.carrots} carrots.`));
     await api.sleep(DERBY.paddockMs);
@@ -647,7 +647,7 @@ async function derbyRace(api, timers) {
       const live = new Map();
       let open = true;
       let queued = false;
-      const sub = `Heat ${h + 1} of ${heats.length} · ${cat.icon} ${esc(cat.name)}`;
+      const sub = `<span>Heat ${h + 1} of ${heats.length}</span><span>${cat.icon} ${esc(cat.name)}</span>`;
       const paint = (still) => api.show(toteHtml(lanes, [...live.values()], jackpot, 'Place your bets', sub, still));
       const onLive = (p, v) => {
         const b = open ? derbyCleanBets(v, lanes.length, DERBY.carrots) : null;
@@ -659,7 +659,7 @@ async function derbyRace(api, timers) {
       };
       for (const l of lanes) {
         const p = rider(l);
-        if (p) api.view(p, api.wait(`You ride as ${l.deer}`, 'The others are betting carrots on you. Your questions come next.'));
+        if (p) api.view(p, api.wait(`You ride ${l.deer}`, 'The others are betting carrots on you. Your questions come next.'));
       }
       paint(false);
       api.sound('pop');
@@ -688,7 +688,7 @@ async function derbyRace(api, timers) {
       const placedBets = new Map(bets);
       for (const p of others()) {
         const mine = derbyStake(placedBets.get(p.pid), deerOf);
-        api.view(p, api.wait(mine || 'No carrots down', mine ? 'The race starts now. Watch the TV.' : 'You sit this heat out. Watch the TV.'));
+        api.view(p, api.wait(mine || 'No carrots down', mine ? 'The race starts now. Look at the TV.' : 'You sit this heat out. Look at the TV.'));
       }
       await api.sleep(DERBY.closedMs);
     }
@@ -736,7 +736,7 @@ async function derbyRace(api, timers) {
           const p = rider(l);
           const pk = l.picks[i];
           if (p) api.view(p, pk.ok ? api.wait('Right!', `${l.deer} leaps ahead. +${DERBY.perRight}`)
-            : api.wait(pk.pick < 0 ? 'Out of time' : 'Wrong', `It was ${options[right]}.`));
+            : api.wait(pk.pick < 0 ? 'Out of time' : 'Wrong', `${options[right]} was the answer.`));
         }
         const standing = lanes.map((l) => `${l.deer} ${l.right}`).join(', ');
         for (const p of others()) api.view(p, api.wait(stakeTitle(p), `Right answers after leg ${i + 1}: ${standing}.`));
@@ -764,9 +764,9 @@ async function derbyRace(api, timers) {
       if (!p) return;
       const pts = l.right * DERBY.perRight;
       if (result.winners.includes(i)) {
-        api.view(p, api.wait(result.winners.length > 1 ? 'Dead heat!' : 'You won the heat!', `${plural(l.right, 'right answer', 'right answers')}: +${pts + DERBY.winBonus} points.`));
+        api.view(p, api.wait(result.winners.length > 1 ? 'Dead heat!' : 'You won!', `You got ${l.right} right, and with the win that's ${pts + DERBY.winBonus} points.`));
       } else {
-        api.view(p, api.wait(result.winners.length ? `${winDeer} won` : 'No winner', l.right ? `You got ${l.right} right: +${pts} points.` : 'None right this time.'));
+        api.view(p, api.wait(result.winners.length ? `${winDeer} won` : 'No winner', l.right ? `You got ${l.right} right, worth ${pts} points.` : 'None right this time.'));
       }
     });
     const paid = new Map(result.payouts.map((x) => [x.key, x]));
@@ -774,10 +774,10 @@ async function derbyRace(api, timers) {
     for (const p of others()) {
       const x = paid.get(p.pid);
       const title = result.winners.length ? `${winDeer} won` : 'No winner';
-      if (x) api.view(p, api.wait(`+${plural(x.carrots, 'carrot', 'carrots')}`, `+${x.carrots * DERBY.carrot} points.${x.capped ? ' That is the most a bet can win.' : ''}`));
+      if (x) api.view(p, api.wait(`+${plural(x.carrots, 'carrot', 'carrots')}`, `That's ${x.carrots * DERBY.carrot} points.${x.capped ? " It's the most a bet can win." : ''}`));
       else if (result.reason === 'nowin') api.view(p, api.wait(title, `Nobody got a question right.${fate}`));
       else if (result.reason === 'unbacked') api.view(p, api.wait(title, `Nobody backed the winner.${fate}`));
-      else api.view(p, api.wait(title, stakes.has(p.pid) ? 'No luck this time.' : 'You had no carrots on this heat.'));
+      else api.view(p, api.wait(title, stakes.has(p.pid) ? 'Your carrots were on the wrong reindeer.' : 'You had no carrots on this heat.'));
     }
     await api.sleep(DERBY.finishMs);
   }

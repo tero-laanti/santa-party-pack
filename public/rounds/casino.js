@@ -45,16 +45,16 @@
     // https://en.wikipedia.org/wiki/Jingle_Bells (published 16 September 1857 as "The One Horse Open Sleigh")
     // https://airandspace.si.edu/stories/editorial/tom-staffords-jingle-bells-and-wally-schirras-harmonica (Gemini 6, 16 December 1965)
     { key: 'jingle', mode: 'year', icon: '🔔', truth: [1857, 1857], say: '1857',
-      ask: 'In what year was Jingle Bells first published?',
-      fact: 'It came out as “The One Horse Open Sleigh”. In December 1965 two astronauts played it in orbit on a harmonica and sleigh bells.' },
+      ask: 'In what year was "Jingle Bells" first published?',
+      fact: 'Its first title was "The One Horse Open Sleigh". In December 1965 two astronauts played it in orbit on a harmonica and sleigh bells.' },
     // https://en.wikipedia.org/wiki/Rudolph_the_Red-Nosed_Reindeer (Robert L. May, 1939, for Montgomery Ward; 2.4 million copies the first year)
     { key: 'rudolph', mode: 'year', icon: '🦌', topic: 'deer', truth: [1939, 1939], say: '1939',
       ask: 'In what year was Rudolph the Red-Nosed Reindeer created?',
       fact: 'Robert L. May wrote him for the Montgomery Ward department store, which gave away 2.4 million copies of the booklet that year.' },
     // https://en.wikipedia.org/wiki/SMS (first SMS, "Merry Christmas", 3 December 1992, Neil Papworth, from a computer to a handset)
     { key: 'sms', mode: 'year', icon: '📱', truth: [1992, 1992], say: '1992',
-      ask: 'The first text message ever sent said “Merry Christmas”. In what year?',
-      fact: 'Neil Papworth typed it on a computer on 3 December, and it went to a colleague’s handset.' },
+      ask: 'The first text message ever sent said "Merry Christmas". In what year?',
+      fact: "Neil Papworth typed it on a computer on 3 December, and it went to a colleague's handset." },
     // https://en.wikipedia.org/wiki/Apollo_8 (Christmas Eve 1968 broadcast from lunar orbit; read from Genesis; most watched TV programme at the time)
     { key: 'apollo8', mode: 'year', icon: '🌕', topic: 'apollo', truth: [1968, 1968], say: '1968',
       ask: 'In what year did astronauts send a Christmas Eve message to Earth while circling the Moon?',
@@ -62,24 +62,24 @@
     // https://yle.fi/a/3-9323450 ("Joulupukin asuinpaikan eli Korvatunturin keksi vuonna 1927 Yleisradion Lastentunti-lähetyksen vetäjä Markus Rautio eli Markus-setä")
     // https://fi.wikipedia.org/wiki/Markus_Rautio
     { key: 'markus', mode: 'year', icon: '📻', topic: 'korva', truth: [1927, 1927], say: '1927',
-      ask: 'In what year did Markus-setä tell Finnish radio’s children’s hour that Santa lives on Korvatunturi?',
-      fact: 'Markus Rautio, known as Markus-setä, hosted Lastentunti, the children’s hour on Yleisradio.' },
+      ask: 'In what year did Markus-setä tell children on Finnish radio that Santa lives on Korvatunturi?',
+      fact: "Markus Rautio, known as Markus-setä, hosted the children's hour on Yleisradio." },
     // https://en.wikipedia.org/wiki/Christmas_lights (Edward H. Johnson, December 1882, New York, 80 red, white and blue bulbs)
     { key: 'lights', mode: 'year', icon: '💡', topic: 'lights', truth: [1882, 1882], say: '1882',
       ask: 'In what year did the first Christmas tree with electric lights shine?',
       fact: 'Edward H. Johnson, who worked with Edison, wired 80 red, white and blue bulbs by hand at his home in New York.' },
     // https://en.wikipedia.org/wiki/Christmas_Tree_EXEC (December 1987; drew a tree, mailed itself to the contacts file; REXX; EARN, BITNET, VNET)
     { key: 'worm', mode: 'year', icon: '🎄', truth: [1987, 1987], say: '1987',
-      ask: 'A worm drew a Christmas tree on your screen, then mailed itself to all your contacts and jammed networks worldwide. What year?',
-      fact: 'Christmas Tree EXEC was written by a student in the REXX language, and spread over BITNET, EARN and IBM’s own network.' },
+      ask: 'A worm drew a Christmas tree on your screen, then mailed itself to all your contacts and jammed networks worldwide. In what year?',
+      fact: "A student wrote Christmas Tree EXEC in REXX. It spread over BITNET, EARN and IBM's network." },
     // https://en.wikipedia.org/wiki/Silent_Night (first performed Christmas Eve 1818, Oberndorf; words Joseph Mohr, music Franz Xaver Gruber)
     { key: 'silent', mode: 'year', icon: '🎶', truth: [1818, 1818], say: '1818',
-      ask: 'In what year was “Silent Night” first sung?',
+      ask: 'In what year was "Silent Night" first sung?',
       fact: 'Joseph Mohr wrote the words and Franz Xaver Gruber the tune. It was first heard on Christmas Eve in Oberndorf, Austria.' },
     // https://en.wikipedia.org/wiki/A_Visit_from_St._Nicholas (first published anonymously in the Troy Sentinel, 23 December 1823)
     { key: 'twas', mode: 'year', icon: '📜', truth: [1823, 1823], say: '1823',
-      ask: 'In what year was the poem “’Twas the Night Before Christmas” first published?',
-      fact: 'It appeared with no author’s name in the Troy Sentinel, a New York newspaper, on 23 December.' },
+      ask: 'In what year was the poem "The Night Before Christmas" first published?',
+      fact: "It appeared with no author's name in the Troy Sentinel, a New York newspaper, on 23 December." },
     // https://santaclausvillage.info/news/first-building-of-santa-claus-village-roosevelt-cottage-turns-75/ (built summer 1950 in two weeks; visit 11 June 1950; now a souvenir shop)
     { key: 'roosevelt', mode: 'year', icon: '🏠', topic: 'village', truth: [1950, 1950], say: '1950',
       ask: 'Santa Claus Village began with a cabin built at the Arctic Circle for a visit by Eleanor Roosevelt. In what year?',
@@ -105,7 +105,7 @@
     // https://www.guinnessworldrecords.com/world-records/best-selling-single ("an estimated 50 million copies worldwide")
     // https://en.wikipedia.org/wiki/White_Christmas_(song) (Irving Berlin; first sung by Crosby on the radio on Christmas Day 1941)
     { key: 'white', mode: 'count', icon: '🎙️', unit: 'copies', truth: [50e6, 50e6], say: 'about 50 million',
-      ask: 'Guinness World Records says Bing Crosby’s “White Christmas” is the best-selling single of all time. About how many copies?',
+      ask: "Guinness World Records says Bing Crosby's \"White Christmas\" is the best-selling single of all time. About how many copies?",
       fact: 'Irving Berlin wrote it, and Crosby first sang it on the radio on Christmas Day 1941.' },
     // https://fi.wikipedia.org/wiki/Suomen_järvet ("yli viiden aarin järvet ... 187 888", "yli hehtaarin ... 56 000", citing the Finnish Environment Institute)
     // https://finland.fi/?p=16769 ("187,888 Number of lakes in Finland")
@@ -114,13 +114,13 @@
       fact: 'Count only the lakes larger than one hectare and you get about 56 000.' },
     // https://paliskunnat.fi/py/wp-content/uploads/2026/07/Porotalouden-tilastokatsaus-2024-2025.pdf (179 509 live reindeer at the end of 2024–2025; cap 203 700)
     // https://paliskunnat.fi/reindeer/wp-content/uploads/2020/09/Reindeer_2020.pdf ("Around 200,000 live reindeer remain ... after the round-ups")
-    { key: 'reindeer', mode: 'count', icon: '🦌', topic: 'deer', unit: 'reindeer', truth: [179509, 200000], say: '180 000–200 000',
-      ask: 'About how many reindeer do Finland’s herders keep through the winter, after the autumn round-ups?',
+    { key: 'reindeer', mode: 'count', icon: '🦌', topic: 'deer', unit: 'reindeer', truth: [179509, 200000], say: '180 000 to 200 000',
+      ask: "About how many reindeer do Finland's herders keep through the winter, after the autumn round-ups?",
       fact: 'In spring 2025 there were exactly 179 509, under the legal cap of 203 700.' },
     // https://en.wikipedia.org/wiki/Kalevala (1849 edition: 22,795 verses in 50 poems; 1835 edition: 12,078 verses)
     { key: 'kalevala', mode: 'count', icon: '📖', unit: 'lines', truth: [22795, 22795], say: '22 795 lines',
-      ask: 'How many lines of verse are in the Kalevala, Finland’s national epic, in its 1849 edition?',
-      fact: 'Elias Lönnrot’s 1849 edition has 50 poems. His first edition, in 1835, had 12 078 lines.' },
+      ask: "How many lines of verse are in the Kalevala, Finland's national epic, in its 1849 edition?",
+      fact: "Elias Lönnrot's 1849 edition has 50 poems. His first edition, in 1835, had 12 078 lines." },
     // https://en.wikipedia.org/wiki/Apollo_Guidance_Computer ("2,048 words of erasable magnetic-core memory and 36,864 words of read-only core rope memory"; 16-bit words incl. parity)
     { key: 'agc', mode: 'count', icon: '🚀', topic: 'apollo', unit: 'words', truth: [2048, 2048], say: '2 048 words',
       ask: 'The Apollo Guidance Computer flew astronauts to the Moon. How many words of erasable memory (its RAM) did it have?',
@@ -128,7 +128,7 @@
     // https://en.wikipedia.org/wiki/Korvatunturi (486 m above sea level; the name means "Ear Fell"; the ear shape lets Father Christmas hear every child)
     { key: 'korva', mode: 'count', icon: '⛰️', topic: 'korva', unit: 'metres', truth: [486, 486], say: '486 metres',
       ask: 'How high is Korvatunturi, the fell where Santa lives, in metres above sea level?',
-      fact: 'The name means “Ear Fell”. The story goes that its ear shape lets Santa hear every child’s wish.' },
+      fact: `The name means "Ear Fell". The story goes that its ear shape lets Santa hear every child's wish.` },
     // https://www.census.gov/about/history/stories/monthly/2019/december-2019.html (2.4 million copies in the 1939 holiday season)
     // https://blogs.library.duke.edu/rubenstein/2017/12/18/new-acquisition-famous-reindeer/ ("nearly 2.5 million")
     { key: 'booklet', mode: 'count', icon: '📕', topic: 'deer', unit: 'copies', truth: [2.4e6, 2.5e6], say: '2.4 to 2.5 million',
@@ -137,13 +137,13 @@
     // https://www.posti.fi/en/latest-news-at-posti/20210917_joulupukin_paaposti_avataan_taas_en ("nearly half a million letters" each year)
     // https://www.upu.int/en/news/2011/12/letters-to-santa-claus-prove-a-big-hit ("Annually ... 700,000 letters from 198 countries")
     // https://www.posti.com/en/news-and-releases/2024-santa-claus-main-post-office-opens-up-a-view-of-childrens-wishes (more than 200 countries)
-    { key: 'letters', mode: 'count', icon: '✉️', topic: 'village', unit: 'letters a year', truth: [450000, 700000], say: '450 000–700 000 a year',
+    { key: 'letters', mode: 'count', icon: '✉️', topic: 'village', unit: 'letters a year', truth: [450000, 700000], say: '450 000 to 700 000 a year',
       ask: 'About how many letters a year does the Santa Claus Main Post Office in Rovaniemi receive?',
-      fact: 'Sources differ: Posti says nearly half a million a year, the Universal Postal Union said 700 000. They come from over 200 countries.' },
+      fact: 'Posti says nearly half a million a year, while the Universal Postal Union put it at 700 000. They come from over 200 countries.' },
     // https://en.wikipedia.org/wiki/Christmas_lights ("hand-wired with 80 red, white and blue electric incandescent light bulbs", about the size of walnuts)
     { key: 'bulbs', mode: 'count', icon: '💡', topic: 'lights', unit: 'bulbs', truth: [80, 80], say: '80 bulbs',
       ask: 'The first Christmas tree lit by electricity shone in New York in 1882. How many bulbs did it have?',
-      fact: 'Edward H. Johnson wired them by hand: red, white and blue, each about the size of a walnut.' },
+      fact: 'Edward H. Johnson wired them by hand in red, white and blue, each about the size of a walnut.' },
   ];
 
   // ---------- The maths (also used by the tests) ----------
@@ -309,7 +309,7 @@
   ROUNDS.casino = {
     id: 'casino',
     name: "Korvatunturi's Casino",
-    blurb: 'Guess, pick your error bar, and bet your Christmas spirit.',
+    blurb: 'Bet your Christmas spirit on how sure you are.',
     intro: [
       "Korvatunturi's stock keeps falling, so the CFO has opened a casino in the basement. The board read about it in the newsletter.",
       "Guess the number and bet Christmas spirit that you're close. The closer you claim to be, the more it pays. Your spirit turns into points at the end.",
@@ -339,10 +339,9 @@
       api.show(`
         <div class="center-col cas cas-intro">
           <div class="card rules">
-            <div>Everyone starts with <b>${START} ✨ Christmas spirit</b>.</div>
-            <div>Guess the number, pick an <b>error bar</b>, and bet as much of your spirit as you dare.</div>
-            <div>Truth inside your bar: the bet comes back <b>× the multiplier</b>. Outside: the bet is gone.</div>
-            <div class="cas-eg">Bet 20 ✨ on a ×4 bar: inside, 80 come back (+60 ✨). Outside, ${MINUS}20 ✨. At the end, your spirit becomes points.</div>
+            <div>Your <b>${START} ✨ Christmas spirit</b> becomes points at the end.</div>
+            <div>If the answer's inside your bar, your bet comes back multiplied.</div>
+            <div class="cas-eg">20 ✨ on a ×4 bar wins 60 ✨ or loses 20 ✨.</div>
           </div>
           <div class="cas-ladder small">${BARS.map((b) => `
             <div class="card cas-rung"><div class="cas-ri">${icon(b)}</div><div class="cas-rn">${b.name}</div><div class="cas-rm">${multText(b)}</div></div>`).join('')}
@@ -360,7 +359,7 @@
         const widths = [5, 16, 36, 62, 100];
         api.show(`
           <div class="cas cas-q">
-            <div class="tv-sub cas-n">Question ${i + 1} of ${questions.length} · ${year ? 'a year' : 'a number'}</div>
+            <div class="tv-sub cas-n">Question ${i + 1} of ${questions.length}</div>
             <div class="card cas-qcard ${q.ask.length > 100 ? 'long' : ''}">
               <div class="cas-qi">${q.icon}</div>
               <div class="cas-qt">${esc(ask)}</div>
@@ -374,7 +373,7 @@
                 <i class="cas-mini" style="--w:${widths[k]}%"></i>
               </div>`).join('')}
             </div>
-            <div class="cas-hint">On your phone: guess, pick a bar, place your bet.</div>
+            <div class="cas-hint">Guess on your phone, then pick a bar and how much to bet.</div><!-- voice-ok: the three real steps on the phone, in order -->
           </div>`);
         api.sound('go');
         current = { key: q.key, truth: q.truth };
@@ -456,13 +455,13 @@
               </div>`;
           }).join('');
           const bailed = rows.filter((r) => r.bailout).map((r) => r.name);
-          const bailText = bailed.length > 4 ? `${bailed.length} players are` : `${esc(api.andList(bailed))} ${bailed.length === 1 ? 'is' : 'are'}`;
+          const bailText = bailed.length > 4 ? `${bailed.length} elves are` : `${esc(api.andList(bailed))} ${bailed.length === 1 ? 'is' : 'are'}`;
           api.show(`
             <div class="cas cas-rev ${size}" style="--T:${T}s">
               <div class="cas-head"><span class="cas-hi">${q.icon}</span><span class="cas-ht">${esc(ask)}</span></div>
               <div class="cas-chart">
                 <div class="cas-truth" style="left:${(left + tl).toFixed(1)}px;width:${tw.toFixed(1)}px"></div>
-                <div class="cas-pill" style="left:${pill.toFixed(0)}px">Truth: <b>${esc(say)}</b></div>
+                <div class="cas-pill" style="left:${pill.toFixed(0)}px">It's <b>${esc(say)}</b></div>
                 ${line}
                 <div class="cas-axis">${axis.ticks.map((t) => {
                   const px = axis.x(t.v);
@@ -470,7 +469,7 @@
                 }).join('')}</div>
               </div>
               <div class="cas-fact">${esc(fact)}</div>
-              ${bailed.length ? `<div class="cas-bail">Santa’s bailout: ${bailText} back up to ${FLOOR} ✨.</div>` : ''}
+              ${bailed.length ? `<div class="cas-bail">${bailText} back up to ${FLOOR} ✨, thanks to Santa's bailout.</div>` : ''}
             </div>`);
           api.sound('drumroll');
           const big = rows.some((r) => r.hit && r.bet > 0 && r.bar <= 1);
@@ -482,7 +481,7 @@
             <div class="center-col cas cas-none">
               <div class="cas-head"><span class="cas-hi">${q.icon}</span><span class="cas-ht">${esc(ask)}</span></div>
               <div class="tv-sub">Nobody placed a bet. The croupier yawns.</div>
-              <div class="cas-pill still">Truth: <b>${esc(say)}</b></div>
+              <div class="cas-pill still">It's <b>${esc(say)}</b></div>
               <div class="cas-fact">${esc(fact)}</div>
             </div>`);
           api.sound('swish');
@@ -493,12 +492,12 @@
         for (const p of api.players()) {
           const r = byPid.get(p.pid);
           if (!r) {
-            api.view(p, api.wait('No bet this time', `The truth: ${say}. You have ${fmt(spiritOf(p.pid))} ✨.`));
+            api.view(p, api.wait('No bet this time', `It was ${say}. You have ${fmt(spiritOf(p.pid))} ✨.`));
             continue;
           }
           const title = r.bet === 0 ? (r.hit ? 'Inside, no bet' : 'Outside, no bet')
             : r.hit ? `+${fmt(r.win)} ✨` : `${MINUS}${fmt(r.bet)} ✨`;
-          api.view(p, api.wait(title, `${r.hit ? 'The truth was inside your bar' : 'The truth was outside your bar'}: ${say}. You have ${fmt(r.after)} ✨.${r.bailout ? ' Santa’s bailout topped you up.' : ''}`));
+          api.view(p, api.wait(title, `It was ${say}, ${r.hit ? 'inside' : 'outside'} your bar. You have ${fmt(r.after)} ✨.${r.bailout ? " Santa's bailout topped you up." : ''}`));
         }
         await api.sleep(rows.length ? REVEAL_MS : 6000);
         hush();
@@ -513,9 +512,9 @@
       const wideHits = picks[3].hits + picks[4].hits;
       let verdict;
       if (!total) verdict = 'No bets at all. Santa has seen braver stand-ups.';
-      else if (narrow >= Math.max(2, total * 0.25) && narrowHits < narrowNeed) verdict = 'Overconfident: tight error bars, wrong answers. A lot like the sprint estimates.';
-      else if (narrow >= 2 && narrowHits >= narrowNeed) verdict = 'Well calibrated. Santa would like a word about your sprint estimates.';
-      else if (wide >= total * 0.6 && wideHits >= wide * 0.85) verdict = 'Very safe. Santa suspects there is padding in your estimates too.';
+      else if (narrow >= Math.max(2, total * 0.25) && narrowHits < narrowNeed) verdict = 'The bars were narrow and the answers were wrong. Confident, though.';
+      else if (narrow >= 2 && narrowHits >= narrowNeed) verdict = 'Well calibrated. The croupier is getting nervous.';
+      else if (wide >= total * 0.6 && wideHits >= wide * 0.85) verdict = 'Wide bars all round. The croupier went to get a glögi.';
       else verdict = 'Somewhere in between. Santa adds 20 % to all your estimates anyway.';
 
       const bets = events.filter((e) => e.bet > 0);
@@ -527,20 +526,20 @@
         awards.push(`<div class="card cas-award"><div class="cas-at">${title}</div><div class="cas-aw">${who(p)}</div><div class="cas-ad">${detail}</div></div>`);
       };
       const barName = (e) => `${icon(BARS[e.bar])} ${BARS[e.bar].name}`;
-      if (wins.length) award('🎰 High roller', wins[0], `+${fmt(wins[0].win)} ✨ in one bet, on the ${barName(wins[0])}`);
+      if (wins.length) award('High roller', wins[0], `+${fmt(wins[0].win)} ✨ in one bet, on the ${barName(wins[0])}`);
       const eye = bets.filter((e) => e.hit && e.bar === 0 && e !== wins[0]).sort((a, b) => b.win - a.win)[0];
-      if (eye) award('🎯 Bullseye', eye, `Inside a ${barName(eye)} bar: +${fmt(eye.win)} ✨`);
-      if (misses.length) award('🙈 Confidently wrong', misses[0], `Lost ${fmt(misses[0].bet)} ✨ on the ${barName(misses[0])}`);
+      if (eye) award('Bullseye', eye, `+${fmt(eye.win)} ✨ inside a ${barName(eye)} bar`);
+      if (misses.length) award('Confidently wrong', misses[0], `Lost ${fmt(misses[0].bet)} ✨ on the ${barName(misses[0])}`);
       if (awards.length < 3 && bailouts.size) {
         const [pid, times] = [...bailouts].sort((a, b) => b[1] - a[1])[0];
         const e = events.find((x) => x.pid === pid);
-        if (e) award('🛟 Too big to fail', e, `Santa bailed them out ${times === 1 ? 'once' : `${times} times`}`);
+        if (e) award('Too big to fail', e, `Santa bailed them out ${times === 1 ? 'once' : `${times} times`}`);
       }
 
       if (total) {
         api.show(`
           <div class="cas cas-end">
-            <div class="tv-title display cas-title">Santa’s calibration report</div>
+            <div class="tv-title display cas-title">Santa's calibration report</div>
             <div class="cas-report">
               <div class="card cas-cal">
                 ${BARS.map((b, k) => {
@@ -551,12 +550,12 @@
                     <span class="cas-ci">${icon(b)}</span><span class="cas-cn">${b.name}</span>
                     <span class="cas-cc">${n} ${n === 1 ? 'pick' : 'picks'}, ${hits} ${hits === 1 ? 'hit' : 'hits'}</span>
                     <span class="cas-ce">needs ${b.need}</span>
-                    <span class="cas-ck">${n ? (good ? '✓' : '✗') : '·'}</span>
+                    <span class="cas-ck">${n ? (good ? '✓' : '✗') : '?'}</span>
                   </div>`;
                 }).join('')}
                 <div class="cas-verdict">${esc(verdict)}</div>
               </div>
-              <div class="cas-awards">${awards.join('') || '<div class="tv-sub">No awards: nobody risked a single ✨.</div>'}</div>
+              <div class="cas-awards">${awards.join('') || '<div class="tv-sub">Nobody bet any Christmas spirit, and there are no awards.</div>'}</div>
             </div>
           </div>`);
         api.sound('drumroll');
@@ -579,11 +578,11 @@
       api.show(`
         <div class="cas cas-cash">
           <div class="tv-title display cas-title">Cashing out</div>
-          <div class="tv-sub cas-rule">Your ✨ becomes points: rounded to 10, with a <b>house limit of ${CAP}</b>.</div>
+          <div class="tv-sub cas-rule">Your spirit turns into points, rounded to 10, up to a <b>house limit of ${CAP}</b>.</div>
           ${shown.length ? `<div class="cas-lb" style="--cols:${cols};--rows:${Math.ceil(shown.length / cols)}">
             ${shown.map((r, k) => `
               <div class="card cas-line ${r.spirit === top ? 'first' : ''}" style="--i:${k}">
-                <span class="cas-pl">${api.ordinal(1 + board.filter((o) => o.spirit > r.spirit).length)}</span>
+                <span class="cas-pl">${board.filter((o) => o.spirit === r.spirit).length > 1 ? '=' : ''}${api.ordinal(1 + board.filter((o) => o.spirit > r.spirit).length)}</span>
                 ${who(r.p)}
                 <span class="cas-sp">${fmt(r.spirit)} ✨</span>
                 <span class="cas-pts">${r.spirit >= CAP + 5 ? '<small>limit</small>' : ''}+${r.pts}</span>
@@ -596,7 +595,7 @@
         const r = board.find((x) => x.pid === p.pid);
         api.view(p, r
           ? api.wait(`+${r.pts} points`, `You cashed out ${fmt(r.spirit)} ✨.${r.spirit >= CAP + 5 ? ` The house limit is ${CAP}.` : ''}`)
-          : api.wait('Cashing out', 'You did not place a bet this round.'));
+          : api.wait('Cashing out', "You didn't place a bet this round."));
       }
       await api.sleep(board.length ? 10000 : 5000);
       hush();

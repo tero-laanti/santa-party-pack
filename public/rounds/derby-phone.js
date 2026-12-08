@@ -46,7 +46,7 @@ VIEWS.carrots = (view) => {
     });
     reset.disabled = locked || !used;
     lock.disabled = locked;
-    if (!locked) lock.textContent = used ? `Lock ${used} ${used === 1 ? 'carrot' : 'carrots'}` : 'Lock: no bet';
+    if (!locked) lock.textContent = used ? `Lock ${used} ${used === 1 ? 'carrot' : 'carrots'}` : 'No bet this heat';
   };
   const changed = () => {
     drafts.set(view.id, bets.slice());
@@ -87,7 +87,8 @@ VIEWS.carrots = (view) => {
   onUpdate = () => { if (!locked) live(view.id, { bets: bets.slice() }); };
   screen(
     el('div', { class: 'card prompt' }, el('span', { text: view.prompt }), clock),
-    el('p', { class: 'hint', text: `Heat ${view.heat} of ${view.heats} · ${view.cat}${view.jackpot ? ` · ${view.jackpot} carrots rolled over` : ''}` }),
+    el('p', { class: 'hint strong', text: `Heat ${view.heat} of ${view.heats}` }),
+    el('p', { class: 'hint' }, view.cat, view.jackpot ? el('br') : null, view.jackpot ? `${view.jackpot} ${view.jackpot === 1 ? 'carrot' : 'carrots'} rolled over into this pot.` : null),
     left,
     el('div', { class: 'stack' }, ...picks.map((x) => x.button)),
     el('div', { class: 'derby-m-row' }, reset, el('span', { class: 'derby-m-tip', text: 'Odds on the TV' })),
@@ -116,14 +117,14 @@ VIEWS.quiz = (view) => {
       retry = setTimeout(() => {
         if (shownId !== view.id) return;
         buttons.forEach((b) => { b.disabled = false; b.classList.remove('picked'); });
-        status.textContent = 'Not delivered. Tap again.';
+        status.textContent = "That didn't reach the TV. Tap again.";
         outbox = null;
         if (ws) ws.close();
       }, 3000);
     },
   }, el('span', { class: 'label', text })));
   screen(
-    el('p', { class: 'hint derby-m-leg', text: `${view.deer} · leg ${view.leg} of ${view.legs} · ${view.cat}` }),
+    el('p', { class: 'hint derby-m-leg', text: `${view.deer}, leg ${view.leg} of ${view.legs}` }),
     el('div', { class: 'card prompt' }, el('span', { text: view.prompt }), clock),
     el('div', { class: 'stack' }, ...buttons),
     status);

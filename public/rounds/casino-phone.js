@@ -61,18 +61,18 @@
     const send = el('button', { class: 'btn green send', text: 'Send' });
     const disp = el('div', { class: 'cas-disp' });
     const amount = (p) => Math.round((spirit * p) / 100);
-    const tooBig = () => (year ? `A year up to ${view.max}, please.` : 'That is more than the keypad holds.');
+    const tooBig = () => (year ? `A year up to ${view.max}, please.` : "That's more than the keypad holds.");
 
     // ---- Step 1: the guess ----
     const paintGuess = () => {
       const about = !year && guess() >= 1000 ? words(guess()) : '';
-      const sub = [view.unit, about].filter(Boolean).join(' · ');
+      const sub = view.unit || about;
       // (replaceChildren would show a null as the text "null", so leave the gaps out.)
       disp.replaceChildren(...[
         digits
           ? el('div', { class: `cas-num${digits.length > 9 ? ' long' : ''}`, text: show(guess()) })
           : el('div', { class: 'cas-num empty', text: year ? 'Type a year' : 'Type a number' }),
-        sub ? el('div', { class: 'cas-unit' }, view.unit || '', about ? el('b', { text: `${view.unit ? ' · ' : ''}${about}` }) : null) : null,
+        sub ? el('div', { class: 'cas-unit' }, about ? el('b', { text: about }) : null, about && view.unit ? ' ' : null, view.unit || null) : null,
       ].filter(Boolean));
     };
     const press = (k) => {
@@ -104,7 +104,7 @@
       ...(aria ? { 'aria-label': aria } : {}),
     });
     // Next sits on the keypad, like = on a calculator, so it all fits on a small screen.
-    const nextKey = () => el('button', { class: 'cas-key go', text: 'Next ›', 'aria-label': 'Next: pick your error bar', onclick: toBars });
+    const nextKey = () => el('button', { class: 'cas-key go', text: 'Next', 'aria-label': 'Next, pick your error bar', onclick: toBars });
     const keypad = year
       ? el('div', { class: 'cas-keys yr' },
         ...'789456123'.split('').map((d) => key(d, d)),
@@ -126,16 +126,16 @@
       icon(b),
       el('span', { class: 'cas-bn' },
         el('span', { class: 'cas-bt' }, el('b', { text: b.name }), el('span', { class: 'cas-bm', text: `×${b.mult}` })),
-        el('small', { text: lo === hi ? end(lo) : `${end(lo)} – ${end(hi)}` })));
+        el('small', { text: lo === hi ? end(lo) : `${end(lo)} to ${end(hi)}` })));
     }));
 
     // ---- Step 3: the bet ----
     const outcome = () => {
       if (pct === null || bar === null) return 'Pick how much to bet.';
       const bet = amount(pct);
-      if (!bet) return 'No bet: your spirit stays as it is.';
+      if (!bet) return 'With no bet, your spirit stays as it is.';
       const [n, d] = bars[bar].gain;
-      return `Inside: +${Math.max(1, Math.round((bet * n) / d))} ✨ · Outside: ${MINUS}${bet} ✨`;
+      return `+${Math.max(1, Math.round((bet * n) / d))} ✨ if it's inside, ${MINUS}${bet} ✨ if not`;
     };
     const chipGrid = () => el('div', { class: 'cas-chips' }, ...chips.map((p) => el('button', {
       class: `cas-chip${pct === p ? ' on' : ''}`,
@@ -180,19 +180,19 @@
     function draw() {
       const b = bar === null ? null : bars[bar];
       const tabs = el('div', { class: 'cas-tabs' },
-        tab(1, 'Guess', valid() ? show(guess()) : '·'),
-        tab(2, 'Bar', b ? `${b.name} ×${b.mult}` : '·'),
-        tab(3, 'Bet', pct === null ? '·' : pct === 100 ? 'All in' : `${pct} %`));
+        tab(1, 'Guess', valid() ? show(guess()) : '?'),
+        tab(2, 'Bar', b ? `${b.name} ×${b.mult}` : '?'),
+        tab(3, 'Bet', pct === null ? '?' : pct === 100 ? 'All in' : `${pct} %`));
       // The question on the first step; after that the TV has it, and the screen is for the bars and chips.
       const parts = step === 1
-        ? [el('div', { class: 'card prompt small cas-pq' }, el('span', { text: `${view.icon ? `${view.icon} ` : ''}${view.prompt}` }), clock)]
-        : [el('div', { class: 'cas-top' }, el('span', { text: `${view.icon ? `${view.icon} ` : ''}Question ${view.n} of ${view.of}` }), clock), tabs];
+        ? [el('div', { class: 'card prompt small cas-pq' }, el('span', { text: view.prompt }), clock)]
+        : [el('div', { class: 'cas-top' }, el('span', { text: `Question ${view.n} of ${view.of}` }), clock), tabs];
       if (step === 1) {
         paintGuess();
         if (bar !== null || pct !== null) parts.push(tabs);
         parts.push(disp, keypad, problem);
       } else if (step === 2) {
-        parts.push(el('p', { class: 'hint', text: 'Pick your error bar. The truth inside it wins; narrower pays more.' }), barList(), problem);
+        parts.push(el('p', { class: 'hint', text: 'Narrow bars pay more and miss more.' }), barList(), problem);
       } else {
         parts.push(
           el('p', { class: 'hint strong', text: `You have ${group(spirit)} ✨ Christmas spirit` }),

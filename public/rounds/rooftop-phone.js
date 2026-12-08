@@ -23,7 +23,7 @@
       retry = setTimeout(() => {
         if (shownId !== view.id) return;
         buttons.forEach((b) => { b.disabled = false; b.classList.remove('picked'); });
-        status.textContent = 'Not delivered. Tap again.';
+        status.textContent = "That didn't reach the TV. Tap again.";
       }, 4000);
     };
 
@@ -38,22 +38,22 @@
 
     let jump = null;
     if (rider && sack > 0) {
-      jump = el('button', { class: 'btn rtp-jump', onclick: () => send({ jump: true }, jump) },
-        `🪂 Jump off with ${plural(sack, 'present')}`);
+      jump = el('button', { class: 'btn rtp-jump', onclick: () => send({ jump: true }, jump) }, 'Jump off');
       buttons.push(jump);
     }
 
     const where = rider
       ? el('div', { class: 'rtp-status' },
-        el('span', { class: 'rtp-tag', text: `🛷 Sack: ${sack}` }),
-        el('span', { class: 'rtp-tag', text: `${plural(Number(view.riders) || 0, 'rider')} left` }))
+        el('span', { class: 'rtp-tag', text: `${plural(sack, 'present')} in your sack` }),
+        el('span', { class: 'rtp-tag', text: `${plural(Number(view.riders) || 0, 'rider')} aboard` }))
       : el('div', { class: 'rtp-status' },
-        el('span', { class: 'rtp-tag rtp-snow', text: `❄️ Snowbank: ${plural(per, 'present')} per right guess` }));
+        el('span', { class: 'rtp-tag rtp-snow', text: 'In the snowbank' }),
+        el('span', { class: 'rtp-tag', text: `${plural(per, 'present')} for each right guess` }));
 
     screen(
       view.news ? el('div', { class: 'rtp-news', text: String(view.news) }) : null,
       where,
-      rider ? el('p', { class: 'rtp-gain', text: `If you're right: at least ${Number(view.more) || 0} more` }) : null,
+      rider ? el('p', { class: 'rtp-gain', text: `A right guess is worth at least ${plural(Number(view.more) || 0, 'present')}.` }) : null,
       el('div', { class: 'card prompt' }, el('span', { text: String(view.prompt || '') }), clock),
       el('div', { class: 'rtp-picks' }, ...picks),
       jump ? el('div', { class: 'rtp-or', text: 'or keep what you have' }) : null,

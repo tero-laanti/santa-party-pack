@@ -13,7 +13,7 @@ VIEWS.grab = (view) => {
   let retry = null;
   let tries = 0;
 
-  const fmt = (n) => String(Math.abs(Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmt = (n) => String(Math.abs(Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
   const label = (it) => (it.k === 'gift' ? fmt(it.v) : it.k === 'mystery' ? '? box' : it.k === 'sack' ? 'Quorum' : 'Krampus');
   const named = (it) => (it.k === 'gift' ? `the ${fmt(it.v)}` : it.k === 'mystery' ? 'the ? box'
     : it.k === 'sack' ? 'the quorum sack' : 'the Krampus box');
@@ -93,7 +93,7 @@ VIEWS.grab = (view) => {
 
   const cols = items.length === 4 ? 2 : 3;
   screen(
-    el('div', { class: 'card prompt' }, el('span', { text: `${view.prompt || 'Grab a present'}${view.final ? ' · values ×2' : ''}` }), clock),
+    el('div', { class: 'card prompt' }, el('span', { text: view.prompt || 'Grab a present' }), clock),
     view.peek ? el('p', { class: 'merge-ph-peek', text: String(view.peek) }) : null,
     view.rule ? el('p', { class: 'merge-ph-rule', text: String(view.rule) }) : null,
     result,

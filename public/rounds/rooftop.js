@@ -18,7 +18,7 @@
   // false when the smaller one does (older, came first, smaller, colder).
   // A side: icon, label (five words at most), n (the number), and how to show it:
   // dp (decimals), unit, pre ('about '), div (1e6 shows millions), year (no
-  // thousands commas), hm (n is minutes, shown as "2 h 14 min").
+  // thousands separator), hm (n is minutes, shown as "2 h 14 min").
   // d: 1 easy, 2 medium, 3 hard or surprising (the later roofs get the harder ones).
   // tags: pairs sharing a tag never come up in the same game.
   // from: where the numbers start rolling (years start just below the older one).
@@ -27,7 +27,7 @@
     { id: 'twelve', d: 2, q: 'Which is more?', hi: true, from: 300,
       a: { icon: '🎁', label: 'Twelve Days of Christmas gifts', n: 364, unit: ' gifts' },
       b: { icon: '📅', label: 'Days in 2026', n: 365, unit: ' days' },
-      fact: 'Count every gift in the song, repeats and all: 1 + 3 + 6 + … + 78 = 364. One short of a year.' },
+      fact: 'Every gift in the song, repeats and all, adds up to 364, one short of a year.' },
     // source: https://en.wikipedia.org/wiki/Silent_Night (first performed 24 December 1818, Oberndorf)
     // source: https://en.wikipedia.org/wiki/Jingle_Bells (published 16 September 1857)
     { id: 'silent', d: 1, q: 'Which is older?', hi: false,
@@ -39,7 +39,7 @@
     { id: 'visit', d: 2, q: 'Which came first?', hi: false,
       a: { icon: '📜', label: "'Twas the Night Before Christmas", n: 1823, year: true },
       b: { icon: '👻', label: "Dickens' A Christmas Carol", n: 1843, year: true },
-      fact: 'The poem, A Visit from St. Nicholas, first appeared in a New York newspaper in 1823: twenty years before Scrooge.' },
+      fact: 'The poem, A Visit from St. Nicholas, first appeared in a New York newspaper in 1823, 20 years before Scrooge.' },
     // source: https://www.vam.ac.uk/articles/the-first-christmas-card (Henry Cole, 1843)
     // source: https://en.wikipedia.org/wiki/Penny_Black (issued 1 May 1840)
     { id: 'card', d: 3, q: 'Which came first?', hi: false,
@@ -70,7 +70,7 @@
     { id: 'unix', d: 2, q: 'Which came first?', hi: false, tags: ['moon'],
       a: { icon: '🌕', label: 'The first Moon landing', n: 1969, year: true },
       b: { icon: '⏱️', label: 'Unix time zero', n: 1970, year: true },
-      fact: 'Unix time starts on 1 January 1970, so the Moon landing has a negative timestamp: about −14.2 million.' },
+      fact: "Unix time starts on 1 January 1970. The Moon landing's timestamp is about −14.2 million." },
     // source: https://yle.fi/a/3-9045772 (first GSM call, 1 July 1991)
     // source: https://www.history.com/this-day-in-history/december-3/first-sms-text-message-sent (3 December 1992)
     { id: 'gsm', d: 2, q: 'Which came first?', hi: false,
@@ -93,14 +93,14 @@
     // source: https://github.blog/open-source/git/git-turns-20-a-qa-with-linus-torvalds/ (first commit 7 April 2005)
     { id: 'git', d: 2, q: 'Which is older?', hi: false, tags: ['love'],
       a: { icon: '💘', label: 'Love Actually (the film)', n: 2003, year: true },
-      b: { icon: '🌿', label: 'Git (version control)', n: 2005, year: true },
+      b: { icon: '🌿', label: "Git's first commit", n: 2005, year: true },
       fact: "Love Actually came out in 2003. Git's very first commit is dated 7 April 2005." },
     // source: https://en.wikipedia.org/wiki/Rovaniemi (8,016.75 km²)
     // source: https://luxembourg.public.lu/en/society-and-culture/territoire-et-climat/territoire.html (2,586 km²)
     { id: 'luxembourg', d: 2, q: 'Which is smaller?', hi: false, tags: ['rovaniemi'],
       a: { icon: '🦌', label: 'Rovaniemi (the municipality)', n: 8017, unit: ' km²' },
       b: { icon: '🏰', label: 'Luxembourg (the whole country)', n: 2586, unit: ' km²' },
-      fact: 'Rovaniemi covers about 8,017 km²: more than three times the area of Luxembourg.' },
+      fact: 'Rovaniemi covers about 8\u202f017 km², more than three times the area of Luxembourg.' },
     // source: https://en.wikipedia.org/wiki/Rovaniemi (66°30′N)
     // source: https://en.wikipedia.org/wiki/Nuuk (64°10′53″N)
     { id: 'nuuk', d: 3, q: 'Which is further north?', hi: true, from: 60, tags: ['rovaniemi'],
@@ -130,7 +130,7 @@
     { id: 'snow', d: 2, q: 'Which is taller?', hi: true,
       a: { icon: '⛄', label: 'The tallest snowwoman ever', n: 37.21, dp: 2, unit: ' m' },
       b: { icon: '🏟️', label: 'Helsinki Olympic Stadium tower', n: 72.71, dp: 2, unit: ' m' },
-      fact: 'Olympia the snowwoman, built in Maine in 2008, stood 37.21 m tall: about half the stadium tower.' },
+      fact: 'Olympia the snowwoman, built in Maine in 2008, stood 37.21 m tall, about half as high as the stadium tower.' },
     // source: https://www.guinnessworldrecords.com/world-records/largest-gingerbread-man (651 kg, Oslo, 2009)
     // source: https://www.guinnessworldrecords.com/world-records/68427-largest-christmas-pudding (3.28 tonnes, Aughton, 1992)
     { id: 'pudding', d: 2, q: 'Which is heavier?', hi: true,
@@ -147,12 +147,12 @@
     { id: 'mercury', d: 3, q: 'Which is colder?', hi: false,
       a: { icon: '🥶', label: "Finland's record low", n: -51.5, dp: 1, unit: ' °C' },
       b: { icon: '🌡️', label: 'Freezing point of mercury', n: -38.8, dp: 1, unit: ' °C' },
-      fact: 'Kittilä hit −51.5 °C in January 1999. Mercury freezes at −38.8 °C, so a mercury thermometer would have frozen.' },
+      fact: 'Kittilä hit −51.5 °C in January 1999, cold enough to freeze a mercury thermometer.' },
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Alko 2024: 520,000 l strong, 274,000 l mild)
     { id: 'glogi', d: 2, q: 'Which sold more at Alko in 2024?', hi: true,
       a: { icon: '🔥', label: 'Strong glögi', n: 520000, unit: ' litres' },
       b: { icon: '🍷', label: 'Mild glögi', n: 274000, unit: ' litres' },
-      fact: 'Alko sold 520,000 litres of strong glögi in 2024, nearly twice as much as the mild kind.' },
+      fact: 'Alko sold 520\u202f000 litres of strong glögi in 2024, nearly twice as much as the mild kind.' },
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Posti: 7 million parcels before Christmas 2024; about 10 million cards)
     { id: 'post', d: 3, q: 'Which is more?', hi: true,
       a: { icon: '📦', label: 'Parcels Posti delivers before Christmas', n: 7e6, div: 1e6, unit: ' million' },
@@ -163,30 +163,30 @@
     { id: 'lakes', d: 2, q: 'Which is more?', hi: true,
       a: { icon: '💧', label: 'Finnish lakes over 500 m²', n: 187888 },
       b: { icon: '🎄', label: 'Real Christmas trees, each year', n: 1.4e6, div: 1e6, dp: 1, unit: ' million', pre: 'about ' },
-      fact: 'Finland has 187,888 lakes bigger than 500 m². Finns set up about 1.4 million real Christmas trees every year.' },
+      fact: 'Finland has 187\u202f888 lakes bigger than 500 m². Finns set up about 1.4 million real Christmas trees every year.' },
     // source: https://www.luke.fi/en/statistics/number-of-livestock/number-of-pigs-1-april-2025-and-number-of-sheep-and-goats-1-may-2025-provisional (971,589 pigs)
     // source: https://paliskunnat.fi/py/wp-content/uploads/2026/07/Porotalouden-tilastokatsaus-2024-2025.pdf (179,509 live reindeer, end of 2024-2025)
     { id: 'pigs', d: 2, q: 'Which are there more of in Finland?', hi: true,
       a: { icon: '🐷', label: 'Pigs (April 2025)', n: 971589 },
       b: { icon: '🦌', label: 'Reindeer (spring 2025)', n: 179509 },
-      fact: 'Finland had 971,589 pigs in April 2025: more than five times its 179,509 reindeer.' },
+      fact: 'Finland had 971\u202f589 pigs in April 2025, more than five times its 179\u202f509 reindeer.' },
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Tapani: 132,649)
     // source: https://citypopulation.de/en/finland/admin/lappi/698__rovaniemi/ (Statistics Finland, end of 2024: 65,722)
     { id: 'tapani', d: 3, q: 'Which is more?', hi: true, tags: ['rovaniemi'],
       a: { icon: '🙋', label: 'People named Tapani', n: 132649 },
       b: { icon: '🏘️', label: 'People in Rovaniemi (2024)', n: 65722 },
-      fact: '132,649 Finns are called Tapani: about twice the population of Rovaniemi. Their name day is 26 December.' },
+      fact: 'There are 132\u202f649 Finns called Tapani, about twice the population of Rovaniemi. Their name day is 26 December.' },
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Luke: nearly 2.5 million hyacinths, 1.2 million poinsettias)
     { id: 'flowers', d: 2, q: 'Which did Finland grow more of?', hi: true,
       a: { icon: '🌸', label: 'Christmas hyacinths', n: 2.5e6, div: 1e6, dp: 1, unit: ' million', pre: 'nearly ' },
-      b: { icon: '🌺', label: 'Poinsettias (joulutähti)', n: 1.2e6, div: 1e6, dp: 1, unit: ' million' },
-      fact: 'Finnish growers raised nearly 2.5 million hyacinths for Christmas: about twice as many as poinsettias.' },
+      b: { icon: '🌺', label: 'Poinsettias', n: 1.2e6, div: 1e6, dp: 1, unit: ' million' },
+      fact: 'Finnish growers raised nearly 2.5 million hyacinths for Christmas, about twice as many as poinsettias.' },
     // source: https://www.rfc-editor.org/rfc/rfc791 (32-bit addresses: 2^32 = 4,294,967,296)
     // source: https://news.un.org/en/story/2024/07/1151971 (nearly 8.2 billion people in mid-2024)
     { id: 'ipv4', d: 2, q: 'Which is more?', hi: true,
       a: { icon: '🌐', label: 'IPv4 addresses', n: 4294967296, div: 1e9, dp: 1, unit: ' billion' },
       b: { icon: '🌍', label: 'People on Earth', n: 8.2e9, div: 1e9, dp: 1, unit: ' billion', pre: 'about ' },
-      fact: 'IPv4 has 2³² addresses, about 4.3 billion: not even one each. That is why IPv6 exists.' },
+      fact: "IPv4 has 2³² addresses, about 4.3 billion. That's not even one each." },
     // source: https://www.boxofficemojo.com/title/tt0099785/ (Home Alone, $476.7 million worldwide)
     // source: https://www.boxofficemojo.com/title/tt0095016/ (Die Hard, $143.7 million worldwide)
     { id: 'homealone', d: 1, q: 'Which took more at the box office?', hi: true,
@@ -209,7 +209,7 @@
   for (const x of PAIRS) x.win = (x.a.n > x.b.n) === x.hi ? 0 : 1;
 
   // ---------- Numbers ----------
-  const group = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const group = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
   function num(x, dp, year) {
     const [whole, part] = Math.abs(x).toFixed(dp).split('.');
     const sign = x < 0 && Number(Math.abs(x).toFixed(dp)) !== 0 ? '−' : '';
@@ -267,7 +267,7 @@
   ROUNDS.rooftop = {
     id: 'rooftop',
     name: 'Rooftop Run',
-    blurb: 'Which is bigger? Stay on the sleigh, or jump off with your sack.',
+    blurb: "One wrong guess and you're off Santa's sleigh, sack and all.",
     intro: [
       'Santa is load testing the sleigh before Christmas Eve, and the whole team is the load.',
       "Answer each roof's question right and you ride on and share the presents. Get one wrong and you fall off and lose your sack, so jump off while you're ahead.",
@@ -306,7 +306,7 @@
       let s = S.get(p.pid);
       if (!s) {
         s = { pid: p.pid, where: 'bank', how: 'late', sack: 0, banked: 0, best: 0, roofs: 0, snow: 0, ride: 0,
-          news: 'You join at the next ride. Meanwhile, guess from the snowbank.' };
+          news: "You'll join the next ride. Until then, guess from the snowbank." };
         S.set(p.pid, s);
       }
       return s;
@@ -328,9 +328,9 @@
     api.show(`
       <div class="center-col rt-rules">
         <div class="card rules">
-          <div>The whole room rides Santa's sleigh. On every roof: <b>which is more?</b> (Or older, faster, colder…)</div>
-          <div>Right: stay on and <b>share the presents</b>. Wrong: fall off and <b>lose your sack</b>. Or <b>jump off</b> to keep it.</div>
-          <div>Fallen elves keep guessing from the snowbank. Three rides; the last one is Christmas Eve and pays <b>double</b>.</div>
+          <div>Guess right to stay aboard and share the presents.</div>
+          <div>A wrong guess loses your sack, unless you <b>jump off</b> first.</div>
+          <div>The last ride pays double.</div>
         </div>
       </div>`);
     api.sound('jingle');
@@ -363,7 +363,7 @@
         <div class="rt rt-board ${eve ? 'rt-eve' : ''}">
           <div class="rt-mid">
             <div class="tv-title display">${label}</div>
-            <div class="tv-sub">${eve ? 'The last ride. Every present counts double.' : `All aboard with empty sacks. Up to ${ROOFS} roofs.`}</div>
+            <div class="tv-sub">${eve ? 'The last ride. Every present counts double.' : `All aboard, with up to ${ROOFS} roofs to go.`}</div>
           </div>
           ${ground(api, crew.map((p, i) => ({ p, cls: 'rt-go-board', d: 0.15 + i * 0.08 })), '🎁 empty sacks', [])}
         </div>`);
@@ -399,9 +399,9 @@
         // ---------- The question ----------
         api.show(roofScene(api, esc, pair, head, 'rt-ask', `
             <div class="rt-line">${sack > 0
-              ? `Riders: pick one, or <b>jump off</b> with ${plural(sack, 'present')}.`
-              : 'Riders: pick one. The sacks are empty, so nobody can jump yet.'}
-              Snowbank: ${plural(mult, 'present')} per right guess.</div>`,
+              ? `Pick one, or <b>jump off</b> with ${plural(sack, 'present')}.`
+              : 'Pick one. Nobody can jump with an empty sack.'}</div>
+            <div class="rt-line">In the snowbank, a right guess is worth ${plural(mult, 'present')}.</div>`,
           ground(api, riders.map((p) => ({ p })), sack > 0 ? `🎁 ${sack} each` : '🎁 empty sacks',
             bankers.map((p) => ({ p, cls: bankClass(st(p)), badge: badgeOf(st(p)) })))));
         api.sound('pop');
@@ -441,7 +441,7 @@
           const n = s.sack;
           bank(p.pid, n, true);
           Object.assign(s, { where: 'bank', how: 'jumped', sack: 0,
-            news: `You jumped off with ${plural(n, 'present')}. Now guess from the snowbank: ${plural(mult, 'present')} a roof.` });
+            news: `You jumped off and banked ${plural(n, 'present')}. Keep guessing from the snowbank.` });
           notes.set(p.pid, ['Safe landing', `You banked ${plural(n, 'present')}. Now guess from the snowbank.`]);
         }
         for (const p of out.dozed) {
@@ -451,35 +451,35 @@
           Object.assign(s, { where: 'bank', how: 'dozed', sack: 0,
             news: n > 0 ? `You dozed off and slid down with ${plural(n, 'present')}, all safe. Keep guessing from the snowbank.`
               : 'You dozed off and slid off the sleigh. Keep guessing from the snowbank.' });
-          notes.set(p.pid, ['Dozed off', n > 0 ? `You slid off with your sack: ${plural(n, 'present')} banked.` : 'You slid off the sleigh. Guess from the snowbank next.']);
+          notes.set(p.pid, ['Dozed off', n > 0 ? `You slid off and banked ${plural(n, 'present')}.` : 'You slid off the sleigh. Guess from the snowbank next.']);
         }
         for (const p of out.wrong) {
           const s = st(p);
           const n = s.sack;
           Object.assign(s, { where: 'bank', how: 'fell', sack: 0,
-            news: `Splash. You're in the snowbank: keep guessing for ${plural(mult, 'present')} a roof.` });
+            news: 'Splash. Keep guessing from the snowbank.' });
           notes.set(p.pid, ['Splash', n > 0 ? `Wrong. Your ${plural(n, 'present')} vanished into the snowbank.` : 'Wrong. Into the snowbank you go.']);
         }
         for (const p of out.right) {
           const s = st(p);
           s.sack += share;
           s.roofs++;
-          s.news = `Right. Your sack: ${plural(s.sack, 'present')}.`;
+          s.news = 'Right, and still aboard.';
           if (last) {
             bank(p.pid, s.sack, true);
             notes.set(p.pid, ['Christmas delivered', `Right again. You banked ${plural(s.sack, 'present')}.`]);
-          } else notes.set(p.pid, ['Right', `+${plural(share, 'present')}. Your sack: ${s.sack}. Stay on, or jump next roof.`]);
+          } else notes.set(p.pid, ['Right', `Your sack holds ${plural(s.sack, 'present')} now. Stay on, or jump off at the next roof.`]);
         }
         const lucky = new Set(); // right guesses from the snowbank
         for (const p of bankers) {
           const s = st(p);
           const a = got.get(p.pid);
-          if (!a) { notes.set(p.pid, ['Snowbank', 'Still in the snowbank.']); s.news = ''; continue; }
+          if (!a) { notes.set(p.pid, ['Too slow', 'Still in the snowbank.']); s.news = ''; continue; }
           if (a.pick === pair.win) {
             lucky.add(p.pid);
             s.snow++;
             bank(p.pid, mult, false);
-            s.news = `Right from the snowbank: +${plural(mult, 'present')}.`;
+            s.news = `You banked ${plural(mult, 'present')} with your last guess.`;
             notes.set(p.pid, [`+${plural(mult, 'present')}`, 'Right guess from the snowbank.']);
           } else {
             s.news = '';
@@ -487,22 +487,22 @@
           }
         }
         if (last) delivered = out.right;
-        const answered = bankers.filter((p) => got.has(p.pid)).length;
 
         // ---------- The reveal ----------
         let line;
         const lone = out.right.length === 1 ? esc(out.right[0].name) : '';
         if (out.right.length && last) {
           const n = st(out.right[0]).sack;
-          line = lone ? `${lone} delivers Christmas alone: <b>${plural(n, 'present')}</b> banked.`
-            : `Christmas delivered: <b>${plural(n, 'present')} each</b>, all banked.`;
+          line = lone ? `${lone} delivers Christmas alone and banks <b>${plural(n, 'present')}</b>.`
+            : `${out.right.length} riders deliver Christmas and bank <b>${plural(n, 'present')} each</b>.`;
         } else if (out.right.length) {
-          line = lone ? `${lone} alone was right: <b>+${plural(share, 'present')}</b>.` : `${out.right.length} right: <b>+${plural(share, 'present')} each</b>.`;
+          line = lone ? `${lone} alone was right and takes <b>${plural(share, 'present')}</b>.` : `${out.right.length} riders were right and take <b>${plural(share, 'present')} each</b>.`;
         } else line = 'Nobody on the sleigh got it right.';
-        if (out.wrong.length) line += ` Splash: ${names(out.wrong)}.`;
-        if (out.jumped.length) line += ` Jumped: ${names(out.jumped)}.`;
-        if (out.dozed.length) line += ` Dozed off: ${names(out.dozed)}.`;
-        if (answered) line += ` Snowbank: ${lucky.size} of ${answered} right.`;
+        const fates = [];
+        if (out.wrong.length) fates.push(`${names(out.wrong)} went splash`);
+        if (out.jumped.length) fates.push(`${names(out.jumped)} jumped`);
+        if (out.dozed.length) fates.push(`${names(out.dozed)} dozed off`);
+        if (fates.length) line += ` ${api.andList(fates)}.`;
 
         // The riders keep their seats from the question; each one goes its own way.
         const fallAt = ROLL_MS / 1000 + 0.7;
@@ -522,7 +522,7 @@
           ...out.wrong.map((p) => ({ p, cls: 'rt-arrive rt-down', d: fallAt + 0.9 })),
         ];
         const newSack = !out.right.length ? 'nobody aboard'
-          : last ? `delivered: ${st(out.right[0]).sack} each` : `🎁 ${st(out.right[0]).sack} each`;
+          : last ? `🎁 ${st(out.right[0]).sack} each, delivered` : `🎁 ${st(out.right[0]).sack} each`;
         api.show(roofScene(api, esc, pair, { ...head, burst: out.right.length > 0 }, 'rt-show', `
             <div class="rt-line rt-result">${line}</div>
             <div class="rt-fact">${esc(pair.fact)}</div>`,
@@ -571,21 +571,20 @@
       api.sound(delivered.length ? 'fanfare' : 'swish');
       for (const p of everyone) {
         const s = st(p);
-        api.view(p, api.wait(title, `You banked ${plural(s.ride, 'present')} this ride${ride < RIDES ? '. Next ride soon.' : '.'}`));
+        api.view(p, api.wait(title, `${s.ride ? `You banked ${plural(s.ride, 'present')} this ride.` : 'You banked nothing this ride.'}${ride < RIDES ? ' The next ride starts soon.' : ''}`));
       }
       await api.sleep(4000);
     }
 
     // ---------- Awards ----------
     const people = [...S.values()].map((s) => ({ s, p: api.get(s.pid) })).filter((x) => x.p);
-    const award = (icon, what, key, unit) => {
+    const award = (what, key, unit) => {
       const top = Math.max(0, ...people.map((x) => x.s[key]));
       const who = top > 0 ? people.filter((x) => x.s[key] === top) : [];
       // The tally goes under the title, so tied names have the width to show
       // in full, two to a line.
       return `
         <div class="card rt-award">
-          <span class="rt-aw-icon">${icon}</span>
           <span class="rt-aw-what">${what}${top > 0 ? `<span class="rt-aw-n">${unit(top)}</span>` : ''}</span>
           <span class="rt-aw-who">${who.length
             ? who.slice(0, 3).map((x) => `<span class="rt-aw-one">${api.bauble(x.p)}<span class="rt-aw-name">${esc(x.p.name)}</span></span>`).join('')
@@ -597,15 +596,15 @@
       <div class="center-col rt-final">
         <div class="tv-title display">Rooftop awards</div>
         <div class="rt-awards">
-          ${award('🎁', 'Biggest sack', 'best', (n) => plural(n, 'present'))}
-          ${award('🛷', 'Last elf standing', 'roofs', (n) => `${plural(n, 'roof')} survived`)}
-          ${award('❄️', 'Best snowbank guesser', 'snow', (n) => plural(n, 'right guess', 'right guesses'))}
+          ${award('Biggest sack', 'best', (n) => plural(n, 'present'))}
+          ${award('Last elf standing', 'roofs', (n) => `${plural(n, 'roof')} survived`)}
+          ${award('Best snowbank guesser', 'snow', (n) => plural(n, 'right guess', 'right guesses'))}
         </div>
-        <div class="tv-sub rt-rate">Points = 40 × √presents banked. Big sacks have diminishing returns.</div>
+        <div class="tv-sub rt-rate">The more presents you bank, the less each extra one is worth.</div>
       </div>`);
     api.sound('fanfare');
     for (const { s, p } of people) {
-      api.view(p, api.wait('Rooftop Run', `You banked ${plural(s.banked, 'present')}: +${points(s.banked)} points.`));
+      api.view(p, api.wait('Rooftop Run', s.banked ? `You banked ${plural(s.banked, 'present')}, worth ${points(s.banked)} points.` : 'You banked nothing this round.'));
     }
     await api.sleep(8000);
   }
@@ -659,8 +658,8 @@
     return `
       <div class="rt rt-roof ${phase} ${head.eve ? 'rt-eve' : ''}" style="--roll:${ROLL_MS / 1000}s">
         <div class="rt-head">
-          <div class="rt-where">${head.label} · Roof ${head.k} of ${ROOFS} · ${plural(head.riders, 'rider')} aboard</div>
-          <div class="rt-pile ${reveal ? (head.burst ? 'rt-burst' : 'rt-flat') : ''}">🎁 <b>${head.pile}</b> presents, shared by the survivors</div>
+          <div class="rt-where">${head.label}, roof ${head.k} of ${ROOFS}<span class="rt-aboard">${plural(head.riders, 'rider')} aboard</span></div>
+          <div class="rt-pile ${reveal ? (head.burst ? 'rt-burst' : 'rt-flat') : ''}">🎁 <b>${head.pile}</b> ${head.pile === 1 ? 'present' : 'presents'}, shared by the survivors</div>
         </div>
         <div class="rt-q display">${esc(pair.q)}</div>
         <div class="rt-pair">

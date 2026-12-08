@@ -1,6 +1,6 @@
 // Memory Leak: a Christmas picture is loaded into memory (it shows on the TV
 // for a few seconds), the garbage collector frees it, and then everyone answers
-// questions about it on their phone. Who leaks the most memory?
+// questions about it on their phone.
 //
 // The pictures are SVG, drawn here from random details, so no two games are the
 // same. Each scene keeps what it drew, and its questions ask about exactly that.
@@ -316,7 +316,7 @@ const MEMORY_LEAK = (() => {
     const s = {
       reindeer: int(2, 6), hat: any(['red', 'green', 'blue', 'purple']), nose: any(['red', 'blue', 'green', 'yellow']),
       sleigh: any(['red', 'green', 'blue', 'yellow', 'purple']), moon: any(['full', 'half', 'none']), snowing: coin(),
-      cargo: any(['sack', 'tree', 'snowman', 'presents']), houses: int(3, 5), label: any(['EXPRESS', 'TURBO', 'SANTA 1', 'HO HO HO']),
+      cargo: any(['sack', 'tree', 'snowman', 'presents']), houses: int(3, 5), label: any(['EXPRESS', 'TURBO', 'SANTA 1', 'HO HO HO']), // voice-ok: painted on the sleigh in the picture
     };
     const out = [];
     const boxes = [];
@@ -379,11 +379,11 @@ const MEMORY_LEAK = (() => {
       colour('hat', "What colour was Santa's hat?", s.hat, ['red', 'green', 'blue', 'purple'], { circle: [252, 204, 64] }),
       colour('nose', 'What colour was the nose of the reindeer at the front?', s.nose, ['red', 'blue', 'green', 'yellow'], { circle: [nose[0], nose[1], 46] }),
       colour('sleigh', 'What colour was the sleigh?', s.sleigh, ['red', 'green', 'blue', 'yellow', 'purple'], { rect: [66, 300, 352, 146] }),
-      thing('moon', 'What did the moon look like?', s.moon, { full: 'A full moon', half: 'A half moon', none: 'There was no moon' }, { circle: [130, 105, 80] }),
+      thing('moon', 'What did the moon look like?', s.moon, { full: 'A full moon', half: 'A half moon', none: 'No moon' }, { circle: [130, 105, 80] }),
       yesNo('snow', 'Was it snowing?', s.snowing, null),
       thing('cargo', 'What was in the back of the sleigh?', s.cargo, { sack: 'A sack', tree: 'A Christmas tree', snowman: 'A snowman', presents: 'A pile of presents' }, { circle: [146, 262, 76] }),
       count('houses', 'How many houses were there?', s.houses, 3, 5, { rect: [16, 420, 1368, 300] }, houseX.map((x, i) => [x, roofs[i] - 26])),
-      thing('label', 'What was written on the sleigh?', s.label, { EXPRESS: 'EXPRESS', TURBO: 'TURBO', 'SANTA 1': 'SANTA 1', 'HO HO HO': 'HO HO HO' }, { rect: [136, 348, 216, 54] }),
+      thing('label', 'What was written on the sleigh?', s.label, { EXPRESS: 'EXPRESS', TURBO: 'TURBO', 'SANTA 1': 'SANTA 1', 'HO HO HO': 'HO HO HO' }, { rect: [136, 348, 216, 54] }), // voice-ok: the words painted on the sleigh
     ];
     return { file: 'sleigh_ride.svg', body: out.join(''), qs, trick: { q: 'How many elves rode in the sleigh?', stamp: '404: elf not found' }, boxes, s };
   }
@@ -508,7 +508,7 @@ const MEMORY_LEAK = (() => {
     out.push(CITY.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#14305c"/>` +
       `<rect x="${x + 10}" y="${y + 14}" width="9" height="11" fill="${GOLD}"/><rect x="${x + w - 20}" y="${y + 34}" width="9" height="11" fill="${GOLD}"/>`).join(''));
 
-    // The whiteboard, and the sign every office deserves.
+    // The whiteboard, and the days-without-incidents sign.
     out.push(shadow(`<rect x="430" y="40" width="450" height="236" rx="8" fill="#c9d1d9"/><rect x="442" y="52" width="426" height="212" rx="4" fill="${SNOW}"/>`));
     out.push(text(655, 178, 54, RED, s.board) + `<path d="M500 206Q575 196 650 206T800 206" fill="none" stroke="#4a8cf0" stroke-width="4" stroke-linecap="round"/>` +
       `<rect x="560" y="276" width="190" height="10" rx="4" fill="#9aa3b5"/>`);
@@ -659,7 +659,7 @@ const MEMORY_LEAK = (() => {
       count('birds', 'How many birds sat on the fence?', s.birds, 2, 4, { rect: [1040, 420, 356, 140] }, birdX.map((x) => [x, 450])),
       number('number', 'What was the house number?', s.number, [7, 12, 13, 21, 24, 31, 42], { rect: [326, 212, 108, 80] }),
       colour('sledge', 'What colour was the sledge?', s.sledge, ['red', 'blue', 'green', 'yellow'], { rect: [118, 634, 314, 108] }),
-      thing('moon', 'What did the moon look like?', s.moon, { full: 'A full moon', half: 'A half moon', none: 'There was no moon' }, { circle: [1310, 92, 74] }),
+      thing('moon', 'What did the moon look like?', s.moon, { full: 'A full moon', half: 'A half moon', none: 'No moon' }, { circle: [1310, 92, 74] }),
       yesNo('snow', 'Was it snowing?', s.snowing, null),
     ];
     return { file: 'front_garden.svg', body: out.join(''), qs, trick: { q: 'How many cats were in the garden?', stamp: '404: cat not found' }, boxes, s };
@@ -735,7 +735,7 @@ const MEMORY_LEAK = (() => {
 ROUNDS.memory = {
   id: 'memory',
   name: 'Memory Leak',
-  blurb: 'A picture flashes on the TV. How much do you remember?',
+  blurb: "How much of a picture can you remember once it's gone?",
   intro: [
     "Something at Korvatunturi is eating all the memory, and IT is sure it's one of the elves.",
     'A Christmas picture flashes on the TV for a few seconds, then you answer questions about it on your phone. Whoever remembers the most is the biggest memory leak.',
@@ -765,11 +765,10 @@ ROUNDS.memory = {
 
     api.show(`
       <div class="center-col">
-        <div class="card rules">
-          <div>A Christmas picture is loaded into memory for a few seconds. Then the garbage collector runs.</div>
-          <div>Then three questions about it, on your phone. <b>+${POINTS}</b> for each one you get right.</div>
-          <div>Remember the most and you are the biggest <b>memory leak</b>.</div>
-          <div>No photos of the TV, please. Caching is cheating.</div>
+        <div class="card rules llm-rules">
+          <div>Study each picture, then answer three questions about it.</div>
+          <div>No photos. Caching is cheating.</div>
+          <div class="llm-chips"><span class="llm-chip">Each right answer <b>+${POINTS}</b></span></div>
         </div>
       </div>`);
     for (const p of api.players()) api.view(p, api.wait('Memory Leak', 'Read the rules on the TV.'));
@@ -777,7 +776,7 @@ ROUNDS.memory = {
 
     for (let i = 0; i < scenes.length; i++) {
       const scene = scenes[i];
-      for (const p of api.players()) api.view(p, api.wait('Eyes on the TV', `Picture ${i + 1} of ${scenes.length} is loading into memory. It is only on the TV.`));
+      for (const p of api.players()) api.view(p, api.wait('Eyes on the TV', `Picture ${i + 1} of ${scenes.length} is coming up on the TV, and it won't stay long.`));
       for (const n of [3, 2, 1]) {
         api.show(`
           <div class="mem mem-load">
@@ -816,7 +815,7 @@ ROUNDS.memory = {
         if (!crew.length) return;
         api.show(`
           <div class="mem mem-ask">
-            <div class="mem-tag">Picture ${i + 1} of ${scenes.length} · question ${j + 1} of ${qs.length}</div>
+            <div class="mem-tag">Picture ${i + 1} of ${scenes.length}, question ${j + 1} of ${qs.length}</div>
             <div class="card mem-prompt">${esc(q.q)}</div>
             <div class="mem-opts" style="--n:${q.options.length}">${q.options.map((o) => `<div class="card mem-opt">${esc(o)}</div>`).join('')}</div>
             <div class="mem-hint">The picture is gone. Answer from memory, on your phone.</div>
@@ -838,14 +837,14 @@ ROUNDS.memory = {
         const answer = q.options[q.answer];
         const said = got.size;
         const line = !said ? 'Nobody answered.'
-          : right.length === said ? (said === 1 ? 'Recovered.' : `All ${said} recovered it.`)
-            : !right.length ? 'Nobody recovered it.'
-              : `<b>${right.length}</b> of ${said} recovered it.`;
+          : right.length === said ? (said === 1 ? 'The only one who answered got it right.' : `All ${said} got it right.`)
+            : !right.length ? 'Nobody got it right.'
+              : `<b>${right.length}</b> of ${said} got it right.`;
         api.show(`
           <div class="mem mem-rev">
             <div class="mem-frame small">${M.picture(scene, q)}</div>
             <div class="mem-side">
-              <div class="mem-tag">Picture ${i + 1} · question ${j + 1} of ${qs.length}</div>
+              <div class="mem-tag">Picture ${i + 1}, question ${j + 1} of ${qs.length}</div>
               <div class="mem-q">${esc(q.q)}</div>
               <div class="card mem-answer"><span class="tick">✓</span>${esc(answer)}</div>
               <div class="mem-tally">${q.options.map((o, k) => `<div class="mem-row ${k === q.answer ? 'right' : ''}"><span>${esc(o)}</span><b>${votes[k]}</b></div>`).join('')}</div>
@@ -854,11 +853,13 @@ ROUNDS.memory = {
             </div>
           </div>`);
         api.sound(!said ? 'swish' : right.length * 2 >= said ? 'bell' : right.length ? 'pop' : 'sad');
+        // "A star" reads as "a star" in a sentence; "JOY" and "3:00" stay as they are.
+        const inText = (o) => (/^[A-Z](?:[a-z]|\s)/.test(o) ? o[0].toLowerCase() + o.slice(1) : o);
         for (const p of crew) {
           const a = got.get(p.pid);
-          api.view(p, a === undefined ? api.wait('Too slow', `The answer: ${answer}.`)
-            : a === q.answer ? api.wait(`Recovered! +${POINTS}`, `The answer: ${answer}.`)
-              : api.wait('Not quite', `The answer: ${answer}. You said: ${q.options[a]}.`));
+          api.view(p, a === undefined ? api.wait('Too slow', `The answer was ${inText(answer)}.`)
+            : a === q.answer ? api.wait(`+${POINTS}`, `Right, the answer was ${inText(answer)}.`)
+              : api.wait('Not quite', `The answer was ${inText(answer)}. You said ${inText(q.options[a])}.`));
         }
         await api.sleep(4000);
       }
@@ -878,15 +879,15 @@ ROUNDS.memory = {
     const low = full.length ? Math.min(...full.map((h) => h.right)) : top;
     const sweepers = low < top ? full.filter((h) => h.right === low) : [];
     const names = (hs) => esc(api.andList(hs.map((h) => h.name)));
-    // "7 of 9 recovered", or "7 recovered each" when they were not all asked as many.
+    // "7 of 9", or "7 each" when they were not all asked as many.
     const outOf = (hs, n, verb = '') => (hs.every((h) => h.of === hs[0].of) ? `${n} of ${hs[0].of}${verb && ` ${verb}`}` : `${n}${verb && ` ${verb}`} each`);
     const cols = list.length > 8 ? 2 : 1;
     const CELL = { 1: 'ok', 0: 'bad', '-1': 'miss' }; // right, wrong, no answer; not asked: 'off'
     const verdict = [];
-    if (!leaks.length) verdict.push('Nothing recovered. The garbage collector wins.');
-    else if (leaks.length > 3) verdict.push(`Biggest memory leaks: <b>${leaks.length} elves</b>, ${outOf(leaks, top, 'recovered')}.`);
-    else verdict.push(`Biggest memory ${leaks.length > 1 ? 'leaks' : 'leak'}: <b>${names(leaks)}</b>, ${outOf(leaks, top, 'recovered')}.`);
-    if (sweepers.length && sweepers.length <= 3) verdict.push(`Most efficient garbage ${sweepers.length > 1 ? 'collectors' : 'collector'}: ${names(sweepers)}, ${outOf(sweepers, low)}.`);
+    if (!leaks.length) verdict.push('Nobody got a single one right.');
+    else if (leaks.length > 3) verdict.push(`<b>${leaks.length} elves</b> remembered the most, ${outOf(leaks, top)}.`);
+    else verdict.push(`<b>${names(leaks)}</b> remembered the most, ${outOf(leaks, top)}.`);
+    if (sweepers.length && sweepers.length <= 3) verdict.push(`${names(sweepers)} kept ${outOf(sweepers, low)}. Very tidy.`);
     api.show(`
       <div class="mem mem-dump">
         <div class="tv-title display">Memory dump</div>
@@ -895,7 +896,7 @@ ROUNDS.memory = {
             const p = api.get(h.pid) || h;
             const cells = Array.from({ length: asked }, (_, n) => `<i class="${CELL[h.marks[n]] || 'off'}"></i>`).join('');
             return `<div class="card mem-line ${leaks.includes(h) ? 'top' : ''}" style="animation-delay:${(k * 0.06).toFixed(2)}s">
-              ${api.bauble(p)}<span class="name">${esc(h.name)}</span><span class="mem-cells">${cells}</span><b>${h.right}/${h.of}</b></div>`;
+              ${api.bauble(p)}<span class="name">${esc(h.name)}</span><span class="mem-cells">${cells}</span><b>${h.right} of ${h.of}</b></div>`;
           }).join('')}
         </div>
         <div class="mem-verdict">${verdict.join('<br>')}</div>
@@ -905,8 +906,8 @@ ROUNDS.memory = {
       const p = api.get(h.pid);
       if (!p) continue;
       api.view(p, leaks.includes(h)
-        ? api.wait('Biggest memory leak!', `You recovered ${h.right} of ${h.of}: +${h.right * POINTS}.`)
-        : api.wait(`${h.right} of ${h.of} recovered`, h.right ? `+${h.right * POINTS}. Look at the TV.` : 'Look at the TV.'));
+        ? api.wait('Biggest memory leak!', `You remembered ${h.right} of ${h.of}, for ${h.right * POINTS} points.`)
+        : api.wait(`${h.right} of ${h.of} right`, h.right ? `You got ${h.right * POINTS} points. Look at the TV.` : 'Look at the TV.'));
     }
     await api.sleep(Math.min(12000, 7000 + list.length * 300));
   },
