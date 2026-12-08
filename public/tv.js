@@ -1,7 +1,13 @@
 // The TV page runs the whole party: it owns the players, the scores and the
 // round in play. Phones only show the view the TV sends them and answer it.
 //
-// A round (see games.js and more-games.js) is an async function built from these calls:
+// A round (see games.js and more-games.js) is an object with id, name, blurb,
+// mins, on (plays by default), kind (a 'round' gets a scoreboard after it, and a
+// 'quick' one a shorter title card) and run(api). Optional: series, a small
+// heading above the name on the title card ("Santa's Stopwatch"), and intro, a
+// list of plain-text paragraphs: the round's story, shown on the TV and the
+// phones after the title card and behind the (i) in the host's round picker.
+// run is an async function built from these calls:
 //   api.show(html)                 put a scene on the TV
 //   await api.ask(players, view)   show each phone a view and collect the answers
 //   api.channel(players, view, onEvent)  a live view: phones send events at any
@@ -11,9 +17,12 @@
 //   api.award(title, pid, detail)  an award for the final board, such as
 //                                  ('Best sweater', pid, '5 votes'). One per title.
 //   api.sound(name)                play a cue (see Sound below)
+// api.ask takes { seconds, onLive, botLines, hurry }; hurry: false keeps the
+// whole time open after most have answered (see hurry below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
 // drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
-// mission, census, pad (a timing challenge) and tap (one big live button).
+// mission, census, pad (a timing challenge), tap (one big live button) and
+// intro (a round's story).
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
@@ -458,7 +467,7 @@ function aboutMe(p) {
         people,
         phase, players: active().length,
         resume: plan.filter((id) => !played.includes(id)).length,
-        games: GAMES.map(({ id, name, blurb, mins, on }) => ({ id, name, blurb, mins, on: !!on })),
+        games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       }
       : {
         phase, people,
@@ -971,6 +980,27 @@ function showWithJoin(html) {
   drawQr(url, $('#scene .join-strip canvas'));
 }
 
+// A round's story: a list of plain-text paragraphs, or nothing.
+function introOf(game) {
+  const raw = Array.isArray(game.intro) ? game.intro : typeof game.intro === 'string' ? [game.intro] : [];
+  return raw.map((t) => String(t).trim()).filter(Boolean);
+}
+// The story before a round's rules, on the TV and on every phone, for about as
+// long as it takes to read: 4 seconds plus 2.5 words a second, from 8 to 25
+// seconds. The host's Skip ends it with one tap.
+async function showIntro(game, name) {
+  const text = introOf(game);
+  const words = text.join(' ').split(/\s+/).length;
+  const ms = Math.min(25000, Math.max(8000, 4000 + (words / 2.5) * 1000));
+  showWithJoin(`
+    <div class="center-col intro">
+      <div class="tv-title display">${esc(name)}</div>
+      <div class="card intro-card">${text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+    </div>`);
+  for (const p of active()) setView(p, { kind: 'intro', title: name, text });
+  await nap(ms);
+}
+
 // ---------- Pack flow ----------
 // The board lists everyone here and anyone who left with points. A place reads
 // '3rd of 12', or '=3rd of 12' when tied.
@@ -1067,6 +1097,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     Sound.play(i === 0 ? 'jingle' : 'start');
     for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);
+    if (!ending && introOf(game).length) await showIntro(game, name);
     try { await game.run(api); } catch (err) { console.error(err); }
     stopTimer();
     played.push(game.id);
@@ -1200,7 +1231,7 @@ if (TEST) {
       return {
         room: ROOM, phase, round: next ? next.name : '',
         bots: bots().length, people: active().filter((p) => !p.bot).length, muted: Sound.muted,
-        games: GAMES.map(({ id, name, mins, on }) => ({ id, name, mins, on: !!on })),
+        games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       };
     },
     // Test players come and go between games, and the room holds 16 in all.

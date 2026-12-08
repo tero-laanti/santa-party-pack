@@ -299,6 +299,7 @@ function openSheet(kind, phase, build) {
 }
 function closeSheet() {
   sheet.kind = null;
+  about = null;
   $('#sheet').hidden = true;
   $('#sheet').replaceChildren();
 }
@@ -307,9 +308,12 @@ const sheetHead = (title) => el('div', { class: 'sheet-head' },
   el('button', { class: 'chip big', text: 'Close', onclick: closeSheet }));
 
 let picked = null; // ids of the rounds the host ticked, kept on this phone
+let about = null; // the round whose story the host opened with (i)
 function roundsSheet() {
   const h = me && me.host;
   if (!h || h.phase !== 'lobby') return [];
+  const shown = about && h.games.find((g) => g.id === about);
+  if (shown) return aboutRound(shown);
   const ids = h.games.map((g) => g.id);
   const recommended = () => new Set(h.games.filter((g) => g.on).map((g) => g.id));
   if (!picked) {
@@ -321,13 +325,18 @@ function roundsSheet() {
   }
   const keep = () => { store.set('rounds', JSON.stringify([...picked])); sheet.refresh(); };
   const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + g.mins, 0);
-  const rows = h.games.map((g) => el('button', {
-    class: `pick ${picked.has(g.id) ? 'on' : ''}`,
-    onclick: () => { if (picked.has(g.id)) picked.delete(g.id); else picked.add(g.id); keep(); },
-  },
-  el('span', { class: 'tick', text: picked.has(g.id) ? '✓' : '' }),
-  el('span', { class: 'txt' }, el('b', { text: g.name }), el('small', { text: g.blurb })),
-  el('span', { class: 'mins', text: `${g.mins} min` })));
+  const rows = h.games.map((g) => el('div', { class: 'pick-row' },
+    el('button', {
+      class: `pick ${picked.has(g.id) ? 'on' : ''}`,
+      onclick: () => { if (picked.has(g.id)) picked.delete(g.id); else picked.add(g.id); keep(); },
+    },
+    el('span', { class: 'tick', text: picked.has(g.id) ? '✓' : '' }),
+    el('span', { class: 'txt' }, el('b', { text: g.name }), el('small', { text: g.blurb })),
+    el('span', { class: 'mins', text: `${g.mins} min` })),
+    el('button', {
+      class: 'chip about', text: 'i', 'aria-label': `About ${g.name}`,
+      onclick: () => { about = g.id; sheet.refresh(); $('#sheet').scrollTop = 0; },
+    })));
   const start = el('button', {
     class: 'btn green',
     text: picked.size ? `Start · about ${Math.round(total)} min` : 'Tick at least one round',
@@ -362,6 +371,18 @@ function hostSheet() {
       },
     }, bauble(q), el('span', { text: q.name })))),
     people.length ? null : el('p', { class: 'hint', text: 'Nobody else has joined yet.' }),
+  ];
+}
+
+// A round's story, as the TV tells it before the round, or its blurb.
+function aboutRound(g) {
+  const back = () => { about = null; sheet.refresh(); };
+  return [
+    el('div', { class: 'sheet-head' },
+      el('h2', { class: 'display', text: g.name }),
+      el('button', { class: 'chip big', text: 'Back', onclick: back })),
+    ...(g.intro && g.intro.length ? g.intro : [g.blurb]).map((t) => el('p', { class: 'story', text: t })),
+    el('p', { class: 'hint', text: `About ${g.mins} ${g.mins === 1 ? 'minute' : 'minutes'}.` }),
   ];
 }
 
@@ -446,7 +467,15 @@ function render(view) {
   else if (view.kind === 'census') censusView(view);
   else if (view.kind === 'pad') padView(view);
   else if (view.kind === 'tap') tapView(view);
+  else if (view.kind === 'intro') introView(view);
   else if (VIEWS[view.kind]) VIEWS[view.kind](view); // the views of the rounds in public/rounds/
+}
+
+// A round's story, the same text the TV shows before the rules.
+function introView(view) {
+  screen(el('div', { class: 'center' },
+    el('h1', { class: 'big display', text: view.title }),
+    ...(view.text || []).map((t) => el('p', { class: 'story', text: t }))));
 }
 
 // Ornament Hash, in the lobby: one question at a time, and each answer goes to

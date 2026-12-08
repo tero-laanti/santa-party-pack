@@ -28,8 +28,10 @@
   let listed = false;
   let loadedAt = Date.now(); // when the TV frame last started loading
   let last = null; // the TV's latest state
+  let games = []; // the rounds, as the TV lists them
 
   const tv = () => { try { return tvFrame.contentWindow.Practice || null; } catch { return null; } };
+  const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
   // The name your phone joined with before in this browser, or the one Slopfest knows.
   async function myName() {
@@ -45,16 +47,39 @@
     return 'You';
   }
 
-  function listGames(games) {
+  function listGames(list) {
+    games = list;
     const select = $('#round');
     const mins = games.filter((g) => g.on).reduce((sum, g) => sum + g.mins, 0);
     select.replaceChildren(
-      new Option(`The default pack · ${Math.round(mins)} min`, ''),
-      ...games.map((g) => new Option(`${g.name} · ${g.mins} min`, g.id)));
+      new Option(`The default pack (${Math.round(mins)} min)`, ''),
+      ...games.map((g) => new Option(`${g.name} (${g.mins} min)`, g.id)));
     const saved = store.get('practice-round');
     if (saved && games.some((g) => g.id === saved)) select.value = saved;
     listed = true;
   }
+
+  // (i): the picked round's story, as the TV tells it before the round, or its
+  // blurb. For the default pack, the rounds in it.
+  function showAbout() {
+    const box = $('#about');
+    const g = games.find((x) => x.id === $('#round').value);
+    const on = games.filter((x) => x.on).map((x) => x.name);
+    const text = g ? (g.intro && g.intro.length ? g.intro : [g.blurb])
+      : [`The default pack plays ${joinAnd(on)}.`];
+    box.replaceChildren(...[g ? g.name : 'The default pack', ...text].map((t, i) => {
+      const line = document.createElement(i ? 'p' : 'b');
+      line.textContent = t;
+      return line;
+    }));
+  }
+  function toggleAbout(open) {
+    $('#about').hidden = !open;
+    $('#about-btn').setAttribute('aria-expanded', String(open));
+    if (open) showAbout();
+  }
+  $('#about-btn').addEventListener('click', () => toggleAbout($('#about').hidden));
+  $('#round').addEventListener('change', () => { if (!$('#about').hidden) showAbout(); });
 
   function render(s) {
     const lobby = s.phase === 'lobby';
@@ -62,6 +87,7 @@
     $('#npc-less').disabled = !lobby || npcs <= MIN_NPCS;
     $('#npc-more').disabled = !lobby || npcs >= MAX_PLAYERS - 1 || s.bots + s.people >= MAX_PLAYERS;
     $('#pick').hidden = !lobby;
+    if (!lobby && !$('#about').hidden) toggleAbout(false);
     $('#playing').hidden = lobby;
     $('#now').textContent = s.round || 'Final scores';
     // The final board stays until Back to lobby, as on the host's phone.

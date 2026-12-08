@@ -371,6 +371,19 @@ body.tv { overflow: hidden; background: #050d1c; }
 
 /* ---------- TV and phone: joining, the host, intros and the finale ---------- */
 .join .url-warn { font-size: 24px; line-height: 1.25; font-weight: 600; color: var(--red); }
+/* A round's intro: the story before the rules, on the TV and on phones. */
+.intro .tv-title { font-size: 96px; }
+.intro-card { max-width: 1500px; padding: 34px 48px; display: flex; flex-direction: column; gap: 22px; font-size: 42px; line-height: 1.35; text-align: left; animation: pop 0.4s ease-out; }
+.phone .story { font-size: 18px; line-height: 1.45; color: var(--snow); }
+.sheet .story { font-size: 17px; line-height: 1.45; color: var(--snow); }
+/* The host's round picker: each round has an (i) for its story. */
+.pick-row { display: flex; gap: 8px; align-items: stretch; }
+.pick-row .pick { flex: 1; min-width: 0; }
+.chip.about { flex: none; align-self: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; font: italic 600 22px Georgia, 'Times New Roman', serif; }
+/* The practice page's (i): the picked round's story under the bar. */
+.practice .pabout { flex: none; max-width: 900px; margin: 10px 14px 0; padding: 12px 16px; border-radius: 12px; background: var(--night-2); display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
+.practice .pabout b { color: var(--gold); }
+.pbar .chip.about { width: 36px; height: 36px; font-size: 18px; }
 /* Late joiners: the join card in the corner of title cards and scoreboards,
    dark so it stands out on the snow, and low enough to clear a full board. */
 .join-strip { position: absolute; right: 40px; bottom: -128px; z-index: 2; display: flex; align-items: center; gap: 18px; padding: 4px 22px 4px 4px; border-radius: 18px; text-align: left; background: var(--night-2); box-shadow: 0 0 0 3px rgba(246, 241, 231, 0.3), 0 6px 0 var(--shadow); }
