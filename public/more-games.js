@@ -448,7 +448,6 @@ function stopwatch(mode) {
       draw();
       const got = await api.ask(crew, () => ({ kind: 'pad', mode, prompt: M.blurb }), {
         seconds: M.seconds,
-        hurry: mode !== 'clock', // the hurry rule would stop a 24.12 stopwatch while it runs
         onLive: mode === 'candle' ? (p, v) => {
           if (v.down) lit.add(p.pid);
           else lit.delete(p.pid);

@@ -175,7 +175,6 @@ Keep the mission words out of these too.
   - `intro` (optional) is the round's story, a list of plain-text paragraphs. The TV and the phones show it after the title card, for about as long as it takes to read, and the (i) in the round picker opens it. Without one, the (i) shows the blurb.
   - `series` (optional) is a small heading above the name on the title card, such as "Santa's Stopwatch".
   - `api.award(title, pid, detail)` puts an award on the final board, such as `api.award('Best sweater', pid, '5 votes')`. Each title is given once per game, so a later call with the same title replaces the first. The board shows the last 8.
-  - `api.ask(players, view, { seconds, hurry })` gives the rest 15 seconds once three quarters have answered. `hurry: false` keeps the whole time open, as 24.12 does, since its stopwatches are still running.
 - `public/rounds/` holds rounds as plug-ins: `<id>.js` is the round on the TV, `<id>-phone.js` adds the phone views it needs (a round that only uses the built-in views has none), and `<id>.css` is its look. `rounds/rounds.js` loads first on both pages and has the three places they register in:
   - `ROUNDS[id]` (TV): the round itself. Add it to `GAMES` in `games.js` to play it.
   - `KINDS[kind]` (TV): a new phone view kind. `clean(value, view)` checks an answer from a phone and returns it cleaned, or `undefined` to drop it. `bot(view, player)` answers for a test player, and the optional `live(view, player)` lists a test player's live messages as `[[ms, value], …]`.
