@@ -384,7 +384,7 @@ ROUNDS.derby = {
     'In each heat a few of you ride as reindeer and answer quick questions on your phone. Everyone else bets carrots on who wins.',
   ],
   mins: 5.5,
-  on: false,
+  on: true,
   kind: 'round',
   async run(api) {
     const timers = new Set();

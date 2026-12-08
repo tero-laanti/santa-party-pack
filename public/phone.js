@@ -1,7 +1,7 @@
 // The phone is a thin screen: it joins a room, shows whichever view the TV
-// sends (wait, deck, text, choice, draw, mission, census, pad, tap) and sends
-// the answer back. Around the view it shows who you are, your secret mission,
-// and for the host the controls.
+// sends (wait, deck, text, choice, draw, mission, census, pad, tap, break) and
+// sends the answer back. Around the view it shows who you are, your secret
+// mission, and for the host the controls.
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
@@ -116,6 +116,7 @@ function leave() {
 function joinScreen(error = '') {
   $('#bar').hidden = true;
   $('#hostbar').hidden = true;
+  $('#host-break').hidden = true;
   $('#host-note').hidden = true;
   closeSheet();
   const code = el('input', { class: 'field code', maxlength: '4', placeholder: 'CODE', value: room, autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Room code' });
@@ -243,7 +244,7 @@ function showMe(m) {
 // What the host's sheets show. The TV sends the host controls at every step,
 // and an open sheet is only built again when something in it changed, so a tap
 // on it isn't lost.
-const sheetData = (h) => JSON.stringify(h ? [h.phase, h.people, h.agents, h.players, h.resume, h.games] : null);
+const sheetData = (h) => JSON.stringify(h ? [h.phase, h.people, h.agents, h.players, h.resume, h.games, h.canBreak, h.breakAsked] : null);
 function showBars(m) {
   $('#bar').hidden = false;
   $('#me-bauble').style.setProperty('--c', m.color);
@@ -290,6 +291,8 @@ function showBars(m) {
     $('#host-end').hidden = h.phase !== 'play';
     $('#host-tonttu').hidden = h.phase !== 'play' || !(h.agents && h.agents.length);
   }
+  // The break the host asked for stays in sight until the round ends.
+  $('#host-break').hidden = !(h && h.phase === 'play' && h.breakAsked);
 }
 
 // ---------- Host controls ----------
@@ -352,6 +355,10 @@ $('#host-start').addEventListener('click', () => openSheet('rounds', 'lobby', ro
 let backTimer = null; // Back to lobby takes taps a second after it shows
 $('#host-back').addEventListener('click', () => send({ t: 'host', action: 'back' }));
 $('#host-me').addEventListener('click', () => { if (me && me.host) openSheet('host', me.host.phase, hostSheet); });
+// A break after the round in play, asked for on the host sheet. The TV says
+// when it's on, and the strip under the host bar shows it until the round ends.
+const askBreak = (on) => send({ t: 'host', action: 'break', on });
+$('#host-break-off').addEventListener('click', () => askBreak(false));
 
 // A note over the name bar when the host changes. Tap it to put it away.
 let noteTimer = null;
@@ -406,14 +413,17 @@ function roundsSheet() {
   if (shown) return aboutRound(shown);
   const ids = h.games.map((g) => g.id);
   const recommended = () => new Set(h.games.filter((g) => g.on).map((g) => g.id));
+  // Picks are kept with the default pack they were made from. When the pack
+  // changes, they go, so the picker opens on the new recommended rounds.
+  const pack = [...recommended()].join(' ');
   if (!picked) {
     try {
       const saved = JSON.parse(store.get('rounds') || 'null');
-      if (Array.isArray(saved)) picked = new Set(saved.filter((id) => ids.includes(id)));
+      if (Array.isArray(saved) && store.get('rounds-pack') === pack) picked = new Set(saved.filter((id) => ids.includes(id)));
     } catch {}
     if (!picked || !picked.size) picked = recommended();
   }
-  const keep = () => { store.set('rounds', JSON.stringify([...picked])); sheet.refresh(); };
+  const keep = () => { store.set('rounds', JSON.stringify([...picked])); store.set('rounds-pack', pack); sheet.refresh(); };
   const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + roundMins(g), 0);
   const rows = h.games.map((g) => el('div', { class: 'pick-row' },
     el('button', {
@@ -453,6 +463,14 @@ function hostSheet() {
   return [
     sheetHead("You're the host"),
     el('p', { class: 'hint', text: 'You start the game and give out the mission points. If a step gets stuck, skip it.' }),
+    h.phase === 'play' && h.canBreak ? el('button', {
+      class: `pick ${h.breakAsked ? 'on' : ''}`,
+      onclick: () => { askBreak(!h.breakAsked); closeSheet(); },
+    },
+    el('span', { class: 'tick', text: h.breakAsked ? '✓' : '' }),
+    el('span', { class: 'txt' },
+      el('b', { text: 'Break after this round' }),
+      el('small', { text: 'The game waits on the scores until you tap Carry on.' }))) : null,
     el('h3', { class: 'sheet-sub', text: 'Make someone else host' }),
     el('div', { class: 'stack' }, ...people.map((q) => el('button', {
       class: 'btn paper agent',
@@ -561,6 +579,7 @@ function render(view) {
   else if (view.kind === 'pad') padView(view);
   else if (view.kind === 'tap') tapView(view);
   else if (view.kind === 'intro') introView(view);
+  else if (view.kind === 'break') breakView(view);
   else if (VIEWS[view.kind]) VIEWS[view.kind](view); // the views of the rounds in public/rounds/
 }
 
@@ -569,6 +588,32 @@ function introView(view) {
   screen(el('div', { class: 'center' },
     el('h1', { class: 'big display', text: view.title }),
     ...(view.text || []).map((t) => el('p', { class: 'story', text: t }))));
+}
+
+// A break between two rounds: your points and place, and for the host the
+// button that carries on. The TV sends the view again when the scores or the
+// host change. The button takes taps a second after the break starts, so a tap
+// meant for the screen before can't end it.
+let breakAt = 0; // when this break first showed
+function breakView(view) {
+  if (!$('#main .break')) breakAt = Date.now();
+  const go = view.go ? el('button', { class: 'btn green', text: 'Carry on' }) : null;
+  if (go) {
+    const ready = (ms) => { go.disabled = true; setTimeout(() => { go.disabled = false; }, ms); };
+    if (Date.now() - breakAt < 1000) ready(1000 - (Date.now() - breakAt));
+    go.addEventListener('click', () => {
+      // A stand-in has the controls while the host's phone is away.
+      if (view.away && !confirm(`Carry on without ${view.away}?`)) return;
+      send({ t: 'host', action: 'carryon' });
+      ready(2000);
+    });
+  }
+  const points = `${view.score} ${view.score === 1 ? 'point' : 'points'}`;
+  screen(el('div', { class: 'center break' },
+    el('h1', { class: 'big display', text: view.title }),
+    el('div', { class: 'standing' }, el('b', { text: points }), view.rank ? el('small', { text: view.rank }) : null),
+    go,
+    ...(view.text || []).map((t) => el('p', { class: 'hint', text: t }))));
 }
 
 // Ornament Hash, in the lobby: one question at a time, and each answer goes to
