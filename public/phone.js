@@ -529,7 +529,7 @@ function drawView(view) {
   };
 
   const canvas = el('canvas', { class: 'easel', 'aria-label': 'Your drawing. Draw with your finger.' });
-  const problem = el('p', { class: 'error' });
+  const problem = el('p', { class: 'error over', role: 'status' });
   const button = el('button', { class: 'btn green send', text: 'Done' });
   const full = 'This drawing is full. Undo something first.';
 
@@ -559,6 +559,7 @@ function drawView(view) {
   const hasInk = () => drawing.ops.length < Draw.MAX_OPS && used < Draw.MAX_TOTAL - 2;
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    disarm();
     if (pointer !== null) return;
     if (!hasInk()) { problem.textContent = full; return; }
     pointer = e.pointerId;
@@ -604,26 +605,55 @@ function drawView(view) {
   canvas.addEventListener('pointercancel', lift);
   undoBtn.addEventListener('click', () => { drawing.ops.pop(); used = Draw.size(drawing); problem.textContent = ''; paint(); keep(); });
 
+  // With more than 10 seconds left, Done asks for a second tap, so a thumb
+  // that slips while reaching for the stamps doesn't send the drawing early.
+  let secs = null;
+  let armed = null;
+  let sent = false;
+  const label = () => {
+    if (button.disabled) return;
+    button.textContent = armed ? 'Tap again to send' : secs === null ? 'Done' : `Done · ${secs}`;
+  };
+  function disarm() {
+    if (!armed) return;
+    clearTimeout(armed);
+    armed = null;
+    label();
+  }
   const submit = (quiet) => {
     if (!drawing.ops.length) { if (!quiet) problem.textContent = 'Draw something first.'; return; }
+    clearTimeout(armed);
+    armed = null;
+    sent = true;
     button.disabled = true;
     button.textContent = 'Sending…';
     answer(view.id, drawing);
     unstick(view.id, button, 'Send again');
   };
-  button.addEventListener('click', () => submit(false));
+  button.addEventListener('click', () => {
+    const early = !viewTimer || viewEnd - Date.now() > 10000;
+    if (drawing.ops.length && early && !armed && !sent) {
+      armed = setTimeout(disarm, 4000);
+      label();
+      return;
+    }
+    submit(false);
+  });
 
-  screen(
+  // The easel takes the height the tools leave, and the stamps scroll
+  // sideways in one row, so nothing hides under Done on a short phone.
+  screen(el('div', { class: 'draw' },
     el('p', { class: 'hint', text: view.prompt }),
-    canvas,
+    el('div', { class: 'easel-box' }, canvas, problem),
     el('div', { class: 'tools' }, ...dots),
     el('div', { class: 'tools' }, sizeBtn, undoBtn, ...(blank ? [] : wool)),
-    ...(stamps.length ? [el('div', { class: 'tray' }, ...stamps), el('div', { class: 'tools' }, stampBtn)] : []),
-    problem,
-    button);
+    ...(stamps.length ? [el('div', { class: 'stamps' }, stampBtn, el('div', { class: 'tray' }, ...stamps))] : []),
+    button));
   mark();
   requestAnimationFrame(() => { repaint = Draw.render(canvas, drawing); });
-  countdown(view, (s) => { if (!button.disabled) button.textContent = `Done · ${s}`; }, () => submit(true));
+  // A new easel size (the phone turned, the toolbar hid) needs a sharp repaint.
+  if (window.ResizeObserver) new ResizeObserver(() => paint()).observe(canvas);
+  countdown(view, (n) => { secs = n; label(); }, () => submit(true));
 }
 
 // Undercover Tonttu: the mission is shown only while you hold the card, so
