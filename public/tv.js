@@ -1,17 +1,27 @@
 // The TV page runs the whole party: it owns the players, the scores and the
 // round in play. Phones only show the view the TV sends them and answer it.
 //
-// A round (see games.js and more-games.js) is an async function built from these calls:
+// A round (see games.js and more-games.js) is an object with id, name, blurb,
+// mins, on (plays by default), kind (a 'round' gets a scoreboard after it, and a
+// 'quick' one a shorter title card) and run(api). Optional: series, a small
+// heading above the name on the title card ("Santa's Stopwatch"), and intro, a
+// list of plain-text paragraphs: the round's story, shown on the TV and the
+// phones after the title card and behind the (i) in the host's round picker.
+// run is an async function built from these calls:
 //   api.show(html)                 put a scene on the TV
 //   await api.ask(players, view)   show each phone a view and collect the answers
 //   api.channel(players, view, onEvent)  a live view: phones send events at any
 //                                  time and the TV changes their views on the fly
 //   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
+//   api.award(title, pid, detail)  an award for the final board, such as
+//                                  ('Best sweater', pid, '5 votes'). One per title.
 //   api.sound(name)                play a cue (see Sound below)
+// api.ask also takes { seconds, onLive, botLines } (see ask below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
 // drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
-// mission, census, pad (a timing challenge) and tap (one big live button).
+// mission, census, pad (a timing challenge), tap (one big live button) and
+// intro (a round's story).
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
@@ -66,9 +76,12 @@ const PRACTICE = new URLSearchParams(location.search).has('practice');
 const TEST = PRACTICE || new URLSearchParams(location.search).has('test');
 
 const randomCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+// The practice page keeps its room under keys of its own, so a practice room
+// and its unfinished pack never turn up on the real TV page in the same tab.
+const STORE = PRACTICE ? 'practice-' : '';
 const session = {
-  get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
-  set(key, value) { try { sessionStorage.setItem(key, value); } catch {} },
+  get(key) { try { return sessionStorage.getItem(STORE + key); } catch { return null; } },
+  set(key, value) { try { sessionStorage.setItem(STORE + key, value); } catch {} },
 };
 // The room code is on screen for everyone; the key is not. The relay gives the
 // room to the first TV key it sees, so nobody else can take the TV over.
@@ -92,6 +105,10 @@ let ending = false; // the host ended the pack early
 let plan = []; // ids of the rounds in the pack being played
 let played = []; // ids of the rounds already finished
 let missionsOver = false; // the rounds are over: the missions are revealed and can no longer be completed
+let awards = []; // {title, pid, name, color, detail}: the awards of the night, for the final board
+let finaleRun = 0; // counts finales, so a finale left early stops revealing
+let hostPid = null; // the host: the first person to join, or whoever the host handed over to
+let toldHost = null; // the host the phones last heard about
 
 // ---------- Stage ----------
 function fit() {
@@ -296,16 +313,25 @@ setInterval(() => {
   ws.send(JSON.stringify({ t: 'hb' }));
 }, 15000);
 
-// A short blip is not worth a message; a real outage is.
+// A short blip is not worth a message; a real outage is. The reconnect attempts
+// call this about once a second, so the 2-second timer starts once per outage.
 function setOffline(off) {
   const strip = $('#status');
   if (!strip) return;
-  clearTimeout(offlineTimer);
-  if (!off) { strip.hidden = true; return; }
+  if (!off) {
+    clearTimeout(offlineTimer);
+    offlineTimer = null;
+    strip.hidden = true;
+    return;
+  }
+  if (offlineTimer || !strip.hidden) return;
   offlineTimer = setTimeout(() => {
-    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    strip.textContent = `Not connected to the game server. Retrying… ${local
-      ? 'Is node server/server.js still running?' : "Is the game's server approved and running?"}`;
+    offlineTimer = null;
+    // Run locally, the server is the node process on this computer or the LAN.
+    const local = /^(localhost|127\.|\[::1\]$|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+    strip.textContent = local
+      ? 'Lost the game server, trying again. Check that node server/server.js is still running.'
+      : "Lost the game server, trying again. Check that it's still running.";
     strip.hidden = false;
   }, 2000);
 }
@@ -331,6 +357,7 @@ function goOffline(p) {
   if (!p.online) return;
   p.online = false;
   p.leftAt = Date.now();
+  checkHost();
   if (phase === 'lobby') { refreshLobby(); return; }
   // Give the phone a moment to come back before the question stops waiting for it.
   setTimeout(() => { if (pending) checkDone(pending); }, GRACE_MS + 100);
@@ -355,15 +382,18 @@ function onMessage(m) {
     }
     p.online = true;
     p.name = uniqueName(cleanName(m.name), p.pid);
-    if (phase === 'lobby') refreshLobby();
-    else {
+    if (phase === 'lobby') { refreshLobby(); checkHost(); } else {
       const dealt = lateMission(p);
       // An old question's view is no use any more; the current one is.
       const stale = p.view && p.view.id && !(pending && pending.id === p.view.id) && !liveRoutes.has(p.view.id);
-      setView(p, !p.view || stale ? waitView('Game in progress', dealt
-        ? 'You join at the next question. You also have a secret mission: hold 🕵 Mission at the top to see it.'
-        : 'You join at the next question.') : p.view);
+      if (phase === 'final') setView(p, p.view || waitView('The end', 'The next game starts from the lobby.'));
+      else {
+        setView(p, !p.view || stale ? waitView('Game in progress', dealt
+          ? 'You join at the next question. You have a secret mission too, so hold 🕵 Mission at the top to see it.'
+          : 'You join at the next question.') : p.view);
+      }
       if (pending) renderWho(pending);
+      checkHost();
     }
     save();
   } else if (m.t === 'leave') {
@@ -396,6 +426,8 @@ function onMessage(m) {
     else if (d.t === 'live') onLive(p, d);
     else if (d.t === 'orn') { if (phase === 'lobby') setOrnament(p, d.bits); }
     else if (p !== vip()) return;
+    else if (d.t === 'host' && d.action === 'handover') handOver(p, d.pid);
+    else if (d.t === 'host' && d.action === 'back' && phase === 'final') backToLobby();
     else if (d.t === 'start' && phase === 'lobby') runPack(Array.isArray(d.games) ? d.games.filter((id) => typeof id === 'string') : null);
     else if (d.t === 'continue' && phase === 'lobby') runPack(plan.filter((id) => !played.includes(id)), { resume: true });
     else if (d.t === 'host' && phase === 'play') {
@@ -425,29 +457,80 @@ function aboutMe(p) {
   const target = m && players.get(m.target);
   let host = null;
   if (p === vip()) {
+    // Who the host can hand over to: the other people here, not the NPCs.
+    const people = [...players.values()].filter((q) => q.online && !q.bot && q !== p)
+      .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
+      .map((q) => ({ pid: q.pid, name: q.name, color: q.color }));
     host = phase === 'lobby'
       ? {
+        people,
         phase, players: active().length,
         resume: plan.filter((id) => !played.includes(id)).length,
-        games: GAMES.map(({ id, name, blurb, mins, on }) => ({ id, name, blurb, mins, on: !!on })),
+        games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       }
       : {
-        phase,
+        phase, people,
+        // Skip throws away unsent work while a question or a live view is open,
+        // so the phone asks for a hold then.
+        open: !!pending || liveRoutes.size > 0,
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
           .map((q) => ({ pid: q.pid, name: q.name, color: q.color })),
       };
   }
+  const board = onBoard();
   return {
-    name: p.name, initial: initial(p.name), color: p.color, score: p.score, rank: p.rank,
+    name: p.name, initial: initial(p.name), color: p.color, score: p.score,
+    // From the scores as they are now, so it's never a scoreboard behind.
+    rank: board.includes(p) && board.some((q) => q.score > 0) ? placeIn(board, p) : '',
     mission: m ? { target: target ? target.name : 'your target', word: m.word, done: m.done } : null,
     host,
   };
 }
 
 function active() { return [...players.values()].filter((p) => p.online); }
-function vip() { return [...players.values()].find((p) => p.online && !p.bot) || null; }
+// The host is the first person to join, or whoever the host handed over to.
+// While the host's phone is away, the first person here stands in.
+function vip() {
+  const chosen = players.get(hostPid);
+  if (chosen && chosen.online && !chosen.bot) return chosen;
+  return [...players.values()].find((p) => p.online && !p.bot) || null;
+}
+// Runs whenever someone comes or goes. When the host changes, the new host's
+// phone gets the controls with a line that says why, and the last one loses them.
+function checkHost() {
+  if (!players.has(hostPid)) {
+    const first = vip();
+    hostPid = first ? first.pid : null;
+  }
+  const h = vip();
+  const was = players.get(toldHost);
+  if ((h ? h.pid : null) === toldHost) return;
+  toldHost = h ? h.pid : null;
+  if (was && was !== h) pushMe(was);
+  if (!h) return;
+  const chosen = players.get(hostPid);
+  // Just after the TV (re)connects, the phones come back in any order: no news then.
+  const quiet = Date.now() - onlineSince < 10000;
+  let note;
+  if (h !== chosen) note = `${chosen.name}'s phone dropped out, so you're the host until it's back.`;
+  else if (was && was.online) note = "You're the host again.";
+  else if (!was) note = "You joined first, so you're the host.";
+  pushMe(h, quiet ? null : note);
+  if (was && was.online && h === chosen) pushMe(was, quiet ? null : `${h.name} is back and is the host again.`);
+  save();
+}
+function handOver(from, pid) {
+  const to = players.get(pid);
+  if (!to || to === from || !to.online || to.bot) return;
+  hostPid = to.pid;
+  toldHost = to.pid;
+  if (phase === 'lobby') refreshLobby();
+  pushMe(to, `${from.name} made you the host.`);
+  pushMe(from, `${to.name} is the host now.`);
+  save();
+}
 // Who gets the next question: everyone here, plus anyone who dropped a moment
 // ago, so a phone that is reconnecting is not left out of a whole round.
 function inPlay() {
@@ -474,14 +557,20 @@ function nap(ms) {
   return wait;
 }
 function skip() {
-  if (pending) pending.finish();
+  if (pending) closeEarly(pending);
   else for (const done of [...naps]) done();
 }
 function endPack() {
   ending = true;
-  skip();
+  if (pending) { pending.skipped = true; pending.finish(); }
   for (const done of [...naps]) done();
 }
+// What the host's phone shows changes when a question opens or closes, or the
+// host changes, without a new view: send it on its own.
+function pushMe(p, note) {
+  if (p && !p.bot && p.online) tell(p.pid, { t: 'me', me: aboutMe(p), ...(note ? { note } : {}) });
+}
+function refreshHost() { pushMe(vip()); }
 
 // Shows each player the view from makeView(player) and resolves with a Map of
 // pid -> answer once everyone still connected has answered, or when time is up.
@@ -502,11 +591,13 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       pending = null;
       stopTimer();
       const missing = job.expect.filter((p) => !job.answers.has(p.pid));
-      for (const p of missing) setView(p, waitView('Time is up', 'Look at the TV.'));
+      for (const p of missing) setView(p, waitView(job.skipped ? 'The host moved on' : "Time's up", 'Look at the TV.'));
       Sound.play(missing.length ? 'timeUp' : 'allIn');
+      refreshHost();
       setTimeout(() => { renderWho(null); resolve(job.answers); }, 700);
     };
     if (onLive) liveRoutes.set(job.id, (p, v) => { if (job.views.has(p.pid)) onLive(p, v); });
+    pending = job;
     for (const p of list) {
       const view = makeView(p);
       if (!view) { setView(p, waitView('Sit this one out', 'Look at the TV.')); continue; }
@@ -516,7 +607,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       setView(p, full);
       if (p.bot) botAnswer(job, p, full);
     }
-    pending = job;
+    refreshHost();
     clock(job);
     startTimer(seconds);
     renderWho(job);
@@ -606,6 +697,24 @@ function hurry(job) {
   }
 }
 
+// The host skips an open question. It closes the way the hurry rule does,
+// with a few seconds left, so the phones send what they have first.
+const SKIP_S = 3;
+function closeEarly(job) {
+  if (job.done || job.skipped) return;
+  job.skipped = true;
+  if (job.endAt - Date.now() <= SKIP_S * 1000) return;
+  job.endAt = Date.now() + SKIP_S * 1000;
+  clock(job);
+  startTimer(SKIP_S, Math.min(1, SKIP_S / job.seconds));
+  for (const p of job.expect) {
+    if (job.answers.has(p.pid)) continue;
+    const view = { ...job.views.get(p.pid), endAt: job.endAt };
+    job.views.set(p.pid, view);
+    setView(p, view);
+  }
+}
+
 function checkDone(job) {
   if (job.done) return;
   const now = Date.now();
@@ -666,11 +775,12 @@ function channel(list, makeView, onEvent) {
     const kind = KINDS[views.get(p.pid).kind];
     if (p.bot && kind && kind.live) botLive(id, p, views.get(p.pid), kind);
   }
+  refreshHost();
   return {
     id,
     view: (p) => views.get(p.pid),
     update(p, changes) { const old = views.get(p.pid); if (old) put(p, { ...old, ...changes }); },
-    close() { liveRoutes.delete(id); },
+    close() { if (liveRoutes.delete(id)) refreshHost(); },
   };
 }
 
@@ -703,7 +813,7 @@ function completeMission(pid) {
   p.score += MISSION_POINTS;
   const target = players.get(p.mission.target);
   banner(`<span class="spy">🕵</span><span><b>Mission complete!</b> ${bauble(p)} ${esc(p.name)} got
-    ${esc(target ? target.name : 'their target')} to say “${esc(p.mission.word)}” <span class="plus">+${MISSION_POINTS}</span></span>`);
+    ${esc(target ? target.name : 'their target')} to say "${esc(p.mission.word)}" <span class="plus">+${MISSION_POINTS}</span></span>`);
   Sound.play('fanfare');
   if (p.view) setView(p, p.view);
   const host = vip();
@@ -714,7 +824,7 @@ function completeMission(pid) {
 // ---------- Keeping the pack across a reload of the TV page ----------
 function save() {
   session.set('pack', JSON.stringify({
-    plan, played,
+    plan, played, host: hostPid, awards,
     players: [...players.values()].filter((p) => !p.bot)
       .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
   }));
@@ -729,6 +839,8 @@ function restore() {
     }
     plan = saved.plan || [];
     played = saved.played || [];
+    hostPid = saved.host || null;
+    awards = Array.isArray(saved.awards) ? saved.awards : [];
   } catch {}
 }
 
@@ -743,12 +855,14 @@ function refreshLobby() {
   if (!$('#lobby')) {
     lobbyUrl = '';
     lobbyShown = new Set();
+    findJoinOrigin(); // the Wi-Fi may have changed since the lobby was last up
     show(`
       <div class="row grow" id="lobby">
         <div class="card join">
           <h2 class="display">Join on your phone</h2>
           <canvas id="qr" width="300" height="300"></canvas>
           <div class="url" id="join-url"></div>
+          <div class="url-warn" id="join-warn" hidden>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</div>
           <div class="lbl">Room code</div>
           <div class="code" id="join-code"></div>
         </div>
@@ -767,11 +881,12 @@ function refreshLobby() {
   if (joinUrl !== lobbyUrl) {
     lobbyUrl = joinUrl;
     $('#join-url').textContent = joinUrl.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+    $('#join-warn').hidden = !LOCAL_HOSTS.test(new URL(joinUrl).hostname);
     $('#join-code').textContent = ROOM;
     drawQr(joinUrl);
   }
   $('#lobby-sub').textContent = list.length
-    ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Waiting for a phone to start.'}`
+    ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Join on a phone to start the game.'}`
     : 'Scan the code to join.';
   $('#lobby-sound').textContent = Sound.on || Sound.muted ? '' : 'Click anywhere on this screen to turn the sound on.';
   const crowd = $('#crowd');
@@ -780,7 +895,7 @@ function refreshLobby() {
     <div class="elf ${lobbyShown.has(p.pid) ? '' : 'new'}">
       ${Ornament.svg(p.orn)}
       <span class="tagname">${bauble(p)}<span>${esc(p.name)}</span></span>
-      <small>${p === host ? 'host · ' : ''}${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</small>
+      <small>${p === host ? '<span class="host-tag">Host</span>' : ''}${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</small>
     </div>`).join('');
   for (const p of list) lobbyShown.add(p.pid);
   $('#hash-news').innerHTML = hashNews(list);
@@ -799,7 +914,7 @@ function setOrnament(p, raw) {
 const andList = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 function hashNews(list) {
   const done = list.filter((p) => Ornament.complete(p.orn));
-  if (done.length < 2) return 'North Pole HR has six quick questions for you. Answer them on your phone to hash your ornament.';
+  if (done.length < 2) return 'Answer six quick questions on your phone to make your ornament. When the game starts, twin ornaments get 50 points each and the rarest gets 100.';
   const groups = Ornament.collisions(done);
   if (groups.length) {
     return groups.slice(0, 2).map((g) => `<b>Hash collision!</b> ${esc(andList(g.map((p) => p.name)))} are ${g.length > 2 ? 'all' : 'both'} ${Ornament.hash(g[0].orn)}.`).join('<br>');
@@ -828,8 +943,7 @@ function radar(p, list) {
   return { near: near.name, d: Ornament.distance(near.orn, p.orn) };
 }
 
-function drawQr(text) {
-  const canvas = $('#qr');
+function drawQr(text, canvas = $('#qr')) {
   if (!canvas || typeof qrcode !== 'function') return;
   const qr = qrcode(0, 'M');
   qr.addData(text);
@@ -846,19 +960,70 @@ function drawQr(text) {
   }
 }
 
+// A small join card in the corner of title cards and scoreboards, for people who
+// arrive late: the lobby's QR code, address and room code.
+function showWithJoin(html) {
+  const url = `${joinOrigin}/phone.html?room=${ROOM}`;
+  show(`${html}
+    <div class="join-strip">
+      <canvas width="156" height="156"></canvas>
+      <div class="txt">
+        <b>Join on your phone</b>
+        <span class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</span>
+        <span>Room code <b class="code">${esc(ROOM)}</b></span>
+      </div>
+    </div>`);
+  drawQr(url, $('#scene .join-strip canvas'));
+}
+
+// A round's story: a list of plain-text paragraphs, or nothing.
+function introOf(game) {
+  const raw = Array.isArray(game.intro) ? game.intro : typeof game.intro === 'string' ? [game.intro] : [];
+  return raw.map((t) => String(t).trim()).filter(Boolean);
+}
+// The story before a round's rules, on the TV and on every phone, for about as
+// long as it takes to read: 4 seconds plus 2.5 words a second, from 8 to 25
+// seconds. The host's Skip ends it with one tap.
+async function showIntro(game, name) {
+  const text = introOf(game);
+  const words = text.join(' ').split(/\s+/).length;
+  const ms = Math.min(25000, Math.max(8000, 4000 + (words / 2.5) * 1000));
+  showWithJoin(`
+    <div class="center-col intro">
+      <div class="tv-title display">${esc(name)}</div>
+      <div class="card intro-card">${text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+    </div>`);
+  for (const p of active()) setView(p, { kind: 'intro', title: name, text });
+  await nap(ms);
+}
+
 // ---------- Pack flow ----------
+// The board lists everyone here and anyone who left with points. A place reads
+// '3rd of 12', or '=3rd of 12' when tied.
+function onBoard() { return [...players.values()].filter((p) => p.online || p.score > 0); }
+function placeIn(list, p) {
+  const above = list.filter((q) => q.score > p.score).length;
+  const tied = list.filter((q) => q.score === p.score).length > 1;
+  return `${tied ? '=' : ''}${ordinal(above + 1)} of ${list.length}`;
+}
+// In a sentence a tie is 'joint 3rd of 12'; '=3rd' is for the board.
+const inWords = (rank) => String(rank || '').replace(/^=/, 'joint ');
+// A round in a series shows the series above its name: "Santa's Stopwatch" over
+// 'Hold the Candle'. A round can say so with series, or with a name like
+// "Santa's Stopwatch: Hold the candle".
+function nameParts(game) {
+  if (game.series) return { series: game.series, name: game.name };
+  const at = game.name.indexOf(': ');
+  return at > 0 ? { series: game.name.slice(0, at), name: game.name.slice(at + 2) } : { series: '', name: game.name };
+}
 // Everyone on the board, in two columns above eight, with shared places for ties.
 // Each player's place also goes to their phone.
 function scoreboard(title) {
-  const list = [...players.values()].filter((p) => p.online || p.score > 0).sort((a, b) => b.score - a.score);
-  for (const p of list) {
-    const above = list.filter((q) => q.score > p.score).length;
-    const tied = list.filter((q) => q.score === p.score).length > 1;
-    p.rank = `${tied ? '=' : ''}${ordinal(above + 1)} of ${list.length}`;
-  }
+  const list = onBoard().sort((a, b) => b.score - a.score);
+  for (const p of list) p.rank = placeIn(list, p);
   const cols = list.length > 8 ? 2 : 1;
   const top = list.length ? list[0].score : 0;
-  show(`
+  showWithJoin(`
     <div class="center-col">
       <div class="tv-title display" style="font-size:${title.length > 40 ? 70 : 90}px">${esc(title)}</div>
       <div class="board" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
@@ -891,6 +1056,13 @@ function makeApi() {
     paint: (list) => document.querySelectorAll('#scene canvas[data-i]')
       .forEach((c) => Draw.render(c, list[Number(c.dataset.i)].drawing)),
     score: (pid, pts) => { const p = players.get(pid); if (p) p.score += pts; },
+    award: (title, pid, detail = '') => {
+      const p = players.get(pid);
+      if (!p || !title) return;
+      awards = awards.filter((a) => a.title !== String(title));
+      awards.push({ title: String(title).slice(0, 40), pid, name: p.name, color: p.color, detail: String(detail || '').slice(0, 60) });
+      save();
+    },
   };
 }
 
@@ -903,10 +1075,12 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   ending = false;
   missionsOver = false;
   for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
+  checkHost();
   if (!resume) {
     for (const p of players.values()) { p.score = 0; p.rank = ''; p.mission = null; }
     plan = list.map((g) => g.id);
     played = [];
+    awards = [];
   }
   save();
   const api = makeApi();
@@ -914,10 +1088,12 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   if (!resume && intro) { try { await ornamentCheck(api); } catch (err) { console.error(err); } }
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
-    show(`<div class="center-col"><div class="tv-title display">${esc(game.name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
+    const { series, name } = nameParts(game);
+    showWithJoin(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
     Sound.play(i === 0 ? 'jingle' : 'start');
-    for (const p of active()) setView(p, waitView(game.name, 'Look at the TV.'));
+    for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);
+    if (!ending && introOf(game).length) await showIntro(game, name);
     try { await game.run(api); } catch (err) { console.error(err); }
     stopTimer();
     played.push(game.id);
@@ -925,25 +1101,88 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     // The scores after each big round; the quick ones go straight on.
     if (!ending && game.kind === 'round' && i < list.length - 1) {
       scoreboard('Scores so far');
-      for (const p of active()) setView(p, waitView('Scores so far', `You are ${p.rank} with ${p.score} points.`));
+      for (const p of active()) setView(p, waitView('Scores so far', `You're ${inWords(p.rank)} with ${p.score} points.`));
       await nap(6000);
     }
   }
   // From here on a mission can't be completed: the reveal and the final scores are about to show.
   missionsOver = true;
-  const host = vip();
-  if (host && host.view) setView(host, host.view); // hides the 🕵 Tonttu! button
+  refreshHost(); // hides the 🕵 Tonttu! button
   if (!ending && missionsLive()) { try { await missionDebrief(api); } catch (err) { console.error(err); } }
   ending = false;
-  const board = [...players.values()].filter((p) => p.online || p.score > 0).sort((a, b) => b.score - a.score);
-  const leaders = board.length && board[0].score > 0 ? board.filter((p) => p.score === board[0].score) : [];
-  const names = leaders.map((p) => p.name);
-  scoreboard(leaders.length === 1 ? `The real Santa is ${names[0]}`
-    : leaders.length > 1 ? `The real Santas are ${andList(names)}`
-      : 'The end');
-  Sound.play('fanfare');
-  for (const p of active()) setView(p, waitView('The end', `You came ${p.rank} with ${p.score} points.`));
-  await nap(10000);
+  await finale();
+}
+
+// The final board stays up until the host taps Back to lobby. It reveals 3rd,
+// 2nd and 1st with a drumroll each (ties share a place, so there can be fewer
+// steps), then the awards of the night next to the board.
+async function finale() {
+  phase = 'final';
+  const run = ++finaleRun;
+  refreshHost();
+  const list = onBoard().sort((a, b) => b.score - a.score);
+  for (const p of list) p.rank = placeIn(list, p);
+  const top = list.length ? list[0].score : 0;
+  const place = (p) => list.filter((q) => q.score > p.score).length + 1;
+  const steps = top > 0 ? [...new Set(list.map(place).filter((n) => n <= 3))].sort((a, b) => b - a) : [];
+  const leaders = top > 0 ? list.filter((p) => p.score === top) : [];
+  const winners = leaders.length === 1 ? `The real Santa is ${leaders[0].name}`
+    : leaders.length > 1 ? `The real Santas are ${andList(leaders.map((p) => p.name))}`
+      : 'The end';
+  const shown = awards.slice(-8);
+  const cols = list.length > 8 ? 2 : 1;
+  show(`
+    <div class="center-col finale ${shown.length ? 'with-awards' : ''}">
+      <div class="tv-title display" id="final-title">${esc(steps.length ? 'Final scores' : winners)}</div>
+      <div class="final-row">
+        <div class="board final-board" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
+          ${list.map((p, i) => `
+            <div class="card line ${place(p) <= 3 && top > 0 ? 'covered' : ''}" data-pid="${esc(p.pid)}" style="animation-delay:${i * 0.06}s">
+              <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
+            </div>`).join('')}
+        </div>
+        ${shown.length ? `
+        <div class="card awards later" id="awards">
+          <h3 class="display">Awards of the night</h3>
+          ${shown.map((a) => `
+            <div class="award">
+              <span class="what">${esc(a.title)}</span>
+              <span class="who">${bauble(a)}<b>${esc(a.name)}</b></span>
+              ${a.detail ? `<small>${esc(a.detail)}</small>` : ''}
+            </div>`).join('')}
+        </div>` : ''}
+      </div>
+    </div>`);
+  for (const p of active()) setView(p, waitView('Final scores', 'Look at the TV.'));
+  const reveal = (n) => {
+    for (const p of list) {
+      if (place(p) !== n) continue;
+      const line = document.querySelector(`#scene .final-board [data-pid="${CSS.escape(p.pid)}"]`);
+      if (line) line.className = `card line shown ${p.score === top ? 'first' : ''}`;
+    }
+  };
+  for (const n of steps) {
+    Sound.play('drumroll');
+    if (n === 1) setTimeout(() => { if (run === finaleRun) Sound.play('drumroll'); }, 950);
+    await nap(n === 1 ? 2400 : 1600);
+    if (run !== finaleRun) return;
+    reveal(n);
+    if (n === 1) { $('#final-title').textContent = winners; Sound.play('fanfare'); } else Sound.play('pop');
+    await nap(n === 1 ? 2500 : 1800);
+    if (run !== finaleRun) return;
+  }
+  if (!steps.length) Sound.play('fanfare');
+  // The awards' place is kept from the start, so the board doesn't move when they come in.
+  const card = $('#awards');
+  if (card) { card.classList.remove('later'); Sound.play('bell'); }
+  for (const p of active()) setView(p, waitView('The end', `You came ${inWords(p.rank)} with ${p.score} points.`));
+}
+
+// The host leaves the final board for the lobby, where a new game can start.
+function backToLobby() {
+  if (phase !== 'final') return;
+  finaleRun++;
+  for (const done of [...naps]) done();
   phase = 'lobby';
   plan = [];
   played = [];
@@ -951,6 +1190,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     p.mission = null;
     if (!p.online) players.delete(p.pid);
   }
+  checkHost();
   save();
   refreshLobby();
 }
@@ -968,6 +1208,7 @@ const bots = () => [...players.values()].filter((p) => p.bot);
 // Keys on the TV (open with ?test): B adds a test player, Space starts.
 if (TEST && !PRACTICE) $('#keys').textContent = 'B: add a test player   Space: start';
 addEventListener('keydown', (e) => {
+  if (TEST && phase === 'final' && e.key === ' ') { e.preventDefault(); backToLobby(); return; }
   if (!TEST || phase !== 'lobby') return;
   if (e.key === 'b' || e.key === 'B') {
     makeBot();
@@ -986,7 +1227,7 @@ if (TEST) {
       return {
         room: ROOM, phase, round: next ? next.name : '',
         bots: bots().length, people: active().filter((p) => !p.bot).length, muted: Sound.muted,
-        games: GAMES.map(({ id, name, mins, on }) => ({ id, name, mins, on: !!on })),
+        games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       };
     },
     // Test players come and go between games, and the room holds 16 in all.
@@ -1001,7 +1242,7 @@ if (TEST) {
       if (phase !== 'lobby' || !active().length) return;
       runPack(ids, { intro: !Array.isArray(ids) });
     },
-    skip, end: endPack,
+    skip, end: endPack, back: backToLobby,
     mute: (flag) => Sound.mute(flag),
     unlock: () => Sound.unlock(),
   };
@@ -1021,15 +1262,31 @@ document.addEventListener('visibilitychange', stayAwake);
 for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { stayAwake(); Sound.unlock(); });
 stayAwake();
 
+// ---------- The join address ----------
+// Opened on this computer (localhost), the TV asks the server for its address on
+// the Wi-Fi, and JOIN_URL on the server wins wherever the TV is opened. The lobby
+// asks again now and then, since the laptop may join the party Wi-Fi after the
+// TV page is open.
+const LOCAL_HOSTS = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
+let lanAskedAt = 0;
+async function findJoinOrigin() {
+  if (Date.now() - lanAskedAt < 4000) return;
+  lanAskedAt = Date.now();
+  try {
+    const lan = await (await fetch('/lan.json', { cache: 'no-store' })).json();
+    const local = LOCAL_HOSTS.test(location.hostname);
+    const origin = lan && typeof lan.origin === 'string' && (lan.fixed || local) ? lan.origin : location.origin;
+    if (origin === joinOrigin) return;
+    joinOrigin = origin;
+    if (phase === 'lobby') refreshLobby();
+  } catch {}
+}
+setInterval(() => { if (phase === 'lobby') findJoinOrigin(); }, 10000);
+
 // ---------- Start ----------
 (async () => {
   restore();
-  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-    try {
-      const lan = await (await fetch('/lan.json')).json();
-      if (lan.origin) joinOrigin = lan.origin;
-    } catch {}
-  }
+  await findJoinOrigin();
   refreshLobby();
   connect();
 })();
