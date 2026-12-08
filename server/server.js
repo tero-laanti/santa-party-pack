@@ -253,4 +253,19 @@ process.on('SIGTERM', () => {
   setTimeout(() => process.exit(0), 2000).unref();
 });
 
-server.listen(PORT, () => console.log(`relay listening on ${PORT}`));
+// A port that is taken, or one that needs admin rights, is the likeliest
+// reason the server can't start. Say what to do, and exit with an error.
+let listening = false;
+server.on('error', (err) => {
+  if (listening) { console.error('server error:', err && err.message); return; }
+  const next = /^\d+$/.test(String(PORT)) ? Number(PORT) + 1 : 3031;
+  if (err && err.code === 'EADDRINUSE') console.error(`Port ${PORT} is busy. Try PORT=${next} node server/server.js`);
+  else if (err && err.code === 'EACCES') console.error(`Port ${PORT} needs admin rights. Try PORT=3030 node server/server.js`);
+  else console.error(`The server couldn't start: ${err && err.message}`);
+  process.exit(1);
+});
+
+server.listen(PORT, () => {
+  listening = true;
+  console.log(`relay listening on ${PORT}`);
+});
