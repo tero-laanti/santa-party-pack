@@ -755,12 +755,14 @@ function refreshLobby() {
   if (!$('#lobby')) {
     lobbyUrl = '';
     lobbyShown = new Set();
+    findJoinOrigin(); // the Wi-Fi may have changed since the lobby was last up
     show(`
       <div class="row grow" id="lobby">
         <div class="card join">
           <h2 class="display">Join on your phone</h2>
           <canvas id="qr" width="300" height="300"></canvas>
           <div class="url" id="join-url"></div>
+          <div class="url-warn" id="join-warn" hidden>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</div>
           <div class="lbl">Room code</div>
           <div class="code" id="join-code"></div>
         </div>
@@ -779,6 +781,7 @@ function refreshLobby() {
   if (joinUrl !== lobbyUrl) {
     lobbyUrl = joinUrl;
     $('#join-url').textContent = joinUrl.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+    $('#join-warn').hidden = !LOCAL_HOSTS.test(new URL(joinUrl).hostname);
     $('#join-code').textContent = ROOM;
     drawQr(joinUrl);
   }
@@ -1033,15 +1036,31 @@ document.addEventListener('visibilitychange', stayAwake);
 for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { stayAwake(); Sound.unlock(); });
 stayAwake();
 
+// ---------- The join address ----------
+// Opened on this computer (localhost), the TV asks the server for its address on
+// the Wi-Fi, and JOIN_URL on the server wins wherever the TV is opened. The lobby
+// asks again now and then, since the laptop may join the party Wi-Fi after the
+// TV page is open.
+const LOCAL_HOSTS = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
+let lanAskedAt = 0;
+async function findJoinOrigin() {
+  if (Date.now() - lanAskedAt < 4000) return;
+  lanAskedAt = Date.now();
+  try {
+    const lan = await (await fetch('/lan.json', { cache: 'no-store' })).json();
+    const local = LOCAL_HOSTS.test(location.hostname);
+    const origin = lan && typeof lan.origin === 'string' && (lan.fixed || local) ? lan.origin : location.origin;
+    if (origin === joinOrigin) return;
+    joinOrigin = origin;
+    if (phase === 'lobby') refreshLobby();
+  } catch {}
+}
+setInterval(() => { if (phase === 'lobby') findJoinOrigin(); }, 10000);
+
 // ---------- Start ----------
 (async () => {
   restore();
-  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-    try {
-      const lan = await (await fetch('/lan.json')).json();
-      if (lan.origin) joinOrigin = lan.origin;
-    } catch {}
-  }
+  await findJoinOrigin();
   refreshLobby();
   connect();
 })();
