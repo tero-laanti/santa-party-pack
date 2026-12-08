@@ -437,7 +437,7 @@ function textView(view) {
   box.addEventListener('input', changed);
   const submit = (quiet) => {
     const value = box.value.replace(/\s+/g, ' ').trim();
-    if (!value) { if (!quiet) problem.textContent = view.word ? 'Type a word, or tap one below.' : 'Write something first.'; return; }
+    if (!value) { if (!quiet) problem.textContent = !view.word ? 'Write something first.' : view.chips && view.chips.length ? 'Type a word, or tap one below.' : 'Type a word first.'; return; }
     if (button.disabled) return;
     button.disabled = true;
     button.textContent = 'Sending…';
@@ -448,6 +448,8 @@ function textView(view) {
   // Answers are one line, so Enter sends instead of starting a new line.
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(false); } });
   const parts = [el('div', { class: view.drawing ? 'card prompt small' : 'card prompt', text: view.prompt })];
+  // A message to answer, shown above the prompt (Large Elf Model's caller).
+  if (view.quote) parts.unshift(el('div', { class: 'quote' }, el('b', { text: view.quote.from || '' }), el('p', { text: view.quote.text || '' })));
   let look = null;
   if (view.drawing) {
     look = el('canvas', { class: 'look', 'aria-label': 'The drawing to write about' });
