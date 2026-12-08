@@ -26,7 +26,10 @@
   // ---------- Values ----------
   // For a room of six or more (see roomScale). In a model of random grabs a
   // typical player gains 150-300 in the round, the top quarter 350-500 and the
-  // best in the room about 750. The final grab's presents come to 75-400.
+  // best in the room about 750. (Measured when the final grab paid double. At
+  // 1.5 times and 400 at most, the best in the room gains about 600 and a
+  // typical player about the same as before.) The final grab's presents come
+  // to 75-400.
   const MIXED = {
     2: [50, 400],
     3: [50, 150, 400],
