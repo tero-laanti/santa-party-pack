@@ -53,7 +53,9 @@
     screen(
       view.news ? el('div', { class: 'rtp-news', text: String(view.news) }) : null,
       where,
-      rider ? el('p', { class: 'rtp-gain', text: `A right guess is worth at least ${plural(Number(view.more) || 0, 'present')}.` }) : null,
+      rider ? el('p', { class: 'rtp-gain', text: Number(view.riders) === 1
+        ? `Alone on the sleigh, a right guess is worth a third of the pile, ${plural(Number(view.more) || 0, 'present')}.`
+        : `A right guess is worth at least ${plural(Number(view.more) || 0, 'present')}.` }) : null,
       el('div', { class: 'card prompt' }, el('span', { text: String(view.prompt || '') }), clock),
       el('div', { class: 'rtp-picks' }, ...picks),
       jump ? el('div', { class: 'rtp-or', text: 'or keep what you have' }) : null,
