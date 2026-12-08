@@ -536,6 +536,10 @@ body.tv { overflow: hidden; background: #050d1c; }
 .pad.star.shown { background: var(--gold); color: var(--ink); }
 .pad .big-star { font-size: 160px; line-height: 1; }
 .pad.out { box-shadow: inset 0 0 0 4px var(--gold); }
+/* Short phones: a smaller pad, so the hint under it stays on the screen. */
+@media (max-height: 700px) {
+  .pad { width: min(100%, 300px); }
+}
 .commit { align-self: center; width: min(78vw, 320px); aspect-ratio: 1; border-radius: 50%; border: 0; font: 600 40px var(--font-ui); color: var(--snow); background: #5b6478; box-shadow: 0 10px 0 #343b4a; }
 .commit.ready { background: var(--green); box-shadow: 0 10px 0 var(--green-2); }
 .commit.ready:active { transform: translateY(8px); box-shadow: 0 2px 0 var(--green-2); }

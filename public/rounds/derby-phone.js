@@ -89,7 +89,7 @@ VIEWS.carrots = (view) => {
     el('div', { class: 'card prompt' }, el('span', { text: view.prompt }), clock),
     el('p', { class: 'hint', text: `Heat ${view.heat} of ${view.heats} · ${view.cat}${view.jackpot ? ` · ${view.jackpot} carrots rolled over` : ''}` }),
     left,
-    el('div', { class: 'stack' }, ...picks.map((x) => x.button)),
+    el('div', { class: 'stack derby-m-picks' }, ...picks.map((x) => x.button)),
     el('div', { class: 'derby-m-row' }, reset, el('span', { class: 'derby-m-tip', text: 'Odds on the TV' })),
     status,
     lock);
