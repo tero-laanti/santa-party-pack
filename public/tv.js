@@ -1152,7 +1152,7 @@ function refreshLobby() {
       <div class="row grow" id="lobby">
         <div class="card join">
           <h2 class="display">Join on your phone</h2>
-          <canvas id="qr" width="300" height="300"></canvas>
+          <canvas id="qr" width="480" height="480"></canvas>
           <div class="url" id="join-url"></div>
           <div class="url-warn" id="join-warn" hidden>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</div>
           <div class="lbl">Room code</div>
@@ -1182,12 +1182,14 @@ function refreshLobby() {
     : 'Welcome to the pikkujoulut. Scan the code to join.';
   $('#lobby-sound').textContent = Sound.on || Sound.muted ? '' : 'Click anywhere on this screen to turn the sound on.';
   const crowd = $('#crowd');
-  crowd.classList.toggle('many', list.length > 10);
+  // Up to eight: each ornament above its bauble and name. More: side by side, four
+  // to a row, so sixteen names fit at a size the room can read (the hash codes make way).
+  crowd.classList.toggle('many', list.length > 8);
   crowd.innerHTML = list.map((p) => `
     <div class="elf ${lobbyShown.has(p.pid) ? '' : 'new'}">
       ${Ornament.svg(p.orn)}
-      <span class="tagname">${bauble(p)}<span>${esc(p.name)}</span></span>
-      <small>${p === host ? '<span class="host-tag">Host</span>' : ''}${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</small>
+      <span class="tagname">${bauble(p)}<span class="nm">${esc(p.name)}</span></span>
+      <small>${p === host ? '<span class="host-tag">Host</span>' : ''}<span class="hash">${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</span></small>
     </div>`).join('');
   for (const p of list) lobbyShown.add(p.pid);
   $('#hash-news').innerHTML = hashNews(list);
