@@ -604,13 +604,13 @@ body.tv { overflow: hidden; background: #050d1c; }
 .candles .candle::before { content: ''; width: 34px; height: 90px; border-radius: 8px; background: var(--snow); order: 1; box-shadow: inset -8px 0 0 var(--snow-2); }
 .candles .candle .bauble { font-size: 48px; order: 2; margin-top: 8px; }
 .candles .candle.lit::after { content: ''; position: absolute; top: 4px; width: 34px; height: 58px; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; background: radial-gradient(circle at 50% 70%, #fff6c2 0 20%, var(--gold) 45%, #f3722c 80%); box-shadow: 0 0 34px 10px rgba(242, 182, 50, 0.5); animation: flicker 0.18s infinite alternate; }
-.timeline { position: relative; width: 1500px; height: calc(110px + var(--rows, 1) * 62px); }
+.timeline { position: relative; width: 1500px; height: calc(110px + var(--rows, 1) * var(--lift, 62px)); }
 .timeline .axis { position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; border-radius: 3px; background: var(--snow-2); }
 .timeline .axis span { position: absolute; top: 14px; transform: translateX(-50%); white-space: nowrap; font-size: 24px; color: var(--snow-2); }
 .timeline .mark { position: absolute; top: 0; bottom: 24px; width: 6px; margin-left: -3px; background: var(--gold); border-radius: 3px; }
 .timeline .mark span { position: absolute; top: -40px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 28px; font-weight: 600; color: var(--gold); }
 .timeline .dot { position: absolute; transform: translateX(-50%); animation: pop 0.4s ease-out both; }
-.timeline .dot .bauble { font-size: 56px; }
+.timeline .dot .bauble { font-size: var(--size, 56px); }
 .podium { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
 .podium .step { display: flex; align-items: center; gap: 14px; padding: 12px 26px; font-size: 36px; animation: pop 0.4s ease-out both; }
 .podium .step .bauble { font-size: 48px; }
@@ -631,7 +631,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .ruler .tick { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 26px; color: var(--snow-2); }
 .ruler .tick.truth { color: var(--gold); font-weight: 600; font-size: 34px; }
 .ruler .pin { position: absolute; transform: translateX(-50%); }
-.ruler .pin .bauble { font-size: 50px; }
+.ruler .pin .bauble { font-size: var(--pin, 50px); }
 .ruler .pin.best .bauble { box-shadow: 0 0 0 5px var(--gold), 0 0 24px var(--gold); }
 .gap { font-size: 38px; animation: fadein 0.5s var(--d) both; }
 

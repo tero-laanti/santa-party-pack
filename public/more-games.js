@@ -479,13 +479,24 @@ function stopwatch(mode) {
       const [lo, hi] = M.axis;
       const W = 1500;
       const x = (ms) => Math.round(((Math.min(hi, Math.max(lo, ms)) - lo) / (hi - lo)) * W);
-      const rows = [];
-      const dots = [...results].sort((a, b) => a.ms - b.ms).map((r) => {
-        const px = x(r.ms);
-        let row = rows.findIndex((last) => px - last >= 62);
-        if (row === -1) { row = Math.min(rows.length, 4); rows[row] = px; } else rows[row] = px;
-        return { ...r, px, row };
-      });
+      // Close times stack up, up to 7 rows of full-size baubles. A tighter bunch
+      // gets smaller baubles, so no bauble hides another.
+      let size = 56;
+      let rows;
+      let dots;
+      for (;;) {
+        rows = [];
+        dots = [...results].sort((a, b) => a.ms - b.ms).map((r) => {
+          const px = x(r.ms);
+          let row = rows.findIndex((last) => px - last >= size + 6);
+          if (row === -1) row = rows.length;
+          rows[row] = px;
+          return { ...r, px, row };
+        });
+        if (rows.length * (size + 6) <= 434 || size <= 24) break;
+        size -= 4;
+      }
+      const lift = Math.min(size + 6, Math.floor(434 / rows.length));
       const byMs = [...results].sort((a, b) => a.ms - b.ms);
       const near = results.filter((r) => M.near(r.ms)).length;
       const nameOf = (r) => esc(api.get(r.pid).name);
@@ -497,9 +508,9 @@ function stopwatch(mode) {
       api.show(`
         <div class="center-col">
           <div class="tv-sub">${esc(M.title)}</div>
-          <div class="timeline" style="--rows:${rows.length}">
+          <div class="timeline" style="--rows:${rows.length};--lift:${lift}px;--size:${size}px">
             <div class="mark" style="left:${x(M.mark)}px"><span>${M.fmt(M.mark)}</span></div>
-            ${dots.map((d) => `<div class="dot" style="left:${d.px}px;bottom:${50 + d.row * 62}px">${api.bauble(api.get(d.pid))}</div>`).join('')}
+            ${dots.map((d) => `<div class="dot" style="left:${d.px}px;bottom:${50 + d.row * lift}px">${api.bauble(api.get(d.pid))}</div>`).join('')}
             <div class="axis"><span style="left:0">${M.fmt(lo)}</span><span style="left:${W}px">${M.fmt(hi)}</span></div>
           </div>
           <div class="podium">${results.filter((r) => r.place <= 3).slice(0, 5).map((r) => `
@@ -606,16 +617,19 @@ const CENSUS = {
         return { ...g, k, d: Math.abs(g.guess - yes) };
       });
       const closest = pins.length ? Math.min(...pins.map((g) => g.d)) : null;
-      const tallest = Math.max(1, ...stacks.values());
+      // A stack of more than 5 of one guess packs closer, with smaller baubles,
+      // so the line and the result below it stay on the screen.
+      const liftOf = (guess) => Math.min(58, Math.floor(330 / stacks.get(guess)));
+      const high = Math.max(58, ...[...stacks.keys()].map((guess) => stacks.get(guess) * liftOf(guess)));
       const avg = guesses.length ? guesses.reduce((s, g) => s + g.guess, 0) / guesses.length : null;
       api.show(`
         <div class="center-col census">
           <div class="tv-sub">${esc(q)}</div>
           <div class="elves">${Array.from({ length: n }, (_, k) => `<span class="cel ${k < yes ? 'on' : ''}" style="--d:${k < yes ? steps[k] : 0}s"></span>`).join('')}</div>
           <div class="count" style="--d:${total}s"><b>${yes}</b> of ${n} said yes</div>
-          <div class="ruler" style="--d:${total + 0.6}s;height:${56 + tallest * 58}px">
+          <div class="ruler" style="--d:${total + 0.6}s;height:${56 + high}px">
             ${Array.from({ length: n + 1 }, (_, k) => `<span class="tick ${k === yes ? 'truth' : ''}" style="left:${k * step}px">${k}</span>`).join('')}
-            ${pins.map((g) => `<div class="pin ${g.d === closest ? 'best' : ''}" style="left:${g.guess * step}px;bottom:${46 + g.k * 58}px">${api.bauble(api.get(g.pid))}</div>`).join('')}
+            ${pins.map((g) => `<div class="pin ${g.d === closest ? 'best' : ''}" style="left:${g.guess * step}px;bottom:${46 + g.k * liftOf(g.guess)}px;--pin:${Math.min(50, liftOf(g.guess) - 4)}px">${api.bauble(api.get(g.pid))}</div>`).join('')}
           </div>
           <div class="gap" style="--d:${total + 1.2}s">${avg === null ? ''
             : `${closest === 0 ? 'Bullseye! ' : ''}The room guessed ${avg.toFixed(1)} on average. It was ${yes}.`}</div>
