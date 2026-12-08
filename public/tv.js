@@ -15,7 +15,8 @@
 //   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
 //   api.award(title, pid, detail)  an award for the final board, such as
-//                                  ('Best sweater', pid, '5 votes'). One per title.
+//                                  ('Best sweater', pid, '5 votes'). One per title:
+//                                  winners tied in one run of a round share it.
 //   api.sound(name)                play a cue (see Sound below)
 // api.ask also takes { seconds, onLive, botLines } (see ask below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
@@ -109,7 +110,9 @@ let ending = false; // the host ended the pack early
 let plan = []; // ids of the rounds in the pack being played
 let played = []; // ids of the rounds already finished
 let missionsOver = false; // the rounds are over: the missions are revealed and can no longer be completed
-let awards = []; // {title, pid, name, color, detail}: the awards of the night, for the final board
+let awards = []; // {title, run, winners: [{pid, name, color}], detail}: the awards of the night, for the final board
+let roundRun = ''; // the run of a round in progress, so the winners it awards together share an award
+let runSeq = 0;
 let finaleRun = 0; // counts finales, so a finale left early stops revealing
 let finaleDone = false; // the final board has revealed the winners and the awards
 let hostPid = null; // the host: the first person to join, or whoever the host handed over to
@@ -850,7 +853,9 @@ function restore() {
     plan = saved.plan || [];
     played = saved.played || [];
     hostPid = saved.host || null;
-    awards = Array.isArray(saved.awards) ? saved.awards : [];
+    // An award saved by an older TV page has one winner.
+    awards = (Array.isArray(saved.awards) ? saved.awards : [])
+      .map((a) => (a.winners ? a : { title: a.title, run: '', winners: [{ pid: a.pid, name: a.name, color: a.color }], detail: a.detail }));
   } catch {}
 }
 
@@ -1066,11 +1071,20 @@ function makeApi() {
     paint: (list) => document.querySelectorAll('#scene canvas[data-i]')
       .forEach((c) => Draw.render(c, list[Number(c.dataset.i)].drawing)),
     score: (pid, pts) => { const p = players.get(pid); if (p) p.score += pts; },
+    // A round calls this once for each tied winner: in the same run they share
+    // the award. A later run of a round replaces it.
     award: (title, pid, detail = '') => {
       const p = players.get(pid);
       if (!p || !title) return;
-      awards = awards.filter((a) => a.title !== String(title));
-      awards.push({ title: String(title).slice(0, 40), pid, name: p.name, color: p.color, detail: String(detail || '').slice(0, 60) });
+      const what = String(title).slice(0, 40);
+      const who = { pid, name: p.name, color: p.color };
+      const old = awards.find((a) => a.title === what);
+      if (old && old.run === roundRun) {
+        if (!old.winners.some((w) => w.pid === pid)) old.winners.push(who);
+      } else {
+        awards = awards.filter((a) => a !== old);
+        awards.push({ title: what, run: roundRun, winners: [who], detail: String(detail || '').slice(0, 60) });
+      }
       save();
     },
   };
@@ -1104,6 +1118,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);
     if (!ending && introOf(game).length) await showIntro(game, name);
+    roundRun = `${LOAD}${++runSeq}`;
     try { await game.run(api); } catch (err) { console.error(err); }
     stopTimer();
     played.push(game.id);
@@ -1155,12 +1170,21 @@ async function finale() {
         ${shown.length ? `
         <div class="card awards later" id="awards">
           <h3 class="display">Awards of the night</h3>
-          ${shown.map((a) => `
-            <div class="award">
+          ${shown.map((a) => {
+            // Tied winners share a row, on up to two lines: all of them when that
+            // fits, or two of them and how many more.
+            const all = andList(a.winners.map((w) => w.name));
+            const named = a.winners.length <= 3 && all.length <= 40 ? a.winners : a.winners.slice(0, 2);
+            const more = a.winners.length - named.length;
+            const names = more ? `${named.map((w) => w.name).join(', ')} and ${more}\u00a0more` : all;
+            const detail = a.detail && a.winners.length > 1 ? `${a.detail} each` : a.detail;
+            return `
+            <div class="award ${a.winners.length > 1 ? 'tie' : ''}">
               <span class="what">${esc(a.title)}</span>
-              <span class="who">${bauble(a)}<b>${esc(a.name)}</b></span>
-              ${a.detail ? `<small>${esc(a.detail)}</small>` : ''}
-            </div>`).join('')}
+              ${detail ? `<small>${esc(detail)}</small>` : ''}
+              <span class="who">${named.map((w) => bauble(w)).join('')}<b>${esc(names)}</b></span>
+            </div>`;
+          }).join('')}
         </div>` : ''}
       </div>
     </div>`);
