@@ -237,7 +237,7 @@ If a line breaks a rule on purpose, put `voice-ok` and the reason in a comment o
 - `public/ornament.js` is Ornament Hash. The TV and the phones both load it.
 - `public/practice.html` and `public/practice.js` are the practice page. It shows the TV (`index.html?practice`, the same test mode as `?test`) and a phone in frames, and drives the TV through the `Practice` object at the end of `tv.js`.
 - `public/draw.js` draws and checks drawings. A drawing travels as a list of strokes and stamps, not as a picture.
-- `public/theme.css` is the shared look.
+- `public/theme.css` is the shared look. Text the room has to read on the TV is 30 px or larger, here and in each round's CSS, and a new round should keep to that. The letters on a player's bauble are a mark, so they can be smaller.
 - `public/vendor/` holds the QR code library (qrcode-generator, MIT) and the fonts (Fredoka, OFL, and Mountains of Christmas, Apache 2.0), each with its licence. No page loads anything from another site.
 - `tools/voice-lint.js` checks the words on screen. See [Change the words](#change-the-words).
 

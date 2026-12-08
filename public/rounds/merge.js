@@ -80,6 +80,9 @@
   const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
   const signed = (n) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(n)}` : '0');
   const width = (k) => [230, 230, 230, 230, 220, 200, 186, 170, 156, 146, 134, 124][k] || 124;
+  // The widest mark under a present ("untouched") is 160 px wide at the TV's
+  // smallest text, so small presents stand further apart and two never touch.
+  const gap = (k) => Math.max(26, 174 - width(k));
 
   const TREE = `
     <svg class="merge-tree" viewBox="0 0 600 560" aria-hidden="true">
@@ -170,7 +173,7 @@
             <span class="merge-news">${st.news}</span>
           </div>
           <div class="merge-yard">${TREE}
-            <div class="merge-gifts" style="--w:${width(st.items.length)}px;--gap:${st.items.length > 6 ? 18 : 26}px">${st.items.map((it, i) => gift(it, i, st)).join('')}</div>
+            <div class="merge-gifts" style="--w:${width(st.items.length)}px;--gap:${gap(st.items.length)}px">${st.items.map((it, i) => gift(it, i, st)).join('')}</div>
           </div>
           <div class="merge-foot">${st.foot}</div>
         </div>`;
