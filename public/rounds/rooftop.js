@@ -577,15 +577,16 @@
     const award = (icon, what, key, unit) => {
       const top = Math.max(0, ...people.map((x) => x.s[key]));
       const who = top > 0 ? people.filter((x) => x.s[key] === top) : [];
+      // The tally goes under the title, so tied names have the width to show
+      // in full, two to a line.
       return `
         <div class="card rt-award">
           <span class="rt-aw-icon">${icon}</span>
-          <span class="rt-aw-what">${what}</span>
+          <span class="rt-aw-what">${what}${top > 0 ? `<span class="rt-aw-n">${unit(top)}</span>` : ''}</span>
           <span class="rt-aw-who">${who.length
             ? who.slice(0, 3).map((x) => `<span class="rt-aw-one">${api.bauble(x.p)}<span class="rt-aw-name">${esc(x.p.name)}</span></span>`).join('')
               + (who.length > 3 ? `<span class="rt-aw-more">+${who.length - 3}</span>` : '')
             : '<span class="rt-aw-none">Nobody</span>'}</span>
-          <span class="rt-aw-n">${top > 0 ? unit(top) : '–'}</span>
         </div>`;
     };
     api.show(`

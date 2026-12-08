@@ -90,13 +90,14 @@
 .rt-final .rt-award:nth-child(2) { animation-delay: 0.6s; }
 .rt-final .rt-award:nth-child(3) { animation-delay: 1.2s; }
 .rt-final .rt-aw-icon { flex: none; font-size: 60px; line-height: 1; }
-.rt-final .rt-aw-what { flex: none; width: 440px; font-weight: 600; color: var(--red); }
-.rt-final .rt-aw-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 18px; overflow: hidden; }
-.rt-final .rt-aw-one { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.rt-final .rt-aw-what { flex: none; width: 440px; display: flex; flex-direction: column; gap: 2px; font-weight: 600; line-height: 1.15; color: var(--red); }
+.rt-final .rt-aw-n { font-size: 30px; color: var(--green-2); }
+/* Tied winners wrap, two to a line, with their names in full. */
+.rt-final .rt-aw-who { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; }
+.rt-final .rt-aw-one { display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
 .rt-final .rt-aw-one .bauble { font-size: 50px; }
-.rt-final .rt-aw-name { max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.rt-final .rt-aw-name { min-width: 0; overflow-wrap: anywhere; }
 .rt-final .rt-aw-more, .rt-final .rt-aw-none { color: var(--ink-2); }
-.rt-final .rt-aw-n { flex: none; font-weight: 600; color: var(--green-2); }
 .rt-final .rt-rate { margin-top: 26px; font-size: 34px; color: var(--ice); animation: rt-pop 0.4s ease-out 1.8s both; }
 
 @keyframes rt-fade { from { opacity: 0; transform: translateY(14px); } }
