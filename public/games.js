@@ -165,16 +165,33 @@ const GAMES = [
         return vote('Which sweater wins the ugly contest?', open, items, (item) => item.slogan || 'No slogan');
       }, { seconds: 40 });
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
+      // A vote pays the knitter and the slogan writer the same.
+      const per = api.votePay(100, ballots.size);
       const best = Math.max(...items.map((item) => item.votes));
       for (const item of items) {
         item.win = best > 0 && item.votes === best;
-        api.score(item.pid, item.votes * 100);
-        if (item.by) api.score(item.by, item.votes * 100);
+        api.score(item.pid, item.votes * per);
+        if (item.by) api.score(item.by, item.votes * per);
         if (item.win) api.award?.('Ugliest sweater', item.pid, `${item.votes} ${item.votes === 1 ? 'vote' : 'votes'}`);
       }
       api.sound('fanfare');
       api.show(rack(true));
       api.paint(items);
+      // Each knitter hears how their own sweater did, and the one they wrote the
+      // slogan for: the votes and the points of each.
+      const got = (n) => `${n} ${n === 1 ? 'vote' : 'votes'}, for ${n * per} points`;
+      for (const mine of items) {
+        const p = api.get(mine.pid);
+        if (!p) continue;
+        const theirs = items.find((item) => item.by === mine.pid);
+        const votes = mine.votes + (theirs ? theirs.votes : 0);
+        let text;
+        if (!votes) text = `Nobody voted for your sweater${theirs ? ' or your slogan' : ''}. Legal calls that tasteful.`;
+        else if (!theirs) text = `Your sweater got ${got(mine.votes)}.`;
+        else if (!mine.votes) text = `The sweater with your slogan got ${got(theirs.votes)}. Your own got none.`;
+        else text = `Your sweater got ${got(mine.votes)}. The one with your slogan got ${theirs.votes ? got(theirs.votes) : 'none'}.`;
+        api.view(p, api.wait(votes ? `+${votes * per}` : 'No votes', text));
+      }
       await api.sleep(10000);
     },
   },
@@ -302,11 +319,13 @@ const GAMES = [
       }, { seconds: 40 });
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
       const best = Math.max(...chains.map((chain) => chain.votes));
+      const lead = api.votePay(100, ballots.size);
+      const rest = api.votePay(50, ballots.size);
       for (const chain of chains) {
         chain.win = best > 0 && chain.votes === best;
         const starter = chain.entries[0].pid;
         for (const pid of new Set(chain.entries.map((e) => e.pid))) {
-          if (pid) api.score(pid, chain.votes * (pid === starter ? 100 : 50));
+          if (pid) api.score(pid, chain.votes * (pid === starter ? lead : rest));
         }
       }
       api.sound('fanfare');
@@ -394,13 +413,15 @@ const GAMES = [
         api.show(scene(false));
         await api.sleep(1500 + list.length * 1200);
 
+        let voters = 0;
         if (list.length > 1) {
           // The writers of these catches sit out. The wisher's vote counts double.
           const writers = new Set(list.map((c) => c.pid));
-          const votes = await api.ask(api.players(), (p) => (writers.has(p.pid)
-            ? null
-            : vote(`"${said(wish.text)}" Which catch is the best?`, list, list, (c) => c.text)),
-          { seconds: 30 });
+          const votes = await api.ask(api.players(), (p) => {
+            if (writers.has(p.pid)) return null;
+            voters++;
+            return vote(`"${said(wish.text)}" Which catch is the best?`, list, list, (c) => c.text);
+          }, { seconds: 30 });
           for (const [pid, index] of votes) {
             list[index].votes += pid === wish.pid ? 2 : 1;
             if (pid === wish.pid) list[index].pick = true;
@@ -410,10 +431,11 @@ const GAMES = [
         }
         // This round has many more votes than the others, so each is worth less,
         // or it alone would decide who wins the pack.
+        const per = api.votePay(30, voters);
         const best = Math.max(...list.map((c) => c.votes));
         for (const c of list) {
           c.win = best > 0 && c.votes === best;
-          api.score(c.pid, c.votes * 30);
+          api.score(c.pid, c.votes * per);
         }
         api.sound('fanfare');
         api.show(scene(true));
@@ -434,6 +456,7 @@ const GAMES = [
     mins: 3,
     on: true,
     kind: 'round',
+    final: true, // the pack's final: it plays last and pays double (see tv.js)
     async run(api) {
       const { esc } = api;
       const [letter, example] = LETTERS[Math.floor(Math.random() * LETTERS.length)];
@@ -441,6 +464,7 @@ const GAMES = [
         <div class="center-col">
           <div class="tv-sub">Finish the letter on your phone</div>
           <div class="card prompt-card">${esc(letter)}</div>
+          <div class="tv-tag">Double points</div>
         </div>`);
       const written = await api.ask(api.players(),
         () => ({ kind: 'text', prompt: letter, placeholder: example, max: 70 }),
@@ -500,20 +524,24 @@ const GAMES = [
       };
       api.show(cards(false));
 
-      // Nobody votes for their own letter.
+      // Nobody votes for their own letter. The ballots come first, so the
+      // phones can hear what a vote pays: double, since this is the final.
       const ballots = new Map();
-      const votes = await api.ask(api.players(), (p) => {
+      for (const p of api.players()) {
         const mine = entries.filter((e) => e.pid !== p.pid);
-        if (!mine.length) return null;
-        ballots.set(p.pid, mine);
-        return vote('Which ending is the best?', mine, entries, (e) => e.text);
-      }, { seconds: 40 });
+        if (mine.length) ballots.set(p.pid, mine);
+      }
+      const per = 2 * api.votePay(100, ballots.size);
+      const votes = await api.ask(api.players(), (p) => (ballots.has(p.pid)
+        ? { ...vote('Which ending is the best?', ballots.get(p.pid), entries, (e) => e.text),
+          note: `The last round pays double, so each vote is worth ${per} points.` }
+        : null), { seconds: 40 });
 
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
       const best = Math.max(...entries.map((e) => e.votes));
       for (const e of entries) {
         e.win = best > 0 && e.votes === best;
-        api.score(e.pid, e.votes * 100);
+        api.score(e.pid, e.votes * per);
         if (e.win) api.award?.('Best letter', e.pid, `${e.votes} ${e.votes === 1 ? 'vote' : 'votes'}`);
       }
       api.sound('fanfare');
@@ -524,7 +552,7 @@ const GAMES = [
         if (!p) continue;
         const text = !e.votes ? 'Nobody voted for your letter.'
           : `Your letter got ${e.votes} ${e.votes === 1 ? 'vote' : 'votes'}.${e.win ? ' No letter got more.' : ''}`;
-        api.view(p, api.wait(e.votes ? `+${e.votes * 100}` : 'No votes', text));
+        api.view(p, api.wait(e.votes ? `+${e.votes * per}` : 'No votes', text));
       }
       await api.sleep(8000);
     },

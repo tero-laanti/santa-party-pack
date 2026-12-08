@@ -7,6 +7,8 @@
 // heading above the name on the title card ("Santa's Stopwatch"), and intro, a
 // list of plain-text paragraphs: the round's story, shown on the TV and the
 // phones after the title card and behind the (i) in the host's round picker.
+// final: true marks the pack's final: it plays last wherever GAMES lists it, and
+// its title card and story say "Double points", so its run has to pay double.
 // run is an async function built from these calls:
 //   api.show(html)                 put a scene on the TV
 //   await api.ask(players, view)   show each phone a view and collect the answers
@@ -17,6 +19,10 @@
 //                                  for the last part doesn't cut this one
 //   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
+//   api.votePay(base, voters)      what one vote pays in a round the room votes
+//                                  in: the base, or less of it in a room of more
+//                                  than 10 voters (base × 10 / voters), to the
+//                                  nearest 5. voters is how many got a ballot.
 //   api.award(title, pid, detail)  an award for the final board, such as
 //                                  ('Best sweater', pid, '5 votes'). One per title:
 //                                  winners tied in one run of a round share it.
@@ -872,6 +878,8 @@ function save() {
     current,
     players: [...players.values()].filter((p) => !p.bot)
       .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
+    // What the scoreboards remember, so the next one still shows the change since the last.
+    boards,
   }));
 }
 function restore() {
@@ -889,6 +897,9 @@ function restore() {
     }
     plan = saved.plan || [];
     played = saved.played || [];
+    const b = saved.boards;
+    boards = b && typeof b === 'object' && b.scores && typeof b.scores === 'object'
+      ? { after: Number(b.after) || 0, base: b.base && typeof b.base === 'object' ? b.base : null, scores: b.scores } : null;
     hostPid = saved.host || null;
     // An award saved by an older TV page has one winner.
     awards = (Array.isArray(saved.awards) ? saved.awards : [])
@@ -1043,6 +1054,8 @@ function showWithJoin(html) {
   drawQr(url, $('#scene .join-strip canvas'));
 }
 
+// The pack's final pays double, and its title card and story say so.
+const finalTag = (game) => (game.final ? '<div class="tv-tag">Double points</div>' : '');
 // A round's story: a list of plain-text paragraphs, or nothing.
 function introOf(game) {
   const raw = Array.isArray(game.intro) ? game.intro : typeof game.intro === 'string' ? [game.intro] : [];
@@ -1057,7 +1070,7 @@ async function showIntro(game, name) {
   const ms = Math.min(25000, Math.max(8000, 4000 + (words / 2.5) * 1000));
   showWithJoin(`
     <div class="center-col intro">
-      <div class="tv-title display">${esc(name)}</div>
+      <div class="tv-title display">${esc(name)}</div>${finalTag(game)}
       <div class="card intro-card">${text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
     </div>`);
   for (const p of active()) setView(p, { kind: 'intro', title: name, text });
@@ -1083,20 +1096,39 @@ function nameParts(game) {
   const at = game.name.indexOf(': ');
   return at > 0 ? { series: game.name.slice(0, at), name: game.name.slice(at + 2) } : { series: '', name: game.name };
 }
+// What the scoreboards remember, to show beside each total the points since the
+// scoreboard before: the scores then (base, null on a pack's first board), the
+// scores now, and how many rounds had been played. A board drawn again before
+// another round ends keeps its base, so it shows the same change.
+let boards = null; // { after, base, scores }
 // Everyone on the board, in two columns above eight, with shared places for ties.
-// Each player's place also goes to their phone.
+// Each player's place also goes to their phone. From a pack's second board on,
+// a small +N or −N beside a total is what that player gained or lost since the
+// board before: every round in between counts (the quick ones get no board of
+// their own), and so do the mission points. No change shows nothing.
 function scoreboard(title) {
   const list = onBoard().sort((a, b) => b.score - a.score);
   for (const p of list) p.rank = placeIn(list, p);
   const cols = list.length > 8 ? 2 : 1;
   const top = list.length ? list[0].score : 0;
+  const scores = Object.create(null);
+  for (const p of players.values()) scores[p.pid] = p.score;
+  boards = boards && boards.after === played.length ? { ...boards, scores }
+    : { after: played.length, base: boards ? boards.scores : null, scores };
+  save();
+  const { base } = boards;
+  // Someone who joined after the last board gained all they have.
+  const since = (p) => (base ? p.score - (Object.hasOwn(base, p.pid) ? Number(base[p.pid]) || 0 : 0) : 0);
+  const change = (n) => (n ? `<span class="change ${n < 0 ? 'down' : ''}">${n < 0 ? '−' : '+'}${Math.abs(n)}</span>` : '');
+  const moved = list.some((p) => since(p));
   showWithJoin(`
     <div class="center-col">
       <div class="tv-title display" style="font-size:${title.length > 40 ? 70 : 90}px">${esc(title)}</div>
-      <div class="board" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
+      ${moved ? '<div class="board-note">The small numbers are the points since the last scoreboard.</div>' : ''}
+      <div class="board ${moved ? 'since' : ''}" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
         ${list.map((p, i) => `
           <div class="card line ${top > 0 && p.score === top ? 'first' : ''}" style="animation-delay:${i * 0.08}s">
-            <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
+            <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span>${change(since(p))}<span class="pts">${p.score}</span>
           </div>`).join('')}
       </div>
     </div>`);
@@ -1129,6 +1161,11 @@ function makeApi() {
       p.score += pts;
       if (current) current.gain[pid] = (current.gain[pid] || 0) + pts;
     },
+    // What one vote pays in a round the room votes in. A big room casts more
+    // votes, so above 10 voters each is worth less (base × 10 / voters), and the
+    // round weighs about the same in any room. Rounded to the nearest 5.
+    // voters is how many players got a ballot in that vote.
+    votePay: (base, voters) => Math.round((base * Math.min(1, 10 / (Number(voters) || 1))) / 5) * 5,
     // A round calls this once for each tied winner: in the same run they share
     // the award. A later run of a round replaces it.
     award: (title, pid, detail = '') => {
@@ -1158,11 +1195,13 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   missionsOver = false;
   for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
   checkHost();
+  list.sort((a, b) => !!a.final - !!b.final); // the final plays last, wherever GAMES lists it
   if (!resume) {
     for (const p of players.values()) { p.score = 0; p.rank = ''; p.mission = null; }
     plan = list.map((g) => g.id);
     played = [];
     awards = [];
+    boards = null;
   }
   save();
   const api = makeApi();
@@ -1171,7 +1210,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
     const { series, name } = nameParts(game);
-    showWithJoin(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
+    showWithJoin(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div>${finalTag(game)}</div>`);
     Sound.play(i === 0 ? 'jingle' : 'start');
     for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);

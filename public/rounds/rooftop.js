@@ -1,6 +1,7 @@
 // Rooftop Run: the whole room rides Santa's sleigh over the roofs.
 // Each roof shows two things and a question (which is bigger, older, faster...).
-// Riders who are right stay aboard and share the roof's pile of presents.
+// Riders who are right stay aboard and share the roof's pile of presents. The
+// only rider right out of two or more takes a third of the pile, not all of it.
 // Riders who are wrong fall into the snowbank and lose their sack. A rider can
 // jump off before the reveal and keep the sack. Fallen elves keep guessing from
 // the snowbank for one present a roof. Three rides of up to five roofs; ride 3
@@ -9,6 +10,7 @@
 (() => {
   const RIDES = 3;
   const ROOFS = 5;
+  const LONE_PART = 3; // the only rider right on a roof, out of two or more, takes a third of its pile
   const ASK_S = 10; // seconds to answer a roof
   const ROLL_MS = 2400; // the two numbers roll up for this long
   const REVEAL_MS = 7000; // the whole reveal, fact included
@@ -233,8 +235,10 @@
   // to 10 (1 → 40, 9 → 120, 25 → 200, 100 → 400). A lone rider who delivers Christmas
   // can bank 150+ presents in a big room; at 10 points a present that one ride would
   // decide the whole party. Monte Carlo (8–16 players, 55–80 % right): the round's best
-  // gains about 450–600, a typical player 100–300. Points are paid as presents are
-  // banked, so each payment is points(total after) − points(total before).
+  // gains about 450–600, a typical player 100–300. (Measured when a lone survivor
+  // still took the whole pile. A third takes about 60 points off the best and leaves
+  // a typical player where they were.) Points are paid as presents are banked, so
+  // each payment is points(total after) − points(total before).
   const points = (presents) => 10 * Math.round(4 * Math.sqrt(Math.max(0, presents)));
 
   // ---------- Pictures ----------
@@ -390,7 +394,8 @@
         const riders = list.filter((p) => st(p).where === 'sleigh');
         if (!riders.length) break;
         const pile = k * list.length * mult;
-        const more = Math.ceil(pile / riders.length);
+        // The least a right guess can bring: everyone is right, or (with two aboard) only you are.
+        const more = riders.length === 1 ? pile : Math.ceil(pile / Math.max(riders.length, LONE_PART));
         const sack = st(riders[0]).sack;
         const pair = pickPair(k);
         const bankers = list.filter((p) => st(p).where !== 'sleigh');
@@ -434,7 +439,12 @@
           else if (a.pick === pair.win) out.right.push(p);
           else out.wrong.push(p);
         }
-        const share = out.right.length ? Math.ceil(pile / out.right.length) : 0;
+        // The riders who are right share the pile. A lone survivor, the only one
+        // right out of two or more, takes a third of it, rounded up: the whole
+        // pile for one lucky guess was worth too much. Alone on the sleigh from
+        // the start of the roof, a rider still takes it all.
+        const alone = out.right.length === 1 && riders.length > 1;
+        const share = out.right.length ? Math.ceil(pile / (alone ? LONE_PART : out.right.length)) : 0;
         const notes = new Map(); // pid -> [title, text] for the phone after the reveal
         for (const p of out.jumped) {
           const s = st(p);
@@ -467,8 +477,12 @@
           s.news = 'Right, and still aboard.';
           if (last) {
             bank(p.pid, s.sack, true);
-            notes.set(p.pid, ['Christmas delivered', `Right again. You banked ${plural(s.sack, 'present')}.`]);
-          } else notes.set(p.pid, ['Right', `Your sack holds ${plural(s.sack, 'present')} now. Stay on, or jump off at the next roof.`]);
+            notes.set(p.pid, ['Christmas delivered', alone ? `Only you were right, and with a third of the pile you banked ${plural(s.sack, 'present')}.`
+              : `Right again. You banked ${plural(s.sack, 'present')}.`]);
+          } else {
+            notes.set(p.pid, ['Right', alone ? `Only you were right, so you take a third of the pile. Your sack holds ${plural(s.sack, 'present')} now.`
+              : `Your sack holds ${plural(s.sack, 'present')} now. Stay on, or jump off at the next roof.`]);
+          }
         }
         const lucky = new Set(); // right guesses from the snowbank
         for (const p of bankers) {
@@ -493,10 +507,13 @@
         const lone = out.right.length === 1 ? esc(out.right[0].name) : '';
         if (out.right.length && last) {
           const n = st(out.right[0]).sack;
-          line = lone ? `${lone} delivers Christmas alone and banks <b>${plural(n, 'present')}</b>.`
-            : `${out.right.length} riders deliver Christmas and bank <b>${plural(n, 'present')} each</b>.`;
+          line = alone ? `${lone} delivers Christmas alone with a third of the pile and banks <b>${plural(n, 'present')}</b>.`
+            : lone ? `${lone} delivers Christmas alone and banks <b>${plural(n, 'present')}</b>.`
+              : `${out.right.length} riders deliver Christmas and bank <b>${plural(n, 'present')} each</b>.`;
         } else if (out.right.length) {
-          line = lone ? `${lone} alone was right and takes <b>${plural(share, 'present')}</b>.` : `${out.right.length} riders were right and take <b>${plural(share, 'present')} each</b>.`;
+          line = alone ? `${lone} alone was right and takes a third of the pile, <b>${plural(share, 'present')}</b>.`
+            : lone ? `${lone} was alone on the sleigh and takes the whole pile, <b>${plural(share, 'present')}</b>.`
+              : `${out.right.length} riders were right and take <b>${plural(share, 'present')} each</b>.`;
         } else line = 'Nobody on the sleigh got it right.';
         const fates = [];
         if (out.wrong.length) fates.push(`${names(out.wrong)} went splash`);

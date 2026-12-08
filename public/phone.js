@@ -704,6 +704,7 @@ function choiceView(view) {
   el('span', { class: 'label', text })));
   screen(
     el('div', { class: 'card prompt' }, el('span', { text: view.prompt }), clock),
+    view.note ? el('p', { class: 'hint strong', text: String(view.note) }) : null,
     el('p', { class: 'hint', text: view.nums ? 'The numbers match the TV.' : '' }),
     el('div', { class: 'stack' }, ...buttons),
     status);
