@@ -17,6 +17,10 @@
 //                                  for the last part doesn't cut this one
 //   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
+//   api.votePay(base, voters)      what one vote pays in a round the room votes
+//                                  in: the base, or less of it in a room of more
+//                                  than 10 voters (base × 10 / voters), to the
+//                                  nearest 5. voters is how many got a ballot.
 //   api.award(title, pid, detail)  an award for the final board, such as
 //                                  ('Best sweater', pid, '5 votes'). One per title:
 //                                  winners tied in one run of a round share it.
@@ -1129,6 +1133,11 @@ function makeApi() {
       p.score += pts;
       if (current) current.gain[pid] = (current.gain[pid] || 0) + pts;
     },
+    // What one vote pays in a round the room votes in. A big room casts more
+    // votes, so above 10 voters each is worth less (base × 10 / voters), and the
+    // round weighs about the same in any room. Rounded to the nearest 5.
+    // voters is how many players got a ballot in that vote.
+    votePay: (base, voters) => Math.round((base * Math.min(1, 10 / (Number(voters) || 1))) / 5) * 5,
     // A round calls this once for each tied winner: in the same run they share
     // the award. A later run of a round replaces it.
     award: (title, pid, detail = '') => {
