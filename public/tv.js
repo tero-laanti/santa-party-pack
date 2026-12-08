@@ -12,6 +12,9 @@
 //   await api.ask(players, view)   show each phone a view and collect the answers
 //   api.channel(players, view, onEvent)  a live view: phones send events at any
 //                                  time and the TV changes their views on the fly
+//   api.step()                     a live view moves on to its next part (say, from
+//                                  the grab to the reveal), so a host's Skip meant
+//                                  for the last part doesn't cut this one
 //   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
 //   api.award(title, pid, detail)  an award for the final board, such as
@@ -101,9 +104,10 @@ let phase = 'lobby';
 let joinOrigin = location.origin;
 let pending = null; // the ask in progress
 let askSeq = 0;
-// Goes up whenever a question or a live view opens or closes. The host's phone
-// sends it back with a skip, so a skip that arrives after the step it was meant
-// for has ended does not land on the next one.
+// Goes up whenever a question or a live view opens or closes, a wait starts
+// outside them, or a live view moves on (api.step). The host's phone sends it
+// back with a skip, so a skip that arrives after the step it was meant for has
+// ended does not land on the next one.
 let skipStep = 0;
 let botSeq = 0;
 let ending = false; // the host ended the pack early
@@ -237,7 +241,7 @@ const Sound = (() => {
 // not every browser speaks.
 function speak(words, onWord) {
   if (ending) return Promise.resolve();
-  return new Promise((resolve) => {
+  const reading = new Promise((resolve) => {
     let lit = -1;
     let settled = false;
     let spoken = false; // the voice reports word boundaries
@@ -288,6 +292,8 @@ function speak(words, onWord) {
       synth.speak(say);
     } catch { voiceDone = true; }
   });
+  waitStep();
+  return reading;
 }
 
 // ---------- Network ----------
@@ -551,6 +557,16 @@ function inPlay() {
 
 // ---------- Host controls: skip a step, or end the pack ----------
 const naps = new Set(); // ways to end the waits in progress early
+// A new step: the host's phone hears its number, and a skip for the last one is ignored.
+function nextStep() {
+  skipStep++;
+  refreshHost();
+}
+// A wait outside a question and a live view is a step of its own. One inside
+// them is part of that step: a live view marks its parts with api.step().
+function waitStep() {
+  if (!pending && !liveRoutes.size) nextStep();
+}
 // A wait the host can skip. The round can also end it itself: wait.end().
 function nap(ms) {
   if (ending) {
@@ -565,6 +581,7 @@ function nap(ms) {
     naps.add(done);
   });
   wait.end = done;
+  waitStep();
   return wait;
 }
 function skip() {
@@ -1060,6 +1077,7 @@ function makeApi() {
     ask, esc, sleep: nap, shuffle, pick, bauble, initial, ordinal, andList, speak, banner,
     show: (html) => { if (!ending) show(html); },
     channel,
+    step: () => { if (!ending) nextStep(); },
     sound: (name) => { if (!ending) Sound.play(name); },
     get: (pid) => players.get(pid),
     view: (p, view) => { if (!ending) setView(p, view); },

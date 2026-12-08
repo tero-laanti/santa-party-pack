@@ -238,8 +238,12 @@ function showMe(m) {
   if (skipHold && (!h || h.phase !== 'play' || !h.open || h.step !== holdStep)) stopHold();
   steady(() => showBars(m));
   if (sheet.kind && (!h || h.phase !== sheet.phase)) closeSheet();
-  else if (sheet.kind) sheet.refresh();
+  else if (sheet.kind && sheetData(h) !== sheet.data) sheet.refresh();
 }
+// What the host's sheets show. The TV sends the host controls at every step,
+// and an open sheet is only built again when something in it changed, so a tap
+// on it isn't lost.
+const sheetData = (h) => JSON.stringify(h ? [h.phase, h.people, h.agents, h.players, h.resume, h.games] : null);
 function showBars(m) {
   $('#bar').hidden = false;
   $('#me-bauble').style.setProperty('--c', m.color);
@@ -355,11 +359,14 @@ $('#host-note').addEventListener('click', () => { $('#host-note').hidden = true;
 $('#host-tonttu').addEventListener('click', () => openSheet('tonttu', 'play', tonttuSheet));
 
 // A sheet over the screen for the host: pick the rounds, or award a mission.
-const sheet = { kind: null, phase: null, refresh: () => {} };
+const sheet = { kind: null, phase: null, data: null, refresh: () => {} };
 function openSheet(kind, phase, build) {
   sheet.kind = kind;
   sheet.phase = phase;
-  sheet.refresh = () => $('#sheet').replaceChildren(...build().filter(Boolean));
+  sheet.refresh = () => {
+    sheet.data = sheetData(me && me.host);
+    $('#sheet').replaceChildren(...build().filter(Boolean));
+  };
   sheet.refresh();
   $('#sheet').hidden = false;
   $('#sheet').scrollTop = 0;

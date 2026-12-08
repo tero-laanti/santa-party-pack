@@ -351,6 +351,7 @@ const RACE = {
         </div>
       </div>`);
     await api.sleep(8000);
+    api.step(); // the race starts: a skip meant for the rules card doesn't end it
     const wait = api.sleep(CAP);
     if (!over) next();
     api.timer(CAP / 1000);
