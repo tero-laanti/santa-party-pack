@@ -18,14 +18,15 @@
   <button class="chip mission" id="me-mission" hidden>🕵 Mission</button>
   <span class="score" id="me-score"><b id="me-points"></b><small id="me-rank"></small></span>
 </div>
-<main id="main"></main>
+<!-- At the top, away from the Send and Done buttons at the bottom of a view. -->
 <div class="hostbar" id="hostbar" hidden>
-  <span id="host-label">Host</span>
+  <span class="host-me"><span id="host-label">Host</span><small id="host-count"></small></span>
   <button class="chip go" id="host-start" hidden>Pick rounds and start</button>
-  <button class="chip" id="host-skip" hidden>Skip this step</button>
-  <button class="chip spy" id="host-tonttu" hidden>🕵 Tonttu!</button>
+  <button class="chip skip" id="host-skip" hidden>Skip</button>
   <button class="chip" id="host-end" hidden>End game</button>
+  <button class="chip spy" id="host-tonttu" hidden>🕵 Tonttu!</button>
 </div>
+<main id="main"></main>
 <div class="sheet" id="sheet" hidden></div>
 <div class="secret" id="secret" hidden></div>
 <div class="veil" id="veil" hidden>

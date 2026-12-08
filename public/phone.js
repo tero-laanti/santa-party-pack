@@ -182,6 +182,9 @@ function onMessage(m) {
     tvOffTimer = setTimeout(() => {
       if (!tvOn) veil('The TV is still away', `No game is open with the code ${room} right now.`, true);
     }, 30000);
+  } else if (m.t === 'me') {
+    // Your header or the host controls changed without a new view.
+    if (seenView) showMe(m.me);
   } else if (m.t === 'view') {
     seenView = true;
     veil(null);
@@ -215,19 +218,51 @@ function showMe(m) {
   $('#hostbar').hidden = !h;
   if (h) {
     const lobby = h.phase === 'lobby';
-    $('#host-label').textContent = lobby ? `Host · ${h.players} in` : 'Host';
+    $('#host-count').textContent = lobby ? `${h.players} in the room` : '';
     $('#host-start').hidden = !lobby;
     $('#host-start').textContent = h.resume ? 'Continue or start' : 'Pick rounds and start';
-    $('#host-skip').hidden = lobby;
-    $('#host-end').hidden = lobby;
-    $('#host-tonttu').hidden = lobby || !(h.agents && h.agents.length);
+    $('#host-skip').hidden = h.phase !== 'play';
+    if (!skipping) $('#host-skip').textContent = h.open ? 'Hold to skip' : 'Skip';
+    $('#host-end').hidden = h.phase !== 'play';
+    $('#host-tonttu').hidden = h.phase !== 'play' || !(h.agents && h.agents.length);
   }
   if (sheet.kind && (!h || h.phase !== sheet.phase)) closeSheet();
   else if (sheet.kind) sheet.refresh();
 }
 
 // ---------- Host controls ----------
-$('#host-skip').addEventListener('click', () => send({ t: 'host', action: 'skip' }));
+// Skip is one tap between questions. While a question is open it closes it for
+// everyone, so it takes a one-second hold, with the button filling up as you hold.
+const SKIP_HOLD_MS = 1000;
+let skipHold = null;
+let skipping = null; // the label says "Skipping…" for a moment after a skip
+function skipNow() {
+  send({ t: 'host', action: 'skip' });
+  const btn = $('#host-skip');
+  btn.textContent = 'Skipping…';
+  clearTimeout(skipping);
+  skipping = setTimeout(() => { skipping = null; showMe(me); }, 1500);
+}
+const skipOpen = () => !!(me && me.host && me.host.open);
+$('#host-skip').addEventListener('pointerdown', (e) => {
+  if (!skipOpen() || skipping) return; // a tap does it (see click)
+  e.preventDefault();
+  const btn = $('#host-skip');
+  try { btn.setPointerCapture(e.pointerId); } catch {}
+  btn.classList.add('holding');
+  clearTimeout(skipHold);
+  skipHold = setTimeout(() => { skipHold = null; btn.classList.remove('holding'); skipNow(); }, SKIP_HOLD_MS);
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  $('#host-skip').addEventListener(type, () => {
+    if (!skipHold) return;
+    clearTimeout(skipHold);
+    skipHold = null;
+    $('#host-skip').classList.remove('holding');
+  });
+}
+$('#host-skip').addEventListener('click', () => { if (!skipOpen() && !skipping) skipNow(); });
+$('#host-skip').addEventListener('contextmenu', (e) => e.preventDefault());
 $('#host-end').addEventListener('click', () => {
   if (confirm('End the game now and show the final scores?')) send({ t: 'host', action: 'end' });
 });
@@ -396,7 +431,7 @@ function deckView(view) {
         art('orn-big', Ornament.svg(bits)),
         el('div', { class: 'hash', text: Ornament.hash(bits) }),
         el('p', { class: 'radar', text: radarText() }),
-        el('p', { class: 'hint', text: me && me.host ? 'Start the game from the bar at the bottom when everyone is in.' : 'The host starts the game when everyone is in.' }),
+        el('p', { class: 'hint', text: me && me.host ? 'Start the game from the host bar at the top when everyone is in.' : 'The host starts the game when everyone is in.' }),
         el('button', { class: 'chip big again', text: 'Change my answers', onclick: () => { bits.fill(null); tell(); draw(); } }));
       return;
     }

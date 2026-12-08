@@ -445,6 +445,9 @@ function aboutMe(p) {
       }
       : {
         phase,
+        // Skip throws away unsent work while a question or a live view is open,
+        // so the phone asks for a hold then.
+        open: !!pending || liveRoutes.size > 0,
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
@@ -489,14 +492,20 @@ function nap(ms) {
   return wait;
 }
 function skip() {
-  if (pending) pending.finish();
+  if (pending) closeEarly(pending);
   else for (const done of [...naps]) done();
 }
 function endPack() {
   ending = true;
-  skip();
+  if (pending) { pending.skipped = true; pending.finish(); }
   for (const done of [...naps]) done();
 }
+// What the host's phone shows changes when a question opens or closes, or the
+// host changes, without a new view: send it on its own.
+function pushMe(p, note) {
+  if (p && !p.bot && p.online) tell(p.pid, { t: 'me', me: aboutMe(p), ...(note ? { note } : {}) });
+}
+function refreshHost() { pushMe(vip()); }
 
 // Shows each player the view from makeView(player) and resolves with a Map of
 // pid -> answer once everyone still connected has answered, or when time is up.
@@ -519,11 +528,13 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       pending = null;
       stopTimer();
       const missing = job.expect.filter((p) => !job.answers.has(p.pid));
-      for (const p of missing) setView(p, waitView('Time is up', 'Look at the TV.'));
+      for (const p of missing) setView(p, waitView(job.skipped ? 'The host moved on' : "Time's up", 'Look at the TV.'));
       Sound.play(missing.length ? 'timeUp' : 'allIn');
+      refreshHost();
       setTimeout(() => { renderWho(null); resolve(job.answers); }, 700);
     };
     if (onLive) liveRoutes.set(job.id, (p, v) => { if (job.views.has(p.pid)) onLive(p, v); });
+    pending = job;
     for (const p of list) {
       const view = makeView(p);
       if (!view) { setView(p, waitView('Sit this one out', 'Look at the TV.')); continue; }
@@ -533,7 +544,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       setView(p, full);
       if (p.bot) botAnswer(job, p, full);
     }
-    pending = job;
+    refreshHost();
     clock(job);
     startTimer(seconds);
     renderWho(job);
@@ -623,6 +634,24 @@ function hurry(job) {
   }
 }
 
+// The host skips an open question. It closes the way the hurry rule does,
+// with a few seconds left, so the phones send what they have first.
+const SKIP_S = 3;
+function closeEarly(job) {
+  if (job.done || job.skipped) return;
+  job.skipped = true;
+  if (job.endAt - Date.now() <= SKIP_S * 1000) return;
+  job.endAt = Date.now() + SKIP_S * 1000;
+  clock(job);
+  startTimer(SKIP_S, Math.min(1, SKIP_S / job.seconds));
+  for (const p of job.expect) {
+    if (job.answers.has(p.pid)) continue;
+    const view = { ...job.views.get(p.pid), endAt: job.endAt };
+    job.views.set(p.pid, view);
+    setView(p, view);
+  }
+}
+
 function checkDone(job) {
   if (job.done) return;
   const now = Date.now();
@@ -684,11 +713,12 @@ function channel(list, makeView, onEvent) {
     const kind = KINDS[views.get(p.pid).kind];
     if (p.bot && kind && kind.live) botLive(id, p, views.get(p.pid), kind);
   }
+  refreshHost();
   return {
     id,
     view: (p) => views.get(p.pid),
     update(p, changes) { const old = views.get(p.pid); if (old) put(p, { ...old, ...changes }); },
-    close() { liveRoutes.delete(id); },
+    close() { if (liveRoutes.delete(id)) refreshHost(); },
   };
 }
 
