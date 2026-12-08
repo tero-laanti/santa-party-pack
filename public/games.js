@@ -6,12 +6,13 @@
 // Add a round by adding an entry to GAMES.
 'use strict';
 
+// Each letter's opening, and an example ending for the phone's empty answer box.
 const LETTERS = [
-  'Dear Santa, all I want for Christmas is…',
-  'Dear Santa, I would like to return last year\'s present, because…',
-  'Dear Santa, the office coffee machine has asked me to tell you…',
-  'Dear Santa, I was good all year, except for the time I…',
-  'Dear Santa, the office needs one thing, and it is…',
+  ['Dear Santa, all I want for Christmas is…', 'a January with no meetings'],
+  ["Dear Santa, I'd like to return last year's present, because…", 'it was the wrong size'],
+  ['Dear Santa, the office coffee machine has asked me to tell you…', 'it needs descaling'],
+  ['Dear Santa, I was good all year, except for the time I…', "forgot a colleague's birthday"],
+  ["Dear Santa, the office needs one thing, and it's…", 'a second fridge'],
 ];
 
 const BOT_WISHES = [
@@ -66,8 +67,8 @@ const GAMES = [
   MORE.race,
   {
     id: 'sweater',
-    name: 'Ugly sweater',
-    blurb: 'Knit a sweater. Someone else gives it a slogan.',
+    name: 'Ugly Sweater',
+    blurb: 'Knit an ugly sweater and let someone else write its slogan.',
     intro: [
       'Marketing wants a new company Christmas sweater and has asked the staff to design it. Legal has asked for something tasteful.',
       'Knit the ugliest sweater you can on your phone. Someone else writes its slogan, and the room votes for the best one.',
@@ -82,13 +83,13 @@ const GAMES = [
       // 1. Everyone knits a sweater.
       center(`<div class="tv-sub">On your phone</div>
         <div class="card prompt-card">Knit the ugliest Christmas sweater you can.</div>
-        <div class="tv-sub">Draw on it and stamp it. Someone else writes the slogan.</div>`);
+        <div class="tv-sub">Draw on it and add stamps, then someone else writes the slogan.</div>`);
       const drawn = await api.ask(api.players(),
         () => ({ kind: 'draw', prompt: 'Knit the ugliest Christmas sweater you can.' }),
         { seconds: 90 });
       const items = api.shuffle([...drawn].map(([pid, drawing]) => ({ pid, drawing, slogan: '', by: null, votes: 0 })));
       if (items.length < 2) {
-        center('<div class="tv-sub">The contest needs at least two sweaters. Next round.</div>');
+        center('<div class="tv-sub">Not enough sweaters came in for a contest. Legal is relieved.</div>');
         await api.sleep(3500);
         return;
       }
@@ -128,9 +129,10 @@ const GAMES = [
       const part = (html) => `<span class="nm">${html}</span>`;
       const who = (pid) => esc(api.get(pid).name);
       const credit = (item) => {
-        if (!item.by) return part(cols <= 4 ? `Knitted by ${who(item.pid)}` : who(item.pid));
+        const knit = (html) => (cols <= 4 ? `Knitted by ${part(html)}` : html);
+        if (!item.by) return part(knit(who(item.pid)));
         return cols <= 4
-          ? `${part(`Knitted by ${who(item.pid)},`)} ${part(`slogan by ${who(item.by)}`)}`
+          ? `${part(knit(`${who(item.pid)},`))} ${part(`slogan by ${part(who(item.by))}`)}`
           : `${part(`${who(item.pid)}&nbsp;&amp;`)} ${part(who(item.by))}`;
       };
       const rack = (reveal) => `
@@ -181,8 +183,8 @@ const GAMES = [
   MORE.census,
   {
     id: 'chain',
-    name: 'Chimney whispers',
-    blurb: 'Write it, draw it, guess it, pass it on.',
+    name: 'Chimney Whispers',
+    blurb: 'Broken telephone with drawings, then a replay of where it went wrong.',
     intro: [
       'Wishes travel to Korvatunturi through the chimneys, and every chimney garbles them a little. Nobody has found the bug yet.',
       'Write a line for the next elf to draw. The elf after that describes the drawing, and so on down the chimney. Then the room votes for the funniest chain.',
@@ -199,7 +201,7 @@ const GAMES = [
       const order = api.shuffle(api.players());
       const n = order.length;
       if (n < 3) {
-        center('<div class="tv-sub">Chimney whispers needs at least three players. Next round.</div>');
+        center('<div class="tv-sub">Chimney Whispers needs at least three elves to get anything wrong.</div>');
         await api.sleep(3500);
         return;
       }
@@ -229,8 +231,8 @@ const GAMES = [
             return { kind: 'text', prompt: 'Write something for the next elf to draw.', placeholder: scene, idea: scene, max: 60 };
           }
           // No stamps here: a reindeer stamp for "Rudolph…" would give the game away.
-          if (job.kind === 'draw') return { kind: 'draw', template: 'blank', stamps: false, prompt: `Draw this: ${job.last.text}` };
-          return { kind: 'text', prompt: 'What is this? Describe it for the next elf.', drawing: job.last.drawing, placeholder: 'It looks like…', max: 60 };
+          if (job.kind === 'draw') return { kind: 'draw', template: 'blank', stamps: false, prompt: `Draw this: ${job.last.text}` }; // voice-ok: the colon introduces the line to draw
+          return { kind: 'text', prompt: "What's this? Describe it for the next elf.", drawing: job.last.drawing, placeholder: 'It looks like…', max: 60 };
         }, { seconds: drawing ? 75 : 45, botLines: SCENES });
         for (const [pid, value] of got) {
           const job = jobs.get(pid);
@@ -269,14 +271,13 @@ const GAMES = [
         const first = chain.entries[0];
         const last = chain.entries[chain.entries.length - 1];
         if (chain.entries.length === 1) return [first.text, '(nobody picked it up)'];
-        return [first.text, `→ ${last.text || 'a drawing'}`];
+        return [first.text, last.text || '(nobody described the last drawing)'];
       };
-      // One column up to six chains. In two columns a chain's start and end get
-      // a line each, so a long start can't push its end off the card.
+      // One column up to six chains, then two. A chain's start and end get a
+      // line each, the start small above the end, so a long start can't push
+      // its end off the card.
       const cols = chains.length > 6 ? 2 : 1;
-      const label = (chain) => (cols === 1
-        ? `<span>${esc(ends(chain).join(' '))}</span>`
-        : `<span class="ends">${ends(chain).map((text) => `<span>${esc(text)}</span>`).join('')}</span>`);
+      const label = (chain) => `<span class="ends">${ends(chain).map((text) => `<span>${esc(text)}</span>`).join('')}</span>`;
       const list = (reveal) => `
         <div class="center-col">
           <div class="tv-sub">${reveal ? 'The best whispers' : 'Which chain was the funniest?'}</div>
@@ -320,8 +321,8 @@ const GAMES = [
   ROUNDS.casino,
   {
     id: 'wishes',
-    name: 'Secret Santa from hell',
-    blurb: 'Make a wish. The others grant it, with a catch.',
+    name: 'Secret Santa from Hell',
+    blurb: 'Your wish comes true, but someone else writes the catch.',
     intro: [
       'The Secret Santa budget was cut to zero, so this year everyone gets a wish granted instead. HR wrote the fine print.',
       'Make a wish on your phone. The others grant it, each with a catch, and the room votes for the best catch.',
@@ -332,13 +333,15 @@ const GAMES = [
     async run(api) {
       const { esc } = api;
       const center = (html) => api.show(`<div class="center-col">${html}</div>`);
+      // A wish ends its own sentence, inside the quotes.
+      const said = (text) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 
       // 1. Up to eight people make a wish; a bigger room would take too long.
       // They are picked before anyone writes, so no wish is thrown away.
       const wishers = new Set(api.shuffle(api.players()).slice(0, 8).map((p) => p.pid));
       const everyone = api.players().length <= 8;
       center(`<div class="tv-sub">${everyone ? 'On your phone' : 'Santa picked these elves to make a wish'}</div>
-        ${everyone ? '' : `<div class="tv-sub">${esc([...wishers].map((pid) => api.get(pid).name).join(', '))}</div>`}
+        ${everyone ? '' : `<div class="tv-sub">${esc(api.andList([...wishers].map((pid) => api.get(pid).name)))}</div>`}
         <div class="card prompt-card">Dear Santa, I wish…</div>
         <div class="tv-sub">Keep it short. ${everyone ? 'The others get' : 'Everyone else gets'} to grant it.</div>`);
       const wished = await api.ask(api.players(),
@@ -366,9 +369,7 @@ const GAMES = [
           const wish = (hands.get(p.pid) || [])[n];
           if (!wish) return null;
           dealt.set(p.pid, wish);
-          // The wish ends its own sentence, inside the quotes.
-          const said = /[.!?…]$/.test(wish.text) ? wish.text : `${wish.text}.`;
-          return { kind: 'text', prompt: `${api.get(wish.pid).name}: "${said}" Grant it, with a catch.`, placeholder: 'You do, but…', max: 90 };
+          return { kind: 'text', prompt: `${api.get(wish.pid).name}: "${said(wish.text)}" Grant it, with a catch.`, placeholder: 'You do, but…', max: 90 };
         }, { seconds: 50, botLines: BOT_CATCHES });
         for (const [pid, text] of got) dealt.get(pid).catches.push({ pid, text, votes: 0, pick: false });
       }
@@ -385,7 +386,7 @@ const GAMES = [
               ${list.map((c, i) => `
                 <div class="card answer ${reveal && c.win ? 'win' : ''}" style="animation-delay:${i * 0.5}s">
                   ${list.length > 1 ? `<span class="num">${i + 1}</span>` : ''}${esc(c.text)}
-                  ${reveal ? `<div class="by">${api.bauble(api.get(c.pid))}${esc(api.get(c.pid).name)}${c.pick ? ` · ${esc(wisher.name)}'s pick` : ''}</div>
+                  ${reveal ? `<div class="by">${api.bauble(api.get(c.pid))}${esc(api.get(c.pid).name)}${c.pick ? ` (${esc(wisher.name)}'s pick)` : ''}</div>
                               <div class="votes">${c.votes}</div>` : ''}
                 </div>`).join('')}
             </div>
@@ -398,7 +399,7 @@ const GAMES = [
           const writers = new Set(list.map((c) => c.pid));
           const votes = await api.ask(api.players(), (p) => (writers.has(p.pid)
             ? null
-            : vote(`"${wish.text}" Which catch is the best?`, list, list, (c) => c.text)),
+            : vote(`"${said(wish.text)}" Which catch is the best?`, list, list, (c) => c.text)),
           { seconds: 30 });
           for (const [pid, index] of votes) {
             list[index].votes += pid === wish.pid ? 2 : 1;
@@ -425,7 +426,7 @@ const GAMES = [
   {
     id: 'letters',
     name: 'Letters to Santa',
-    blurb: 'Finish the letter. Vote for the best ending.',
+    blurb: 'How does your letter end?',
     intro: [
       "The mailroom is behind, and half of this year's letters arrived torn in two. Santa still wants to read every one on Christmas Eve.",
       'Finish the letter on your phone. The room votes for the best ending.',
@@ -435,19 +436,19 @@ const GAMES = [
     kind: 'round',
     async run(api) {
       const { esc } = api;
-      const letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+      const [letter, example] = LETTERS[Math.floor(Math.random() * LETTERS.length)];
       api.show(`
         <div class="center-col">
           <div class="tv-sub">Finish the letter on your phone</div>
           <div class="card prompt-card">${esc(letter)}</div>
         </div>`);
       const written = await api.ask(api.players(),
-        () => ({ kind: 'text', prompt: letter, placeholder: 'Your ending', max: 70 }),
+        () => ({ kind: 'text', prompt: letter, placeholder: example, max: 70 }),
         { seconds: 60 });
 
       const entries = api.shuffle([...written].map(([pid, text]) => ({ pid, text, votes: 0 })));
       if (entries.length < 2) {
-        api.show('<div class="center-col"><div class="tv-sub">Santa needs at least two letters. Next round.</div></div>');
+        api.show(`<div class="center-col"><div class="tv-sub">${entries.length ? 'Only one letter' : 'No letters'} arrived, and the mailroom takes the night off.</div></div>`);
         await api.sleep(3500);
         return;
       }

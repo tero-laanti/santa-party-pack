@@ -39,13 +39,11 @@ const TONTTU = {
     api.deal(new Map(crew.map((p, i) => [p.pid, { target: crew[(i + 1) % crew.length].pid, word: words[i % words.length] }])));
     api.show(`
       <div class="center-col">
-        <div class="tv-sub">Look at your phone: you have a secret mission</div>
+        <div class="tv-sub">There's a secret mission on your phone.</div>
         <div class="card rules">
-          <div><b>1.</b> Get your <b>target</b> to say your <b>secret word</b> out loud.</div>
-          <div><b>2.</b> Don't say the word yourself. Steer the conversation.</div>
-          <div><b>3.</b> When they say it, shout <b>“Tonttu!”</b> and show the host your phone.
-            The host gives you <b>${MISSION_POINTS} points</b>.</div>
-          <div><b>4.</b> Missions run all game. And someone is after <i>you</i>…</div>
+          <div>Get your target to say your secret word out loud. Steer the conversation, but never say it yourself.</div>
+          <div>When they say it, shout <b>"Tonttu!"</b>, then hold <b>🕵 Mission</b> and show the host for ${MISSION_POINTS} points.</div>
+          <div>Missions run all game. And someone is after <i>you</i>…</div>
         </div>
       </div>`);
     await api.ask(crew, (p) => {
@@ -76,7 +74,7 @@ async function missionDebrief(api) {
           return `<div class="card line ${p.mission.done ? 'won' : ''}" style="animation-delay:${i * 0.12}s">
             ${api.bauble(p)}<span class="who">${esc(p.name)}</span><span class="to">→</span>
             ${t ? api.bauble(t) : ''}<span class="who">${esc(t ? t.name : '?')}</span>
-            <span class="word">“${esc(p.mission.word)}”</span><span class="mark">${p.mission.done ? '✓' : '✗'}</span>
+            <span class="word">"${esc(p.mission.word)}"</span><span class="mark">${p.mission.done ? '✓' : '✗'}</span>
           </div>`;
         }).join('')}
       </div>
@@ -84,7 +82,7 @@ async function missionDebrief(api) {
   for (const p of agents) {
     const t = api.get(p.mission.target);
     api.view(p, api.wait('Mission debrief', p.mission.done
-      ? 'You completed your mission.'
+      ? `You got ${t ? t.name : 'your target'} to say it. Not bad.`
       : `Your target was ${t ? t.name : 'someone who left early'}, and the word was "${p.mission.word}".`));
   }
   api.sound('drumroll');
@@ -127,17 +125,17 @@ async function ornamentCheck(api) {
         <div class="card check" style="animation-delay:0.2s">
           <h3>The office ornament</h3>
           ${Ornament.svg(consensus, 'big')}
-          <p>${consensus.map((b, i) => (b === null ? '<b>merge conflict</b>' : esc(Ornament.CARDS[i].short[b]))).join(' · ')}</p>
+          <p>${consensus.map((b, i) => esc(b === null ? Ornament.CARDS[i].short.join(' or ') : Ornament.CARDS[i].short[b])).join(', ')}</p>
         </div>
         <div class="card check" style="animation-delay:3s">
-          <h3>${groups.length ? 'Hash collisions' : 'No collisions. Closest pair'}</h3>
+          <h3>${groups.length ? 'Hash collisions' : 'No collisions, but these two came close'}</h3>
           ${pair}
           <p class="plus">+50 each</p>
         </div>
         <div class="card check" style="animation-delay:6s">
           <h3>Snowflake Server</h3>
           ${Ornament.svg(flakes[0].orn, 'big')}
-          <p>${names(flakes)}: the rarest answers in the room</p>
+          <p>${names(flakes)} gave the rarest answers in the room</p>
           <p class="plus">+100</p>
         </div>
       </div>
@@ -167,7 +165,7 @@ async function ornamentCheck(api) {
 const RACE = {
   id: 'race',
   name: 'Gift Race Condition',
-  blurb: 'Load the sleigh together, one tap each. Two at once and it tips over.',
+  blurb: 'Load the sleigh one tap each, and never two at once.',
   intro: [
     'IT moved the sleigh loading system to microservices over the weekend. Nobody added a lock.',
     'Load the presents together, one tap each, without talking. If two elves tap at the same moment, the sleigh tips over and you start again.',
@@ -211,8 +209,8 @@ const RACE = {
 
     const draw = () => api.show(`
       <div class="race">
-        <div class="race-head tv-sub">${attempt ? `Attempt ${attempt} · ` : ''}Load <b>${target}</b> presents · everyone taps once
-          ${mutex ? '<span class="badge">🔒 mutex</span>' : ''}</div>
+        <div class="race-head tv-sub">Load <b>${target}</b> presents${attempt ? ` <span class="badge">Attempt ${attempt}</span>` : ''}
+          ${mutex ? '<span class="badge">mutex</span>' : ''}</div>
         <div class="race-main">
           <div class="sleigh ${look}">
             <div class="load">${commits.map((c, i) => {
@@ -227,7 +225,7 @@ const RACE = {
             </svg>
           </div>
           <div class="race-side">
-            <div class="counter"><b>${commits.length}</b> / ${target}</div>
+            <div class="counter"><b>${commits.length}</b> of ${target}</div>
             <div class="news">${news}</div>
             <pre class="terminal">${esc(log.slice(-6).join('\n'))}</pre>
           </div>
@@ -284,19 +282,19 @@ const RACE = {
       fails++;
       best = Math.max(best, commits.length);
       for (const pid of [a, b]) blame.set(pid, (blame.get(pid) || 0) + 1);
-      news = `<b>MERGE CONFLICT</b> on present #${n}: ${esc(name(a))} and ${esc(name(b))} committed at once.`;
+      news = `<b>MERGE CONFLICT</b> on present #${n}. ${esc(name(a))} and ${esc(name(b))} tapped together.`;
       log.push('CONFLICT (content): merge conflict in sleigh.json', `$ git reset --hard HEAD~${commits.length}`);
       look = 'tipped';
       draw();
       look = '';
       api.sound('crash');
-      for (const q of crew) ch.update(q, { state: 'conflict', note: `${name(a)} and ${name(b)} committed at once.` });
+      for (const q of crew) ch.update(q, { state: 'conflict', note: `${name(a)} and ${name(b)} tapped together.` });
       later(2600, () => {
         // After two conflicts a mutex keeps order: a tap within a second of a
         // commit bounces off instead of clashing, so the release can still ship.
         if (fails === 2) {
           mutex = true;
-          news = '🔒 A senior elf added a <b>mutex</b>: after each commit, everyone is locked for one second.';
+          news = 'A senior elf has added a <b>mutex</b>. After each present, everyone waits a second.';
         } else news = '';
         next();
       });
@@ -337,7 +335,7 @@ const RACE = {
         log.push(`[ci-bot] auto-commit for ${lazy.name}`);
         tap(lazy, api.now(), attempt);
       } else if (quiet > 5000) {
-        const line = `Waiting for: ${esc(api.andList(waiting.map((q) => q.name)))}`;
+        const line = `Still waiting for ${esc(api.andList(waiting.map((q) => q.name)))}.`;
         if (news !== line) { news = line; draw(); }
       }
     }, 1000);
@@ -345,9 +343,8 @@ const RACE = {
     api.show(`
       <div class="center-col">
         <div class="card rules">
-          <div>Load <b>${target} presents</b> onto Santa's sleigh.</div>
-          <div>Each of you loads one present with a tap on <b>COMMIT</b>, without talking or taking turns.</div>
-          <div>Two taps at once is a <b>merge conflict</b>: the sleigh tips over and you start again.</div>
+          <div>Load <b>${target} presents</b> with one tap each, without talking.</div>
+          <div>If two of you tap together, the sleigh tips over.</div>
         </div>
       </div>`);
     await api.sleep(8000);
@@ -368,23 +365,24 @@ const RACE = {
     const culprits = [...blame].sort((x, y) => y[1] - x[1]).map(([pid, n]) => `${name(pid)}${n > 1 ? ` (${n})` : ''}`);
     look = shipped ? 'shipped' : '';
     news = shipped
-      ? `<b>SHIPPED.</b> Release 24.12 is out. Everyone gets +${pts}${mutex ? '' : ', double for doing it without a mutex'}.`
-      : `<b>Partial rollout:</b> ${best} of ${target} presents. Everyone gets +${pts}.`;
+      ? `<b>SHIPPED.</b> Release 24.12 is out${mutex ? ' with a mutex' : ' and nobody needed a mutex'}, so it's +${pts} each.`
+      : `<b>Partial rollout.</b> The best try got ${best} of ${target} presents on the sleigh${pts ? `, so it's +${pts} each` : ''}.`;
     log.push(shipped ? '$ git push origin release-24.12   # shipped' : '$ git push --force   # partial rollout');
     draw();
     api.sound(shipped ? 'fanfare' : 'sad');
     for (const q of crew) {
-      api.view(q, api.wait(shipped ? 'Shipped!' : 'Partial rollout', `Everyone gets +${pts}.`));
+      api.view(q, api.wait(shipped ? 'Shipped!' : 'Partial rollout', pts ? `Everyone gets ${pts} points.` : 'No points this time.'));
     }
     await api.sleep(4000);
     api.show(`
       <div class="center-col">
         <div class="card notes">
-          <h3>Release notes · v24.12</h3>
-          <div>${shipped ? `Shipped in ${attempt} ${attempt === 1 ? 'attempt' : 'attempts'}` : `Partial rollout: ${best} of ${target} presents`}</div>
-          <div>${fails} merge ${fails === 1 ? 'conflict' : 'conflicts'}${culprits.length ? ` · git blame: ${esc(culprits.join(', '))}` : ''}</div>
-          <div>Mutex: ${mutex ? 'added by a senior elf' : 'none needed'}</div>
-          <div class="plus">+${pts} for everyone</div>
+          <h3>v24.12 release notes</h3>
+          <div>${shipped ? `Shipped in ${attempt} ${attempt === 1 ? 'attempt' : 'attempts'}` : `Rolled out ${best} of ${target} presents`}</div>
+          <div>${fails} merge ${fails === 1 ? 'conflict' : 'conflicts'}</div>
+          ${culprits.length ? `<div>git blame: ${esc(api.andList(culprits))}</div>` : ''}
+          <div>${mutex ? 'Mutex added by a senior elf' : 'No mutex needed'}</div>
+          ${pts ? `<div class="plus">+${pts} for everyone</div>` : ''}
         </div>
       </div>`);
     await api.sleep(6000);
@@ -395,7 +393,8 @@ const RACE = {
 // The phone times everything itself, so the network makes no difference.
 const STOPWATCH = {
   candle: {
-    name: "Santa's Stopwatch: Hold the candle",
+    name: 'Hold the Candle',
+    series: "Santa's Stopwatch",
     blurb: 'Let go at exactly 7.00 seconds.',
     intro: [
       'The NTP server went down on Friday, and nobody at Korvatunturi knows what time it is. Santa needs an elf with a reliable internal clock.',
@@ -403,7 +402,7 @@ const STOPWATCH = {
     ],
     on: true,
     seconds: 30,
-    rules: 'Press and hold the candle on your phone. Let go at exactly <b>7.00 seconds</b>. There is no clock: count in your head.',
+    rules: 'Hold the candle for exactly <b>7.00 seconds</b>, counting in your head.',
     title: 'Closest to 7.00 seconds',
     off: (ms) => Math.abs(ms - 7000),
     near: (ms) => Math.abs(ms - 7000) <= 500,
@@ -413,7 +412,8 @@ const STOPWATCH = {
     mark: 7000,
   },
   star: {
-    name: "Santa's Stopwatch: Catch the falling star",
+    name: 'Catch the Falling Star',
+    series: "Santa's Stopwatch",
     blurb: 'Tap the moment the star appears.',
     intro: [
       "Someone promised the board that Santa's wish desk catches every falling star in under 300 milliseconds. Now the elves have to deliver.",
@@ -425,7 +425,7 @@ const STOPWATCH = {
     title: 'Fastest reactions',
     off: (ms) => ms,
     near: (ms) => ms < 300,
-    nearText: 'met the 300 ms SLO',
+    nearText: 'under 300 ms',
     fmt: (ms) => `${Math.round(ms)} ms`,
     axis: [100, 700],
     mark: 300,
@@ -437,6 +437,7 @@ function stopwatch(mode) {
   return {
     id: mode,
     name: M.name,
+    series: M.series,
     blurb: M.blurb,
     intro: M.intro,
     mins: 1,
@@ -450,7 +451,9 @@ function stopwatch(mode) {
       const lit = new Set();
       const draw = () => api.show(`
         <div class="center-col">
-          <div class="card rules"><div>${M.rules}</div></div>
+          <div class="card rules llm-rules"><div>${M.rules}</div>
+            <div class="llm-chips"><span class="llm-chip">1st <b>+150</b></span><span class="llm-chip">2nd <b>+100</b></span><span class="llm-chip">3rd <b>+50</b></span><span class="llm-chip">${M.nearText[0].toUpperCase()}${M.nearText.slice(1)} <b>+50</b></span></div>
+          </div>
           ${mode === 'candle' ? `<div class="candles">${crew.map((p) => `<div class="candle ${lit.has(p.pid) ? 'lit' : ''}">${api.bauble(p)}</div>`).join('')}</div>` : ''}
         </div>`);
       draw();
@@ -464,7 +467,7 @@ function stopwatch(mode) {
       });
       const results = [...got].map(([pid, a]) => ({ pid, ms: a.ms, off: M.off(a.ms) })).sort((a, b) => a.off - b.off);
       if (!results.length) {
-        api.show('<div class="center-col"><div class="tv-sub">Nobody made it. Santa is disappointed.</div></div>');
+        api.show('<div class="center-col"><div class="tv-sub">No times came in. Call it a rehearsal.</div></div>');
         await api.sleep(3000);
         return;
       }
@@ -489,10 +492,10 @@ function stopwatch(mode) {
       const byMs = [...results].sort((a, b) => a.ms - b.ms);
       const near = results.filter((r) => M.near(r.ms)).length;
       const nameOf = (r) => esc(api.get(r.pid).name);
-      const avg = results.reduce((s, r) => s + r.ms, 0) / results.length;
+      const close = near ? `${near} of ${results.length} got ${M.nearText}, +50${near > 1 ? ' each' : ''}.` : `Nobody got ${M.nearText}.`;
       const stats = mode === 'star'
-        ? `p50 ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)} · p99 ${M.fmt(byMs[byMs.length - 1].ms)} · ${near} of ${results.length} ${M.nearText} (+50)`
-        : `Average ${M.fmt(avg)}${results.length > 2 ? ` · Most impatient: ${nameOf(byMs[0])} · Most patient: ${nameOf(byMs[byMs.length - 1])}` : ''} · ${near} of ${results.length} ${M.nearText} (+50)`;
+        ? `${results.length > 2 ? `Half of you caught it within ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)}, and the slowest took ${M.fmt(byMs[byMs.length - 1].ms)}. ` : ''}${close}`
+        : `${results.length > 2 ? `${nameOf(byMs[0])} let go first and ${nameOf(byMs[byMs.length - 1])} held on longest. ` : ''}${close}`;
       const medals = ['🥇', '🥈', '🥉'];
       api.show(`
         <div class="center-col">
@@ -510,7 +513,7 @@ function stopwatch(mode) {
       api.sound('fanfare');
       for (const r of results) {
         api.view(api.get(r.pid), api.wait(r.pts ? `+${r.pts}` : M.fmt(r.ms),
-          `You got ${M.fmt(r.ms)}: ${api.ordinal(r.place)} of ${results.length}.`));
+          `${r.pts ? M.fmt(r.ms) : 'That'} puts you ${api.ordinal(r.place)} of ${results.length}.`));
       }
       await api.sleep(9000);
     },
@@ -524,7 +527,7 @@ const CENSUS_QUESTIONS = [
   'Have you ever said "it works on my machine"?',
   'Have you ever pretended to understand a word in a meeting?',
   'Have you ever replied all by accident?',
-  'Check now: do you have more than 20 browser tabs open?',
+  'Do you have more than 20 browser tabs open right now?',
   'Have you joined a video call in pyjama bottoms?',
   'Have you ever tested something in production? (Sending a draft to a customer by mistake counts.)',
   'Have you googled something your job title says you should already know?',
@@ -536,14 +539,14 @@ const CENSUS_QUESTIONS = [
   'Have you ever sent a message to the wrong chat?',
   'Have you already bought all your Christmas presents?',
   'Have you ever forgotten your laptop charger at home?',
-  'Have you ever laughed at a joke in a meeting that you did not hear?',
+  "Have you ever laughed at a joke in a meeting that you didn't hear?",
 ];
 const CENSUS_COUNT = 6;
 
 const CENSUS = {
   id: 'census',
   name: "Santa's Census",
-  blurb: 'Confess anonymously. Guess how many said yes.',
+  blurb: 'Who here has done it? Answer in secret, then guess how many.',
   intro: [
     "It's audit season. Santa has to file the naughty list by Friday, and Legal insists the survey is anonymous.",
     'Answer each question yes or no in secret, then guess how many of the room said yes.',
@@ -564,10 +567,9 @@ const CENSUS = {
     const flush = () => { for (const t of timers) clearTimeout(t); timers.clear(); };
     api.show(`
       <div class="center-col">
-        <div class="card rules">
-          <div>Santa is counting office sins. Answer <b>YES</b> or <b>NO</b>: nobody sees your answer, only the count.</div>
-          <div>Then guess how many of you said yes.</div>
-          <div>Exact: <b>+100</b> · One off: <b>+50</b> · Two off: <b>+20</b></div>
+        <div class="card rules llm-rules">
+          <div>Santa is counting office sins. Answer in secret, then guess how many said yes.</div>
+          <div class="llm-chips"><span class="llm-chip">Spot on <b>+100</b></span><span class="llm-chip">One off <b>+50</b></span><span class="llm-chip">Two off <b>+20</b></span></div>
         </div>
       </div>`);
     await api.sleep(6000);
@@ -582,7 +584,7 @@ const CENSUS = {
         <div class="center-col">
           <div class="tv-sub">Question ${i + 1} of ${questions.length}</div>
           <div class="card prompt-card">${esc(q)}</div>
-          <div class="tv-sub">Now guess how many of the ${n} of you said yes.</div>
+          <div class="tv-sub">Answer, then guess how many of the ${n} of you said yes.</div>
         </div>`);
       const got = await api.ask(crew, () => ({ kind: 'census', prompt: q, n }), { seconds: 25 });
       const said = [...got.values()].filter((a) => a.yes !== null);
@@ -660,7 +662,7 @@ const CENSUS = {
       <div class="center-col">
         <div class="tv-title display" style="font-size:96px">Santa's verdict</div>
         <div class="tv-sub">The room's worst guess</div>
-        <div class="card prompt-card small">“${esc(worst.q)}”<br>
+        <div class="card prompt-card small">${esc(worst.q)}<br>
           You guessed ${worst.avg.toFixed(1)} on average. It was ${worst.yes} of ${worst.of}.</div>
         ${best.length ? `<div class="tv-sub"><b>${esc(api.andList(best.map((p) => p.name)))}</b> read the room best, with ${top} points.</div>` : ''}
       </div>`);
@@ -687,7 +689,7 @@ const BULBS = [[200, 118], [160, 186], [244, 204], [128, 276], [212, 288], [286,
 const FETCH = {
   id: 'fetch',
   name: 'Fetch Request',
-  blurb: 'Be the first to bring the item to the table by the TV.',
+  blurb: 'Be first to bring each item to the table by the TV.',
   intro: [
     "The office tree has lost its lights, and Facilities have closed their tickets until January. We'll light it ourselves.",
     'When an item appears on the TV, go and fetch one. The first elf to put it on the table by the TV lights a bulb.',
@@ -717,10 +719,10 @@ const FETCH = {
 
     api.show(`
       <div class="center-col">
-        <div class="card rules">
-          <div>An item appears on the TV. The first elf to bring it to <b>the table by the TV</b> lights a light on the tree: <b>+${FETCH_POINTS}</b>.</div>
-          <div><b>${esc(judge.name)}</b> is the judge and picks the winner on their phone.</div>
+        <div class="card rules llm-rules">
+          <div>Bring each item to <b>the table by the TV</b>. Whoever's first lights a bulb.</div>
           <div>Walk fast. Don't spill the glögi.</div>
+          <div class="llm-chips"><span class="llm-chip">First to the table <b>+${FETCH_POINTS}</b></span></div>
         </div>
       </div>`);
     await api.sleep(8000);
@@ -736,7 +738,7 @@ const FETCH = {
             <div class="icon">${item.icon}</div>
             <div class="what">Bring ${esc(item.what)}!</div>
             ${item.note ? `<div class="note">${esc(item.note)}</div>` : ''}
-            <div class="small">Item ${i + 1} of ${items.length} · ${esc(judge.name)} judges</div>
+            <div class="small">Item ${i + 1} of ${items.length}, judged by ${esc(judge.name)}</div>
           </div>
         </div>`);
       api.sound('go');
@@ -768,7 +770,7 @@ const FETCH = {
           </div>
         </div>`);
       for (const p of crew) {
-        api.view(p, api.wait(winner === p ? `+${FETCH_POINTS}` : winner ? `${winner.name} was first` : 'Nobody was first', winner === p ? 'You lit a light on the tree!' : 'Look at the TV.'));
+        api.view(p, api.wait(winner === p ? `+${FETCH_POINTS}` : winner ? `${winner.name} was first` : 'Nobody brought it', winner === p ? 'You lit a bulb on the tree!' : 'Look at the TV.'));
       }
       await api.sleep(3500);
     }
@@ -784,8 +786,8 @@ const FETCH = {
       <div class="fetch">
         ${tree(full)}
         <div class="card wanted">
-          <div class="what">${full ? 'The tree is lit!' : lit ? `${lit} of ${items.length} lights are lit.` : 'The tree stays dark.'}</div>
-          ${stars.length ? `<div class="small">Most lights: <b>${esc(api.andList(stars))}</b> (${most})</div>` : ''}
+          <div class="what">${full ? 'The tree is lit!' : lit ? `${lit} of ${items.length} bulbs ${lit === 1 ? 'is' : 'are'} lit.` : 'The tree stays dark.'}</div>
+          ${stars.length ? `<div class="small"><b>${esc(api.andList(stars))}</b> ${most === 1 ? (stars.length > 1 ? 'lit one each' : 'lit it') : `lit the most, ${stars.length > 1 ? `${most} each` : `${most} of ${items.length}`}`}.</div>` : ''}
         </div>
       </div>`);
     api.sound('fanfare');
@@ -1031,10 +1033,10 @@ async function elfHotline(api, timers) {
       const line = {
         win: `${top} of ${valid} said ${w}${stop}`,
         all: `Everyone said ${w}${stop}`,
-        tie: `${tied.length} words tied, so ${tied.length === 2 ? 'both' : 'all of them'} score. ${w} was sent first and goes in.`,
-        only: 'Only one word came in, so it goes in. Nobody scores.',
-        lone: 'Nobody agreed, so the model picked one at random and nobody scores.',
-        none: got.size ? 'None of the words counted, so the model made one up.' : 'No words came in, so the model made one up.',
+        tie: `${tied.length} words tied and ${tied.length === 2 ? 'both' : 'all of them'} score. ${w} was sent first and goes in.`,
+        only: 'Only one word came in. It goes in, but nobody scores.',
+        lone: 'Nobody agreed. The model picked one at random, and nobody scores.',
+        none: got.size ? 'None of the words counted. The model made one up.' : 'No words came in. The model made one up.',
       }[kind];
       const more = list.length - shown.length;
       api.show(scene(c, reply, `
@@ -1062,7 +1064,7 @@ async function elfHotline(api, timers) {
           const group = tied.find((g) => g.pids.includes(pid)) || pick;
           return [`+${ELF_POINTS}`, group === pick
             ? (kind === 'all' ? `Everyone said ${won}, and it went in.` : `${won} went into the reply.`)
-            : `${quote(group.word)} tied for the top, so it scores. ${won} went in.`];
+            : `${quote(group.word)} tied for the top and scores. ${won} went in.`];
         }
         if (!sent) return ['Missed it', went];
         if (sent.bad === 'blocked') return ['Filtered', `Santa's filter caught that one. ${went}`];
