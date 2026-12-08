@@ -652,8 +652,10 @@ body.tv { overflow: hidden; background: #050d1c; }
 /* A name in a list goes onto the next line whole, and only breaks inside if it's wider than the card. */
 .check .nm { display: inline-block; max-width: 100%; }
 
-.debrief { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 860px)); gap: 12px 24px; }
-.debrief .line { display: flex; align-items: center; gap: 12px; padding: 8px 20px; font-size: 30px; animation: pop 0.35s ease-out both; min-width: 0; }
+/* A column is as wide as its fullest row, and 860 px at least. One column, for up
+   to eight missions, has room for every name whole. Two columns share the screen. */
+.debrief { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, max-content)); gap: 12px 24px; }
+.debrief .line { display: flex; align-items: center; gap: 12px; padding: 8px 20px; font-size: 30px; animation: pop 0.35s ease-out both; min-width: 860px; }
 .debrief .bauble { font-size: 42px; }
 .debrief .who { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 /* The word is never cut. In a full row the long names give way to it. */
