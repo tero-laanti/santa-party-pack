@@ -78,12 +78,13 @@
 .rt.rt-eve .rt-mid .tv-title { color: var(--snow); text-shadow: 0 7px 0 var(--gold-2); }
 .rt .rt-tally { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 16px; max-width: 1640px; }
 .rt .rt-tally-h { flex-basis: 100%; font-size: 30px; color: var(--snow-2); }
-.rt .rt-chip { display: inline-flex; align-items: center; gap: 10px; max-width: 380px; padding: 6px 20px 6px 8px; border-radius: 999px; background: var(--snow); color: var(--ink); font-size: 32px; box-shadow: 0 5px 0 var(--shadow); animation: rt-pop 0.35s ease-out both; }
+/* Wide enough for a 16-letter name and a two-digit number: three long chips to a row, or four when there are more than ten. */
+.rt .rt-chip { display: inline-flex; align-items: center; gap: 10px; max-width: 440px; padding: 6px 20px 6px 8px; border-radius: 999px; background: var(--snow); color: var(--ink); font-size: 32px; box-shadow: 0 5px 0 var(--shadow); animation: rt-pop 0.35s ease-out both; }
 .rt .rt-chip .bauble { font-size: 44px; }
 .rt .rt-chip-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .rt .rt-chip b { flex: none; color: var(--green-2); }
 .rt .rt-many { gap: 12px 12px; }
-.rt .rt-many .rt-chip { max-width: 380px; padding: 4px 16px 4px 6px; font-size: 30px; }
+.rt .rt-many .rt-chip { max-width: 400px; padding: 4px 16px 4px 6px; font-size: 30px; }
 .rt .rt-many .rt-chip .bauble { font-size: 38px; }
 
 .rt-final .tv-title { font-size: 100px; }
