@@ -66,6 +66,9 @@ async function missionDebrief(api) {
   const agents = api.all().filter((p) => p.mission);
   if (!agents.length) return;
   const won = agents.filter((p) => p.mission.done).length;
+  // A row shows a name whole when it has room. In a full row the long names
+  // give way, so the word is never cut.
+  const who = (name) => `<span class="who ${name.length > 10 ? 'long' : ''}">${esc(name)}</span>`;
   api.show(`
     <div class="center-col">
       <div class="tv-title display" style="font-size:90px">Mission debrief</div>
@@ -74,8 +77,8 @@ async function missionDebrief(api) {
         ${agents.map((p, i) => {
           const t = api.get(p.mission.target);
           return `<div class="card line ${p.mission.done ? 'won' : ''}" style="animation-delay:${i * 0.12}s">
-            ${api.bauble(p)}<span class="who">${esc(p.name)}</span><span class="to">→</span>
-            ${t ? api.bauble(t) : ''}<span class="who">${esc(t ? t.name : '?')}</span>
+            ${api.bauble(p)}${who(p.name)}<span class="to">→</span>
+            ${t ? api.bauble(t) : ''}${who(t ? t.name : '?')}
             <span class="word">"${esc(p.mission.word)}"</span><span class="mark">${p.mission.done ? '✓' : '✗'}</span>
           </div>`;
         }).join('')}
@@ -116,7 +119,8 @@ async function ornamentCheck(api) {
   for (const p of twins) api.score(p.pid, 50);
   for (const p of flakes) api.score(p.pid, 100);
 
-  const names = (list) => esc(api.andList(list.map((p) => p.name)));
+  // A list of names breaks between names, not inside one.
+  const names = (list) => api.andList(list.map((p) => `<span class="nm">${esc(p.name)}</span>`));
   const pair = groups.length
     ? groups.slice(0, 3).map((g) => `<div class="twins">${Ornament.svg(g[0].orn)}<span>${names(g)}<br><code>${Ornament.hash(g[0].orn)}</code></span></div>`).join('')
     : `<div class="twins">${Ornament.svg(near.a.orn)}${Ornament.svg(near.b.orn)}<span>${names([near.a, near.b])}<br>${near.d} ${near.d === 1 ? 'bit' : 'bits'} apart</span></div>`;

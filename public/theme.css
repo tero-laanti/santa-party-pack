@@ -347,22 +347,22 @@ body.tv { overflow: hidden; background: #050d1c; }
 
 .lobby-main { display: flex; flex-direction: column; gap: 16px; }
 .lobby-main .tv-title { font-size: 104px; }
-/* Up to eight players: four to a row, each ornament above its bauble and name. */
+/* Up to eight players: four to a row, each ornament above its bauble and name.
+   A name too long for its place takes two lines. */
 .crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; align-content: start; }
 .elf { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 30px; font-weight: 500; line-height: 1.15; min-width: 0; }
 .elf.new { animation: pop 0.35s ease-out; }
 .elf .ornament { flex: none; width: 80px; height: 94px; filter: drop-shadow(0 5px 0 var(--shadow)); }
 .tagname { display: flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; }
 .tagname .bauble { font-size: 44px; }
-.tagname .nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.tagname .nm { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: left; overflow-wrap: anywhere; }
 .elf small { display: flex; align-items: center; gap: 10px; font-size: 30px; color: var(--gold); font-family: ui-monospace, Menlo, Consolas, monospace; }
-/* Nine or more: the ornament sits beside the bauble and the name, and a long name
-   takes two lines, so sixteen fit in four rows. The hash codes make way. */
+/* Nine or more: the ornament sits beside the bauble and the name, so sixteen fit
+   in four rows. The hash codes make way. */
 .crowd.many { gap: 12px; }
 .crowd.many .elf { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "orn who" "orn tag"; align-items: center; justify-items: start; gap: 0 6px; }
 .crowd.many .ornament { grid-area: orn; width: 52px; height: 61px; }
 .crowd.many .tagname { grid-area: who; }
-.crowd.many .tagname .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .crowd.many .elf small { grid-area: tag; padding-left: 52px; }
 .crowd.many .elf .hash { display: none; }
 .hash-news { font-size: 30px; line-height: 1.3; color: var(--snow); }
@@ -645,13 +645,17 @@ body.tv { overflow: hidden; background: #050d1c; }
 .check .ornament.big { width: 170px; height: 200px; }
 .check code { font: 600 30px ui-monospace, Menlo, Consolas, monospace; }
 .twins { display: flex; align-items: center; gap: 12px; text-align: left; }
+/* A name in a list goes onto the next line whole, and only breaks inside if it's wider than the card. */
+.check .nm { display: inline-block; max-width: 100%; }
 
 .debrief { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 860px)); gap: 12px 24px; }
 .debrief .line { display: flex; align-items: center; gap: 12px; padding: 8px 20px; font-size: 30px; animation: pop 0.35s ease-out both; min-width: 0; }
 .debrief .bauble { font-size: 42px; }
-.debrief .who { max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.debrief .who { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+/* The word is never cut. In a full row the long names give way to it. */
+.debrief .who.long { flex: 0 1 auto; min-width: 0; }
 .debrief .to { color: var(--ink-2); }
-.debrief .word { flex: 1; text-align: right; color: var(--night-2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.debrief .word { flex: 1 0 auto; text-align: right; color: var(--night-2); font-weight: 600; white-space: nowrap; overflow-wrap: normal; }
 .debrief .mark { flex: none; width: 40px; text-align: center; font-weight: 700; color: var(--ink-2); }
 .debrief .won { background: var(--gold); }
 .debrief .won .mark { color: var(--green-2); }

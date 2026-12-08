@@ -168,6 +168,7 @@
 }
 .merge-chip .bauble { font-size: 40px; }
 .merge-who { min-width: 0; max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.merge-few .merge-who { max-width: 270px; }
 .merge-chip > b { color: var(--green); }
 .merge-chip.merge-neg > b { color: var(--red); }
 .merge-chip.merge-more { padding: 5px 20px; color: var(--ink-2); }
