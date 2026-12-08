@@ -762,7 +762,7 @@ ROUNDS.memory = {
     api.show(`
       <div class="center-col">
         <div class="card rules">
-          <div>A Christmas picture is loaded into memory for <b>6 seconds</b>. Then the garbage collector runs.</div>
+          <div>A Christmas picture is loaded into memory for a few seconds. Then the garbage collector runs.</div>
           <div>Then three questions about it, on your phone. <b>+${POINTS}</b> for each one you get right.</div>
           <div>Remember the most and you are the biggest <b>memory leak</b>.</div>
           <div>No photos of the TV, please. Caching is cheating.</div>
@@ -854,7 +854,7 @@ ROUNDS.memory = {
           const a = got.get(p.pid);
           api.view(p, a === undefined ? api.wait('Too slow', `The answer: ${answer}.`)
             : a === q.answer ? api.wait(`Recovered! +${POINTS}`, `The answer: ${answer}.`)
-              : api.wait('Leaked', `The answer: ${answer}. You said: ${q.options[a]}.`));
+              : api.wait('Not quite', `The answer: ${answer}. You said: ${q.options[a]}.`));
         }
         await api.sleep(4000);
       }
