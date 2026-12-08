@@ -4,27 +4,27 @@ Christmas party rounds for the office. One TV shows the game, and everyone plays
 
 ## Rounds
 
-The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. These nine play by default, in this order, and take about 23 minutes:
+The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. These nine play by default, in this order, and take about 26 minutes with their stories:
 
 - **Undercover Tonttu** gives everyone a target and a secret word, and the missions run all game. See [Missions](#missions).
-- In **Gift Race Condition**, everyone loads one present onto Santa's sleigh by tapping COMMIT once. Two taps within half a second are a merge conflict, which tips the sleigh over and starts the load again. After two conflicts a mutex keeps order, and everyone waits a second after each present. A full sleigh is worth 200 points each, or 100 if it needed the mutex. If it still isn't full after 90 seconds, everyone gets 10 points for each present in the best attempt.
+- In **Gift Race Condition**, everyone loads one present onto Santa's sleigh by tapping COMMIT once. Two taps less than 0.45 seconds apart are a merge conflict, which tips the sleigh over and starts the load again. After two conflicts a mutex keeps order, and everyone waits a second after each present. A full sleigh is worth 200 points each, or 100 if it needed the mutex. If it still isn't full after 90 seconds, everyone gets 10 points for each present in the best attempt.
 - **Ugly Sweater** has everyone knit a sweater on their phone. Someone else writes its slogan, and the room votes for the ugliest.
 - **Hold the Candle** is a stopwatch round. Hold the candle on your phone and let go at exactly 7.00 seconds.
-- **Santa's Census** asks six yes-or-no questions, such as whether you've ever replied all by accident. Everyone answers in secret, then guesses how many of the room said yes.
-- **Fetch Request** names an item, and whoever brings one to the table by the TV first lights a bulb on the tree. The host judges on their phone.
+- **Santa's Census** asks six yes-or-no questions, such as whether you've ever replied all by accident. Everyone answers in secret, then guesses how many people said yes.
+- **Fetch Request** names an item, and whoever brings one to the table by the TV first lights one more light on the tree. The host judges on their phone.
 - In **Catch the Falling Star**, also a stopwatch round, you tap the star the moment it appears on your phone. You get three tries, and the middle one counts.
 - **Large Elf Model** is Santa's hotline. Four callers write in, and the room writes Santa's replies one word at a time. Everyone guesses the next word, and the most common one goes in.
 - **Letters to Santa** is the last round. Everyone finishes the same letter, and the room votes for the best ending.
 
 These seven are off by default, and the host can turn them on in the round picker:
 
-- **Chimney Whispers** is broken telephone with drawings. You write a line, the next player draws it, the one after that describes the drawing, and so on. Then the room votes for the funniest chain.
-- In **Secret Santa from Hell**, up to eight of you make a wish. The others grant each wish with a catch, and the room votes for the best catch. The wisher's own vote counts double.
-- **Merry Merge Conflict** (about 3.5 min) has six grabs. Presents of different values sit under the tree, and everyone grabs one on their phone. If you're the only one on a present, it's yours, but if two or more grab it, it rips and nobody gets it. Later grabs add a mystery box, a quorum sack and a Krampus box, and in the last grab every present is worth double.
-- **Rooftop Run** (about 4.5 min) puts the whole room on the sleigh. Each roof asks which of two things is bigger, older, faster or colder. A right answer keeps you aboard to share the roof's presents. A wrong one drops you in the snowbank and loses your sack, unless you jumped off first to keep it. From the snowbank you keep guessing, and each right guess banks a present. There are three rides, and the last one, on Christmas Eve, counts double.
-- **Memory Leak** (about 3 min) shows a Christmas picture on the TV for a few seconds, then asks three questions about it, such as how many reindeer pulled the sleigh or what colour Santa's hat was. There are three pictures, and each right answer is worth 50 points.
-- In **Korvatunturi's Casino** (about 5 min), you bet on error bars. Everyone starts with 100 Christmas spirit, and there are five numbers to guess. For each one you pick an error bar and bet as much spirit as you dare, and a narrower bar pays more if the answer lands inside it. At the end your spirit turns into points, rounded to 10 and capped at 800.
-- **Reindeer Derby** (about 5.5 min) runs in heats, and everyone rides once. A few riders race through three quick questions on their phones, while everyone else bets up to five carrots, on one reindeer or several. The winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and if it wins, its backers' winnings double.
+- **Chimney Whispers** (about 6.5 min) is broken telephone with drawings. You write a line, the next player draws it, the one after that describes the drawing, and so on. Then the room votes for the funniest chain.
+- In **Secret Santa from Hell** (about 6.5 min), up to eight of you make a wish. The others grant each wish with a catch, and the room votes for the best catch. The wisher's own vote counts double.
+- **Merry Merge Conflict** (about 4 min) has six grabs. Presents of different values sit under the tree, and everyone grabs one on their phone. If you're the only one on a present, it's yours, but if two or more grab it, it rips and nobody gets it. Later grabs add a mystery box, a quorum sack and a Krampus box, and in the last grab every present is worth double.
+- **Rooftop Run** (about 5 min) puts the whole room on the sleigh. Each roof asks which of two things is bigger, older, faster or colder. A right answer keeps you aboard to share the roof's presents. A wrong one drops you in the snowbank and loses your sack, unless you jumped off first to keep it. From the snowbank you keep guessing, and each right guess banks a present. There are three rides, and the last one, on Christmas Eve, counts double.
+- **Memory Leak** (about 3.5 min) shows a Christmas picture on the TV for a few seconds, then asks three questions about it, such as how many reindeer pulled the sleigh or what colour Santa's hat was. There are three pictures, and each right answer is worth 50 points.
+- In **Korvatunturi's Casino** (about 5.5 min), you bet on error bars. Everyone starts with 100 Christmas spirit, and there are five numbers to guess. For each one you pick an error bar and bet as much spirit as you dare, and a narrower bar pays more if the answer lands inside it. At the end your spirit turns into points, rounded to 10 and capped at 800.
+- **Reindeer Derby** (about 6 min) runs in heats, and everyone rides once. A few riders race through three quick questions on their phones, while everyone else bets up to five carrots, on one reindeer or several. The winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and if it wins, its backers' winnings double.
 
 The stopwatch rounds time everything on the phone itself, so a slow network makes no difference. A candle still held when the time runs out doesn't count.
 
@@ -105,7 +105,7 @@ The host's phone has a bar at the top, under their name.
 - During the game it has **Skip**, **End game** and, while missions run, **🕵 Tonttu!**.
 - While a question is open, Skip says **Hold to skip**. Hold it for a second, and the question closes 3 seconds later, so the phones can still send what they have. They then say "The host moved on". Between questions, one tap skips the rules, the story or the wait.
 - **Host** lists everyone else in the room, so you can make someone else the host.
-- After the last round the TV reveals 3rd, 2nd and 1st with a drumroll, then the awards of the night. The board stays up until the host taps **Back to lobby**.
+- After the last round the TV reveals 3rd, 2nd and 1st with a drumroll, then the awards of the night. Tied winners share an award. **Back to lobby** appears once everything is revealed, and the board stays up until the host taps it.
 
 The rest happens by itself:
 
@@ -114,7 +114,7 @@ The rest happens by itself:
 - A phone that drops keeps its drawing or text, and gets back into the question when it reconnects.
 - If the host's phone drops, the next person who joined gets the host bar and a note saying why. The host gets it back on their return.
 - Title cards and scoreboards have a small QR code in the corner, so latecomers can join between rounds.
-- If the TV page is reloaded mid-game, the players and scores stay, and the host can continue with the rounds that were left.
+- If the TV page is reloaded mid-game, the players and scores stay, and the host can continue with the rounds that were left. A round cut short by the reload drops the points it had given, so it can be played again from the start. A reload during the finale brings the final board back.
 
 ### The host's jobs
 
@@ -179,7 +179,7 @@ If a line breaks a rule on purpose, put `voice-ok` and the reason in a comment o
 - `public/games.js` lists the rounds in play order (`GAMES`) and holds the original four. `public/more-games.js` holds the next ones, and `public/rounds/` the newest. Each round is an object with an `id`, a `name`, a `blurb`, its `mins`, `on` if it plays by default, a `kind` and `run(api)`. A `'round'` gets the scores after it, a `'quick'` one gets a shorter title card and no scores, and Undercover Tonttu is `'missions'`. `run` is an async function built from `api.show` (put a scene on the TV), `api.ask` (ask the phones and collect the answers), `api.sleep` (a wait the host can skip), `api.score`, `api.award` and `api.sound`. Gift Race Condition and Merry Merge Conflict use `api.channel` for live taps. The comment at the top of `tv.js` lists them all.
   - `intro` (optional) is the round's story, a list of plain-text paragraphs. The TV and the phones show it after the title card, for about as long as it takes to read, and the (i) in the round picker opens it. Without one, the (i) shows the blurb.
   - `series` (optional) is a small heading above the name on the title card, such as "Santa's Stopwatch".
-  - `api.award(title, pid, detail)` puts an award on the final board, as in `api.award('Ugliest sweater', pid, '5 votes')`. Each title is given once per game, so a later call with the same title replaces the first. The board shows the last 8.
+  - `api.award(title, pid, detail)` puts an award on the final board, as in `api.award('Ugliest sweater', pid, '5 votes')`. Each title is given once per game. A round calls it once for each tied winner, and winners in the same run of a round share the award. A later run of a round replaces it. The board shows the last 8.
 - `public/rounds/` holds rounds as plug-ins. `<id>.js` is the round on the TV, `<id>-phone.js` adds the phone views it needs (a round that only uses the built-in views has none), and `<id>.css` is its look. `rounds/rounds.js` loads first on both pages and has the three places they register in.
   - `ROUNDS[id]` (TV) is the round itself. Add it to `GAMES` in `games.js` to play it.
   - `KINDS[kind]` (TV) is a new phone view kind. `clean(value, view)` checks an answer from a phone and returns it cleaned, or `undefined` to drop it. `bot(view, player)` answers for a test player, and the optional `live(view, player)` lists a test player's live messages as `[[ms, value], …]`.
