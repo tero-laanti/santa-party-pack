@@ -481,6 +481,18 @@ body.tv { overflow: hidden; background: #050d1c; }
 /* Hold to skip: the button fills with red while it's held. */
 .hostbar .chip.skip { background-image: linear-gradient(var(--red), var(--red)); background-repeat: no-repeat; background-size: 0% 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .hostbar .chip.skip.holding { background-size: 100% 100%; transition: background-size 1s linear; }
+/* A break between rounds. On the TV a card sits under the scores, across from
+   the join card. After the last round it's in the middle, and the top three
+   are covered as on the final board. Scores drawn again mid-break don't pop. */
+.break-card { position: absolute; left: 40px; bottom: -128px; z-index: 2; display: flex; align-items: center; gap: 36px; max-width: 1260px; min-height: 172px; padding: 10px 44px 16px; border-radius: 26px; text-align: left; background: var(--gold); color: var(--ink); box-shadow: 0 8px 0 var(--gold-2), 0 20px 60px rgba(0, 0, 0, 0.45); }
+.break-card.mid { left: 0; right: 0; width: fit-content; margin: 0 auto; }
+.break-card.new { animation: pop 0.4s ease-out backwards; }
+.break-card > b { flex: none; font-size: 104px; line-height: 1; }
+.break-card .txt { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font-size: 36px; font-weight: 500; line-height: 1.2; text-wrap: balance; }
+.break-card .missions { padding: 3px 20px; border-radius: 999px; background: var(--night); color: var(--snow); font-size: 28px; }
+.board.still .line { animation: none; }
+.board.sealed .line.covered .bauble, .board.sealed .line.covered .name, .board.sealed .line.covered .pts { visibility: hidden; }
+.board.sealed .line.covered { background: var(--snow-2); }
 
 /* ---------- Phone: secret missions, host sheets, the new views ---------- */
 .phone .bar .mission { flex: none; padding: 6px 10px; font-size: 14px; font-weight: 600; background: var(--gold); color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }

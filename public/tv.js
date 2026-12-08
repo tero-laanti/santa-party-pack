@@ -24,8 +24,9 @@
 // api.ask also takes { seconds, onLive, botLines } (see ask below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
 // drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
-// mission, census, pad (a timing challenge), tap (one big live button) and
-// intro (a round's story).
+// mission, census, pad (a timing challenge), tap (one big live button),
+// intro (a round's story) and break (the wait while the host holds the pack
+// between two rounds).
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
@@ -411,6 +412,7 @@ function onMessage(m) {
       }
       if (pending) renderWho(pending);
       checkHost();
+      showBreak(true, false, false); // during a break, the scores list whoever joins at once
     }
     save();
   } else if (m.t === 'leave') {
@@ -451,7 +453,9 @@ function onMessage(m) {
     else if (d.t === 'host' && phase === 'play') {
       if (d.action === 'skip') { if (d.step === skipStep) skip(); }
       else if (d.action === 'end') endPack();
-      else if (d.action === 'tonttu') completeMission(d.pid);
+      else if (d.action === 'tonttu') { completeMission(d.pid); showBreak(); }
+      else if (d.action === 'break') askBreak(!!d.on);
+      else if (d.action === 'carryon') carryOn();
     }
   }
 }
@@ -497,6 +501,10 @@ function aboutMe(p) {
         step: skipStep,
         // The final board has revealed everything, so Back to lobby can show.
         done: phase === 'final' && finaleDone,
+        // A break after the round in play: the host can ask for one until the
+        // rounds are over, and call it off until that round ends.
+        canBreak: phase === 'play' && !missionsOver && !onBreak,
+        breakAsked,
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
@@ -533,6 +541,7 @@ function checkHost() {
   if ((h ? h.pid : null) === toldHost) return;
   toldHost = h ? h.pid : null;
   if (was && was !== h) pushMe(was);
+  showBreak(false); // during a break, Carry on goes to the phone that has the controls
   if (!h) return;
   const chosen = players.get(hostPid);
   // Just after the TV (re)connects, the phones come back in any order: no news then.
@@ -551,6 +560,7 @@ function handOver(from, pid) {
   hostPid = to.pid;
   toldHost = to.pid;
   if (phase === 'lobby') refreshLobby();
+  showBreak(false); // during a break, the card names the new host, who gets Carry on
   pushMe(to, `${from.name} made you the host.`);
   pushMe(from, `${to.name} is the host now.`);
   save();
@@ -611,6 +621,131 @@ function pushMe(p, note) {
   if (p && !p.bot && p.online) tell(p.pid, { t: 'me', me: aboutMe(p), ...(note ? { note } : {}) });
 }
 function refreshHost() { pushMe(vip()); }
+
+// ---------- A break between rounds ----------
+// The host can ask for a break after the round in play: for a speech, the
+// food, or to give the secret missions time. The pack then stops on the
+// scores, and nothing moves until the host taps Carry on. Skip carries on
+// too, and End game ends the pack as it does anywhere else. There's no break
+// unless the host asks, and each one has to be asked for again.
+let breakAsked = false; // the host asked for a break after the round in play
+// The break in progress: {end(), on}. Phones fall asleep during a break, so
+// its scores keep everyone they have listed (on, their pids) until it's over.
+let onBreak = null;
+function askBreak(on) {
+  if (phase !== 'play' || missionsOver || onBreak || breakAsked === on) return;
+  breakAsked = on;
+  refreshHost();
+}
+function carryOn() { if (onBreak) onBreak.end(); }
+// up: the "Scores so far" board is on the TV already, and stays as it is.
+// on: who the scores listed before a reload of the TV page.
+async function takeBreak(up = false, on = []) {
+  breakAsked = false;
+  let end;
+  const wait = new Promise((resolve) => { end = () => { if (naps.delete(end)) resolve(); }; });
+  naps.add(end); // so Skip and End game end the break, as they end any wait
+  onBreak = { end, on: new Set([...on, ...onBoard().map((p) => p.pid)]) };
+  save(); // a reload from here on comes back to the break
+  nextStep(); // a step of its own, so a Skip meant for the scores doesn't end the break
+  showBreak(!up, true);
+  Sound.play('bell');
+  await wait;
+  onBreak = null;
+  // No phone comes back to a break that's over, after a nap or a reload of its
+  // page. What plays next gives the phones that are here their view.
+  for (const p of players.values()) if (p.view && p.view.kind === 'break') p.view = null;
+  save();
+}
+// The round that plays next, or nothing once the rounds are over.
+const nextRound = () => GAMES.find((g) => g.id === plan.find((id) => !played.includes(id)));
+// The TV and the phones during a break: the scores with a break card under
+// them, and on each phone the player's points and place. The host's phone gets
+// Carry on. It's drawn again when a mission is completed or the host changes,
+// since the scores, the count on the card and the phone with the button change.
+// board: draw the scores too. pop: let them pop in, as on a new scene.
+// phones: send every phone its view. Without it only the TV is drawn again,
+// for someone who joins: the other phones keep the screen they have.
+function showBreak(board = true, pop = false, phones = true) {
+  if (!onBreak) return;
+  const next = nextRound();
+  const host = vip();
+  // The card names the host the room knows, even while someone stands in for
+  // a phone that's asleep in a pocket.
+  const boss = players.get(hostPid) || host;
+  if (board) {
+    if (next) scoreboard('Scores so far');
+    else sealedBoard();
+    if (!pop) $('#scene .board').classList.add('still');
+  }
+  const list = onBoard();
+  for (const p of list) onBreak.on.add(p.pid); // whoever joined since stays listed too
+  const scored = list.some((p) => p.score > 0);
+  const agents = [...players.values()].filter((p) => p.mission);
+  const done = agents.filter((p) => p.mission.done).length;
+  const what = next ? nameParts(next).name : 'The final scores';
+  const starts = next ? 'starts' : 'come';
+  const when = boss ? `${what} ${starts} when ${boss.name} says so.` : `${what} ${starts} after the break.`;
+  // After the last round the top three are covered, as on the final board.
+  const sealed = boss ? `The top 3 stay covered until ${boss.name} says so.` : 'The top 3 stay covered until the break is over.';
+  const old = $('#scene .break-card');
+  if (old) old.remove();
+  $('#scene').insertAdjacentHTML('beforeend', `
+    <div class="break-card ${next ? '' : 'mid'} ${pop ? 'new' : ''}">
+      <b class="display">Break</b>
+      <div class="txt">
+        <span>${esc(!next && scored ? sealed : when)}</span>
+        ${agents.length ? `<span class="missions">${done} of ${agents.length} secret ${agents.length === 1 ? 'mission' : 'missions'} done</span>` : ''}
+      </div>
+    </div>`);
+  // The host's phone still hears who has a mission, to pay a newcomer's.
+  if (!phones) { refreshHost(); return; }
+  // Everyone gets the view, the phones that are away too: a phone that slept
+  // through the start of the break finds it there when it wakes.
+  for (const p of players.values()) {
+    const mine = p === host;
+    setView(p, {
+      kind: 'break',
+      title: 'Break',
+      score: p.score,
+      rank: scored && list.includes(p) ? placeIn(list, p) : '',
+      // The host's phone gets Carry on. A stand-in is asked first, by the host's name.
+      go: mine,
+      away: mine && boss !== p ? boss.name : '',
+      text: [
+        mine ? `${what} ${next ? 'is' : 'are'} next.` : when,
+        ...(p.mission && !p.mission.done ? ['Your secret mission still counts.'] : []),
+      ],
+    });
+  }
+}
+// The scores after the last round, with the top three covered as on the final
+// board, so a break before the finale doesn't give the winner away.
+function sealedBoard() {
+  const list = onBoard().sort((a, b) => b.score - a.score);
+  for (const p of list) p.rank = placeIn(list, p);
+  const top = list.length ? list[0].score : 0;
+  const cols = list.length > 8 ? 2 : 1;
+  show(`
+    <div class="center-col">
+      <div class="tv-title display" style="font-size:90px">Scores so far</div>
+      <div class="board sealed" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
+        ${list.map((p, i) => `
+          <div class="card line ${top > 0 && list.filter((q) => q.score > p.score).length < 3 ? 'covered' : ''}" style="animation-delay:${i * 0.08}s">
+            <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
+          </div>`).join('')}
+      </div>
+    </div>`);
+}
+// After a reload of the TV page during a break, the break comes back, and the
+// pack carries on from there with the rounds that were left.
+let resumeBreak = null; // who the scores of that break listed
+function breakAgain() {
+  if (!resumeBreak) return;
+  const held = resumeBreak;
+  resumeBreak = null;
+  runPack(plan.filter((id) => !played.includes(id)), { resume: true, held });
+}
 
 // Shows each player the view from makeView(player) and resolves with a Map of
 // pid -> answer once everyone still connected has answered, or when time is up.
@@ -869,6 +1004,8 @@ function save() {
     plan, played, host: hostPid, awards,
     // The rounds are over, so after a reload the final board comes back.
     final: phase === 'final' || (phase === 'play' && missionsOver),
+    // A break is on, so after a reload the break comes back, with its scores.
+    hold: onBreak ? [...onBreak.on] : null,
     current,
     players: [...players.values()].filter((p) => !p.bot)
       .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
@@ -898,7 +1035,7 @@ function restore() {
       phase = 'final';
       missionsOver = true;
       resumeFinal = true;
-    }
+    } else if (Array.isArray(saved.hold)) resumeBreak = saved.hold.filter((pid) => typeof pid === 'string');
   } catch {}
 }
 // After a reload during the finale (or the mission debrief just before it), the
@@ -1066,8 +1203,8 @@ async function showIntro(game, name) {
 
 // ---------- Pack flow ----------
 // The board lists everyone here and anyone who left with points. A place reads
-// '3rd of 12', or '=3rd of 12' when tied.
-function onBoard() { return [...players.values()].filter((p) => p.online || p.score > 0); }
+// '3rd of 12', or '=3rd of 12' when tied. A break keeps everyone it has listed.
+function onBoard() { return [...players.values()].filter((p) => p.online || p.score > 0 || (onBreak && onBreak.on.has(p.pid))); }
 function placeIn(list, p) {
   const above = list.filter((q) => q.score > p.score).length;
   const tied = list.filter((q) => q.score === p.score).length > 1;
@@ -1150,12 +1287,15 @@ function makeApi() {
 
 // ids: the rounds the host picked; without a list, the recommended ones.
 // intro: false skips the look at the lobby game's ornaments (practice runs of one round).
-async function runPack(ids, { resume = false, intro = true } = {}) {
+// held: the pack comes back to a break after a reload, maybe with no rounds
+// left. It's the list of who that break's scores showed.
+async function runPack(ids, { resume = false, intro = true, held = null } = {}) {
   const list = GAMES.filter((g) => (Array.isArray(ids) ? ids.includes(g.id) : g.on));
-  if (!list.length || phase !== 'lobby') return;
+  if ((!list.length && !held) || phase !== 'lobby') return;
   phase = 'play';
   ending = false;
   missionsOver = false;
+  breakAsked = false;
   for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
   checkHost();
   if (!resume) {
@@ -1168,6 +1308,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   const api = makeApi();
   // The lobby game ends with a look at everyone's ornaments.
   if (!resume && intro) { try { await ornamentCheck(api); } catch (err) { console.error(err); } }
+  if (held) await takeBreak(false, held);
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
     const { series, name } = nameParts(game);
@@ -1189,7 +1330,10 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
       for (const p of active()) setView(p, waitView('Scores so far', `You're ${inWords(p.rank)} with ${p.score} points.`));
       await nap(6000);
     }
+    // The break the host asked for: on those scores, or on scores it shows itself.
+    if (breakAsked && !ending) await takeBreak(game.kind === 'round' && i < list.length - 1);
   }
+  breakAsked = false;
   // From here on a mission can't be completed: the reveal and the final scores are about to show.
   missionsOver = true;
   save(); // a reload from here on goes back to the final board
@@ -1403,6 +1547,7 @@ setInterval(() => { if (phase === 'lobby') findJoinOrigin(); }, 10000);
   await findJoinOrigin();
   // Back to the final board: when the phones are back, or in 3 seconds without them.
   if (resumeFinal) setTimeout(finaleAgain, 3000);
+  else if (resumeBreak) breakAgain(); // back to the break at once: the phones find it as they return
   else refreshLobby();
   connect();
 })();
