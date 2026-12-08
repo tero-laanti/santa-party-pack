@@ -480,24 +480,26 @@ function stopwatch(mode) {
       const [lo, hi] = M.axis;
       const W = 1500;
       const x = (ms) => Math.round(((Math.min(hi, Math.max(lo, ms)) - lo) / (hi - lo)) * W);
-      // Close times stack up, up to 7 rows of full-size baubles. A tighter bunch
-      // gets smaller baubles, so no bauble hides another.
-      let size = 56;
-      let rows;
-      let dots;
-      for (;;) {
-        rows = [];
-        dots = [...results].sort((a, b) => a.ms - b.ms).map((r) => {
-          const px = x(r.ms);
-          let row = rows.findIndex((last) => px - last >= size + 6);
-          if (row === -1) row = rows.length;
-          rows[row] = px;
-          return { ...r, px, row };
-        });
-        if (rows.length * (size + 6) <= 434 || size <= 24) break;
-        size -= 4;
-      }
-      const lift = Math.min(size + 6, Math.floor(434 / rows.length));
+      // Close times stack up, in up to 434 px: 7 rows of full-size baubles. A
+      // tighter bunch gets smaller baubles, so no bauble hides another.
+      const stack = (room) => {
+        let size = 56;
+        let rows;
+        let dots;
+        for (;;) {
+          rows = [];
+          dots = [...results].sort((a, b) => a.ms - b.ms).map((r) => {
+            const px = x(r.ms);
+            let row = rows.findIndex((last) => px - last >= size + 6);
+            if (row === -1) row = rows.length;
+            rows[row] = px;
+            return { ...r, px, row };
+          });
+          if (rows.length * (size + 6) <= room || size <= 24) break;
+          size -= 4;
+        }
+        return { size, rows: rows.length, dots, lift: Math.min(size + 6, Math.floor(room / rows.length)) };
+      };
       const byMs = [...results].sort((a, b) => a.ms - b.ms);
       const near = results.filter((r) => M.near(r.ms)).length;
       const nameOf = (r) => esc(api.get(r.pid).name);
@@ -506,12 +508,12 @@ function stopwatch(mode) {
         ? `p50 ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)} · p99 ${M.fmt(byMs[byMs.length - 1].ms)} · ${near} of ${results.length} ${M.nearText} (+50)`
         : `Average ${M.fmt(avg)}${results.length > 2 ? ` · Most impatient: ${nameOf(byMs[0])} · Most patient: ${nameOf(byMs[byMs.length - 1])}` : ''} · ${near} of ${results.length} ${M.nearText} (+50)`;
       const medals = ['🥇', '🥈', '🥉'];
-      api.show(`
+      const board = (s) => api.show(`
         <div class="center-col">
           <div class="tv-sub">${esc(M.title)}</div>
-          <div class="timeline" style="--rows:${rows.length};--lift:${lift}px;--size:${size}px">
+          <div class="timeline" style="--rows:${s.rows};--lift:${s.lift}px;--size:${s.size}px">
             <div class="mark" style="left:${x(M.mark)}px"><span>${M.fmt(M.mark)}</span></div>
-            ${dots.map((d) => `<div class="dot" style="left:${d.px}px;bottom:${50 + d.row * lift}px">${api.bauble(api.get(d.pid))}</div>`).join('')}
+            ${s.dots.map((d) => `<div class="dot" style="left:${d.px}px;bottom:${50 + d.row * s.lift}px">${api.bauble(api.get(d.pid))}</div>`).join('')}
             <div class="axis"><span style="left:0">${M.fmt(lo)}</span><span style="left:${W}px">${M.fmt(hi)}</span></div>
           </div>
           <div class="podium">${results.filter((r) => r.place <= 3).slice(0, 5).map((r) => `
@@ -519,6 +521,16 @@ function stopwatch(mode) {
           </div>
           <div class="stats">${stats}</div>
         </div>`);
+      const first = stack(434);
+      board(first);
+      // Long names or ties can put the podium on two or three rows. Then the
+      // stack gets that much less room, so the stats stay above the snow.
+      const scene = document.querySelector('#scene');
+      const col = scene.querySelector('.center-col');
+      if (col && col.querySelector('.timeline')) {
+        const over = col.offsetTop + col.offsetHeight - (scene.clientHeight - parseFloat(getComputedStyle(scene).paddingBottom));
+        if (over > 0) board(stack(Math.max(120, first.rows * first.lift - over)));
+      }
       api.sound('fanfare');
       for (const r of results) {
         api.view(api.get(r.pid), api.wait(r.pts ? `+${r.pts}` : M.fmt(r.ms),
