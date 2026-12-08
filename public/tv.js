@@ -419,6 +419,7 @@ function onMessage(m) {
   } else if (m.t === 'roster') {
     const here = new Set(m.pids || []);
     for (const p of [...players.values()]) if (!p.bot && p.online && !here.has(p.pid)) goOffline(p);
+    finaleAgain();
   } else if (m.t === 'replaced') {
     stopped = true;
     ws = null;
@@ -866,6 +867,9 @@ function completeMission(pid) {
 function save() {
   session.set('pack', JSON.stringify({
     plan, played, host: hostPid, awards,
+    // The rounds are over, so after a reload the final board comes back.
+    final: phase === 'final' || (phase === 'play' && missionsOver),
+    current,
     players: [...players.values()].filter((p) => !p.bot)
       .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
   }));
@@ -1119,7 +1123,12 @@ function makeApi() {
     // Draws list[i].drawing into every <canvas data-i="i"> of the scene.
     paint: (list) => document.querySelectorAll('#scene canvas[data-i]')
       .forEach((c) => Draw.render(c, list[Number(c.dataset.i)].drawing)),
-    score: (pid, pts) => { const p = players.get(pid); if (p) p.score += pts; },
+    score: (pid, pts) => {
+      const p = players.get(pid);
+      if (!p) return;
+      p.score += pts;
+      if (current) current.gain[pid] = (current.gain[pid] || 0) + pts;
+    },
     // A round calls this once for each tied winner: in the same run they share
     // the award. A later run of a round replaces it.
     award: (title, pid, detail = '') => {
@@ -1168,9 +1177,11 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     await nap(game.kind === 'quick' ? 2500 : 3500);
     if (!ending && introOf(game).length) await showIntro(game, name);
     roundRun = `${LOAD}${++runSeq}`;
+    current = { run: roundRun, gain: Object.create(null) };
     try { await game.run(api); } catch (err) { console.error(err); }
     stopTimer();
     played.push(game.id);
+    current = null;
     save();
     // The scores after each big round; the quick ones go straight on.
     if (!ending && game.kind === 'round' && i < list.length - 1) {
@@ -1181,11 +1192,29 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   }
   // From here on a mission can't be completed: the reveal and the final scores are about to show.
   missionsOver = true;
+  save(); // a reload from here on goes back to the final board
   refreshHost(); // hides the 🕵 Tonttu! button
   if (!ending && missionsLive()) { try { await missionDebrief(api); } catch (err) { console.error(err); } }
   ending = false;
   await finale();
 }
+
+// An award's winners on the awards card: the baubles and names of the first k,
+// and how many more. Each name (and "and Aino") stays on one line.
+function winnersHtml(winners, k) {
+  const names = winners.slice(0, k).map((w) => esc(w.name));
+  const one = (html) => `<span>${html}</span>`;
+  const more = winners.length - k;
+  const text = more ? `${names.map(one).join(', ')} ${one(`and ${more}\u00a0more`)}`
+    : names.length < 2 ? names.map(one).join('')
+      : `${names.slice(0, -1).map(one).join(', ')} ${one(`and ${names[names.length - 1]}`)}`;
+  return `${winners.slice(0, k).map((w) => bauble(w)).join('')}<b>${text}</b>`;
+}
+// A detail shared by tied winners: "3 votes each", "320 points each in the census".
+const each = (detail) => {
+  const lead = /^[\d.,]+\s+\S+/.exec(detail);
+  return lead ? `${lead[0]} each${detail.slice(lead[0].length)}` : `${detail} each`;
+};
 
 // The final board stays up until the host taps Back to lobby. It reveals 3rd,
 // 2nd and 1st with a drumroll each (ties share a place, so there can be fewer
@@ -1220,24 +1249,22 @@ async function finale() {
         ${shown.length ? `
         <div class="card awards later" id="awards">
           <h3 class="display">Awards of the night</h3>
-          ${shown.map((a) => {
-            // Tied winners share a row, on up to two lines: all of them when that
-            // fits, or two of them and how many more.
-            const all = andList(a.winners.map((w) => w.name));
-            const named = a.winners.length <= 3 && all.length <= 40 ? a.winners : a.winners.slice(0, 2);
-            const more = a.winners.length - named.length;
-            const names = more ? `${named.map((w) => w.name).join(', ')} and ${more}\u00a0more` : all;
-            const detail = a.detail && a.winners.length > 1 ? `${a.detail} each` : a.detail;
-            return `
-            <div class="award ${a.winners.length > 1 ? 'tie' : ''}">
+          ${shown.map((a, i) => `
+            <div class="award ${a.winners.length > 1 ? 'tie' : ''}" data-i="${i}">
               <span class="what">${esc(a.title)}</span>
-              ${detail ? `<small>${esc(detail)}</small>` : ''}
-              <span class="who">${named.map((w) => bauble(w)).join('')}<b>${esc(names)}</b></span>
-            </div>`;
-          }).join('')}
+              ${a.detail ? `<small>${esc(a.winners.length > 1 ? each(a.detail) : a.detail)}</small>` : ''}
+              <span class="who">${winnersHtml(a.winners, a.winners.length)}</span>
+            </div>`).join('')}
         </div>` : ''}
       </div>
     </div>`);
+  // Tied winners share a row, on up to two lines that never break inside a name:
+  // all of them when they fit, or as many as fit and how many more.
+  shown.forEach((a, i) => {
+    const who = document.querySelector(`#awards .award[data-i="${i}"] .who`);
+    const over = () => { const b = who.querySelector('b'); return b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1; };
+    for (let k = a.winners.length - 1; who && k >= 1 && over(); k--) who.innerHTML = winnersHtml(a.winners, k);
+  });
   for (const p of active()) setView(p, waitView('Final scores', 'Look at the TV.'));
   const reveal = (n) => {
     for (const p of list) {
@@ -1374,6 +1401,8 @@ setInterval(() => { if (phase === 'lobby') findJoinOrigin(); }, 10000);
 (async () => {
   restore();
   await findJoinOrigin();
-  refreshLobby();
+  // Back to the final board: when the phones are back, or in 3 seconds without them.
+  if (resumeFinal) setTimeout(finaleAgain, 3000);
+  else refreshLobby();
   connect();
 })();
