@@ -138,6 +138,7 @@ The rest happens by itself:
 
 - Every round starts with a short story on the TV, and the phones show it too.
 - The TV shows the scores so far after every round except Undercover Tonttu, Gift Race Condition, the two stopwatch rounds and the last round of the game. A break shows them after any round (see Breaks), and after the last round it covers the top 3. From the second scoreboard on, a small number beside a total is what that player has gained or lost since the scoreboard before, such as +130 or −100. It counts every round in between and any mission points, and a note under the title says so. A player whose score hasn't changed gets no small number.
+- Every player gets a colour and a bauble with the first letter of their name. Players who share a letter get two letters each, such as AM for Anna-Kaisa M and Ai for Aino.
 - When three quarters of the room has answered, the rest get 15 seconds, and the TV shows who it's waiting for.
 - A phone shows its own result as a gold card when it went well, and as a dark card with a red edge when it didn't. News and instructions stay plain.
 - A phone that drops keeps its drawing or text, and gets back into the question when it reconnects.
