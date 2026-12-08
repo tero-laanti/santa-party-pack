@@ -119,7 +119,7 @@ The rest happens by itself:
 
 - Join first, before anyone sees the QR code, and pick the rounds.
 - When someone shouts "Tonttu!", tap **🕵 Tonttu!**, check the mission on their phone, and tap their name.
-- In Light Up the Tree, stand at the table by the TV and tap who brought each item first, or **Nobody brought it** to move on. The judge can't win those points, so hand the host role over first if you'd rather play.
+- In Light Up the Tree, stand at the table by the TV and tap who brought each item first, or **Nobody brought it** to move on. Judging leaves no time to fetch anything, so hand the host role over first if you'd rather play.
 - Skip only a stuck step. Skipping a question closes it for everyone.
 - After a TV reload, tap **Continue or start** on your phone and click the TV for sound.
 
