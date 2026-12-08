@@ -4,43 +4,45 @@ Christmas party rounds for the office. One TV shows the game, and everyone plays
 
 ## Rounds
 
-The host picks the rounds on their phone before starting, and the (i) beside a round tells its story. These play by default, in this order, and take about 23 minutes:
+The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. These nine play by default, in this order, and take about 23 minutes:
 
-- **Undercover Tonttu**: everyone gets a secret mission that runs all game: get your target to say a word. See [Missions](#missions).
-- **Gift Race Condition**: load Santa's sleigh, one present each. Everyone taps COMMIT once, and two taps within half a second is a merge conflict that tips the sleigh over. After two conflicts a mutex keeps order.
-- **Ugly sweater**: knit a sweater on your phone, someone else writes its slogan, the room votes.
-- **Santa's Stopwatch: Hold the candle**: hold the candle on your phone and let go at exactly 7.00 seconds.
-- **Santa's Census**: anonymous yes-or-no confessions. Guess how many of the room said yes.
-- **Fetch Request**: the TV names an item, and the first to bring it to the table by the TV lights a light on the tree. The host judges on their phone.
-- **Santa's Stopwatch: Catch the falling star**: tap the star the moment it appears. The middle of three tries counts.
-- **Large Elf Model**: Santa's hotline. Four callers write in, and the room writes Santa's replies one word at a time. Everyone guesses the next word, and the most common word goes in.
-- **Letters to Santa**: everyone finishes the same letter, the room votes for the best ending.
+- **Undercover Tonttu** gives everyone a target and a secret word, and the missions run all game. See [Missions](#missions).
+- In **Gift Race Condition**, everyone loads one present onto Santa's sleigh by tapping COMMIT once. Two taps within half a second are a merge conflict, which tips the sleigh over and starts the load again. After two conflicts a mutex keeps order, and everyone waits a second after each present. A full sleigh is worth 200 points each, or 100 if it needed the mutex. If it still isn't full after 90 seconds, everyone gets 10 points for each present in the best attempt.
+- **Ugly Sweater** has everyone knit a sweater on their phone. Someone else writes its slogan, and the room votes for the ugliest.
+- **Hold the Candle** is a stopwatch round. Hold the candle on your phone and let go at exactly 7.00 seconds.
+- **Santa's Census** asks six yes-or-no questions, such as whether you've ever replied all by accident. Everyone answers in secret, then guesses how many of the room said yes.
+- **Fetch Request** names an item, and whoever brings one to the table by the TV first lights a bulb on the tree. The host judges on their phone.
+- In **Catch the Falling Star**, also a stopwatch round, you tap the star the moment it appears on your phone. You get three tries, and the middle one counts.
+- **Large Elf Model** is Santa's hotline. Four callers write in, and the room writes Santa's replies one word at a time. Everyone guesses the next word, and the most common one goes in.
+- **Letters to Santa** is the last round. Everyone finishes the same letter, and the room votes for the best ending.
 
-These are off by default; turn them on in the round picker:
+These seven are off by default, and the host can turn them on in the round picker:
 
-- **Chimney whispers**: write a line, the next player draws it, the next describes the drawing, and so on.
-- **Secret Santa from hell**: make a wish, the others grant it with a catch, the room votes for the best catch.
-- **Merry Merge Conflict** (about 3.5 min): six grabs. Presents of different values sit under the tree, and everyone grabs one on their phone. Alone, it's yours; two or more on the same present and it rips, and nobody gets it. Later grabs add a mystery box, a quorum sack, a Krampus box and a final grab at double value.
-- **Rooftop Run** (about 4.5 min): the whole room rides the sleigh. Each roof asks which of two things is bigger, older, faster or colder. Right answers stay aboard and share the roof's presents; a wrong answer drops you in the snowbank with your sack lost, unless you jumped off first to keep it. Three rides, and the last one, Christmas Eve, counts double.
-- **Memory Leak** (about 3 min): a Christmas picture shows on the TV for a few seconds, then three questions about it, such as how many reindeer or what colour Santa's hat was. Three pictures, +50 for each right answer.
-- **Korvatunturi's Casino** (about 5 min): Santa's error bars. Everyone starts with 100 Christmas spirit. For each of five numbers, guess, pick an error bar and bet as much of your spirit as you dare. A narrower bar pays more if the truth is inside it. At the end your spirit turns into points.
-- **Reindeer Derby** (about 5.5 min): heats of a few riders, who race through three quick questions on their phones. Everyone else bets up to five carrots, on one reindeer or several, and the winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and backing it pays double.
+- **Chimney Whispers** is broken telephone with drawings. You write a line, the next player draws it, the one after that describes the drawing, and so on. Then the room votes for the funniest chain.
+- In **Secret Santa from Hell**, up to eight of you make a wish. The others grant each wish with a catch, and the room votes for the best catch. The wisher's own vote counts double.
+- **Merry Merge Conflict** (about 3.5 min) has six grabs. Presents of different values sit under the tree, and everyone grabs one on their phone. If you're the only one on a present, it's yours, but if two or more grab it, it rips and nobody gets it. Later grabs add a mystery box, a quorum sack and a Krampus box, and in the last grab every present is worth double.
+- **Rooftop Run** (about 4.5 min) puts the whole room on the sleigh. Each roof asks which of two things is bigger, older, faster or colder. A right answer keeps you aboard to share the roof's presents. A wrong one drops you in the snowbank and loses your sack, unless you jumped off first to keep it. From the snowbank you keep guessing, and each right guess banks a present. There are three rides, and the last one, on Christmas Eve, counts double.
+- **Memory Leak** (about 3 min) shows a Christmas picture on the TV for a few seconds, then asks three questions about it, such as how many reindeer pulled the sleigh or what colour Santa's hat was. There are three pictures, and each right answer is worth 50 points.
+- In **Korvatunturi's Casino** (about 5 min), you bet on error bars. Everyone starts with 100 Christmas spirit, and there are five numbers to guess. For each one you pick an error bar and bet as much spirit as you dare, and a narrower bar pays more if the answer lands inside it. At the end your spirit turns into points, rounded to 10 and capped at 800.
+- **Reindeer Derby** (about 5.5 min) runs in heats, and everyone rides once. A few riders race through three quick questions on their phones, while everyone else bets up to five carrots, on one reindeer or several. The winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and if it wins, its backers' winnings double.
 
-The stopwatches time everything on the phone itself, so a slow network makes no difference. A candle still held when the time runs out doesn't count.
+The stopwatch rounds time everything on the phone itself, so a slow network makes no difference. A candle still held when the time runs out doesn't count.
 
 ### Ornament Hash, in the lobby
 
-While people join, each phone asks six one-tap questions, such as tabs or spaces. Each answer changes a part of your ornament, so your ornament is a 6-bit hash of you, and you can change your answers until the game starts. When the host starts, the TV shows the office ornament, the hash collisions (identical ornaments, +50 each) and the Snowflake Server, whose answers were the rarest (+100).
+While people join, each phone asks six one-tap questions from North Pole HR, such as tabs or spaces. Each answer changes one part of your ornament, so the ornament is a 6-bit hash of you, and you can change your answers until the game starts.
+
+When the host starts, the TV shows the office ornament, then the hash collisions and the Snowflake Server. Two or more people with identical ornaments are a hash collision, worth 50 points each, and if there are none, the closest pair gets the 50 instead. The Snowflake Server is whoever gave the rarest answers, for 100 points. With fewer than three finished ornaments, the TV skips all this.
 
 ### Missions
 
-Undercover Tonttu plays first. Everyone gets a target and a secret word, and someone else has you as their target. Your mission is shown only while you hold it: hold **🕵 Mission** at the top of your phone to see it again.
+Undercover Tonttu plays first, if there are at least three players. Everyone gets a target and a secret word, and someone else has you as their target. Your mission only shows while you hold it, so hold **🕵 Mission** at the top of your phone to see it again.
 
-When your target says the word, shout "Tonttu!" and show the host your phone. The host taps **🕵 Tonttu!** on their bar, checks your mission, and taps your name: +200. Missions run until the end of the game, people who join late get one too, and the TV reveals all the missions before the final scores.
+When your target says the word, shout "Tonttu!", then hold **🕵 Mission** and show the host. The host taps **🕵 Tonttu!** on their bar, checks your word and taps your name, and you get 200 points. Missions run until the end of the game, and people who join late get one too. The TV reveals all the missions before the final scores.
 
 ## Run it locally
 
-Needs Node 16 or newer and nothing else to install. The fonts and the QR code library are in `public/vendor/`, so the game doesn't need the internet.
+It needs Node 16 or newer and nothing else. The fonts and the QR code library are in `public/vendor/`, so the game doesn't need the internet.
 
 ```sh
 node server/server.js
@@ -50,16 +52,16 @@ The server prints two addresses. Open `http://localhost:3030` on the computer co
 
 The first phone to join is the host, so join with your own phone before you show the QR code. The host can hand the job over later by tapping **Host** on their phone.
 
-To try the rounds alone, use the [practice page](#practice-against-npcs). To test with real phones but without a full room, open the TV page as `http://localhost:3030/?test`. Then `B` adds a test player that answers by itself and `Space` starts the rounds that are on by default. Without `?test` the keys do nothing, so they are safe on party night.
+To try the rounds alone, use the [practice page](#practice-against-npcs). To test with real phones but without a full room, open the TV page as `http://localhost:3030/?test`. Then `B` adds a test player that answers by itself, and `Space` starts the rounds that are on by default. Without `?test` the keys do nothing, so they're safe on party night.
 
-A room holds at most 16 people.
+A room holds 16 people at most, and test players don't count.
 
 ### Settings
 
 Put these in front of the command, as in `PORT=3031 node server/server.js`. In Windows PowerShell, run `$env:PORT=3031` first, then `node server/server.js`.
 
 - `PORT` is the port the server listens on, 3030 if you don't set it. If the port is busy, the server says so and suggests the next one.
-- `JOIN_URL` is the address the phones join at, such as `JOIN_URL=http://192.168.1.23:3030`. The server picks the computer's Wi-Fi address by itself. Set this when it picks the wrong one, such as a VPN's or a second network's. When the computer has more than one address, the server lists them and prints the command to use the next one.
+- `JOIN_URL` is the address the phones join at, such as `JOIN_URL=http://192.168.1.23:3030`. The server picks the computer's Wi-Fi address by itself, so set this only when it picks the wrong one, such as a VPN's or a second network's. When the computer has more than one address, the server lists them and prints the command to use the next one.
 
 ### If phones can't connect
 
@@ -73,25 +75,25 @@ Put these in front of the command, as in `PORT=3031 node server/server.js`. In W
 
 - Reloading the TV tab is safe. The room, the players and the scores stay, and the host can continue with the rounds that were left.
 - Closing the TV tab loses the room. A new tab starts a new room with a new code, and the phones can't follow it. If you close it by mistake, use Reopen Closed Tab straight away (Cmd+Shift+T on a Mac, Ctrl+Shift+T on Windows), which usually brings the room back.
-- A second TV tab opened as usual gets a room of its own, and the first one keeps running. Duplicate Tab is different. The copy takes the room over, and the first tab says "This TV moved".
+- A second TV tab opened the usual way gets a room of its own, and the first one keeps running. Duplicate Tab is different. The copy takes the room over, and the first tab says "This TV moved".
 - If the server stops, start it again. The TV and the phones reconnect by themselves.
 
-The TV and the phones ask the browser to keep the screen on. Also turn off display sleep on the computer connected to the TV, since not every browser allows it. On a Mac, `caffeinate -di node server/server.js` keeps the screen awake while the server runs.
+The TV and the phones ask the browser to keep the screen on. Not every browser allows it, so also turn off display sleep on the computer connected to the TV. On a Mac, `caffeinate -di node server/server.js` keeps the screen awake while the server runs.
 
 Phones on a plain `http://` address can't keep their screen on, so ask everyone to set Auto-Lock to 5 minutes for the game. On an iPhone it's in Settings, under Display & Brightness. On Android it's Screen timeout, under Display.
 
-Click anywhere on the TV page once to turn the sound on; browsers block sound until then. After a reload, click it again.
+Click anywhere on the TV page once to turn the sound on, since browsers block sound until then. After a reload, click it again.
 
 ## Practice against NPCs
 
 Open `http://localhost:3030/practice.html` to try the rounds by yourself. One window shows the TV and your phone side by side, and NPCs fill the room and answer by themselves. Your phone is the host.
 
-- **NPCs**: how many play with you, from 2 to 15. Change it between games.
-- **Play**: starts one round at once, or the default pack. The (i) beside the menu tells the picked round's story. The host's phone can pick rounds as usual too.
-- **Skip step** and **End game** do what they do on the host's phone, and **Back to lobby** leaves the final board.
-- **Sound** turns the TV's sound on or off. **New room** starts over with new scores.
+- **NPCs** sets how many play with you, from 2 to 15. Change it between games.
+- **Play** starts the round picked in the menu, or the default pack. The (i) beside the menu tells that round's story, and the host's phone can pick rounds as usual too.
+- **Skip** and **End game** do what they do on the host's phone, and **Back to lobby** leaves the final board.
+- The sound button turns the TV's sound on or off, and **New room** starts over with new scores.
 
-A real phone can join the practice room too, by scanning the code on the TV. On a phone screen, the TV sits above your phone. The NPCs answer at random, so they are easy to beat.
+A real phone can join the practice room too, by scanning the code on the TV. On a phone screen, the TV sits above your phone. The NPCs answer at random, so they're easy to beat.
 
 Practice in a tab of its own, and open the TV for the party in a fresh one.
 
@@ -107,8 +109,8 @@ The host's phone has a bar at the top, under their name.
 
 The rest happens by itself:
 
-- Some rounds start with a short story on the TV, and the phones show it too.
-- When three quarters of the room has answered, the rest get 15 seconds, and the TV shows who it is waiting for.
+- Every round starts with a short story on the TV, and the phones show it too.
+- When three quarters of the room has answered, the rest get 15 seconds, and the TV shows who it's waiting for.
 - A phone that drops keeps its drawing or text, and gets back into the question when it reconnects.
 - If the host's phone drops, the next person who joined gets the host bar and a note saying why. The host gets it back on their return.
 - Title cards and scoreboards have a small QR code in the corner, so latecomers can join between rounds.
@@ -117,7 +119,7 @@ The rest happens by itself:
 ### The host's jobs
 
 - Join first, before anyone sees the QR code, and pick the rounds.
-- When someone shouts "Tonttu!", tap **🕵 Tonttu!**, check the mission on their phone, and tap their name.
+- When someone shouts "Tonttu!", tap **🕵 Tonttu!**, check the word they show you on their phone, and tap their name.
 - In Fetch Request, stand at the table by the TV and tap who brought each item first, or **Nobody brought it** to move on. Judging leaves no time to fetch anything, so hand the host role over first if you'd rather play.
 - Skip only a stuck step. Skipping a question closes it for everyone.
 - After a TV reload, tap **Continue or start** on your phone and click the TV for sound.
@@ -148,43 +150,48 @@ On Slopfest, every phone has to get past the Cloudflare Access sign-in, so make 
 
 These lists are in `public/more-games.js`:
 
-- `MISSION_WORDS`: the secret words for missions. Keep them out of the text the rounds show, or reading the TV aloud would complete a mission.
-- `FETCH_ITEMS`: what Fetch Request asks for, in random order. The host has `FETCH_SECONDS` to judge each one.
-- `CENSUS_QUESTIONS`: each game asks `CENSUS_COUNT` of them.
-- `ELF_CALLERS`: the four callers of the Large Elf Model, with each message, Santa's opening and the words NPCs guess.
+- `MISSION_WORDS` are the secret words for missions. Keep them out of the text the rounds show, or reading the TV aloud would complete a mission.
+- `FETCH_ITEMS` is what Fetch Request asks for, up to ten items, in random order. The host has `FETCH_SECONDS` to judge each one.
+- `CENSUS_QUESTIONS` are the census questions, and each game asks `CENSUS_COUNT` of them. Keep them harmless, since a count of none or all gives everyone's answer away.
+- `ELF_CALLERS` holds the four callers of the Large Elf Model, with each one's message, Santa's opening and the words the NPCs guess.
+
+`public/games.js` has the openings of Letters to Santa in `LETTERS`, each with an example ending for the answer box. Its `BOT_SLOGANS`, `SCENES`, `BOT_WISHES` and `BOT_CATCHES` are what test players write, and the first three also show up on the phones as Santa's idea.
 
 The Ornament Hash questions are `CARDS` in `public/ornament.js`. Keep six of them, one for each part of the ornament.
 
 The rounds in `public/rounds/` keep their content in their own file, and each fact has its source in a comment next to it:
 
-- `PAIRS` in `rooftop.js`: the two things on each roof.
-- `QUESTIONS` in `casino.js`: the numbers to guess.
-- `DERBY_CATS` in `derby.js`: the question categories for the riders.
-- `SCENES` in `memory.js`: the pictures, and the questions each one can ask.
-- `PLAN` and `MIXED` in `merge.js`: what each grab adds, and the values of the presents.
+- `PAIRS` in `rooftop.js` are the two things on each roof.
+- `QUESTIONS` in `casino.js` are the numbers to guess.
+- `DERBY_CATS` in `derby.js` are the riders' question categories.
+- `SCENES` in `memory.js` are the pictures, with the questions each one can ask.
+- `PLAN` and `MIXED` in `merge.js` say what each grab adds and what the presents are worth.
 
-Keep the mission words out of these too.
+Keep the mission words out of these too. After changing any text, run `node tools/voice-lint.js` from the repository root. It flags any mission word on screen, and the habits that make text read as machine-written, such as a middle dot between two facts.
+
+If a line breaks a rule on purpose, put `voice-ok` and the reason in a comment on that line, and the linter skips it.
 
 ## How it fits together
 
-- `public/index.html` and `public/tv.js` are the TV. The TV page holds all game state: players, scores, missions and the round in play.
-- `public/phone.html` and `public/phone.js` are the phones. A phone only shows the view the TV sends it (wait, lobby, deck, text, choice, draw, mission, census, pad, tap or intro, plus the kinds the rounds in `public/rounds/` add) and sends the answer back.
-- `server/server.js` relays messages between the TV and the phones in a room. It keeps no game state. For local runs it also serves `public/`, and `/lan.json` tells the TV the join address.
-- `public/games.js` lists the rounds in play order (`GAMES`) and holds the original four. `public/more-games.js` holds the next ones, and `public/rounds/` the newest. Each round is an object with an `id`, a `name`, a `blurb`, its `mins`, `on` if it plays by default, and `run(api)`, an async function built from `api.show` (put a scene on the TV), `api.ask` (ask the phones and collect answers), `api.sleep` (a wait the host can skip), `api.score`, `api.award` and `api.sound`. Gift Race Condition and Merry Merge Conflict use `api.channel` for live taps. The comment at the top of `tv.js` lists them all.
+- `public/index.html` and `public/tv.js` are the TV. The TV page holds all the game state, from the players and their scores to the missions and the round in play.
+- `public/phone.html` and `public/phone.js` are the phones. A phone only shows the view the TV sends it and sends the answer back. The views are wait, deck (the lobby game), text, choice, draw, mission, census, pad, tap and intro, plus the kinds the rounds in `public/rounds/` add.
+- `server/server.js` relays messages between the TV and the phones in a room, and keeps no game state. For local runs it also serves `public/`, and `/lan.json` tells the TV the join address.
+- `public/games.js` lists the rounds in play order (`GAMES`) and holds the original four. `public/more-games.js` holds the next ones, and `public/rounds/` the newest. Each round is an object with an `id`, a `name`, a `blurb`, its `mins`, `on` if it plays by default, a `kind` and `run(api)`. A `'round'` gets the scores after it, a `'quick'` one gets a shorter title card and no scores, and Undercover Tonttu is `'missions'`. `run` is an async function built from `api.show` (put a scene on the TV), `api.ask` (ask the phones and collect the answers), `api.sleep` (a wait the host can skip), `api.score`, `api.award` and `api.sound`. Gift Race Condition and Merry Merge Conflict use `api.channel` for live taps. The comment at the top of `tv.js` lists them all.
   - `intro` (optional) is the round's story, a list of plain-text paragraphs. The TV and the phones show it after the title card, for about as long as it takes to read, and the (i) in the round picker opens it. Without one, the (i) shows the blurb.
   - `series` (optional) is a small heading above the name on the title card, such as "Santa's Stopwatch".
-  - `api.award(title, pid, detail)` puts an award on the final board, such as `api.award('Best sweater', pid, '5 votes')`. Each title is given once per game, so a later call with the same title replaces the first. The board shows the last 8.
-- `public/rounds/` holds rounds as plug-ins: `<id>.js` is the round on the TV, `<id>-phone.js` adds the phone views it needs (a round that only uses the built-in views has none), and `<id>.css` is its look. `rounds/rounds.js` loads first on both pages and has the three places they register in:
-  - `ROUNDS[id]` (TV): the round itself. Add it to `GAMES` in `games.js` to play it.
-  - `KINDS[kind]` (TV): a new phone view kind. `clean(value, view)` checks an answer from a phone and returns it cleaned, or `undefined` to drop it. `bot(view, player)` answers for a test player, and the optional `live(view, player)` lists a test player's live messages as `[[ms, value], …]`.
-  - `VIEWS[kind]` (phone): draws that view kind on the phone.
+  - `api.award(title, pid, detail)` puts an award on the final board, as in `api.award('Ugliest sweater', pid, '5 votes')`. Each title is given once per game, so a later call with the same title replaces the first. The board shows the last 8.
+- `public/rounds/` holds rounds as plug-ins. `<id>.js` is the round on the TV, `<id>-phone.js` adds the phone views it needs (a round that only uses the built-in views has none), and `<id>.css` is its look. `rounds/rounds.js` loads first on both pages and has the three places they register in.
+  - `ROUNDS[id]` (TV) is the round itself. Add it to `GAMES` in `games.js` to play it.
+  - `KINDS[kind]` (TV) is a new phone view kind. `clean(value, view)` checks an answer from a phone and returns it cleaned, or `undefined` to drop it. `bot(view, player)` answers for a test player, and the optional `live(view, player)` lists a test player's live messages as `[[ms, value], …]`.
+  - `VIEWS[kind]` (phone) draws that view kind on the phone.
 
-  The kinds they add are `grab` (Merry Merge Conflict), `pair` (Rooftop Run), `bet` (Korvatunturi's Casino), and `carrots` and `quiz` (Reindeer Derby). Memory Leak uses the built-in `choice`, so it has no phone file. To add a round, add its tags next to the others: the TV script and the CSS in `public/index.html`, and the phone script and the CSS in `public/phone.html`.
-- `public/ornament.js` is Ornament Hash, shared by the TV and the phones.
+  The kinds they add are `grab` (Merry Merge Conflict), `pair` (Rooftop Run), `bet` (Korvatunturi's Casino), and `carrots` and `quiz` (Reindeer Derby). Memory Leak uses the built-in `choice`, so it has no phone file. To add a round, put its tags next to the others, with the TV script and the CSS in `public/index.html` and the phone script and the CSS in `public/phone.html`.
+- `public/ornament.js` is Ornament Hash. The TV and the phones both load it.
 - `public/practice.html` and `public/practice.js` are the practice page. It shows the TV (`index.html?practice`, the same test mode as `?test`) and a phone in frames, and drives the TV through the `Practice` object at the end of `tv.js`.
 - `public/draw.js` draws and checks drawings. A drawing travels as a list of strokes and stamps, not as a picture.
 - `public/theme.css` is the shared look.
 - `public/vendor/` holds the QR code library (qrcode-generator, MIT) and the fonts (Fredoka, OFL, and Mountains of Christmas, Apache 2.0), each with its licence. No page loads anything from another site.
+- `tools/voice-lint.js` checks the words on screen. See [Change the words](#change-the-words).
 
 ## Add your own stamps
 
@@ -196,5 +203,5 @@ Put a picture in `public/stamps/` (a PNG with a transparent background works bes
 
 1. Push this repository to GitHub.
 2. Sign in at slopfest.dev, add a game, and give it the address `santas-party-pack`. If you pick another address, change `slug` in `slopfest.json` to match.
-3. On the game's page, connect this repository and the `main` branch.
-4. Ask an admin to approve the game's server. Until then the phones cannot connect.
+3. Connect this repository and its `main` branch on the game's page.
+4. Ask an admin to approve the game's server. Until then the phones can't connect.
