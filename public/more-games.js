@@ -81,7 +81,7 @@ async function missionDebrief(api) {
     const t = api.get(p.mission.target);
     api.view(p, api.wait('Mission debrief', p.mission.done
       ? 'You completed your mission.'
-      : `Your target was ${t ? t.name : 'gone'}, and the word was “${p.mission.word}”.`));
+      : `Your target was ${t ? t.name : 'someone who left early'}, and the word was "${p.mission.word}".`));
   }
   api.sound('drumroll');
   await api.sleep(Math.min(16000, 7000 + agents.length * 500));
@@ -139,10 +139,15 @@ async function ornamentCheck(api) {
       </div>
     </div>`);
   for (const p of api.players()) {
-    const notes = [];
-    if (twins.includes(p)) notes.push(groups.length ? 'Hash collision! +50' : 'Closest pair! +50');
-    if (flakes.includes(p)) notes.push('Snowflake Server! +100');
-    api.view(p, api.wait(notes.length ? notes.join(' ') : 'Hash collision check', Ornament.complete(p.orn) ? `Your ornament is ${Ornament.hash(p.orn)}.` : 'Look at the TV.'));
+    const twin = twins.includes(p);
+    const flake = flakes.includes(p);
+    const hash = Ornament.complete(p.orn) ? `Your ornament is ${Ornament.hash(p.orn)}.` : 'Look at the TV.';
+    // Both awards at once: the total as the title, and the two awards in words.
+    if (twin && flake) {
+      api.view(p, api.wait('+150', `You're in ${groups.length ? 'a hash collision' : 'the closest pair'}, and your answers were the rarest in the room. ${hash}`));
+      continue;
+    }
+    api.view(p, api.wait(twin ? (groups.length ? 'Hash collision! +50' : 'Closest pair! +50') : flake ? 'Snowflake Server! +100' : 'Hash collision check', hash));
   }
   api.sound('swish');
   setTimeout(() => api.sound('swish'), 3000);
