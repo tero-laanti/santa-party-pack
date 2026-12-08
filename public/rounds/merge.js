@@ -2,24 +2,31 @@
 // the tree, and everyone secretly grabs one on their phone. Alone, the present
 // is yours (a fast-forward merge). Two or more on the same present and it rips:
 // MERGE CONFLICT, and nobody gets it. Six grabs. From grab 3 a special present
-// joins, one at a time, and the last grab counts double.
+// joins, one at a time, and in the last grab the presents are worth 1.5 times
+// as much, up to 400.
 'use strict';
 
 (() => {
   const GRABS = 6;
+  // In the final grab a present is worth FINAL_TIMES its value, but never more
+  // than FINAL_CAP. Everyone gets one present at most, so that caps what the
+  // final grab can give one player.
+  const FINAL_TIMES = 1.5;
+  const FINAL_CAP = 400;
+  const FINAL_SAYS = `worth ${Math.round((FINAL_TIMES - 1) * 100)} % more, up to ${FINAL_CAP}`;
   const PLAN = [
     { shape: 'mixed', news: 'Grab a present on your phone. If anyone else grabs it too, it rips.', rule: "It's yours if nobody else grabs it, and it rips if they do." },
     { shape: 'twins', news: 'Most presents are worth the same this time. No point fighting over one.', rule: 'Most presents are worth the same this time.' },
     { shape: 'mixed', special: 'mystery' },
     { shape: 'jackpot', special: 'sack' },
     { shape: 'twins', special: 'krampus' },
-    { shape: 'mixed', double: true, news: "<b>Everything's worth double.</b> Last chance to merge.", rule: 'Every present is worth double.' },
+    { shape: 'mixed', final: true, news: `<b>Presents are ${FINAL_SAYS}.</b> Last chance to merge.`, rule: `Every present is ${FINAL_SAYS}.` },
   ];
 
   // ---------- Values ----------
   // For a room of six or more (see roomScale). In a model of random grabs a
   // typical player gains 150-300 in the round, the top quarter 350-500 and the
-  // best in the room about 750. The final grab doubles them to 100-800.
+  // best in the room about 750. The final grab's presents come to 75-400.
   const MIXED = {
     2: [50, 400],
     3: [50, 150, 400],
@@ -154,9 +161,9 @@
         </div>`;
       };
       const yard = (st) => `
-        <div class="merge${st.plan.double ? ' merge-final' : ''}">
+        <div class="merge${st.plan.final ? ' merge-final' : ''}">
           <div class="merge-head">
-            <span class="merge-num">${st.plan.double ? 'Final grab' : `Grab ${st.g} of ${GRABS}`}</span>
+            <span class="merge-num">${st.plan.final ? 'Final grab' : `Grab ${st.g} of ${GRABS}`}</span>
             <span class="merge-news">${st.news}</span>
           </div>
           <div class="merge-yard">${TREE}
@@ -176,7 +183,8 @@
         const f = roomScale(n);
         const values = SHAPES[plan.shape](plan.special ? k - 1 : k);
         const colours = api.shuffle(Array.from({ length: COLOURS }, (_, j) => j));
-        const items = api.shuffle(values.map((v, j) => ({ k: 'gift', v: nice(v * f) * (plan.double ? 2 : 1), c: colours[j % COLOURS] })));
+        const worth = (v) => (plan.final ? Math.min(FINAL_CAP, nice(v * f) * FINAL_TIMES) : nice(v * f));
+        const items = api.shuffle(values.map((v, j) => ({ k: 'gift', v: worth(v), c: colours[j % COLOURS] })));
         if (plan.special) {
           let at = Math.floor(Math.random() * (items.length + 1));
           if (plan.special === 'sack') {
@@ -240,11 +248,11 @@
         }
 
         // 1. The presents appear.
-        if (plan.double) {
+        if (plan.final) {
           api.show(`
             <div class="center-col merge-big">
               <div class="tv-title display">Final grab</div>
-              <div class="merge-double">Everything's worth double</div>
+              <div class="merge-bonus">Presents are ${FINAL_SAYS}</div>
             </div>`);
           api.sound('fanfare');
           if (!(await wait(2500)) && over) return;
@@ -256,7 +264,7 @@
         for (const p of crew) {
           if (peekers.has(p.pid)) api.view(p, api.wait('Psst…', `The ? box holds ${box.name}. Keep it to yourself, or don't.`));
         }
-        await wait(plan.special || plan.double ? 4500 : 3000);
+        await wait(plan.special || plan.final ? 4500 : 3000);
         if (over) return;
 
         // 2. Everyone grabs; the last choice counts.
@@ -270,8 +278,8 @@
         const draw = () => api.show(yard({ ...st, foot: crewRow(crew, seen, counter()) }));
         const ch = api.channel(crew, (p) => ({
           kind: 'grab',
-          prompt: plan.double ? 'Final grab' : `Grab ${g} of ${GRABS}`,
-          g, of: GRABS, final: !!plan.double,
+          prompt: plan.final ? 'Final grab' : `Grab ${g} of ${GRABS}`,
+          g, of: GRABS, final: !!plan.final,
           items: pub,
           pick: -1,
           phase: 'open',
