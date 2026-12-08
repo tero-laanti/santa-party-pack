@@ -434,6 +434,8 @@ body.tv { overflow: hidden; background: #050d1c; }
 .join-strip .url { color: var(--snow); }
 .join-strip .code { font-size: 30px; letter-spacing: 3px; color: var(--gold); }
 .tv-series { margin-bottom: -18px; font-size: 44px; font-weight: 600; letter-spacing: 2px; color: var(--snow-2); }
+/* A label on a title card or under a prompt, such as "Double points" on the pack's final. */
+.tv-tag { flex: none; padding: 8px 36px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 44px; font-weight: 600; line-height: 1.2; box-shadow: 0 6px 0 var(--gold-2); }
 /* Buttons as wide as their words, so Hold to skip, End game and Tonttu! fit
    on one line on a 375-pixel phone. */
 .hostbar { gap: 8px; padding: 8px 10px; border-top: 2px solid rgba(246, 241, 231, 0.12); }

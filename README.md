@@ -14,7 +14,7 @@ The host picks the rounds on their phone before the game starts, and the (i) bes
 - **Fetch Request** names an item, and whoever brings one to the table by the TV first lights one more light on the tree. The host judges on their phone.
 - In **Catch the Falling Star**, also a stopwatch round, you tap the star the moment it appears on your phone. You get three tries, and the middle one counts.
 - **Large Elf Model** is Santa's hotline. Four callers write in, and the room writes Santa's replies one word at a time. Everyone guesses the next word, and the most common one goes in.
-- **Letters to Santa** is the last round. Everyone finishes the same letter, and the room votes for the best ending. Each vote is worth 100 points.
+- **Letters to Santa** is the final. It plays last whichever rounds the host picks, and it pays double, which the TV says on its title card and the phones when the vote opens. Everyone finishes the same letter, and the room votes for the best ending. Each vote is worth 200 points.
 
 These seven are off by default, and the host can turn them on in the round picker:
 
@@ -28,7 +28,7 @@ These seven are off by default, and the host can turn them on in the round picke
 
 The stopwatch rounds time everything on the phone itself, so a slow network makes no difference. A candle still held when the time runs out doesn't count.
 
-A big room casts more votes, so in the four rounds with a vote, each vote is worth less once more than 10 people vote. The points for a vote are multiplied by 10, divided by the number of voters and rounded to the nearest 5. With 16 voters, a 100-point vote pays 65 points, a 50-point vote 30 and a 30-point vote 20. The voters are the players who get a ballot, so in Secret Santa from Hell the writers of a wish's catches don't count for that wish.
+A big room casts more votes, so in the four rounds with a vote, each vote is worth less once more than 10 people vote. The points for a vote are multiplied by 10, divided by the number of voters and rounded to the nearest 5. With 16 voters, a 100-point vote pays 65 points, a 50-point vote 30 and a 30-point vote 20. Letters to Santa doubles its pay after that, so a vote there is worth 130 points with 16 voters. The voters are the players who get a ballot, so in Secret Santa from Hell the writers of a wish's catches don't count for that wish.
 
 ### Ornament Hash, in the lobby
 
@@ -181,6 +181,7 @@ If a line breaks a rule on purpose, put `voice-ok` and the reason in a comment o
 - `public/games.js` lists the rounds in play order (`GAMES`) and holds the original four. `public/more-games.js` holds the next ones, and `public/rounds/` the newest. Each round is an object with an `id`, a `name`, a `blurb`, its `mins`, `on` if it plays by default, a `kind` and `run(api)`. A `'round'` gets the scores after it, a `'quick'` one gets a shorter title card and no scores, and Undercover Tonttu is `'missions'`. `run` is an async function built from `api.show` (put a scene on the TV), `api.ask` (ask the phones and collect the answers), `api.sleep` (a wait the host can skip), `api.score`, `api.votePay`, `api.award` and `api.sound`. Gift Race Condition and Merry Merge Conflict use `api.channel` for live taps. The comment at the top of `tv.js` lists them all.
   - `intro` (optional) is the round's story, a list of plain-text paragraphs. The TV and the phones show it after the title card, for about as long as it takes to read, and the (i) in the round picker opens it. Without one, the (i) shows the blurb.
   - `series` (optional) is a small heading above the name on the title card, such as "Santa's Stopwatch".
+  - `final: true` (optional) marks the pack's final, which is Letters to Santa. It plays last wherever `GAMES` lists it, and its title card and story carry a "Double points" label, so its `run` has to pay double.
   - `api.votePay(base, voters)` is what one vote pays in a round the room votes in, as in `api.votePay(100, ballots.size)`. It scales the base down in a room of more than 10 voters and rounds it to the nearest 5. A new round with a vote should pay with it.
   - `api.award(title, pid, detail)` puts an award on the final board, as in `api.award('Ugliest sweater', pid, '5 votes')`. Each title is given once per game. A round calls it once for each tied winner, and winners in the same run of a round share the award. A later run of a round replaces it. The board shows the last 8.
 - `public/rounds/` holds rounds as plug-ins. `<id>.js` is the round on the TV, `<id>-phone.js` adds the phone views it needs (a round that only uses the built-in views has none), and `<id>.css` is its look. `rounds/rounds.js` loads first on both pages and has the three places they register in.

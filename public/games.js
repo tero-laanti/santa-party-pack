@@ -456,6 +456,7 @@ const GAMES = [
     mins: 3,
     on: true,
     kind: 'round',
+    final: true, // the pack's final: it plays last and pays double (see tv.js)
     async run(api) {
       const { esc } = api;
       const [letter, example] = LETTERS[Math.floor(Math.random() * LETTERS.length)];
@@ -463,6 +464,7 @@ const GAMES = [
         <div class="center-col">
           <div class="tv-sub">Finish the letter on your phone</div>
           <div class="card prompt-card">${esc(letter)}</div>
+          <div class="tv-tag">Double points</div>
         </div>`);
       const written = await api.ask(api.players(),
         () => ({ kind: 'text', prompt: letter, placeholder: example, max: 70 }),
@@ -522,17 +524,20 @@ const GAMES = [
       };
       api.show(cards(false));
 
-      // Nobody votes for their own letter.
+      // Nobody votes for their own letter. The ballots come first, so the
+      // phones can hear what a vote pays: double, since this is the final.
       const ballots = new Map();
-      const votes = await api.ask(api.players(), (p) => {
+      for (const p of api.players()) {
         const mine = entries.filter((e) => e.pid !== p.pid);
-        if (!mine.length) return null;
-        ballots.set(p.pid, mine);
-        return vote('Which ending is the best?', mine, entries, (e) => e.text);
-      }, { seconds: 40 });
+        if (mine.length) ballots.set(p.pid, mine);
+      }
+      const per = 2 * api.votePay(100, ballots.size);
+      const votes = await api.ask(api.players(), (p) => (ballots.has(p.pid)
+        ? { ...vote('Which ending is the best?', ballots.get(p.pid), entries, (e) => e.text),
+          note: `The last round pays double, so each vote is worth ${per} points.` }
+        : null), { seconds: 40 });
 
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
-      const per = api.votePay(100, ballots.size);
       const best = Math.max(...entries.map((e) => e.votes));
       for (const e of entries) {
         e.win = best > 0 && e.votes === best;

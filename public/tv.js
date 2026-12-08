@@ -7,6 +7,8 @@
 // heading above the name on the title card ("Santa's Stopwatch"), and intro, a
 // list of plain-text paragraphs: the round's story, shown on the TV and the
 // phones after the title card and behind the (i) in the host's round picker.
+// final: true marks the pack's final: it plays last wherever GAMES lists it, and
+// its title card and story say "Double points", so its run has to pay double.
 // run is an async function built from these calls:
 //   api.show(html)                 put a scene on the TV
 //   await api.ask(players, view)   show each phone a view and collect the answers
@@ -1047,6 +1049,8 @@ function showWithJoin(html) {
   drawQr(url, $('#scene .join-strip canvas'));
 }
 
+// The pack's final pays double, and its title card and story say so.
+const finalTag = (game) => (game.final ? '<div class="tv-tag">Double points</div>' : '');
 // A round's story: a list of plain-text paragraphs, or nothing.
 function introOf(game) {
   const raw = Array.isArray(game.intro) ? game.intro : typeof game.intro === 'string' ? [game.intro] : [];
@@ -1061,7 +1065,7 @@ async function showIntro(game, name) {
   const ms = Math.min(25000, Math.max(8000, 4000 + (words / 2.5) * 1000));
   showWithJoin(`
     <div class="center-col intro">
-      <div class="tv-title display">${esc(name)}</div>
+      <div class="tv-title display">${esc(name)}</div>${finalTag(game)}
       <div class="card intro-card">${text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
     </div>`);
   for (const p of active()) setView(p, { kind: 'intro', title: name, text });
@@ -1167,6 +1171,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   missionsOver = false;
   for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
   checkHost();
+  list.sort((a, b) => !!a.final - !!b.final); // the final plays last, wherever GAMES lists it
   if (!resume) {
     for (const p of players.values()) { p.score = 0; p.rank = ''; p.mission = null; }
     plan = list.map((g) => g.id);
@@ -1180,7 +1185,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
     const { series, name } = nameParts(game);
-    showWithJoin(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
+    showWithJoin(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div>${finalTag(game)}</div>`);
     Sound.play(i === 0 ? 'jingle' : 'start');
     for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);
