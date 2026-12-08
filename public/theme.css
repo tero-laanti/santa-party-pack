@@ -408,6 +408,14 @@ body.tv { overflow: hidden; background: #050d1c; }
 .board .line .name { flex: 1; text-align: left; }
 .board .line .pts { font-weight: 600; color: var(--red); }
 .board .line.first { background: var(--gold); }
+/* From a pack's second scoreboard on: the points since the board before, beside
+   each total, and a note that says so. The note sits close to the title and the
+   rows close to each other, so a full board still ends above the join card. */
+.board-note { margin: -22px 0 -16px; font-size: 30px; line-height: 1.1; color: var(--snow-2); }
+.board.since { row-gap: 8px; }
+.board .line .change { flex: none; padding: 0 14px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 28px; font-weight: 600; line-height: 1.5; }
+.board .line .change.down { background: var(--red); }
+.board.since .line .pts { min-width: 92px; text-align: right; }
 .keys { position: absolute; right: 70px; top: 22px; font-size: 22px; color: rgba(246, 241, 231, 0.55); z-index: 2; }
 
 /* ---------- TV and phone: joining, the host, intros and the finale ---------- */

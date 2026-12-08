@@ -878,6 +878,8 @@ function save() {
     current,
     players: [...players.values()].filter((p) => !p.bot)
       .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
+    // What the scoreboards remember, so the next one still shows the change since the last.
+    boards,
   }));
 }
 function restore() {
@@ -895,6 +897,9 @@ function restore() {
     }
     plan = saved.plan || [];
     played = saved.played || [];
+    const b = saved.boards;
+    boards = b && typeof b === 'object' && b.scores && typeof b.scores === 'object'
+      ? { after: Number(b.after) || 0, base: b.base && typeof b.base === 'object' ? b.base : null, scores: b.scores } : null;
     hostPid = saved.host || null;
     // An award saved by an older TV page has one winner.
     awards = (Array.isArray(saved.awards) ? saved.awards : [])
@@ -1091,20 +1096,39 @@ function nameParts(game) {
   const at = game.name.indexOf(': ');
   return at > 0 ? { series: game.name.slice(0, at), name: game.name.slice(at + 2) } : { series: '', name: game.name };
 }
+// What the scoreboards remember, to show beside each total the points since the
+// scoreboard before: the scores then (base, null on a pack's first board), the
+// scores now, and how many rounds had been played. A board drawn again before
+// another round ends keeps its base, so it shows the same change.
+let boards = null; // { after, base, scores }
 // Everyone on the board, in two columns above eight, with shared places for ties.
-// Each player's place also goes to their phone.
+// Each player's place also goes to their phone. From a pack's second board on,
+// a small +N or −N beside a total is what that player gained or lost since the
+// board before: every round in between counts (the quick ones get no board of
+// their own), and so do the mission points. No change shows nothing.
 function scoreboard(title) {
   const list = onBoard().sort((a, b) => b.score - a.score);
   for (const p of list) p.rank = placeIn(list, p);
   const cols = list.length > 8 ? 2 : 1;
   const top = list.length ? list[0].score : 0;
+  const scores = Object.create(null);
+  for (const p of players.values()) scores[p.pid] = p.score;
+  boards = boards && boards.after === played.length ? { ...boards, scores }
+    : { after: played.length, base: boards ? boards.scores : null, scores };
+  save();
+  const { base } = boards;
+  // Someone who joined after the last board gained all they have.
+  const since = (p) => (base ? p.score - (Object.hasOwn(base, p.pid) ? Number(base[p.pid]) || 0 : 0) : 0);
+  const change = (n) => (n ? `<span class="change ${n < 0 ? 'down' : ''}">${n < 0 ? '−' : '+'}${Math.abs(n)}</span>` : '');
+  const moved = list.some((p) => since(p));
   showWithJoin(`
     <div class="center-col">
       <div class="tv-title display" style="font-size:${title.length > 40 ? 70 : 90}px">${esc(title)}</div>
-      <div class="board" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
+      ${moved ? '<div class="board-note">The small numbers are the points since the last scoreboard.</div>' : ''}
+      <div class="board ${moved ? 'since' : ''}" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
         ${list.map((p, i) => `
           <div class="card line ${top > 0 && p.score === top ? 'first' : ''}" style="animation-delay:${i * 0.08}s">
-            <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
+            <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span>${change(since(p))}<span class="pts">${p.score}</span>
           </div>`).join('')}
       </div>
     </div>`);
@@ -1177,6 +1201,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     plan = list.map((g) => g.id);
     played = [];
     awards = [];
+    boards = null;
   }
   save();
   const api = makeApi();
