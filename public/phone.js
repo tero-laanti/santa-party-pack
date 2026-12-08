@@ -586,9 +586,14 @@ function render(view) {
   viewTimer = null;
   if (view.kind !== 'deck') deckBits = null;
   if (view.kind === 'wait') {
-    screen(el('div', { class: 'center' },
-      el('h1', { class: 'big display', text: view.title }),
-      el('p', { class: 'hint', text: view.text || '' })));
+    // A result that went well is a gold card, one that didn't a dark card with a
+    // red edge. Anything else is plain, as before.
+    const tone = view.tone === 'win' || view.tone === 'loss' ? view.tone : '';
+    const lines = [
+      el('h1', { class: `big display${tone && String(view.title).length <= 8 ? ' short' : ''}`, text: view.title }),
+      el('p', { class: 'hint', text: view.text || '' }),
+    ];
+    screen(el('div', { class: 'center' }, ...(tone ? [el('div', { class: `result ${tone}` }, ...lines)] : lines)));
   } else if (view.kind === 'deck') deckView(view);
   else if (view.kind === 'text') textView(view);
   else if (view.kind === 'choice') choiceView(view);

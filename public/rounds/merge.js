@@ -518,8 +518,8 @@
       for (const p of api.players()) {
         const mine = gains.get(p.pid) || 0;
         api.view(p, top.includes(p)
-          ? api.wait('Best merger!', `You gained ${fmt(mine)} points in this round.`)
-          : api.wait(mine ? `${signed(mine)} this round` : 'No points this round', top.length ? `${bestNames} gained the most.` : 'Look at the TV.'));
+          ? api.wait('Best merger!', `You gained ${fmt(mine)} points in this round.`, 'win')
+          : api.wait(mine ? `${signed(mine)} this round` : 'No points this round', top.length ? `${bestNames} gained the most.` : 'Look at the TV.', mine > 0 ? 'win' : 'loss'));
       }
       await wait(6500);
     },

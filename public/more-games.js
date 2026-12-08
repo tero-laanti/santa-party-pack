@@ -85,7 +85,7 @@ async function missionDebrief(api) {
     const t = api.get(p.mission.target);
     api.view(p, api.wait('Mission debrief', p.mission.done
       ? `You got ${t ? t.name : 'your target'} to say it. Not bad.`
-      : `Your target was ${t ? t.name : 'someone who left early'}, and the word was "${p.mission.word}".`));
+      : `Your target was ${t ? t.name : 'someone who left early'}, and the word was "${p.mission.word}".`, p.mission.done ? 'win' : 'loss'));
   }
   api.sound('drumroll');
   await api.sleep(Math.min(16000, 7000 + agents.length * 500));
@@ -151,7 +151,7 @@ async function ornamentCheck(api) {
       api.view(p, api.wait('+150', `You're in ${groups.length ? 'a hash collision' : 'the closest pair'}, and your answers were the rarest in the room. ${hash}`));
       continue;
     }
-    api.view(p, api.wait(twin ? (groups.length ? 'Hash collision! +50' : 'Closest pair! +50') : flake ? 'Snowflake Server! +100' : 'Hash collision check', hash));
+    api.view(p, api.wait(twin ? (groups.length ? 'Hash collision! +50' : 'Closest pair! +50') : flake ? 'Snowflake Server! +100' : 'Hash collision check', hash, twin || flake ? 'win' : 'plain'));
   }
   api.sound('swish');
   setTimeout(() => api.sound('swish'), 3000);
@@ -375,7 +375,7 @@ const RACE = {
     draw();
     api.sound(shipped ? 'fanfare' : 'sad');
     for (const q of crew) {
-      api.view(q, api.wait(shipped ? 'Shipped!' : 'Partial rollout', pts ? `Everyone gets ${pts} points.` : 'No points this time.'));
+      api.view(q, api.wait(shipped ? 'Shipped!' : 'Partial rollout', pts ? `Everyone gets ${pts} points.` : 'No points this time.', shipped ? 'win' : pts ? 'plain' : 'loss'));
     }
     await api.sleep(4000);
     api.show(`
@@ -540,7 +540,7 @@ function stopwatch(mode) {
       api.sound('fanfare');
       for (const r of results) {
         api.view(api.get(r.pid), api.wait(r.pts ? `+${r.pts}` : M.fmt(r.ms),
-          `${r.pts ? M.fmt(r.ms) : 'That'} puts you ${api.ordinal(r.place)} of ${results.length}.`));
+          `${r.pts ? M.fmt(r.ms) : 'That'} puts you ${api.ordinal(r.place)} of ${results.length}.`, r.pts ? 'win' : 'loss'));
       }
       await api.sleep(9000);
     },
@@ -800,7 +800,7 @@ const FETCH = {
           </div>
         </div>`);
       for (const p of crew) {
-        api.view(p, api.wait(winner === p ? `+${FETCH_POINTS}` : winner ? `${winner.name} was first` : 'Nobody brought it', winner === p ? 'You lit a bulb on the tree!' : 'Look at the TV.'));
+        api.view(p, api.wait(winner === p ? `+${FETCH_POINTS}` : winner ? `${winner.name} was first` : 'Nobody brought it', winner === p ? 'You lit a bulb on the tree!' : 'Look at the TV.', winner === p ? 'win' : winner ? 'loss' : 'plain'));
       }
       await api.sleep(3500);
     }
@@ -1110,7 +1110,7 @@ async function elfHotline(api, timers) {
         for (const p of crew) {
           if (!api.get(p.pid)) continue;
           const [title, text] = note(p.pid);
-          api.view(p, api.wait(title, text));
+          api.view(p, api.wait(title, text, scorers.includes(p.pid) ? 'win' : 'loss'));
         }
       };
       later(ELF_LAND_MS + 100, tell);

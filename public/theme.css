@@ -172,6 +172,16 @@ body.phone {
 .phone main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; scroll-padding-bottom: 76px; }
 .phone .big { font-size: 38px; text-align: center; color: var(--gold); line-height: 1.1; }
 .phone .hint { text-align: center; color: var(--snow-2); font-size: 16px; line-height: 1.4; }
+/* A result that is yours. A win is a gold card and a loss a dark card with a red
+   edge, so nobody has to read the headline to know which it was. A short headline
+   such as +150 is set larger. */
+.phone .result { display: flex; flex-direction: column; gap: 12px; padding: 30px 20px 28px; border-radius: 24px; animation: pop 0.35s ease-out; }
+.phone .result .big.short { font-size: 64px; line-height: 1; }
+.phone .result.win { background: var(--gold); box-shadow: 0 6px 0 var(--gold-2); }
+.phone .result.win .big { color: var(--ink); }
+.phone .result.win .hint { color: var(--ink); font-size: 18px; font-weight: 500; }
+.phone .result.loss { background: var(--ink); box-shadow: inset 0 0 0 3px var(--red), 0 6px 0 var(--shadow); }
+.phone .result.loss .big { color: #ff8f8f; }
 .phone .prompt { padding: 16px; font-size: 20px; font-weight: 500; line-height: 1.35; }
 .phone .field {
   width: 100%;

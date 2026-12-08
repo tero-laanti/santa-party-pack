@@ -735,8 +735,8 @@ async function derbyRace(api, timers) {
         for (const l of lanes) {
           const p = rider(l);
           const pk = l.picks[i];
-          if (p) api.view(p, pk.ok ? api.wait('Right!', `${l.deer} leaps ahead. +${DERBY.perRight}`)
-            : api.wait(pk.pick < 0 ? 'Out of time' : 'Wrong', `${options[right]} was the answer.`));
+          if (p) api.view(p, pk.ok ? api.wait('Right!', `${l.deer} leaps ahead. +${DERBY.perRight}`, 'win')
+            : api.wait(pk.pick < 0 ? 'Out of time' : 'Wrong', `${options[right]} was the answer.`, 'loss'));
         }
         const standing = lanes.map((l) => `${l.deer} ${l.right}`).join(', ');
         for (const p of others()) api.view(p, api.wait(stakeTitle(p), `Right answers after leg ${i + 1}: ${standing}.`));
@@ -764,9 +764,9 @@ async function derbyRace(api, timers) {
       if (!p) return;
       const pts = l.right * DERBY.perRight;
       if (result.winners.includes(i)) {
-        api.view(p, api.wait(result.winners.length > 1 ? 'Dead heat!' : 'You won!', `You got ${l.right} right, and with the win that's ${pts + DERBY.winBonus} points.`));
+        api.view(p, api.wait(result.winners.length > 1 ? 'Dead heat!' : 'You won!', `You got ${l.right} right, and with the win that's ${pts + DERBY.winBonus} points.`, 'win'));
       } else {
-        api.view(p, api.wait(result.winners.length ? `${winDeer} won` : 'No winner', l.right ? `You got ${l.right} right, worth ${pts} points.` : 'None right this time.'));
+        api.view(p, api.wait(result.winners.length ? `${winDeer} won` : 'No winner', l.right ? `You got ${l.right} right, worth ${pts} points.` : 'None right this time.', l.right ? 'plain' : 'loss'));
       }
     });
     const paid = new Map(result.payouts.map((x) => [x.key, x]));
@@ -774,10 +774,11 @@ async function derbyRace(api, timers) {
     for (const p of others()) {
       const x = paid.get(p.pid);
       const title = result.winners.length ? `${winDeer} won` : 'No winner';
+      const lost = stakes.has(p.pid) ? 'loss' : 'plain'; // carrots down and nothing back
       if (x) api.view(p, api.wait(`+${plural(x.carrots, 'carrot', 'carrots')}`, `That's ${x.carrots * DERBY.carrot} points.${x.capped ? " It's the most a bet can win." : ''}`));
-      else if (result.reason === 'nowin') api.view(p, api.wait(title, `Nobody got a question right.${fate}`));
-      else if (result.reason === 'unbacked') api.view(p, api.wait(title, `Nobody backed the winner.${fate}`));
-      else api.view(p, api.wait(title, stakes.has(p.pid) ? 'Your carrots were on the wrong reindeer.' : 'You had no carrots on this heat.'));
+      else if (result.reason === 'nowin') api.view(p, api.wait(title, `Nobody got a question right.${fate}`, lost));
+      else if (result.reason === 'unbacked') api.view(p, api.wait(title, `Nobody backed the winner.${fate}`, lost));
+      else api.view(p, api.wait(title, stakes.has(p.pid) ? 'Your carrots were on the wrong reindeer.' : 'You had no carrots on this heat.', lost));
     }
     await api.sleep(DERBY.finishMs);
   }
@@ -788,7 +789,7 @@ async function derbyRace(api, timers) {
   api.sound('fanfare');
   for (const p of api.players()) {
     const pts = earned.get(p.pid) || 0;
-    api.view(p, api.wait('Derby over', pts ? `You earned ${pts} points in the derby.` : 'No points this time. The reindeer thank you for the carrots.'));
+    api.view(p, api.wait('Derby over', pts ? `You earned ${pts} points in the derby.` : 'No points this time. The reindeer thank you for the carrots.', pts ? 'win' : 'loss'));
   }
   await api.sleep(DERBY.finaleMs);
 }

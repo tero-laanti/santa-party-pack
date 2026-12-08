@@ -232,8 +232,10 @@
   box-shadow: 0 5px 0 var(--shadow); overflow-wrap: anywhere;
 }
 .phone .merge-ph-res b { font-size: 30px; line-height: 1.1; color: var(--ink-2); }
-.phone .merge-ph-res b.merge-ph-up { color: var(--green); }
-.phone .merge-ph-res b.merge-ph-down { color: var(--red); }
+.phone .merge-ph-res.merge-ph-up { background: var(--gold); box-shadow: 0 5px 0 var(--gold-2); }
+.phone .merge-ph-res.merge-ph-up b { color: var(--ink); }
+.phone .merge-ph-res.merge-ph-down { background: var(--ink); color: var(--snow); box-shadow: inset 0 0 0 3px var(--red), 0 5px 0 var(--shadow); }
+.phone .merge-ph-res.merge-ph-down b { color: #ff8f8f; }
 .phone .merge-ph-res span { font-size: 16px; line-height: 1.35; }
 .phone .merge-ph-grid { display: grid; gap: 10px; }
 .phone .merge-ph-tile {

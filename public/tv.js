@@ -27,6 +27,12 @@
 //                                  ('Best sweater', pid, '5 votes'). One per title:
 //                                  winners tied in one run of a round share it.
 //   api.sound(name)                play a cue (see Sound below)
+//   api.wait(title, text, tone)    a view that only tells a phone something. A
+//                                  result says how it went with tone 'win' or
+//                                  'loss', and the phone shows the two apart.
+//                                  Without a tone, a title that starts with +N
+//                                  is a win and one with −N a loss (see toneOf);
+//                                  'plain' is neither.
 //   api.bauble(player)             the player's bauble as HTML: their colour, with
 //                                  the letters that tell them apart from the others
 //   api.letters(player), api.ink(colour)  those letters, and the colour to write
@@ -544,7 +550,21 @@ function onMessage(m) {
 }
 
 // ---------- Phone views ----------
-const waitView = (title, text) => ({ kind: 'wait', title, text });
+// A wait view tells a phone something. When it's a result, the phone shows a win
+// and a loss differently (tone 'win' or 'loss'). A round can say which it means.
+// Without that, the title decides: +N is a win, and −N or one of the titles
+// below is a loss. 'plain' is neither, whatever the title says.
+const LOSS_TITLES = new Set(['No votes', 'No points', 'Too slow', "Time's up"]);
+function toneOf(title) {
+  const t = String(title).trim();
+  if (/^\+\d/.test(t)) return 'win';
+  if (/^[−-]\d/.test(t) || LOSS_TITLES.has(t)) return 'loss';
+  return '';
+}
+function waitView(title, text, tone) {
+  const t = tone === 'win' || tone === 'loss' ? tone : tone === 'plain' ? '' : toneOf(title);
+  return t ? { kind: 'wait', title, text, tone: t } : { kind: 'wait', title, text };
+}
 
 function setView(p, view) {
   p.view = view;
@@ -1551,7 +1571,8 @@ async function finale() {
   if (card) { card.classList.remove('later'); Sound.play('bell'); }
   // Now the host can leave the board: the host's phone hears it with this view.
   finaleDone = true;
-  for (const p of active()) setView(p, waitView('Hyvää joulua', `You came ${inWords(p.rank)} with ${p.score} points.`));
+  // The winner's phone goes gold, and so does each phone that shares first place.
+  for (const p of active()) setView(p, waitView('Hyvää joulua', `You came ${inWords(p.rank)} with ${p.score} points.`, p.score > 0 && /^=?1st\b/.test(p.rank) ? 'win' : 'plain'));
 }
 
 // The host leaves the final board for the lobby, where a new game can start.

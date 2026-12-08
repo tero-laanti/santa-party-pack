@@ -457,7 +457,7 @@
           bank(p.pid, n, true);
           Object.assign(s, { where: 'bank', how: 'jumped', sack: 0,
             news: `You jumped off and banked ${plural(n, 'present')}. Keep guessing from the snowbank.` });
-          notes.set(p.pid, ['Safe landing', `You banked ${plural(n, 'present')}. Now guess from the snowbank.`]);
+          notes.set(p.pid, ['Safe landing', `You banked ${plural(n, 'present')}. Now guess from the snowbank.`, 'win']);
         }
         for (const p of out.dozed) {
           const s = st(p);
@@ -466,14 +466,14 @@
           Object.assign(s, { where: 'bank', how: 'dozed', sack: 0,
             news: n > 0 ? `You dozed off and slid down with ${plural(n, 'present')}, all safe. Keep guessing from the snowbank.`
               : 'You dozed off and slid off the sleigh. Keep guessing from the snowbank.' });
-          notes.set(p.pid, ['Dozed off', n > 0 ? `You slid off and banked ${plural(n, 'present')}.` : 'You slid off the sleigh. Guess from the snowbank next.']);
+          notes.set(p.pid, ['Dozed off', n > 0 ? `You slid off and banked ${plural(n, 'present')}.` : 'You slid off the sleigh. Guess from the snowbank next.', n > 0 ? 'plain' : 'loss']);
         }
         for (const p of out.wrong) {
           const s = st(p);
           const n = s.sack;
           Object.assign(s, { where: 'bank', how: 'fell', sack: 0,
             news: 'Splash. Keep guessing from the snowbank.' });
-          notes.set(p.pid, ['Splash', n > 0 ? `Wrong. Your ${plural(n, 'present')} vanished into the snowbank.` : 'Wrong. Into the snowbank you go.']);
+          notes.set(p.pid, ['Splash', n > 0 ? `Wrong. Your ${plural(n, 'present')} vanished into the snowbank.` : 'Wrong. Into the snowbank you go.', 'loss']);
         }
         for (const p of out.right) {
           const s = st(p);
@@ -484,11 +484,11 @@
             bank(p.pid, s.sack, true);
             notes.set(p.pid, ['Christmas delivered', solo ? `Alone on the sleigh, you took a third of the pile. You banked ${plural(s.sack, 'present')}.`
               : alone ? `Only you were right, and with a third of the pile you banked ${plural(s.sack, 'present')}.`
-                : `Right again. You banked ${plural(s.sack, 'present')}.`]);
+                : `Right again. You banked ${plural(s.sack, 'present')}.`, 'win']);
           } else {
             notes.set(p.pid, ['Right', solo ? `Alone on the sleigh, you take a third of the pile. Your sack holds ${plural(s.sack, 'present')} now.`
               : alone ? `Only you were right, so you take a third of the pile. Your sack holds ${plural(s.sack, 'present')} now.`
-                : `Your sack holds ${plural(s.sack, 'present')} now. Stay on, or jump off at the next roof.`]);
+                : `Your sack holds ${plural(s.sack, 'present')} now. Stay on, or jump off at the next roof.`, 'win']);
           }
         }
         const lucky = new Set(); // right guesses from the snowbank
@@ -504,7 +504,7 @@
             notes.set(p.pid, [`+${plural(mult, 'present')}`, 'Right guess from the snowbank.']);
           } else {
             s.news = '';
-            notes.set(p.pid, ['Not this time', 'Still in the snowbank.']);
+            notes.set(p.pid, ['Not this time', 'Still in the snowbank.', 'loss']);
           }
         }
         if (last) delivered = out.right;
@@ -563,7 +563,7 @@
           told = true;
           for (const p of list) {
             const note = notes.get(p.pid);
-            if (note) api.view(p, api.wait(note[0], note[1]));
+            if (note) api.view(p, api.wait(note[0], note[1], note[2]));
           }
         };
         later(ROLL_MS + 400, tell);
@@ -594,7 +594,7 @@
       api.sound(delivered.length ? 'fanfare' : 'swish');
       for (const p of everyone) {
         const s = st(p);
-        api.view(p, api.wait(title, `${s.ride ? `You banked ${plural(s.ride, 'present')} this ride.` : 'You banked nothing this ride.'}${ride < RIDES ? ' The next ride starts soon.' : ''}`));
+        api.view(p, api.wait(title, `${s.ride ? `You banked ${plural(s.ride, 'present')} this ride.` : 'You banked nothing this ride.'}${ride < RIDES ? ' The next ride starts soon.' : ''}`, s.ride ? 'win' : 'loss'));
       }
       await api.sleep(4000);
     }
@@ -627,7 +627,7 @@
       </div>`);
     api.sound('fanfare');
     for (const { s, p } of people) {
-      api.view(p, api.wait('Rooftop Run', s.banked ? `You banked ${plural(s.banked, 'present')}, worth ${points(s.banked)} points.` : 'You banked nothing this round.'));
+      api.view(p, api.wait('Rooftop Run', s.banked ? `You banked ${plural(s.banked, 'present')}, worth ${points(s.banked)} points.` : 'You banked nothing this round.', s.banked ? 'win' : 'loss'));
     }
     await api.sleep(8000);
   }
