@@ -216,11 +216,19 @@ function bauble(p, cls = '') {
   return `<span class="bauble ${cls}${chars(letters).length > 1 ? ' two' : ''}" style="--c:${p.color};color:${inkOn(p.color)}"><span>${esc(letters)}</span></span>`;
 }
 
+// Who has answered: a name tag for everyone asked, lit once their answer is in.
+// Up to five sit in one row, more in two, so sixteen names fit. Once the room is
+// hurried along, only the ones the TV is still waiting for stay up.
 function renderWho(job) {
-  if (!job) { $('#who').innerHTML = ''; return; }
+  const who = $('#who');
+  if (!job) { who.innerHTML = ''; return; }
+  const tag = (p, cls) => `<span class="one ${cls}">${bauble(p)}<span class="nm">${esc(p.name)}</span></span>`;
   const waiting = job.hurried ? job.expect.filter((p) => !job.answers.has(p.pid) && p.online) : [];
-  $('#who').innerHTML = job.expect.map((p) => bauble(p, job.answers.has(p.pid) ? 'done' : '')).join('') +
-    (waiting.length ? `<span class="waiting">Waiting for ${esc(andList(waiting.map((p) => p.name)))}</span>` : '');
+  const n = waiting.length ? waiting.length + 1 : job.expect.length;
+  who.style.setProperty('--cols', n > 5 ? Math.ceil(n / 2) : n);
+  who.innerHTML = waiting.length
+    ? `<span class="waiting">Waiting for</span>${waiting.map((p) => tag(p, 'late')).join('')}`
+    : job.expect.map((p) => tag(p, job.answers.has(p.pid) ? 'done' : '')).join('');
 }
 
 let timerAnim = null;
