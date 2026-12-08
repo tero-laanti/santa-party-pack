@@ -66,9 +66,12 @@ const PRACTICE = new URLSearchParams(location.search).has('practice');
 const TEST = PRACTICE || new URLSearchParams(location.search).has('test');
 
 const randomCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+// The practice page keeps its room under keys of its own, so a practice room
+// and its unfinished pack never turn up on the real TV page in the same tab.
+const STORE = PRACTICE ? 'practice-' : '';
 const session = {
-  get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
-  set(key, value) { try { sessionStorage.setItem(key, value); } catch {} },
+  get(key) { try { return sessionStorage.getItem(STORE + key); } catch { return null; } },
+  set(key, value) { try { sessionStorage.setItem(STORE + key, value); } catch {} },
 };
 // The room code is on screen for everyone; the key is not. The relay gives the
 // room to the first TV key it sees, so nobody else can take the TV over.

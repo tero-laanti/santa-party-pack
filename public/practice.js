@@ -124,9 +124,10 @@
     if (last) render(last);
   });
 
-  // The TV keeps its room in this tab's session storage; without it, it opens a new one.
+  // The TV keeps its room in this tab's session storage, under the practice
+  // keys (see STORE in tv.js); without them, it opens a new one.
   $('#fresh').addEventListener('click', () => {
-    for (const key of ['room', 'tvkey', 'pack']) { try { sessionStorage.removeItem(key); } catch {} }
+    for (const key of ['room', 'tvkey', 'pack']) { try { sessionStorage.removeItem(`practice-${key}`); } catch {} }
     phoneRoom = null;
     phoneFrame.src = 'about:blank';
     loadedAt = Date.now();
