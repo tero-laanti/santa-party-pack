@@ -338,7 +338,7 @@ const RACE = {
       <div class="center-col">
         <div class="card rules">
           <div>Load <b>${target} presents</b> onto Santa's sleigh.</div>
-          <div>Everyone taps <b>COMMIT</b> on their phone <b>exactly once</b>. No turns. No talking.</div>
+          <div>Each of you loads one present with a tap on <b>COMMIT</b>, without talking or taking turns.</div>
           <div>Two taps at once is a <b>merge conflict</b>: the sleigh tips over and you start again.</div>
         </div>
       </div>`);
