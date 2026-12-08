@@ -4,16 +4,18 @@
 'use strict';
 
 // ---------- Undercover Tonttu ----------
-const MISSION_POINTS = 200;
-// The words an agent must get their target to say. Harmless, fine in Finnish or
-// English, and not so common at a Christmas party that they come up by themselves.
+const MISSION_POINTS = 150;
+// The words an agent must get their target to say. Harmless, concrete, fine in
+// Finnish or English, and not so common at a software company's Christmas party
+// that they come up by themselves: no tools, no tech, no office, no Christmas.
 // Keep them out of the text the rounds show, or reading the TV aloud would do it.
 const MISSION_WORDS = [
-  'Kubernetes', 'sauna', 'mango', 'Nokia', 'Linux', 'blockchain', 'salmiakki', 'flamingo',
-  'Excel', 'Tetris', 'karaoke', 'IKEA', 'Netflix', 'sushi', 'ABBA', 'Titanic', 'Lego', 'Elvis',
-  'Star Wars', 'Moomin (or Muumi)', 'Angry Birds', 'Spotify', 'banana', 'dinosaur', 'pineapple',
-  'volcano', 'penguin', 'kangaroo', 'Bitcoin', 'Python', 'Jira', 'printer', 'Lapland',
-  'moose (or hirvi)', 'Formula 1', 'TikTok', 'lasagne', 'Bluetooth', 'Eurovision', 'Batman',
+  'mango', 'salmiakki', 'flamingo', 'Tetris', 'karaoke', 'IKEA', 'sushi', 'ABBA', 'Titanic',
+  'Lego', 'Elvis', 'Star Wars', 'Moomin (or Muumi)', 'Angry Birds', 'banana', 'dinosaur',
+  'pineapple', 'volcano', 'penguin', 'kangaroo', 'moose (or hirvi)', 'Formula 1', 'lasagne',
+  'Eurovision', 'Batman', 'koala', 'giraffe (or kirahvi)', 'crocodile (or krokotiili)',
+  'croissant', 'tiramisu', 'Sahara', 'Niagara', 'Stonehenge', 'Hollywood', 'James Bond',
+  'Harry Potter', 'Mona Lisa', 'Godzilla', 'Tarzan', 'origami', 'sudoku', 'ukulele',
 ];
 
 const TONTTU = {

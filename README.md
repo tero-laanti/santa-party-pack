@@ -38,7 +38,7 @@ When the host starts, the TV shows the office ornament, then the hash collisions
 
 Undercover Tonttu plays first, if there are at least three players. Everyone gets a target and a secret word, and someone else has you as their target. Your mission only shows while you hold it, so hold **🕵 Mission** at the top of your phone to see it again.
 
-When your target says the word, shout "Tonttu!", then hold **🕵 Mission** and show the host. The host taps **🕵 Tonttu!** on their bar, checks your word and taps your name, and you get 200 points. Missions run until the end of the game, and people who join late get one too. The TV reveals all the missions before the final scores.
+When your target says the word, shout "Tonttu!", then hold **🕵 Mission** and show the host. The host taps **🕵 Tonttu!** on their bar, checks your word and taps your name, and you get 150 points. Missions run until the end of the game, and people who join late get one too. The TV reveals all the missions before the final scores.
 
 ## Run it locally
 
@@ -150,7 +150,7 @@ On Slopfest, every phone has to get past the Cloudflare Access sign-in, so make 
 
 These lists are in `public/more-games.js`:
 
-- `MISSION_WORDS` are the secret words for missions. Keep them out of the text the rounds show, or reading the TV aloud would complete a mission.
+- `MISSION_WORDS` are the secret words for missions. Pick harmless, concrete words that work in Finnish and English, and leave out anything the room says anyway, such as work tools, tech and Christmas. Keep them out of the text the rounds show, or reading the TV aloud would complete a mission.
 - `FETCH_ITEMS` is what Fetch Request asks for, up to ten items, in random order. The host has `FETCH_SECONDS` to judge each one.
 - `CENSUS_QUESTIONS` are the census questions, and each game asks `CENSUS_COUNT` of them. Keep them harmless, since a count of none or all gives everyone's answer away.
 - `ELF_CALLERS` holds the four callers of the Large Elf Model, with each one's message, Santa's opening and the words the NPCs guess.
