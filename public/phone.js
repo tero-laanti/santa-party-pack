@@ -63,6 +63,7 @@ function art(cls, html) {
   return box;
 }
 const firstChar = (s) => (Array.from(String(s).trim())[0] || '?').toUpperCase();
+const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 const bauble = (p) => el('span', { class: 'bauble', style: `--c:${p.color}` }, el('span', { text: firstChar(p.name) }));
 
 function screen(...children) { $('#main').replaceChildren(...children.filter(Boolean)); $('#main').scrollTop = 0; }
@@ -648,7 +649,7 @@ function missionView(view) {
     el('h1', { class: 'big display', text: 'Your secret mission' }),
     card,
     // No names out here: the screen next to you is in plain view.
-    el('p', { class: 'hint', text: `Don't say the word yourself. When your target says it, shout “Tonttu!” and show the host your phone: +${view.points}. To check your mission later, hold 🕵 Mission at the top.` }),
+    el('p', { class: 'hint', text: `Don't say the word yourself. When your target says it, shout “Tonttu!”, hold 🕵 Mission at the top and show the host for ${view.points} points.` }),
     button);
   countdown(view, (s) => { if (!button.disabled) button.textContent = `Got it · ${s}`; }, null);
 }
@@ -771,15 +772,16 @@ function padView(view) {
         requestAnimationFrame(() => { shownAt = performance.now(); });
       }, 1500 + Math.random() * 2500);
     };
+    // The middle of the three tries is the score, so one slip doesn't spoil it.
     const done = () => {
-      const middle = [...tries].sort((a, b) => a - b)[1];
+      const sorted = [...tries].sort((a, b) => a - b);
       pad.className = 'pad star';
-      say(el('b', { class: 'face', text: `${middle} ms` }));
-      finish({ ms: middle, tries }, `Your tries: ${tries.map((t) => `${t} ms`).join(' · ')}. Watch the TV.`);
+      say(el('b', { class: 'face', text: `${sorted[1]} ms` }));
+      finish({ ms: sorted[1], tries }, `Your tries were ${joinAnd(sorted)} ms, so ${sorted[1]} ms counts.`);
     };
     const record = (ms, text) => {
       tries.push(Math.round(ms));
-      status.textContent = tries.map((t) => `${t} ms`).join(' · ');
+      status.textContent = `${joinAnd(tries)} ms`;
       if (tries.length >= 3) { done(); return; }
       state = 'pause';
       pad.className = 'pad star';
@@ -800,6 +802,7 @@ function padView(view) {
       done();
     };
     say(el('b', { text: 'Tap to start' }));
+    status.textContent = 'You get three tries, and the middle one counts.';
   } else {
     let start = null;
     let raf = 0;
@@ -875,12 +878,12 @@ function tapView(view) {
     sending: ['wait', '…', ''],
     done: ['done', '✓', 'You loaded a present. Watch the TV.'],
     locked: ['locked', '🔒', 'Locked by the mutex. Wait…'],
-    bounced: ['ready', 'COMMIT', 'Bounced off the mutex. Tap again.'],
+    bounced: ['ready', 'COMMIT', 'Too soon after the last present. Tap again.'],
     conflict: ['conflict', 'CONFLICT', 'Merge conflict! Starting again…'],
   };
   const paint = () => {
     const look = looks[state] || looks.wait;
-    prompt.textContent = `Load ${view.target} presents. Everyone taps once. Two at once is a merge conflict.`;
+    prompt.textContent = `Everyone taps once to load ${view.target} presents. Two taps together and the sleigh tips over.`;
     button.className = `commit ${look[0]}`;
     button.textContent = state === 'done' && view.n ? `#${view.n}` : look[1];
     note.textContent = state === 'done' && view.n ? `You loaded present #${view.n}. Watch the TV.`

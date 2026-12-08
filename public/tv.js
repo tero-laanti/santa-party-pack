@@ -792,7 +792,7 @@ function refreshLobby() {
     drawQr(joinUrl);
   }
   $('#lobby-sub').textContent = list.length
-    ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Waiting for a phone to start.'}`
+    ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Join on a phone to start the game.'}`
     : 'Scan the code to join.';
   $('#lobby-sound').textContent = Sound.on || Sound.muted ? '' : 'Click anywhere on this screen to turn the sound on.';
   const crowd = $('#crowd');
@@ -820,7 +820,7 @@ function setOrnament(p, raw) {
 const andList = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 function hashNews(list) {
   const done = list.filter((p) => Ornament.complete(p.orn));
-  if (done.length < 2) return 'North Pole HR has six quick questions for you. Answer them on your phone to hash your ornament.';
+  if (done.length < 2) return 'Answer six quick questions on your phone to make your ornament. When the game starts, twin ornaments get 50 points each and the rarest gets 100.';
   const groups = Ornament.collisions(done);
   if (groups.length) {
     return groups.slice(0, 2).map((g) => `<b>Hash collision!</b> ${esc(andList(g.map((p) => p.name)))} are ${g.length > 2 ? 'all' : 'both'} ${Ornament.hash(g[0].orn)}.`).join('<br>');
@@ -875,6 +875,16 @@ function placeIn(list, p) {
   const above = list.filter((q) => q.score > p.score).length;
   const tied = list.filter((q) => q.score === p.score).length > 1;
   return `${tied ? '=' : ''}${ordinal(above + 1)} of ${list.length}`;
+}
+// In a sentence a tie is 'joint 3rd of 12'; '=3rd' is for the board.
+const inWords = (rank) => String(rank || '').replace(/^=/, 'joint ');
+// A round in a series shows the series above its name: "Santa's Stopwatch" over
+// 'Hold the Candle'. A round can say so with series, or with a name like
+// "Santa's Stopwatch: Hold the candle".
+function nameParts(game) {
+  if (game.series) return { series: game.series, name: game.name };
+  const at = game.name.indexOf(': ');
+  return at > 0 ? { series: game.name.slice(0, at), name: game.name.slice(at + 2) } : { series: '', name: game.name };
 }
 // Everyone on the board, in two columns above eight, with shared places for ties.
 // Each player's place also goes to their phone.
@@ -939,9 +949,10 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   if (!resume && intro) { try { await ornamentCheck(api); } catch (err) { console.error(err); } }
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
-    show(`<div class="center-col"><div class="tv-title display">${esc(game.name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
+    const { series, name } = nameParts(game);
+    show(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div></div>`);
     Sound.play(i === 0 ? 'jingle' : 'start');
-    for (const p of active()) setView(p, waitView(game.name, 'Look at the TV.'));
+    for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);
     try { await game.run(api); } catch (err) { console.error(err); }
     stopTimer();
@@ -950,7 +961,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     // The scores after each big round; the quick ones go straight on.
     if (!ending && game.kind === 'round' && i < list.length - 1) {
       scoreboard('Scores so far');
-      for (const p of active()) setView(p, waitView('Scores so far', `You are ${p.rank} with ${p.score} points.`));
+      for (const p of active()) setView(p, waitView('Scores so far', `You're ${inWords(p.rank)} with ${p.score} points.`));
       await nap(6000);
     }
   }
@@ -967,7 +978,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     : leaders.length > 1 ? `The real Santas are ${andList(names)}`
       : 'The end');
   Sound.play('fanfare');
-  for (const p of active()) setView(p, waitView('The end', `You came ${p.rank} with ${p.score} points.`));
+  for (const p of active()) setView(p, waitView('The end', `You came ${inWords(p.rank)} with ${p.score} points.`));
   await nap(10000);
   phase = 'lobby';
   plan = [];
