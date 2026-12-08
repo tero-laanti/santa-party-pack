@@ -665,7 +665,7 @@ const FETCH_ITEMS = [
   { what: 'a sock', icon: '🧦' },
   { what: 'a laptop', note: 'NOT the game laptop!', icon: '💻' },
   { what: 'an empty Vichy can', icon: '🥫' },
-  { what: 'an unused nicotine pouch', icon: '⚪' },
+  { what: 'a spoon', icon: '🥄' },
   { what: 'a Christmas ornament of any kind', icon: '🎄' },
 ];
 const FETCH_POINTS = 100;
@@ -757,16 +757,18 @@ const FETCH = {
       await api.sleep(3500);
     }
 
-    // The whole tree, and who lit the most.
+    // The whole tree, and who lit the most. The star shines only on a tree with every light lit.
+    const lit = lights.filter(Boolean).length;
+    const full = lit === items.length;
     const counts = new Map();
     for (const pid of lights) if (pid) counts.set(pid, (counts.get(pid) || 0) + 1);
     const most = Math.max(0, ...counts.values());
     const stars = [...counts].filter(([, n]) => n === most && most > 0).map(([pid]) => api.get(pid).name);
     api.show(`
       <div class="fetch">
-        ${tree(true)}
+        ${tree(full)}
         <div class="card wanted">
-          <div class="what">The tree is lit!</div>
+          <div class="what">${full ? 'The tree is lit!' : lit ? `${lit} of ${items.length} lights are lit.` : 'The tree stays dark.'}</div>
           ${stars.length ? `<div class="small">Most lights: <b>${esc(api.andList(stars))}</b> (${most})</div>` : ''}
         </div>
       </div>`);
