@@ -64,6 +64,10 @@
     $('#pick').hidden = !lobby;
     $('#playing').hidden = lobby;
     $('#now').textContent = s.round || 'Final scores';
+    // The final board stays until Back to lobby, as on the host's phone.
+    $('#skip').hidden = s.phase === 'final';
+    $('#end').hidden = s.phase === 'final';
+    $('#back').hidden = s.phase !== 'final';
     $('#sound').textContent = muted ? '🔇 Muted' : '🔊 Sound';
   }
 
@@ -112,6 +116,7 @@
   });
   $('#skip').addEventListener('click', () => { const api = tv(); if (api) api.skip(); });
   $('#end').addEventListener('click', () => { const api = tv(); if (api) api.end(); });
+  $('#back').addEventListener('click', () => { const api = tv(); if (api && api.back) api.back(); tick(); });
 
   $('#sound').addEventListener('click', () => {
     muted = !muted;

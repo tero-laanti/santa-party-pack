@@ -8,6 +8,8 @@
 //                                  time and the TV changes their views on the fly
 //   await api.sleep(ms)            wait (the host can skip it)
 //   api.score(pid, points)         add points
+//   api.award(title, pid, detail)  an award for the final board, such as
+//                                  ('Best sweater', pid, '5 votes'). One per title.
 //   api.sound(name)                play a cue (see Sound below)
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
 // drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
@@ -95,6 +97,8 @@ let ending = false; // the host ended the pack early
 let plan = []; // ids of the rounds in the pack being played
 let played = []; // ids of the rounds already finished
 let missionsOver = false; // the rounds are over: the missions are revealed and can no longer be completed
+let awards = []; // {title, pid, name, color, detail}: the awards of the night, for the final board
+let finaleRun = 0; // counts finales, so a finale left early stops revealing
 let hostPid = null; // the host: the first person to join, or whoever the host handed over to
 let toldHost = null; // the host the phones last heard about
 
@@ -374,9 +378,12 @@ function onMessage(m) {
       const dealt = lateMission(p);
       // An old question's view is no use any more; the current one is.
       const stale = p.view && p.view.id && !(pending && pending.id === p.view.id) && !liveRoutes.has(p.view.id);
-      setView(p, !p.view || stale ? waitView('Game in progress', dealt
-        ? 'You join at the next question. You also have a secret mission: hold 🕵 Mission at the top to see it.'
-        : 'You join at the next question.') : p.view);
+      if (phase === 'final') setView(p, p.view || waitView('The end', 'The next game starts from the lobby.'));
+      else {
+        setView(p, !p.view || stale ? waitView('Game in progress', dealt
+          ? 'You join at the next question. You have a secret mission too, so hold 🕵 Mission at the top to see it.'
+          : 'You join at the next question.') : p.view);
+      }
       if (pending) renderWho(pending);
       checkHost();
     }
@@ -412,6 +419,7 @@ function onMessage(m) {
     else if (d.t === 'orn') { if (phase === 'lobby') setOrnament(p, d.bits); }
     else if (p !== vip()) return;
     else if (d.t === 'host' && d.action === 'handover') handOver(p, d.pid);
+    else if (d.t === 'host' && d.action === 'back' && phase === 'final') backToLobby();
     else if (d.t === 'start' && phase === 'lobby') runPack(Array.isArray(d.games) ? d.games.filter((id) => typeof id === 'string') : null);
     else if (d.t === 'continue' && phase === 'lobby') runPack(plan.filter((id) => !played.includes(id)), { resume: true });
     else if (d.t === 'host' && phase === 'play') {
@@ -811,7 +819,7 @@ function completeMission(pid) {
 // ---------- Keeping the pack across a reload of the TV page ----------
 function save() {
   session.set('pack', JSON.stringify({
-    plan, played, host: hostPid,
+    plan, played, host: hostPid, awards,
     players: [...players.values()].filter((p) => !p.bot)
       .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
   }));
@@ -827,6 +835,7 @@ function restore() {
     plan = saved.plan || [];
     played = saved.played || [];
     hostPid = saved.host || null;
+    awards = Array.isArray(saved.awards) ? saved.awards : [];
   } catch {}
 }
 
@@ -1006,6 +1015,13 @@ function makeApi() {
     paint: (list) => document.querySelectorAll('#scene canvas[data-i]')
       .forEach((c) => Draw.render(c, list[Number(c.dataset.i)].drawing)),
     score: (pid, pts) => { const p = players.get(pid); if (p) p.score += pts; },
+    award: (title, pid, detail = '') => {
+      const p = players.get(pid);
+      if (!p || !title) return;
+      awards = awards.filter((a) => a.title !== String(title));
+      awards.push({ title: String(title).slice(0, 40), pid, name: p.name, color: p.color, detail: String(detail || '').slice(0, 60) });
+      save();
+    },
   };
 }
 
@@ -1023,6 +1039,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
     for (const p of players.values()) { p.score = 0; p.rank = ''; p.mission = null; }
     plan = list.map((g) => g.id);
     played = [];
+    awards = [];
   }
   save();
   const api = makeApi();
@@ -1048,19 +1065,82 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
   }
   // From here on a mission can't be completed: the reveal and the final scores are about to show.
   missionsOver = true;
-  const host = vip();
-  if (host && host.view) setView(host, host.view); // hides the 🕵 Tonttu! button
+  refreshHost(); // hides the 🕵 Tonttu! button
   if (!ending && missionsLive()) { try { await missionDebrief(api); } catch (err) { console.error(err); } }
   ending = false;
-  const board = [...players.values()].filter((p) => p.online || p.score > 0).sort((a, b) => b.score - a.score);
-  const leaders = board.length && board[0].score > 0 ? board.filter((p) => p.score === board[0].score) : [];
-  const names = leaders.map((p) => p.name);
-  scoreboard(leaders.length === 1 ? `The real Santa is ${names[0]}`
-    : leaders.length > 1 ? `The real Santas are ${andList(names)}`
-      : 'The end');
-  Sound.play('fanfare');
+  await finale();
+}
+
+// The final board stays up until the host taps Back to lobby. It reveals 3rd,
+// 2nd and 1st with a drumroll each (ties share a place, so there can be fewer
+// steps), then the awards of the night next to the board.
+async function finale() {
+  phase = 'final';
+  const run = ++finaleRun;
+  refreshHost();
+  const list = onBoard().sort((a, b) => b.score - a.score);
+  for (const p of list) p.rank = placeIn(list, p);
+  const top = list.length ? list[0].score : 0;
+  const place = (p) => list.filter((q) => q.score > p.score).length + 1;
+  const steps = top > 0 ? [...new Set(list.map(place).filter((n) => n <= 3))].sort((a, b) => b - a) : [];
+  const leaders = top > 0 ? list.filter((p) => p.score === top) : [];
+  const winners = leaders.length === 1 ? `The real Santa is ${leaders[0].name}`
+    : leaders.length > 1 ? `The real Santas are ${andList(leaders.map((p) => p.name))}`
+      : 'The end';
+  const shown = awards.slice(-8);
+  const cols = list.length > 8 ? 2 : 1;
+  show(`
+    <div class="center-col finale ${shown.length ? 'with-awards' : ''}">
+      <div class="tv-title display" id="final-title">${esc(steps.length ? 'Final scores' : winners)}</div>
+      <div class="final-row">
+        <div class="board final-board" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
+          ${list.map((p, i) => `
+            <div class="card line ${place(p) <= 3 && top > 0 ? 'covered' : ''}" data-pid="${esc(p.pid)}" style="animation-delay:${i * 0.06}s">
+              <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
+            </div>`).join('')}
+        </div>
+        ${shown.length ? `
+        <div class="card awards later" id="awards">
+          <h3 class="display">Awards of the night</h3>
+          ${shown.map((a) => `
+            <div class="award">
+              <span class="what">${esc(a.title)}</span>
+              <span class="who">${bauble(a)}<b>${esc(a.name)}</b></span>
+              ${a.detail ? `<small>${esc(a.detail)}</small>` : ''}
+            </div>`).join('')}
+        </div>` : ''}
+      </div>
+    </div>`);
+  for (const p of active()) setView(p, waitView('Final scores', 'Look at the TV.'));
+  const reveal = (n) => {
+    for (const p of list) {
+      if (place(p) !== n) continue;
+      const line = document.querySelector(`#scene .final-board [data-pid="${CSS.escape(p.pid)}"]`);
+      if (line) line.className = `card line shown ${p.score === top ? 'first' : ''}`;
+    }
+  };
+  for (const n of steps) {
+    Sound.play('drumroll');
+    if (n === 1) setTimeout(() => { if (run === finaleRun) Sound.play('drumroll'); }, 950);
+    await nap(n === 1 ? 2400 : 1600);
+    if (run !== finaleRun) return;
+    reveal(n);
+    if (n === 1) { $('#final-title').textContent = winners; Sound.play('fanfare'); } else Sound.play('pop');
+    await nap(n === 1 ? 2500 : 1800);
+    if (run !== finaleRun) return;
+  }
+  if (!steps.length) Sound.play('fanfare');
+  // The awards' place is kept from the start, so the board doesn't move when they come in.
+  const card = $('#awards');
+  if (card) { card.classList.remove('later'); Sound.play('bell'); }
   for (const p of active()) setView(p, waitView('The end', `You came ${inWords(p.rank)} with ${p.score} points.`));
-  await nap(10000);
+}
+
+// The host leaves the final board for the lobby, where a new game can start.
+function backToLobby() {
+  if (phase !== 'final') return;
+  finaleRun++;
+  for (const done of [...naps]) done();
   phase = 'lobby';
   plan = [];
   played = [];
@@ -1086,6 +1166,7 @@ const bots = () => [...players.values()].filter((p) => p.bot);
 // Keys on the TV (open with ?test): B adds a test player, Space starts.
 if (TEST && !PRACTICE) $('#keys').textContent = 'B: add a test player   Space: start';
 addEventListener('keydown', (e) => {
+  if (TEST && phase === 'final' && e.key === ' ') { e.preventDefault(); backToLobby(); return; }
   if (!TEST || phase !== 'lobby') return;
   if (e.key === 'b' || e.key === 'B') {
     makeBot();
@@ -1119,7 +1200,7 @@ if (TEST) {
       if (phase !== 'lobby' || !active().length) return;
       runPack(ids, { intro: !Array.isArray(ids) });
     },
-    skip, end: endPack,
+    skip, end: endPack, back: backToLobby,
     mute: (flag) => Sound.mute(flag),
     unlock: () => Sound.unlock(),
   };

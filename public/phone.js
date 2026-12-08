@@ -224,6 +224,7 @@ function showMe(m) {
     $('#host-count').textContent = lobby ? `${h.players} in the room` : '';
     $('#host-start').hidden = !lobby;
     $('#host-start').textContent = h.resume ? 'Continue or start' : 'Pick rounds and start';
+    $('#host-back').hidden = h.phase !== 'final';
     $('#host-skip').hidden = h.phase !== 'play';
     if (!skipping) $('#host-skip').textContent = h.open ? 'Hold to skip' : 'Skip';
     $('#host-end').hidden = h.phase !== 'play';
@@ -270,6 +271,8 @@ $('#host-end').addEventListener('click', () => {
   if (confirm('End the game now and show the final scores?')) send({ t: 'host', action: 'end' });
 });
 $('#host-start').addEventListener('click', () => openSheet('rounds', 'lobby', roundsSheet));
+// The final board stays on the TV until the host leaves it.
+$('#host-back').addEventListener('click', () => send({ t: 'host', action: 'back' }));
 $('#host-me').addEventListener('click', () => { if (me && me.host) openSheet('host', me.host.phase, hostSheet); });
 
 // A line under the host bar when the host changes. Tap it to put it away.
