@@ -334,6 +334,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .row { display: flex; gap: 50px; align-items: stretch; }
 .grow { flex: 1; min-width: 0; }
 .center-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; text-align: center; }
+.center-col.from-top { justify-content: flex-start; }
 
 /* The join card: a code a phone can scan from the back of the room, with the
    address and the room code for anyone who types them in. */
@@ -390,7 +391,6 @@ body.tv { overflow: hidden; background: #050d1c; }
    votes. The dots after the heading say which page is up. */
 .letters-page { gap: 18px; }
 .letters-page .prompt-card.small { padding: 22px 36px; font-size: 40px; }
-.letters-page .tv-sub { display: flex; align-items: center; justify-content: center; gap: 24px; line-height: 1.1; }
 .answers.full { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .answers.full .answer { display: flex; align-items: center; gap: 16px; padding: 16px 26px; font-size: 40px; }
 .answers.full .num { flex: none; margin-right: 0; }
@@ -398,6 +398,9 @@ body.tv { overflow: hidden; background: #050d1c; }
 .answers.full .by { flex: none; max-width: 360px; margin-top: 0; font-size: 32px; white-space: nowrap; }
 .answers.full .by .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .answers.full .votes { position: static; flex: none; min-width: 64px; }
+/* The heading of a paged list: what's up, which of them, and a dot for each page. */
+.tv-sub.paged { display: flex; align-items: center; justify-content: center; gap: 24px; line-height: 1.1; }
+.tv-sub.paged .page-of { color: var(--snow-2); }
 .pager { display: inline-flex; gap: 10px; }
 .pager i { width: 18px; height: 18px; border-radius: 50%; background: rgba(246, 241, 231, 0.3); }
 .pager i.on { background: var(--gold); }
@@ -408,17 +411,13 @@ body.tv { overflow: hidden; background: #050d1c; }
 .rack .item { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; animation: pop 0.35s ease-out backwards; }
 .rack .pic { position: relative; }
 .rack canvas { display: block; width: var(--s); height: var(--s); }
-.rack .num { position: absolute; top: 0; left: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--night-2); color: var(--snow); font-size: 28px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px var(--snow), 0 5px 0 4px var(--shadow); }
-.rack .slogan { padding: 6px 14px; font-size: 30px; line-height: 1.15; font-weight: 600; text-align: center; max-width: min(100%, calc(var(--s) + 190px)); overflow-wrap: anywhere; box-shadow: 0 4px 0 var(--shadow); }
-.rack .by { font-size: 26px; line-height: 1.15; color: var(--snow); text-align: center; background: rgba(11, 29, 58, 0.85); border-radius: 12px; padding: 4px 12px; max-width: min(100%, calc(var(--s) + 190px)); overflow-wrap: anywhere; }
+.rack .num { position: absolute; top: 0; left: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--night-2); color: var(--snow); font-size: 30px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px var(--snow), 0 5px 0 4px var(--shadow); }
+.rack .slogan { padding: 6px 14px; font-size: 30px; line-height: 1.15; font-weight: 600; text-align: center; max-width: min(100%, var(--card, 410px)); overflow-wrap: anywhere; box-shadow: 0 4px 0 var(--shadow); }
+.rack .by { font-size: 30px; line-height: 1.15; color: var(--snow); text-align: center; background: rgba(11, 29, 58, 0.85); border-radius: 12px; padding: 4px 12px; max-width: min(100%, var(--card, 410px)); overflow-wrap: anywhere; }
 /* Each part of a credit goes onto the next line whole, and only breaks inside if it's wider than the credit. */
 .rack .by .nm { display: inline-block; max-width: 100%; }
-.rack .votes { position: absolute; top: 0; right: 0; min-width: 52px; padding: 6px 12px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 26px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--green-2); }
+.rack .votes { position: absolute; top: 0; right: 0; min-width: 52px; padding: 6px 12px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 30px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--green-2); }
 .rack .item.win .slogan { background: var(--gold); }
-/* Five to eight sweaters a row: smaller type, so a 50-letter slogan and two long names still fit. */
-.rack.many { gap: 14px 10px; }
-.rack.many .slogan { padding: 4px 10px; font-size: 24px; }
-.rack.many .by { padding: 3px 6px; font-size: 22px; }
 
 .strip { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
 .strip { --w: 290px; }

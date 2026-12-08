@@ -50,6 +50,31 @@ const vote = (prompt, items, all, text) => ({
   nums: items.map((item) => all.indexOf(item) + 1),
 });
 
+// A long list in a big room goes on pages, so its text stays large enough to
+// read: as few pages as hold it at `per` a page, filled evenly (9 at 4 a page
+// is 3, 3 and 3).
+function inPages(list, per) {
+  const n = Math.ceil(list.length / per);
+  const out = [];
+  for (let k = 0, at = 0; k < n; k++) {
+    const size = Math.floor(list.length / n) + (k < list.length % n ? 1 : 0);
+    out.push(list.slice(at, at + size));
+    at += size;
+  }
+  return out;
+}
+// A dot for each page, with page k lit. One page needs none.
+const pageDots = (k, n) => (n > 1 ? `<span class="pager">${Array.from({ length: n }, (_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</span>` : '');
+// Shows page 0, then the next one every PAGE_MS, round and round, while the
+// phones vote. Returns what stops it.
+const PAGE_MS = 6000;
+function turnPages(n, show) {
+  let at = 0;
+  show(0);
+  const timer = n > 1 ? setInterval(() => { at = (at + 1) % n; show(at); }, PAGE_MS) : null;
+  return () => clearInterval(timer);
+}
+
 const BOT_SLOGANS = [
   'Ho ho no', 'Knitted under protest', 'Santa saw your commits', 'All I want is a rollback',
   'Deck the halls with tech debt', 'Made by an elf on a deadline',
@@ -120,50 +145,62 @@ const GAMES = [
       }
 
       // 4. All of them on the rack, and the vote. Up to four sweaters hang in
-      // one row, and more in two rows of up to eight. Past four a row there is
-      // only room for a short credit: the knitter, then the slogan writer.
-      const rows = items.length <= 4 ? 1 : 2;
-      const cols = Math.ceil(items.length / rows);
-      const size = rows === 1 ? 300 : cols <= 4 ? 220 : cols <= 6 ? 210 : 190;
+      // one row and up to eight in two. More than eight go on pages of up to
+      // eight, which turn while the room votes, so every slogan and credit
+      // stays large enough to read. A sweater keeps its number on every page.
+      // Two rows with credits are tall, so there the pictures are smaller and
+      // the page starts from the top: a long one runs down past the scene, never
+      // up under the lights.
       // A credit breaks between its parts, not inside a name.
       const part = (html) => `<span class="nm">${html}</span>`;
       const who = (pid) => esc(api.get(pid).name);
       const credit = (item) => {
-        const knit = (html) => (cols <= 4 ? `Knitted by ${part(html)}` : html);
-        if (!item.by) return part(knit(who(item.pid)));
-        return cols <= 4
-          ? `${part(knit(`${who(item.pid)},`))} ${part(`slogan by ${part(who(item.by))}`)}`
-          : `${part(`${who(item.pid)}&nbsp;&amp;`)} ${part(who(item.by))}`;
+        const knit = (html) => part(`Knitted by ${part(html)}`);
+        return item.by ? `${knit(`${who(item.pid)},`)} ${part(`slogan by ${part(who(item.by))}`)}` : knit(who(item.pid));
       };
-      const rack = (reveal) => `
-        <div class="center-col">
-          <div class="tv-sub">${reveal ? 'The ugliest sweater of the year' : 'Which sweater wins the ugly contest?'}</div>
-          <div class="rack ${cols > 4 ? 'many' : ''}" style="--cols:${cols};--s:${size}px">
-            ${items.map((item, i) => `
+      const rack = (list, head, reveal) => {
+        const rows = list.length <= 4 ? 1 : 2;
+        const cols = Math.ceil(list.length / rows);
+        api.show(`
+        <div class="center-col ${reveal && rows === 2 ? 'from-top' : ''}">
+          <div class="tv-sub paged">${head}</div>
+          <div class="rack" style="--cols:${cols};--s:${rows === 1 ? 300 : reveal ? 190 : 220}px;--card:${cols <= 3 ? 520 : 410}px">
+            ${list.map((item, i) => `
               <div class="item ${reveal && item.win ? 'win' : ''}" style="animation-delay:${i * 0.06}s">
                 <div class="pic">
-                  <canvas data-i="${i}"></canvas>
-                  <div class="num">${i + 1}</div>
+                  <canvas data-i="${items.indexOf(item)}"></canvas>
+                  <div class="num">${items.indexOf(item) + 1}</div>
                   ${reveal ? `<div class="votes">${item.votes}</div>` : ''}
                 </div>
                 <div class="card slogan">${esc(item.slogan || '…')}</div>
                 ${reveal ? `<div class="by">${credit(item)}</div>` : ''}
               </div>`).join('')}
           </div>
-        </div>`;
-      api.show(rack(false));
-      api.paint(items);
+        </div>`);
+        api.paint(items);
+      };
+      const pages = inPages(items, 8);
+      const stopPages = turnPages(pages.length, (k) => {
+        const first = items.indexOf(pages[k][0]) + 1;
+        rack(pages[k], `<span>Which sweater wins the ugly contest?</span>${pages.length > 1
+          ? `<span class="page-of">Sweaters ${first} to ${first + pages[k].length - 1} of ${items.length}</span>${pageDots(k, pages.length)}` : ''}`, false);
+      });
 
       // Nobody votes for a sweater they knitted or captioned. In a tiny room
       // that leaves a single choice, so there only your own knitting is out.
       const ballots = new Map();
-      const votes = await api.ask(api.players(), (p) => {
-        let open = items.filter((item) => item.pid !== p.pid && item.by !== p.pid);
-        if (open.length < 2) open = items.filter((item) => item.pid !== p.pid);
-        if (!open.length) return null;
-        ballots.set(p.pid, open);
-        return vote('Which sweater wins the ugly contest?', open, items, (item) => item.slogan || 'No slogan');
-      }, { seconds: 40 });
+      let votes;
+      try {
+        votes = await api.ask(api.players(), (p) => {
+          let open = items.filter((item) => item.pid !== p.pid && item.by !== p.pid);
+          if (open.length < 2) open = items.filter((item) => item.pid !== p.pid);
+          if (!open.length) return null;
+          ballots.set(p.pid, open);
+          return vote('Which sweater wins the ugly contest?', open, items, (item) => item.slogan || 'No slogan');
+        }, { seconds: 40 });
+      } finally {
+        stopPages();
+      }
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
       // A vote pays the knitter and the slogan writer the same.
       const per = api.votePay(100, ballots.size);
@@ -175,8 +212,12 @@ const GAMES = [
         if (item.win) api.award?.('Ugliest sweater', item.pid, `${item.votes} ${item.votes === 1 ? 'vote' : 'votes'}`);
       }
       api.sound('fanfare');
-      api.show(rack(true));
-      api.paint(items);
+      // The reveal. A big room gets its pages again, most votes first, so the
+      // winners open and every sweater still shows who made it.
+      const ranked = pages.length > 1
+        ? inPages([...items].sort((a, b) => b.votes - a.votes || items.indexOf(a) - items.indexOf(b)), 8) : pages;
+      const reveal = (k) => rack(ranked[k], `<span>The ugliest sweater of the year</span>${pageDots(k, ranked.length)}`, true);
+      reveal(0);
       // Each knitter hears how their own sweater did, and the one they wrote the
       // slogan for: the votes and the points of each.
       const got = (n) => `${n} ${n === 1 ? 'vote' : 'votes'}, for ${n * per} points`;
@@ -193,6 +234,10 @@ const GAMES = [
         api.view(p, api.wait(votes ? `+${votes * per}` : 'No votes', text));
       }
       await api.sleep(10000);
+      for (let k = 1; k < ranked.length; k++) {
+        reveal(k);
+        await api.sleep(8000);
+      }
     },
   },
   ROUNDS.merge,
@@ -506,23 +551,10 @@ const GAMES = [
       // at a size the room can read, with its number as on the phones. The pages
       // turn while the room votes. The reveal is paged the same way: the letters
       // that got a vote, most votes first, each with its writer and its votes.
-      const PAGE_MS = 6000;
-      const inPages = (list) => {
-        const n = Math.ceil(list.length / 4);
-        const out = [];
-        for (let k = 0, at = 0; k < n; k++) {
-          const size = Math.floor(list.length / n) + (k < list.length % n ? 1 : 0);
-          out.push(list.slice(at, at + size));
-          at += size;
-        }
-        return out;
-      };
-      // The heading of a page: what's on it, and a dot for each page with this one lit.
-      const dots = (k, n) => (n > 1 ? `<span class="pager">${Array.from({ length: n }, (_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</span>` : '');
       const page = (list, head, reveal) => `
         <div class="center-col letters-page">
           <div class="card prompt-card small">${esc(letter)}</div>
-          ${head ? `<div class="tv-sub">${head}</div>` : ''}
+          ${head ? `<div class="tv-sub paged">${head}</div>` : ''}
           <div class="answers full">
             ${list.map((e, i) => `
               <div class="card answer ${reveal && e.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
@@ -533,17 +565,13 @@ const GAMES = [
               </div>`).join('')}
           </div>
         </div>`;
-      const votePages = many ? inPages(entries) : [];
+      const votePages = many ? inPages(entries, 4) : [];
       const votePage = (k) => {
         const first = entries.indexOf(votePages[k][0]) + 1;
-        return page(votePages[k], `<span>Letters ${first} to ${first + votePages[k].length - 1} of ${entries.length}</span>${dots(k, votePages.length)}`, false);
+        return page(votePages[k], `<span>Letters ${first} to ${first + votePages[k].length - 1} of ${entries.length}</span>${pageDots(k, votePages.length)}`, false);
       };
-      let turning = null;
-      if (many) {
-        let at = 0;
-        api.show(votePage(0));
-        turning = setInterval(() => { at = (at + 1) % votePages.length; api.show(votePage(at)); }, PAGE_MS);
-      } else api.show(cards(false));
+      const stopPages = many ? turnPages(votePages.length, (k) => api.show(votePage(k))) : () => {};
+      if (!many) api.show(cards(false));
 
       // Nobody votes for their own letter. The ballots come first, so the
       // phones can hear what a vote pays: double, since this is the final.
@@ -560,7 +588,7 @@ const GAMES = [
             note: `The last round pays double, so each vote is worth ${per} points.` }
           : null), { seconds: 40 });
       } finally {
-        clearInterval(turning);
+        stopPages();
       }
 
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
@@ -572,9 +600,9 @@ const GAMES = [
       }
       api.sound('fanfare');
       const voted = entries.filter((e) => e.votes > 0).sort((a, b) => b.votes - a.votes || entries.indexOf(a) - entries.indexOf(b));
-      const reveal = many ? inPages(voted) : [];
+      const reveal = many ? inPages(voted, 4) : [];
       if (!many) api.show(cards(true));
-      else if (reveal.length) api.show(page(reveal[0], dots(0, reveal.length), true));
+      else if (reveal.length) api.show(page(reveal[0], pageDots(0, reveal.length), true));
       else api.show(`<div class="center-col"><div class="card prompt-card small">${esc(letter)}</div><div class="tv-sub">No letter got a vote.</div></div>`);
       // Each writer hears how their letter did, since a big room's TV only lists the ones with votes.
       for (const e of entries) {
@@ -586,7 +614,7 @@ const GAMES = [
       }
       await api.sleep(8000);
       for (let k = 1; k < reveal.length; k++) {
-        api.show(page(reveal[k], dots(k, reveal.length), true));
+        api.show(page(reveal[k], pageDots(k, reveal.length), true));
         await api.sleep(PAGE_MS);
       }
     },

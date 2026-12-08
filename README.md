@@ -33,7 +33,7 @@ Nine of the rounds make a short pack of about 26 minutes:
 
 - **Undercover Tonttu** gives everyone a target and a secret word, and the missions run all game. See [Missions](#missions).
 - In **Gift Race Condition**, everyone loads one present onto Santa's sleigh by tapping COMMIT once. Two taps less than 0.45 seconds apart are a merge conflict, which tips the sleigh over and starts the load again. After two conflicts a mutex keeps order, and everyone waits a second after each present. A full sleigh is worth 200 points each, or 100 if it needed the mutex. If it still isn't full after 90 seconds, everyone gets 10 points for each present in the best attempt.
-- **Ugly Sweater** has everyone knit a sweater on their phone. Someone else writes its slogan, and the room votes for the ugliest. Each vote is worth 100 points to the knitter and 100 to the slogan writer.
+- **Ugly Sweater** has everyone knit a sweater on their phone. Someone else writes its slogan, and the room votes for the ugliest. Each vote is worth 100 points to the knitter and 100 to the slogan writer. With nine or more sweaters the TV shows up to eight on a page and turns the page every 6 seconds while the room votes.
 - **Hold the Candle** is a stopwatch round. Hold the candle on your phone and let go at exactly 7.00 seconds.
 - **Santa's Census** asks six yes-or-no questions, such as whether you've ever replied all by accident. Everyone answers in secret, then guesses how many people said yes.
 - **Fetch Request** names an item, and whoever brings one to the table by the TV first lights one more light on the tree. The host judges on their phone.
