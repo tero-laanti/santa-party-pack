@@ -87,6 +87,10 @@
     id: 'merge',
     name: 'Merry Merge Conflict',
     blurb: 'Grab a present. Alone it is yours. Two or more and it rips.',
+    intro: [
+      'Every elf has been working on their own branch since November. Tonight it all gets merged into main.',
+      "Grab a present on your phone. If nobody else grabs the same one, it's yours. If two of you grab it, it rips and nobody gets it.",
+    ],
     mins: 3.5,
     on: false,
     kind: 'round',

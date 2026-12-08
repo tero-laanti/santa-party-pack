@@ -20,6 +20,10 @@ const TONTTU = {
   id: 'tonttu',
   name: 'Undercover Tonttu',
   blurb: 'Everyone gets a secret mission that runs all game.',
+  intro: [
+    "Security thinks there are undercover tonttus on the staff. They're right, and it's all of you.",
+    'Each of you has a target and a secret word. Get your target to say the word out loud without saying it yourself. Somebody here has the same plan for you.',
+  ],
   mins: 1,
   on: true,
   kind: 'missions',
@@ -164,6 +168,10 @@ const RACE = {
   id: 'race',
   name: 'Gift Race Condition',
   blurb: 'Load the sleigh together, one tap each. Two at once and it tips over.',
+  intro: [
+    'IT moved the sleigh loading system to microservices over the weekend. Nobody added a lock.',
+    'Load the presents together, one tap each, without talking. If two elves tap at the same moment, the sleigh tips over and you start again.',
+  ],
   mins: 1,
   on: true,
   kind: 'quick',
@@ -389,6 +397,10 @@ const STOPWATCH = {
   candle: {
     name: "Santa's Stopwatch: Hold the candle",
     blurb: 'Let go at exactly 7.00 seconds.',
+    intro: [
+      'The NTP server went down on Friday, and nobody at Korvatunturi knows what time it is. Santa needs an elf with a reliable internal clock.',
+      "Hold the candle on your phone and let go at exactly seven seconds. There's no clock, so count in your head.",
+    ],
     on: true,
     seconds: 30,
     rules: 'Press and hold the candle on your phone. Let go at exactly <b>7.00 seconds</b>. There is no clock: count in your head.',
@@ -403,6 +415,10 @@ const STOPWATCH = {
   star: {
     name: "Santa's Stopwatch: Catch the falling star",
     blurb: 'Tap the moment the star appears.',
+    intro: [
+      "Someone promised the board that Santa's wish desk catches every falling star in under 300 milliseconds. Now the elves have to deliver.",
+      'Tap the star the moment it appears on your phone. You get three tries, and the middle one counts.',
+    ],
     on: true,
     seconds: 40,
     rules: 'When the star appears on your phone, tap it. You get three tries, and your middle time counts. Tap too early and that try counts as 999 ms.',
@@ -422,6 +438,7 @@ function stopwatch(mode) {
     id: mode,
     name: M.name,
     blurb: M.blurb,
+    intro: M.intro,
     mins: 1,
     on: M.on,
     kind: 'quick',
@@ -527,6 +544,10 @@ const CENSUS = {
   id: 'census',
   name: "Santa's Census",
   blurb: 'Confess anonymously. Guess how many said yes.',
+  intro: [
+    "It's audit season. Santa has to file the naughty list by Friday, and Legal insists the survey is anonymous.",
+    'Answer each question yes or no in secret, then guess how many of the room said yes.',
+  ],
   mins: 3.5,
   on: true,
   kind: 'round',
@@ -667,6 +688,10 @@ const FETCH = {
   id: 'fetch',
   name: 'Light Up the Tree',
   blurb: 'Be the first to bring the item to the table by the TV.',
+  intro: [
+    "The office tree has lost its lights, and Facilities have closed their tickets until January. We'll light it ourselves.",
+    'When an item appears on the TV, go and fetch one. The first elf to put it on the table by the TV lights a bulb.',
+  ],
   mins: 3,
   on: true,
   kind: 'round',

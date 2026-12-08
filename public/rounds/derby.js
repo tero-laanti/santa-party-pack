@@ -379,6 +379,10 @@ ROUNDS.derby = {
   id: 'derby',
   name: 'Reindeer Derby',
   blurb: 'Ride a reindeer through three questions, or bet carrots on who wins.',
+  intro: [
+    'Rudolph has called in sick with a red nose, so Santa is holding try-outs for the front of the sleigh.',
+    'In each heat a few of you ride as reindeer and answer quick questions on your phone. Everyone else bets carrots on who wins.',
+  ],
   mins: 5.5,
   on: false,
   kind: 'round',

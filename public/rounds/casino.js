@@ -310,6 +310,10 @@
     id: 'casino',
     name: "Korvatunturi's Casino",
     blurb: 'Guess, pick your error bar, and bet your Christmas spirit.',
+    intro: [
+      "Korvatunturi's stock keeps falling, so the CFO has opened a casino in the basement. The board read about it in the newsletter.",
+      "Guess the number and bet Christmas spirit that you're close. The closer you claim to be, the more it pays. Your spirit turns into points at the end.",
+    ],
     mins: 5,
     on: false,
     kind: 'round',

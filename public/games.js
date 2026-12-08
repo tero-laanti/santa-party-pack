@@ -68,6 +68,10 @@ const GAMES = [
     id: 'sweater',
     name: 'Ugly sweater',
     blurb: 'Knit a sweater. Someone else gives it a slogan.',
+    intro: [
+      'Marketing wants a new company Christmas sweater and has asked the staff to design it. Legal has asked for something tasteful.',
+      'Knit the ugliest sweater you can on your phone. Someone else writes its slogan, and the room votes for the best one.',
+    ],
     mins: 4,
     on: true,
     kind: 'round',
@@ -179,6 +183,10 @@ const GAMES = [
     id: 'chain',
     name: 'Chimney whispers',
     blurb: 'Write it, draw it, guess it, pass it on.',
+    intro: [
+      'Wishes travel to Korvatunturi through the chimneys, and every chimney garbles them a little. Nobody has found the bug yet.',
+      'Write a line for the next elf to draw. The elf after that describes the drawing, and so on down the chimney. Then the room votes for the funniest chain.',
+    ],
     mins: 6,
     on: false,
     kind: 'round',
@@ -314,6 +322,10 @@ const GAMES = [
     id: 'wishes',
     name: 'Secret Santa from hell',
     blurb: 'Make a wish. The others grant it, with a catch.',
+    intro: [
+      'The Secret Santa budget was cut to zero, so this year everyone gets a wish granted instead. HR wrote the fine print.',
+      'Make a wish on your phone. The others grant it, each with a catch, and the room votes for the best catch.',
+    ],
     mins: 6,
     on: false,
     kind: 'round',
@@ -414,6 +426,10 @@ const GAMES = [
     id: 'letters',
     name: 'Letters to Santa',
     blurb: 'Finish the letter. Vote for the best ending.',
+    intro: [
+      "The mailroom is behind, and half of this year's letters arrived torn in two. Santa still wants to read every one on Christmas Eve.",
+      'Finish the letter on your phone. The room votes for the best ending.',
+    ],
     mins: 3,
     on: true,
     kind: 'round',

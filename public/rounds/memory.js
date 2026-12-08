@@ -736,6 +736,10 @@ ROUNDS.memory = {
   id: 'memory',
   name: 'Memory Leak',
   blurb: 'A picture flashes on the TV. How much do you remember?',
+  intro: [
+    "Something at Korvatunturi is eating all the memory, and IT is sure it's one of the elves.",
+    'A Christmas picture flashes on the TV for a few seconds, then you answer questions about it on your phone. Whoever remembers the most is the biggest memory leak.',
+  ],
   mins: 3,
   on: false,
   kind: 'round',
