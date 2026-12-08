@@ -460,8 +460,8 @@
             ch.update(p, { phase: 'result', head, line: text });
           }
           const list = [...delta].filter(([, d]) => d).sort((a, b) => b[1] - a[1]);
-          // Two rows at most: ten chips, or nine and "and 5 more". Up to six
-          // chips have room for a long name in full.
+          // Two rows at most: ten chips, or nine and "and 5 more". Up to eight
+          // chips have room for a 16-letter name in full, four to a row.
           const fit = list.length > 10 ? 9 : 10;
           const chips = list.slice(0, fit).map(([pid, d]) => `<span class="merge-chip${d < 0 ? ' merge-neg' : ''}">${api.bauble(who(pid))}<span class="merge-who">${esc(who(pid).name)}</span><b>${signed(d)}</b></span>`);
           if (list.length > fit) chips.push(`<span class="merge-chip merge-more">and ${list.length - fit} more</span>`);
@@ -469,7 +469,7 @@
             ...st,
             res,
             news: lost ? `<b>${fmt(lost)}</b> points lost to merge conflicts so far` : 'No points lost to merge conflicts so far',
-            foot: chips.length ? `<div class="merge-chips${chips.length <= 6 ? ' merge-few' : ''}">${chips.join('')}</div>` : line('Nobody scored in this grab.'),
+            foot: chips.length ? `<div class="merge-chips${chips.length <= 8 ? ' merge-few' : ''}">${chips.join('')}</div>` : line('Nobody scored in this grab.'),
           }));
           api.step(); // the points: a skip meant for the reveal doesn't cut them
           await wait(list.length > 4 ? 4000 : 3200);

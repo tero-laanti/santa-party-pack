@@ -167,7 +167,8 @@
   animation: merge-pop 0.3s ease-out backwards;
 }
 .merge-chip .bauble { font-size: 40px; }
-.merge-who { min-width: 0; max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+/* Five chips of this width fit in a row, so nine or ten chips stay in two rows. */
+.merge-who { min-width: 0; max-width: 192px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
 .merge-few .merge-who { max-width: 270px; }
 .merge-chip > b { color: var(--green); }
 .merge-chip.merge-neg > b { color: var(--red); }
