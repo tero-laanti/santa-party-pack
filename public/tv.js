@@ -100,6 +100,10 @@ let phase = 'lobby';
 let joinOrigin = location.origin;
 let pending = null; // the ask in progress
 let askSeq = 0;
+// Goes up whenever a question or a live view opens or closes. The host's phone
+// sends it back with a skip, so a skip that arrives after the step it was meant
+// for has ended does not land on the next one.
+let skipStep = 0;
 let botSeq = 0;
 let ending = false; // the host ended the pack early
 let plan = []; // ids of the rounds in the pack being played
@@ -431,7 +435,7 @@ function onMessage(m) {
     else if (d.t === 'start' && phase === 'lobby') runPack(Array.isArray(d.games) ? d.games.filter((id) => typeof id === 'string') : null);
     else if (d.t === 'continue' && phase === 'lobby') runPack(plan.filter((id) => !played.includes(id)), { resume: true });
     else if (d.t === 'host' && phase === 'play') {
-      if (d.action === 'skip') skip();
+      if (d.action === 'skip') { if (d.step === skipStep) skip(); }
       else if (d.action === 'end') endPack();
       else if (d.action === 'tonttu') completeMission(d.pid);
     }
@@ -473,6 +477,7 @@ function aboutMe(p) {
         // Skip throws away unsent work while a question or a live view is open,
         // so the phone asks for a hold then.
         open: !!pending || liveRoutes.size > 0,
+        step: skipStep,
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
@@ -589,6 +594,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       job.ticks.forEach(clearTimeout);
       liveRoutes.delete(job.id);
       pending = null;
+      skipStep++;
       stopTimer();
       const missing = job.expect.filter((p) => !job.answers.has(p.pid));
       for (const p of missing) setView(p, waitView(job.skipped ? 'The host moved on' : "Time's up", 'Look at the TV.'));
@@ -598,6 +604,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
     };
     if (onLive) liveRoutes.set(job.id, (p, v) => { if (job.views.has(p.pid)) onLive(p, v); });
     pending = job;
+    skipStep++;
     for (const p of list) {
       const view = makeView(p);
       if (!view) { setView(p, waitView('Sit this one out', 'Look at the TV.')); continue; }
@@ -769,6 +776,7 @@ function channel(list, makeView, onEvent) {
     if (!ending) setView(p, full); // see makeApi: nothing new reaches the phones once the game is ending
   };
   liveRoutes.set(id, (p, v) => { if (views.has(p.pid)) onEvent(p, v); });
+  skipStep++;
   for (const p of list) {
     put(p, makeView(p));
     const kind = KINDS[views.get(p.pid).kind];
@@ -779,7 +787,7 @@ function channel(list, makeView, onEvent) {
     id,
     view: (p) => views.get(p.pid),
     update(p, changes) { const old = views.get(p.pid); if (old) put(p, { ...old, ...changes }); },
-    close() { if (liveRoutes.delete(id)) refreshHost(); },
+    close() { if (liveRoutes.delete(id)) { skipStep++; refreshHost(); } },
   };
 }
 

@@ -218,6 +218,9 @@ function showMe(m) {
   if (m.mission) chip.textContent = m.mission.done ? '✓ Mission' : '🕵 Mission';
   if (!m.mission) $('#secret').hidden = true;
   const h = m.host;
+  // A hold is for the question that was open when it started. If that question
+  // closes by itself (or you stop being the host), the hold stops too.
+  if (skipHold && (!h || h.phase !== 'play' || !h.open || h.step !== holdStep)) stopHold();
   $('#hostbar').hidden = !h;
   if (h) {
     const lobby = h.phase === 'lobby';
@@ -237,35 +240,49 @@ function showMe(m) {
 // ---------- Host controls ----------
 // Skip is one tap between questions. While a question is open it closes it for
 // everyone, so it takes a one-second hold, with the button filling up as you hold.
+// The TV numbers its steps, and a skip says which step it is for, so the TV
+// can ignore one that arrives after that step is over.
 const SKIP_HOLD_MS = 1000;
 let skipHold = null;
+let holdStep = null; // the step a hold is for
+let press = null; // the step when the finger went down, and whether that press is a hold
 let skipping = null; // the label says "Skipping…" for a moment after a skip
-function skipNow() {
-  send({ t: 'host', action: 'skip' });
+function skipNow(step) {
+  send({ t: 'host', action: 'skip', step });
   const btn = $('#host-skip');
   btn.textContent = 'Skipping…';
   clearTimeout(skipping);
   skipping = setTimeout(() => { skipping = null; showMe(me); }, 1500);
 }
+function stopHold() {
+  clearTimeout(skipHold);
+  skipHold = null;
+  $('#host-skip').classList.remove('holding');
+}
 const skipOpen = () => !!(me && me.host && me.host.open);
+const stepNow = () => (me && me.host ? me.host.step : null);
 $('#host-skip').addEventListener('pointerdown', (e) => {
-  if (!skipOpen() || skipping) return; // a tap does it (see click)
+  press = { step: stepNow(), hold: skipOpen() && !skipping };
+  if (!press.hold) return; // a tap does it (see click)
   e.preventDefault();
   const btn = $('#host-skip');
   try { btn.setPointerCapture(e.pointerId); } catch {}
   btn.classList.add('holding');
   clearTimeout(skipHold);
-  skipHold = setTimeout(() => { skipHold = null; btn.classList.remove('holding'); skipNow(); }, SKIP_HOLD_MS);
+  holdStep = press.step;
+  skipHold = setTimeout(() => { skipHold = null; btn.classList.remove('holding'); skipNow(holdStep); }, SKIP_HOLD_MS);
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  $('#host-skip').addEventListener(type, () => {
-    if (!skipHold) return;
-    clearTimeout(skipHold);
-    skipHold = null;
-    $('#host-skip').classList.remove('holding');
-  });
+  $('#host-skip').addEventListener(type, () => { if (skipHold) stopHold(); });
 }
-$('#host-skip').addEventListener('click', () => { if (!skipOpen() && !skipping) skipNow(); });
+$('#host-skip').addEventListener('pointercancel', () => { press = null; });
+$('#host-skip').addEventListener('click', () => {
+  const p = press;
+  press = null;
+  // The click that ends a hold does nothing, even if the question closed during it.
+  if (p && p.hold) return;
+  if (!skipOpen() && !skipping) skipNow(p ? p.step : stepNow());
+});
 $('#host-skip').addEventListener('contextmenu', (e) => e.preventDefault());
 $('#host-end').addEventListener('click', () => {
   if (confirm('End the game now and show the final scores?')) send({ t: 'host', action: 'end' });
