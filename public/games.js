@@ -114,20 +114,34 @@ const GAMES = [
         await api.sleep(4500);
       }
 
-      // 4. All of them on the rack, and the vote.
-      const cols = items.length <= 4 ? items.length : items.length <= 8 ? 4 : Math.ceil(items.length / 2);
-      const size = cols <= 4 ? 300 : cols <= 6 ? 240 : 190;
+      // 4. All of them on the rack, and the vote. Up to four sweaters hang in
+      // one row, and more in two rows of up to eight. Past four a row there is
+      // only room for a short credit: the knitter, then the slogan writer.
+      const rows = items.length <= 4 ? 1 : 2;
+      const cols = Math.ceil(items.length / rows);
+      const size = rows === 1 ? 300 : cols <= 4 ? 220 : cols <= 6 ? 210 : 190;
+      // A credit breaks between its parts, not inside a name.
+      const part = (html) => `<span class="nm">${html}</span>`;
+      const who = (pid) => esc(api.get(pid).name);
+      const credit = (item) => {
+        if (!item.by) return part(cols <= 4 ? `Knitted by ${who(item.pid)}` : who(item.pid));
+        return cols <= 4
+          ? `${part(`Knitted by ${who(item.pid)},`)} ${part(`slogan by ${who(item.by)}`)}`
+          : `${part(`${who(item.pid)}&nbsp;&amp;`)} ${part(who(item.by))}`;
+      };
       const rack = (reveal) => `
         <div class="center-col">
           <div class="tv-sub">${reveal ? 'The ugliest sweater of the year' : 'Which sweater wins the ugly contest?'}</div>
-          <div class="rack ${items.length > 8 ? 'many' : ''}" style="--cols:${cols};--s:${size}px">
+          <div class="rack ${cols > 4 ? 'many' : ''}" style="--cols:${cols};--s:${size}px">
             ${items.map((item, i) => `
               <div class="item ${reveal && item.win ? 'win' : ''}" style="animation-delay:${i * 0.06}s">
-                <canvas data-i="${i}"></canvas>
-                <div class="num">${i + 1}</div>
-                ${reveal ? `<div class="votes">${item.votes}</div>` : ''}
+                <div class="pic">
+                  <canvas data-i="${i}"></canvas>
+                  <div class="num">${i + 1}</div>
+                  ${reveal ? `<div class="votes">${item.votes}</div>` : ''}
+                </div>
                 <div class="card slogan">${esc(item.slogan || '…')}</div>
-                ${reveal ? `<div class="by">${items.length > 8 ? '' : 'Knitted by '}${esc(api.get(item.pid).name)}${item.by ? `${items.length > 8 ? ' & ' : ', slogan by '}${esc(api.get(item.by).name)}` : ''}</div>` : ''}
+                ${reveal ? `<div class="by">${credit(item)}</div>` : ''}
               </div>`).join('')}
           </div>
         </div>`;
@@ -150,6 +164,7 @@ const GAMES = [
         item.win = best > 0 && item.votes === best;
         api.score(item.pid, item.votes * 100);
         if (item.by) api.score(item.by, item.votes * 100);
+        if (item.win) api.award?.('Ugliest sweater', item.pid, `${item.votes} ${item.votes === 1 ? 'vote' : 'votes'}`);
       }
       api.sound('fanfare');
       api.show(rack(true));

@@ -312,16 +312,21 @@ body.tv { overflow: hidden; background: #050d1c; }
 
 .sweater-big { width: 600px; height: 600px; }
 .tag { padding: 14px 30px; font-size: 46px; font-weight: 600; max-width: 1400px; }
-.rack { --s: 300px; display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 16px 20px; width: 100%; justify-items: center; }
-.rack .item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: pop 0.35s ease-out backwards; }
-.rack canvas { width: var(--s); height: var(--s); }
+.rack { --s: 300px; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 16px 20px; width: 100%; justify-items: center; }
+.rack .item { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; animation: pop 0.35s ease-out backwards; }
+.rack .pic { position: relative; }
+.rack canvas { display: block; width: var(--s); height: var(--s); }
 .rack .num { position: absolute; top: 0; left: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--red); color: var(--snow); font-size: 28px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 var(--red-2); }
-.rack .slogan { padding: 6px 14px; font-size: 30px; line-height: 1.15; font-weight: 600; text-align: center; max-width: calc(var(--s) + 60px); box-shadow: 0 4px 0 var(--shadow); }
-.rack .by { font-size: 26px; line-height: 1.15; color: var(--snow); text-align: center; background: rgba(11, 29, 58, 0.85); border-radius: 12px; padding: 4px 12px; max-width: calc(var(--s) + 80px); }
+.rack .slogan { padding: 6px 14px; font-size: 30px; line-height: 1.15; font-weight: 600; text-align: center; max-width: min(100%, calc(var(--s) + 190px)); overflow-wrap: anywhere; box-shadow: 0 4px 0 var(--shadow); }
+.rack .by { font-size: 26px; line-height: 1.15; color: var(--snow); text-align: center; background: rgba(11, 29, 58, 0.85); border-radius: 12px; padding: 4px 12px; max-width: min(100%, calc(var(--s) + 190px)); overflow-wrap: anywhere; }
+/* Each part of a credit goes onto the next line whole, and only breaks inside if it's wider than the credit. */
+.rack .by .nm { display: inline-block; max-width: 100%; }
 .rack .votes { position: absolute; top: 0; right: 0; min-width: 52px; padding: 6px 12px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 26px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--green-2); }
 .rack .item.win .slogan { background: var(--gold); }
-.rack.many .slogan { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.rack.many .by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; max-width: calc(var(--s) + 20px); }
+/* Five to eight sweaters a row: smaller type, so a 50-letter slogan and two long names still fit. */
+.rack.many { gap: 14px 10px; }
+.rack.many .slogan { padding: 4px 10px; font-size: 24px; }
+.rack.many .by { padding: 3px 6px; font-size: 22px; }
 
 .strip { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
 .strip { --w: 290px; }
