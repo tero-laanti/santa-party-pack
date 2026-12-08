@@ -235,8 +235,10 @@
   // to 10 (1 → 40, 9 → 120, 25 → 200, 100 → 400). A lone rider who delivers Christmas
   // can bank 150+ presents in a big room; at 10 points a present that one ride would
   // decide the whole party. Monte Carlo (8–16 players, 55–80 % right): the round's best
-  // gains about 450–600, a typical player 100–300. Points are paid as presents are
-  // banked, so each payment is points(total after) − points(total before).
+  // gains about 450–600, a typical player 100–300. (Measured when a lone survivor
+  // still took the whole pile. A third takes about 60 points off the best and leaves
+  // a typical player where they were.) Points are paid as presents are banked, so
+  // each payment is points(total after) − points(total before).
   const points = (presents) => 10 * Math.round(4 * Math.sqrt(Math.max(0, presents)));
 
   // ---------- Pictures ----------
