@@ -296,11 +296,13 @@ function showBars(m) {
 // Skip is one tap between questions. While a question is open it closes it for
 // everyone, so it takes a one-second hold, with the button filling up as you hold.
 // The TV numbers its steps, and a skip says which step it is for, so the TV
-// can ignore one that arrives after that step is over.
+// can ignore one that arrives after that step is over. When the TV has nothing
+// to skip (say, between a question and its reveal), a tap does nothing,
+// so the button is ready again as soon as the reveal starts.
 const SKIP_HOLD_MS = 1000;
 let skipHold = null;
 let holdStep = null; // the step a hold is for
-let press = null; // the step when the finger went down, and whether that press is a hold
+let press = null; // when the finger went down: the step, whether it's a hold, and whether there was nothing to skip
 let skipping = null; // the label says "Skipping…" for a moment after a skip
 function skipNow(step) {
   send({ t: 'host', action: 'skip', step });
