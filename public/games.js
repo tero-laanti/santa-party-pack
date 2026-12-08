@@ -257,20 +257,25 @@ const GAMES = [
       }
 
       // Vote for the funniest chain. Whoever started it scores most, the other elves on it half.
-      const label = (chain) => {
+      const ends = (chain) => {
         const first = chain.entries[0];
         const last = chain.entries[chain.entries.length - 1];
-        if (chain.entries.length === 1) return `${first.text} (nobody picked it up)`;
-        return `${first.text} → ${last.text || 'a drawing'}`;
+        if (chain.entries.length === 1) return [first.text, '(nobody picked it up)'];
+        return [first.text, `→ ${last.text || 'a drawing'}`];
       };
+      // One column up to six chains. In two columns a chain's start and end get
+      // a line each, so a long start can't push its end off the card.
       const cols = chains.length > 6 ? 2 : 1;
+      const label = (chain) => (cols === 1
+        ? `<span>${esc(ends(chain).join(' '))}</span>`
+        : `<span class="ends">${ends(chain).map((text) => `<span>${esc(text)}</span>`).join('')}</span>`);
       const list = (reveal) => `
         <div class="center-col">
           <div class="tv-sub">${reveal ? 'The best whispers' : 'Which chain was the funniest?'}</div>
           <div class="chains ${chains.length > 12 ? 'many' : ''}" style="--cols:${cols}">
             ${chains.map((chain, i) => `
               <div class="card ${reveal && chain.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
-                <span class="n">${i + 1}</span><span>${esc(label(chain))}</span>
+                <span class="n">${i + 1}</span>${label(chain)}
                 ${reveal ? `<span class="v">${chain.votes}</span>` : ''}
               </div>`).join('')}
           </div>
