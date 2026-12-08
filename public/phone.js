@@ -671,7 +671,7 @@ function drawView(view) {
     if (pointer !== null) return;
     if (!hasInk()) { problem.textContent = full; return; }
     pointer = e.pointerId;
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
     const [x, y] = at(e);
     current = stamp
       ? { t: 'i', id: stamp, x, y, s: stampSize, r: Math.round(Math.random() * 24 - 12) }
@@ -812,7 +812,7 @@ function censusView(view) {
     if (yes === null || guess === null) {
       // Out of time: send whatever half is done.
       if (quiet && (yes !== null || guess !== null)) answer(view.id, { yes, guess });
-      else if (!quiet) problem.textContent = yes === null ? 'Tap YES or NO first.' : 'Now guess how many said YES.';
+      else if (!quiet) problem.textContent = yes === null ? 'Tap YES or NO first.' : 'Now guess how many said yes.';
       return;
     }
     button.disabled = true;
@@ -825,7 +825,7 @@ function censusView(view) {
     el('div', { class: 'card prompt', text: view.prompt }),
     el('div', { class: 'yesno' }, yesBtn, noBtn),
     el('p', { class: 'hint', text: 'Nobody sees your answer, only the count.' }),
-    el('p', { class: 'hint strong', text: `How many of the ${view.n} of us said YES?` }),
+    el('p', { class: 'hint strong', text: `How many of the ${view.n} of you said yes?` }),
     el('div', { class: 'nums' }, ...nums),
     problem,
     button);

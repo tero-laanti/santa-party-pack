@@ -13,7 +13,7 @@ The host picks the rounds on their phone before starting, and the (i) beside a r
 - **Santa's Census**: anonymous yes-or-no confessions. Guess how many of the room said yes.
 - **Fetch Request**: the TV names an item, and the first to bring it to the table by the TV lights a light on the tree. The host judges on their phone.
 - **Santa's Stopwatch: Catch the falling star**: tap the star the moment it appears. The middle of three tries counts.
-- **Large Elf Model**: the room is the AI. Everyone sends the next word of the text, and popular words are more likely to be picked.
+- **Large Elf Model**: Santa's hotline. Four callers write in, and the room writes Santa's replies one word at a time. Everyone guesses the next word, and the most common word goes in.
 - **Letters to Santa**: everyone finishes the same letter, the room votes for the best ending.
 
 These are off by default; turn them on in the round picker:
@@ -22,9 +22,9 @@ These are off by default; turn them on in the round picker:
 - **Secret Santa from hell**: make a wish, the others grant it with a catch, the room votes for the best catch.
 - **Merry Merge Conflict** (about 3.5 min): six grabs. Presents of different values sit under the tree, and everyone grabs one on their phone. Alone, it's yours; two or more on the same present and it rips, and nobody gets it. Later grabs add a mystery box, a quorum sack, a Krampus box and a final grab at double value.
 - **Rooftop Run** (about 4.5 min): the whole room rides the sleigh. Each roof asks which of two things is bigger, older, faster or colder. Right answers stay aboard and share the roof's presents; a wrong answer drops you in the snowbank with your sack lost, unless you jumped off first to keep it. Three rides, and the last one, Christmas Eve, counts double.
-- **Memory Leak** (about 3 min): a Christmas picture shows on the TV for six seconds, then three questions about it, such as how many reindeer or what colour Santa's hat was. Three pictures, +50 for each right answer.
-- **Korvatunturi's Casino** (about 5 min): Santa's error bars. Everyone starts with 100 Christmas spirit. For each of five numbers, guess, pick an error bar and bet 0–100 % of your spirit. A narrower bar pays more if the truth is inside it. At the end your spirit turns into points.
-- **Reindeer Derby** (about 5.5 min): heats of a few riders, who race through three quick questions on their phones. Everyone else bets five carrots on the winner, and the winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and backing it pays double.
+- **Memory Leak** (about 3 min): a Christmas picture shows on the TV for a few seconds, then three questions about it, such as how many reindeer or what colour Santa's hat was. Three pictures, +50 for each right answer.
+- **Korvatunturi's Casino** (about 5 min): Santa's error bars. Everyone starts with 100 Christmas spirit. For each of five numbers, guess, pick an error bar and bet as much of your spirit as you dare. A narrower bar pays more if the truth is inside it. At the end your spirit turns into points.
+- **Reindeer Derby** (about 5.5 min): heats of a few riders, who race through three quick questions on their phones. Everyone else bets up to five carrots, on one reindeer or several, and the winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and backing it pays double.
 
 The stopwatches time everything on the phone itself, so a slow network makes no difference. A candle still held when the time runs out doesn't count.
 
@@ -151,7 +151,7 @@ These lists are in `public/more-games.js`:
 - `MISSION_WORDS`: the secret words for missions. Keep them out of the text the rounds show, or reading the TV aloud would complete a mission.
 - `FETCH_ITEMS`: what Fetch Request asks for, in random order. The host has `FETCH_SECONDS` to judge each one.
 - `CENSUS_QUESTIONS`: each game asks `CENSUS_COUNT` of them.
-- `ELF_OPENINGS` and `ELF_DECK`: how the Large Elf Model's texts start, and the words the phones suggest.
+- `ELF_CALLERS`: the four callers of the Large Elf Model, with each message, Santa's opening and the words NPCs guess.
 
 The Ornament Hash questions are `CARDS` in `public/ornament.js`. Keep six of them, one for each part of the ornament.
 
