@@ -61,7 +61,7 @@ const COLORS = [
 const BOT_NAMES = ['Rudolph', 'Blitzen', 'Mrs Claus', 'Frosty', 'Tonttu', 'Grinch', 'Comet', 'Vixen',
   'Dasher', 'Cupid', 'Prancer', 'Jack Frost', 'Gingerbread', 'Olaf', 'Donner'];
 const BOT_LINES = [
-  'A rubber duck that reviews my code', 'Socks. Again.', 'World peace and a faster CI',
+  'A rubber duck that reviews my code', 'Socks. Again.', 'World peace and a faster CI', // voice-ok: an NPC's own wish, said with a sigh
   'One week without meetings', 'Artisanal coal', 'A reindeer with a pilot licence',
   'Glitter that finally leaves', 'A second monitor for my second monitor',
 ];
@@ -129,7 +129,7 @@ function renderWho(job) {
   if (!job) { $('#who').innerHTML = ''; return; }
   const waiting = job.hurried ? job.expect.filter((p) => !job.answers.has(p.pid) && p.online) : [];
   $('#who').innerHTML = job.expect.map((p) => bauble(p, job.answers.has(p.pid) ? 'done' : '')).join('') +
-    (waiting.length ? `<span class="waiting">Waiting for ${esc(waiting.map((p) => p.name).join(', '))}</span>` : '');
+    (waiting.length ? `<span class="waiting">Waiting for ${esc(andList(waiting.map((p) => p.name)))}</span>` : '');
 }
 
 let timerAnim = null;
@@ -330,8 +330,8 @@ function setOffline(off) {
     // Run locally, the server is the node process on this computer or the LAN.
     const local = /^(localhost|127\.|\[::1\]$|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
     strip.textContent = local
-      ? 'Lost the game server, trying again. Check that node server/server.js is still running.'
-      : "Lost the game server, trying again. Check that it's still running.";
+      ? 'The TV lost the game server and is trying again. Check that node server/server.js is still running.'
+      : "The TV lost the game server and is trying again. Check that it's still running.";
     strip.hidden = false;
   }, 2000);
 }
@@ -373,7 +373,7 @@ function onMessage(m) {
         for (const q of [...players.values()]) if (!q.online && !q.bot && Date.now() - q.leftAt >= RECENT_MS) players.delete(q.pid);
       }
       if (seats() >= MAX_PLAYERS) {
-        tell(m.pid, { t: 'view', view: waitView('The room is full', `${MAX_PLAYERS} elves are already playing. Cheer them on!`) });
+        tell(m.pid, { t: 'view', view: waitView('The room is full', `${MAX_PLAYERS} is all the sleigh takes. Get a glögi and heckle.`) });
         return;
       }
       p = { pid: m.pid, name: '', color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: false, view: null, orn: null, mission: null };
@@ -386,11 +386,11 @@ function onMessage(m) {
       const dealt = lateMission(p);
       // An old question's view is no use any more; the current one is.
       const stale = p.view && p.view.id && !(pending && pending.id === p.view.id) && !liveRoutes.has(p.view.id);
-      if (phase === 'final') setView(p, p.view || waitView('The end', 'The next game starts from the lobby.'));
+      if (phase === 'final') setView(p, p.view || waitView('Final scores', 'Look at the TV. The next game starts from the lobby.'));
       else {
         setView(p, !p.view || stale ? waitView('Game in progress', dealt
-          ? 'You join at the next question. You have a secret mission too, so hold 🕵 Mission at the top to see it.'
-          : 'You join at the next question.') : p.view);
+          ? "You're in from the next question. Hold 🕵 Mission at the top to see your secret mission."
+          : "You're in from the next question.") : p.view);
       }
       if (pending) renderWho(pending);
       checkHost();
@@ -672,7 +672,7 @@ function receive(p, id, value) {
     if (value === undefined) return;
   }
   job.answers.set(p.pid, value);
-  setView(p, waitView('Got it', 'Look at the TV.'));
+  setView(p, waitView(pick(['Got it', 'Noted', 'Sent north', 'Wrapped']), 'Look at the TV.'));
   hurry(job);
   renderWho(job);
   checkDone(job);
@@ -886,7 +886,7 @@ function refreshLobby() {
   }
   $('#lobby-sub').textContent = list.length
     ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Join on a phone to start the game.'}`
-    : 'Scan the code to join.';
+    : 'Welcome to the pikkujoulut. Scan the code to join.';
   $('#lobby-sound').textContent = Sound.on || Sound.muted ? '' : 'Click anywhere on this screen to turn the sound on.';
   const crowd = $('#crowd');
   crowd.classList.toggle('many', list.length > 10);
@@ -919,7 +919,7 @@ function hashNews(list) {
     return groups.slice(0, 2).map((g) => `<b>Hash collision!</b> ${esc(andList(g.map((p) => p.name)))} are ${g.length > 2 ? 'all' : 'both'} ${Ornament.hash(g[0].orn)}.`).join('<br>');
   }
   const near = Ornament.closest(done);
-  return `No hash collisions yet. Closest: ${esc(near.a.name)} and ${esc(near.b.name)}, ${near.d} ${near.d === 1 ? 'bit' : 'bits'} apart.`;
+  return `No hash collisions yet. ${esc(near.a.name)} and ${esc(near.b.name)} are closest, ${near.d} ${near.d === 1 ? 'bit' : 'bits'} apart.`;
 }
 // How the room answers each question so far.
 function tally(list) {
@@ -928,7 +928,7 @@ function tally(list) {
     for (const p of list) { const b = Ornament.bit(p.orn, i); if (b !== null) n[b]++; }
     if (!n[0] && !n[1]) return '';
     const lead = n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1;
-    return `<span class="t">${[0, 1].map((k) => `<span class="${k === lead ? 'lead' : ''}">${esc(card.short[k])} ${n[k]}</span>`).join(' · ')}</span>`;
+    return `<span class="t">${[0, 1].map((k) => `<span class="${k === lead ? 'lead' : ''}">${esc(card.short[k])} ${n[k]}</span>`).join('')}</span>`;
   }).join('');
 }
 // Who has the same ornament as you, or the nearest one.
@@ -1127,7 +1127,7 @@ async function finale() {
   const leaders = top > 0 ? list.filter((p) => p.score === top) : [];
   const winners = leaders.length === 1 ? `The real Santa is ${leaders[0].name}`
     : leaders.length > 1 ? `The real Santas are ${andList(leaders.map((p) => p.name))}`
-      : 'The end';
+      : 'Nobody scored';
   const shown = awards.slice(-8);
   const cols = list.length > 8 ? 2 : 1;
   show(`
@@ -1174,7 +1174,7 @@ async function finale() {
   // The awards' place is kept from the start, so the board doesn't move when they come in.
   const card = $('#awards');
   if (card) { card.classList.remove('later'); Sound.play('bell'); }
-  for (const p of active()) setView(p, waitView('The end', `You came ${inWords(p.rank)} with ${p.score} points.`));
+  for (const p of active()) setView(p, waitView('Hyvää joulua', `You came ${inWords(p.rank)} with ${p.score} points.`));
 }
 
 // The host leaves the final board for the lobby, where a new game can start.
@@ -1205,7 +1205,7 @@ function makeBot() {
 const bots = () => [...players.values()].filter((p) => p.bot);
 
 // Keys on the TV (open with ?test): B adds a test player, Space starts.
-if (TEST && !PRACTICE) $('#keys').textContent = 'B: add a test player   Space: start';
+if (TEST && !PRACTICE) $('#keys').textContent = 'Press B to add a test player and Space to start.';
 addEventListener('keydown', (e) => {
   if (TEST && phase === 'final' && e.key === ' ') { e.preventDefault(); backToLobby(); return; }
   if (!TEST || phase !== 'lobby') return;

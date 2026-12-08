@@ -23,7 +23,7 @@
     store.set('practice-pid', made);
     return made;
   })();
-  let name = 'You';
+  let name = 'Elf';
   let phoneRoom = null; // the room your phone was sent to
   let listed = false;
   let loadedAt = Date.now(); // when the TV frame last started loading
@@ -44,7 +44,7 @@
         if (n) return n;
       }
     } catch {}
-    return 'You';
+    return 'Elf';
   }
 
   function listGames(list) {
@@ -89,12 +89,13 @@
     $('#pick').hidden = !lobby;
     if (!lobby && !$('#about').hidden) toggleAbout(false);
     $('#playing').hidden = lobby;
-    $('#now').textContent = s.round || 'Final scores';
+    // After the last round: the mission debrief (still in play), then the final board.
+    $('#now').textContent = s.round || (s.phase === 'final' ? 'Final scores' : 'Mission debrief');
     // The final board stays until Back to lobby, as on the host's phone.
     $('#skip').hidden = s.phase === 'final';
     $('#end').hidden = s.phase === 'final';
     $('#back').hidden = s.phase !== 'final';
-    $('#sound').textContent = muted ? '🔇 Muted' : '🔊 Sound';
+    $('#sound').textContent = muted ? 'Sound off' : 'Sound on';
   }
 
   function tick() {
@@ -103,7 +104,7 @@
     try { s = api && api.state(); } catch {}
     if (!s) {
       if (Date.now() - loadedAt > 10000) {
-        $('#note').textContent = "The TV didn't start in this window. Open the TV page with ?test instead, press B to add NPCs, and join with your phone.";
+        $('#note').textContent = "The TV didn't start in this window. Open the TV page with ?test instead, press B to add test players, and join with your phone.";
       }
       return;
     }

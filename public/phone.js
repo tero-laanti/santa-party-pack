@@ -166,7 +166,7 @@ function onMessage(m) {
     joined = false;
     ws = null;
     closeSheet();
-    veil('Open in another tab', 'You are playing in another tab or window.', false,
+    veil('Open in another tab', "You're playing in another tab or window.", false,
       { text: 'Play here instead', action: () => { veil(null); connect(); } });
   } else if (m.t === 'tv') {
     tvOn = m.on;
@@ -179,7 +179,7 @@ function onMessage(m) {
     }
     if (!seenView) { veil('Waiting for the TV', `No game is open with the code ${room} right now.`, true); return; }
     // Mid-game this is nearly always a blip of the TV's connection.
-    veil('The TV lost its connection', 'Hold on, it is coming back.');
+    veil('The TV lost its connection', "Hold on, it's coming back.");
     tvOffTimer = setTimeout(() => {
       if (!tvOn) veil('The TV is still away', `No game is open with the code ${room} right now.`, true);
     }, 30000);
@@ -215,7 +215,7 @@ function showMe(m) {
   $('#me-rank').textContent = m.rank || '';
   const chip = $('#me-mission');
   chip.hidden = !m.mission;
-  if (m.mission) chip.textContent = m.mission.done ? '✓ Mission' : '🕵 Mission';
+  if (m.mission) chip.textContent = m.mission.done ? '✓ Mission' : '🕵 Mission'; // voice-ok: the 🕵 mission chip is a deliberate picture
   if (!m.mission) $('#secret').hidden = true;
   const h = m.host;
   $('#hostbar').hidden = !h;
@@ -339,17 +339,19 @@ function roundsSheet() {
     })));
   const start = el('button', {
     class: 'btn green',
-    text: picked.size ? `Start · about ${Math.round(total)} min` : 'Tick at least one round',
+    text: 'Start',
     onclick: () => { if (!picked.size) return; send({ t: 'start', games: [...picked] }); closeSheet(); },
   });
   start.disabled = !picked.size;
+  const mins = Math.round(total);
   return [
     sheetHead('Pick the rounds'),
     h.resume ? el('button', { class: 'btn green', text: `Continue the game (${h.resume} ${h.resume === 1 ? 'round' : 'rounds'} left)`, onclick: () => { send({ t: 'continue' }); closeSheet(); } }) : null,
     el('p', { class: 'hint', text: `${h.players} ${h.players === 1 ? 'player' : 'players'} in the room. The rounds play in this order.` }),
     el('div', { class: 'stack' }, ...rows),
-    el('button', { class: 'chip', text: 'Back to the recommended rounds', onclick: () => { picked = recommended(); keep(); } }),
+    el('button', { class: 'chip', text: 'Reset to recommended', onclick: () => { picked = recommended(); keep(); } }),
     start,
+    el('p', { class: 'hint', text: picked.size ? `About ${mins} ${mins === 1 ? 'minute' : 'minutes'} with these rounds.` : 'Tick at least one round.' }),
   ];
 }
 
@@ -360,7 +362,7 @@ function hostSheet() {
   const people = h.people || [];
   return [
     sheetHead("You're the host"),
-    el('p', { class: 'hint', text: 'You start the game, skip a stuck step and give out the Tonttu points.' }),
+    el('p', { class: 'hint', text: 'You start the game and give out the mission points. If a step gets stuck, skip it.' }),
     el('h3', { class: 'sheet-sub', text: 'Make someone else host' }),
     el('div', { class: 'stack' }, ...people.map((q) => el('button', {
       class: 'btn paper agent',
@@ -391,7 +393,7 @@ function tonttuSheet() {
   const agents = (h && h.agents) || [];
   return [
     sheetHead('Tonttu!'),
-    el('p', { class: 'hint', text: 'Who completed their mission? Ask them to hold 🕵 Mission on their phone, and check that their target said the word.' }),
+    el('p', { class: 'hint', text: 'Who shouted Tonttu? Have them hold 🕵 Mission to show you the word. Tap their name if their target said it.' }),
     el('div', { class: 'stack' }, ...agents.map((a) => el('button', {
       class: 'btn paper agent',
       onclick: () => {
@@ -485,10 +487,10 @@ function deckView(view) {
   deckBits = bits;
   let radar = view.radar;
   const radarText = () => {
-    if (!radar) return 'Twin radar: scanning…';
-    if (radar.alone) return 'Twin radar: no other ornament is finished yet.';
-    if (radar.twins) return `Twin radar: HASH COLLISION! Same ornament as ${radar.twins.join(', ')}.`;
-    return `Twin radar: the nearest is ${radar.near}, ${radar.d} ${radar.d === 1 ? 'bit' : 'bits'} away.`;
+    if (!radar) return 'Looking for your twin…';
+    if (radar.alone) return 'Nobody else has finished an ornament yet.';
+    if (radar.twins) return `Hash collision! ${joinAnd(['You', ...radar.twins])} have the same ornament.`;
+    return `Your closest match is ${radar.near}, ${radar.d} ${radar.d === 1 ? 'bit' : 'bits'} away.`;
   };
   const tell = () => send({ t: 'orn', bits });
   const draw = () => {
@@ -505,7 +507,7 @@ function deckView(view) {
     }
     const card = Ornament.CARDS[i];
     screen(
-      el('p', { class: 'hint', text: `North Pole HR · question ${i + 1} of ${Ornament.CARDS.length}` }),
+      el('p', { class: 'hint', text: `Question ${i + 1} of ${Ornament.CARDS.length} from North Pole HR` }),
       el('div', { class: 'card prompt', text: card.q }),
       el('div', { class: 'stack' }, ...card.a.map((label, k) => el('button', {
         class: 'btn paper option',
@@ -528,18 +530,19 @@ function textView(view) {
   const box = view.word
     ? el('input', { class: 'field', maxlength: String(max), placeholder: view.placeholder || '', enterkeyhint: 'send', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Your word' })
     : el('textarea', { class: 'field', maxlength: String(max), placeholder: view.placeholder || '', enterkeyhint: 'send', 'aria-label': 'Your answer' });
-  const count = el('div', { class: 'count', text: `0 / ${max}` });
+  const count = el('div', { class: 'count', text: `${max} left` });
   const problem = el('p', { class: 'error' });
   const button = el('button', { class: 'btn green send', text: 'Send' });
+  const clock = el('div', { class: 'clock' });
   const saved = drafts.get(view.id);
   if (typeof saved === 'string') box.value = saved.slice(0, max);
   const changed = () => {
     if (view.word && /\s/.test(box.value)) box.value = box.value.replace(/\s+/g, '');
-    count.textContent = `${box.value.length} / ${max}`;
+    count.textContent = `${Math.max(0, max - box.value.length)} left`;
     problem.textContent = '';
     drafts.set(view.id, box.value);
   };
-  count.textContent = `${box.value.length} / ${max}`;
+  count.textContent = `${Math.max(0, max - box.value.length)} left`;
   box.addEventListener('input', changed);
   const submit = (quiet) => {
     const value = box.value.replace(/\s+/g, ' ').trim();
@@ -553,7 +556,7 @@ function textView(view) {
   button.addEventListener('click', () => submit(false));
   // Answers are one line, so Enter sends instead of starting a new line.
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(false); } });
-  const parts = [el('div', { class: view.drawing ? 'card prompt small' : 'card prompt', text: view.prompt })];
+  const parts = [el('div', { class: view.drawing ? 'card prompt small' : 'card prompt' }, el('span', { text: view.prompt }), clock)];
   // A message to answer, shown above the prompt (Large Elf Model's caller).
   if (view.quote) parts.unshift(el('div', { class: 'quote' }, el('b', { text: view.quote.from || '' }), el('p', { text: view.quote.text || '' })));
   let look = null;
@@ -569,11 +572,11 @@ function textView(view) {
     }))));
   }
   if (view.idea) {
-    parts.push(el('button', { class: 'chip idea', text: "Stuck? Use Santa's idea", onclick: () => { box.value = view.idea.slice(0, max); changed(); } }));
+    parts.push(el('button', { class: 'chip idea', text: "Use Santa's idea", onclick: () => { box.value = view.idea.slice(0, max); changed(); } }));
   }
   screen(...parts, problem, button);
   if (look) requestAnimationFrame(() => Draw.render(look, view.drawing));
-  countdown(view, (s) => { if (!button.disabled) button.textContent = `Send · ${s}`; }, () => submit(true));
+  countdown(view, (s) => { clock.textContent = `${s} s`; }, () => submit(true));
 }
 
 // If the TV has not confirmed an answer after a few seconds, let it be sent again.
@@ -600,7 +603,7 @@ function choiceView(view) {
       retry = setTimeout(() => {
         if (shownId !== view.id) return;
         buttons.forEach((b) => { b.disabled = false; b.classList.remove('picked'); });
-        status.textContent = 'Not delivered. Tap again.';
+        status.textContent = "That didn't reach the TV. Tap again.";
         outbox = null;
         if (ws) ws.close();
       }, 3000);
@@ -639,10 +642,11 @@ function drawView(view) {
   const canvas = el('canvas', { class: 'easel', 'aria-label': 'Your drawing. Draw with your finger.' });
   const problem = el('p', { class: 'error over', role: 'status' });
   const button = el('button', { class: 'btn green send', text: 'Done' });
+  const clock = el('span', { class: 'clock' });
   const full = 'This drawing is full. Undo something first.';
 
   const dots = Draw.COLORS.map((c, i) => el('button', { class: 'dot', style: `background:${c}`, 'aria-label': `Colour ${i + 1}` }));
-  const stamps = view.stamps === false ? [] : STAMPS.map((s) => el('button', { 'aria-label': `Stamp: ${s.label}` }, el('img', { src: s.src, alt: '', draggable: 'false' })));
+  const stamps = view.stamps === false ? [] : STAMPS.map((s) => el('button', { 'aria-label': `${s.label} stamp` }, el('img', { src: s.src, alt: '', draggable: 'false' })));
   const wool = Draw.WOOL.map((c, i) => el('button', { class: 'dot wool', style: `background:${c}`, 'aria-label': `Wool colour ${i + 1}` }));
   const sizeBtn = el('button', { class: 'chip', text: 'Thin pen' });
   const stampBtn = el('button', { class: 'chip', text: 'Stamp: M' });
@@ -656,7 +660,7 @@ function drawView(view) {
   stamps.forEach((b, i) => b.addEventListener('click', () => { stamp = stamp === STAMPS[i].id ? null : STAMPS[i].id; mark(); }));
   wool.forEach((w, i) => w.addEventListener('click', () => { drawing.base = i; mark(); paint(); keep(); }));
   sizeBtn.addEventListener('click', () => { size = 1 - size; sizeBtn.textContent = size ? 'Thick pen' : 'Thin pen'; });
-  stampBtn.addEventListener('click', () => { stampSize = (stampSize + 1) % 3; stampBtn.textContent = `Stamp: ${'SML'[stampSize]}`; });
+  stampBtn.addEventListener('click', () => { stampSize = (stampSize + 1) % 3; stampBtn.textContent = `Stamp: ${'SML'[stampSize]}`; }); // voice-ok: a size label on a tight chip, S, M or L as on a shirt
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
     const unit = (v) => Math.max(0, Math.min(1000, Math.round(v * 1000)));
@@ -715,12 +719,11 @@ function drawView(view) {
 
   // With more than 10 seconds left, Done asks for a second tap, so a thumb
   // that slips while reaching for the stamps doesn't send the drawing early.
-  let secs = null;
   let armed = null;
   let sent = false;
   const label = () => {
     if (button.disabled) return;
-    button.textContent = armed ? 'Tap again to send' : secs === null ? 'Done' : `Done · ${secs}`;
+    button.textContent = armed ? 'Tap again to send' : 'Done';
   };
   function disarm() {
     if (!armed) return;
@@ -751,7 +754,7 @@ function drawView(view) {
   // The easel takes the height the tools leave, and the stamps scroll
   // sideways in one row, so nothing hides under Done on a short phone.
   screen(el('div', { class: 'draw' },
-    el('p', { class: 'hint', text: view.prompt }),
+    el('p', { class: 'hint' }, `${view.prompt} `, clock),
     el('div', { class: 'easel-box' }, canvas, problem),
     el('div', { class: 'tools' }, ...dots),
     el('div', { class: 'tools' }, sizeBtn, undoBtn, ...(blank ? [] : wool)),
@@ -761,7 +764,7 @@ function drawView(view) {
   requestAnimationFrame(() => { repaint = Draw.render(canvas, drawing); });
   // A new easel size (the phone turned, the toolbar hid) needs a sharp repaint.
   if (window.ResizeObserver) new ResizeObserver(() => paint()).observe(canvas);
-  countdown(view, (n) => { secs = n; label(); }, () => submit(true));
+  countdown(view, (n) => { clock.textContent = `${n} s`; }, () => submit(true));
 }
 
 // Undercover Tonttu: the mission is shown only while you hold the card, so
@@ -774,6 +777,7 @@ function missionView(view) {
     el('div', { class: 'word', text: view.word })), cover);
   cover();
   const button = el('button', { class: 'btn green send', text: 'Got it' });
+  const clock = el('span', { class: 'clock' });
   button.addEventListener('click', () => {
     button.disabled = true;
     button.textContent = 'Sending…';
@@ -784,9 +788,10 @@ function missionView(view) {
     el('h1', { class: 'big display', text: 'Your secret mission' }),
     card,
     // No names out here: the screen next to you is in plain view.
-    el('p', { class: 'hint', text: `Don't say the word yourself. When your target says it, shout "Tonttu!", hold 🕵 Mission at the top and show the host for ${view.points} points.` }),
+    el('p', { class: 'hint', text: `Never say the word. When your target does, shout "Tonttu!", then hold 🕵 Mission and show the host for ${view.points} points.` }),
+    el('p', { class: 'hint' }, clock),
     button);
-  countdown(view, (s) => { if (!button.disabled) button.textContent = `Got it · ${s}`; }, null);
+  countdown(view, (s) => { clock.textContent = `${s} s`; }, null);
 }
 
 // Santa's Census: an anonymous yes or no, and a guess of how many said yes.
@@ -795,6 +800,7 @@ function censusView(view) {
   let guess = null;
   const problem = el('p', { class: 'error' });
   const button = el('button', { class: 'btn green send', text: 'Send' });
+  const clock = el('div', { class: 'clock' });
   const yesBtn = el('button', { class: 'btn paper yn', text: 'YES' });
   const noBtn = el('button', { class: 'btn paper yn', text: 'NO' });
   const nums = Array.from({ length: view.n + 1 }, (_, k) => el('button', { class: 'n', text: String(k) }));
@@ -822,14 +828,14 @@ function censusView(view) {
   };
   button.addEventListener('click', () => submit(false));
   screen(
-    el('div', { class: 'card prompt', text: view.prompt }),
+    el('div', { class: 'card prompt' }, el('span', { text: view.prompt }), clock),
     el('div', { class: 'yesno' }, yesBtn, noBtn),
     el('p', { class: 'hint', text: 'Nobody sees your answer, only the count.' }),
     el('p', { class: 'hint strong', text: `How many of the ${view.n} of you said yes?` }),
     el('div', { class: 'nums' }, ...nums),
     problem,
     button);
-  countdown(view, (s) => { if (!button.disabled) button.textContent = `Send · ${s}`; }, () => submit(true));
+  countdown(view, (s) => { clock.textContent = `${s} s`; }, () => submit(true));
 }
 
 // The moment of a touch, on this phone's clock.
@@ -864,7 +870,7 @@ function padView(view) {
       if (held < 1000 && !retried) { retried = true; idle(); status.textContent = 'Too quick! One more go.'; return; }
       pad.className = 'pad candle';
       say(el('b', { class: 'face', text: `${(held / 1000).toFixed(2)} s` }));
-      finish({ ms: Math.round(held) }, 'Watch the TV.');
+      finish({ ms: Math.round(held) }, 'Look at the TV.');
     };
     pad.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -968,10 +974,10 @@ function tapView(view) {
   const note = el('p', { class: 'hint' });
   const looks = {
     wait: ['wait', 'Get ready…', 'Read the rules on the TV.'],
-    ready: ['ready', 'COMMIT', 'Tap once. Only once.'],
+    ready: ['ready', 'COMMIT', 'Pick a moment when nobody else is tapping.'],
     sending: ['wait', '…', ''],
-    done: ['done', '✓', 'You loaded a present. Watch the TV.'],
-    locked: ['locked', '🔒', 'Locked by the mutex. Wait…'],
+    done: ['done', '✓', 'You loaded a present.'],
+    locked: ['locked', '🔒', 'Locked for a second after each present.'],
     bounced: ['ready', 'COMMIT', 'Too soon after the last present. Tap again.'],
     conflict: ['conflict', 'CONFLICT', 'Merge conflict! Starting again…'],
   };
@@ -980,8 +986,8 @@ function tapView(view) {
     prompt.textContent = `Everyone taps once to load ${view.target} presents. Two taps together and the sleigh tips over.`;
     button.className = `commit ${look[0]}`;
     button.textContent = state === 'done' && view.n ? `#${view.n}` : look[1];
-    note.textContent = state === 'done' && view.n ? `You loaded present #${view.n}. Watch the TV.`
-      : state === 'conflict' && view.note ? `Merge conflict! ${view.note}` : look[2];
+    note.textContent = state === 'done' && view.n ? `You loaded present #${view.n}.`
+      : state === 'conflict' && view.note ? view.note : look[2];
     button.disabled = !(state === 'ready' || state === 'bounced');
   };
   button.addEventListener('pointerdown', (e) => {

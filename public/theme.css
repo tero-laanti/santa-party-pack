@@ -216,6 +216,7 @@ body.phone {
 .phone .prompt { display: flex; align-items: flex-start; gap: 12px; }
 .phone .prompt > span { flex: 1; }
 .phone .clock { flex: none; font-weight: 600; color: var(--red); }
+.phone .hint .clock { color: var(--gold); }
 .phone .option { display: flex; align-items: center; gap: 14px; }
 .phone .option .num { flex: none; min-width: 46px; height: 46px; padding: 0 10px; border-radius: 999px; background: var(--red); color: var(--snow); font-size: 24px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .phone .option .label { flex: 1; }
@@ -322,6 +323,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .hash-news b { color: var(--gold); }
 .tally { display: flex; flex-wrap: wrap; gap: 10px 12px; }
 .tally .t { padding: 6px 16px; border-radius: 999px; background: rgba(246, 241, 231, 0.12); font-size: 23px; color: var(--snow-2); }
+.tally .t span + span { margin-left: 20px; }
 .tally .lead { color: var(--gold); font-weight: 600; }
 @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
 @keyframes fadein { from { opacity: 0; } }

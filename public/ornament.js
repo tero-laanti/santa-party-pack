@@ -7,11 +7,11 @@ const Ornament = (() => {
   // Each card sets one bit: 0 for the first answer, 1 for the second.
   // short: the words used for the answer in the TV's live stats.
   const CARDS = [
-    { q: 'This site uses cookies (pipari).', a: ['Accept all', 'Reject non-essential'], short: ['Accept cookies', 'Reject cookies'] },
+    { q: 'This site uses piparit.', a: ['Accept all', 'Reject non-essential'], short: ['Accept cookies', 'Reject cookies'] },
     { q: 'Tabs or spaces?', a: ['Tabs', 'Spaces'], short: ['Tabs', 'Spaces'] },
     { q: 'Dark mode or light mode?', a: ['Dark mode', 'Light mode'], short: ['Dark', 'Light'] },
     { q: 'Joulupukki should arrive…', a: ['Knocking at the door', 'Down the chimney'], short: ['Door', 'Chimney'] },
-    { q: 'The best Christmas casserole?', a: ['Porkkanalaatikko (carrot)', 'Lanttulaatikko (swede)'], short: ['Carrot', 'Swede'] },
+    { q: 'The best Christmas casserole?', a: ['Porkkanalaatikko', 'Lanttulaatikko'], short: ['Carrot', 'Swede'] },
     { q: 'Deploy to production on 23 December?', a: ['Yes, I fear nothing', 'Never'], short: ['Deploy', 'Never'] },
   ];
   // What each answer does to the ornament, shown on the phone after a tap.

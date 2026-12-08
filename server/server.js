@@ -302,7 +302,7 @@ server.on('error', (err) => {
 
 server.listen(PORT, () => {
   listening = true;
-  console.log(`relay listening on ${PORT}`);
+  console.log(`The game server is running on port ${PORT}.`);
   console.log(`Open http://localhost:${PORT} on the computer connected to the TV.`);
   const lan = lanAddresses();
   if (JOIN_URL === undefined) console.log(`JOIN_URL isn't an address, so it's ignored. It should look like http://192.168.1.23:${PORT}`);
