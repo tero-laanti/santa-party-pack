@@ -453,7 +453,7 @@ body.tv { overflow: hidden; background: #050d1c; }
    rows close to each other, so a full board still ends above the join card. */
 .board-note { margin: -22px 0 -16px; font-size: 30px; line-height: 1.1; color: var(--snow-2); }
 .board.since { row-gap: 8px; }
-.board .line .change { flex: none; padding: 0 14px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 28px; font-weight: 600; line-height: 1.5; }
+.board .line .change { flex: none; padding: 0 14px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 30px; font-weight: 600; line-height: 1.45; }
 .board .line .change.down { background: var(--red); }
 .board.since .line .pts { min-width: 92px; text-align: right; }
 .keys { position: absolute; right: 70px; top: 22px; font-size: 22px; color: rgba(246, 241, 231, 0.55); z-index: 2; }
@@ -477,10 +477,10 @@ body.tv { overflow: hidden; background: #050d1c; }
    dark so it stands out on the snow, and low enough to clear a full board. */
 .join-strip { position: absolute; right: 40px; bottom: -128px; z-index: 2; display: flex; align-items: center; gap: 18px; padding: 4px 22px 4px 4px; border-radius: 18px; text-align: left; background: var(--night-2); box-shadow: 0 0 0 3px rgba(246, 241, 231, 0.3), 0 6px 0 var(--shadow); }
 .join-strip canvas { flex: none; box-sizing: content-box; width: 156px; height: 156px; padding: 8px; border-radius: 14px; background: var(--snow); image-rendering: pixelated; }
-.join-strip .txt { display: flex; flex-direction: column; gap: 4px; font-size: 22px; color: var(--snow-2); }
-.join-strip .txt > b { font-size: 26px; font-weight: 600; color: var(--gold); }
-.join-strip .url { color: var(--snow); }
-.join-strip .code { font-size: 30px; letter-spacing: 3px; color: var(--gold); }
+.join-strip .txt { display: flex; flex-direction: column; gap: 2px; max-width: 520px; font-size: 30px; line-height: 1.15; color: var(--snow-2); }
+.join-strip .txt > b { font-weight: 600; color: var(--gold); }
+.join-strip .url { color: var(--snow); word-break: break-all; }
+.join-strip .code { font-size: 36px; letter-spacing: 3px; color: var(--gold); }
 .tv-series { margin-bottom: -18px; font-size: 44px; font-weight: 600; letter-spacing: 2px; color: var(--snow-2); }
 /* A label on a title card or under a prompt, such as "Double points" on the pack's final. */
 .tv-tag { flex: none; padding: 8px 36px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 44px; font-weight: 600; line-height: 1.2; box-shadow: 0 6px 0 var(--gold-2); }
@@ -511,17 +511,18 @@ body.tv { overflow: hidden; background: #050d1c; }
 .finale.with-awards .final-board[style*="--cols:2"] { width: 1120px; }
 .finale.with-awards .final-board[style*="--cols:2"] .line { font-size: 32px; padding: 6px 18px; gap: 14px; }
 .finale.with-awards .final-board[style*="--cols:2"] .line .bauble { font-size: 44px; }
-.finale.with-awards .final-board[style*="--cols:2"] .line .place { width: 66px; font-size: 28px; }
-.awards { flex: none; width: 560px; padding: 22px 28px 26px; display: flex; flex-direction: column; gap: 16px; text-align: left; animation: pop 0.45s ease-out; }
+.finale.with-awards .final-board[style*="--cols:2"] .line .place { width: 72px; font-size: 30px; white-space: nowrap; }
+.awards { flex: none; width: 600px; padding: 22px 28px 26px; display: flex; flex-direction: column; gap: 16px; text-align: left; animation: pop 0.45s ease-out; }
 .awards.later { visibility: hidden; animation: none; }
 .awards h3 { font-size: 52px; line-height: 1; color: var(--green-2); }
-/* The title with the detail beside it, then the winners on a line of their own. */
-.award { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 14px; }
-.award .what { font-size: 22px; font-weight: 600; letter-spacing: 1px; color: var(--ink-2); }
-.award .who { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 34px; }
+/* The title with the detail beside it, or under it when the two don't fit on a
+   line, then the winners on a line of their own. */
+.award { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; line-height: 1.2; }
+.award .what { flex: 1 0 auto; font-size: 30px; font-weight: 600; color: var(--ink-2); }
+.award .who { flex: 0 0 100%; display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 34px; }
 .award .who b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .award .who .bauble { flex: none; font-size: 44px; }
-.award small { font-size: 24px; color: var(--ink-2); white-space: nowrap; }
+.award small { flex: none; max-width: 100%; font-size: 30px; color: var(--ink-2); }
 /* Tied winners: their baubles close together, and their names on up to two lines. */
 .award.tie .who .bauble { font-size: 38px; }
 .award.tie .who .bauble + .bauble { margin-left: -16px; }
@@ -534,12 +535,12 @@ body.tv { overflow: hidden; background: #050d1c; }
 /* A break between rounds. On the TV a card sits under the scores, across from
    the join card. After the last round it's in the middle, and the top three
    are covered as on the final board. Scores drawn again mid-break don't pop. */
-.break-card { position: absolute; left: 40px; bottom: -128px; z-index: 2; display: flex; align-items: center; gap: 36px; max-width: 1260px; min-height: 172px; padding: 10px 44px 16px; border-radius: 26px; text-align: left; background: var(--gold); color: var(--ink); box-shadow: 0 8px 0 var(--gold-2), 0 20px 60px rgba(0, 0, 0, 0.45); }
+.break-card { position: absolute; left: 40px; bottom: -128px; z-index: 2; display: flex; align-items: center; gap: 36px; max-width: 1170px; min-height: 172px; padding: 10px 44px 16px; border-radius: 26px; text-align: left; background: var(--gold); color: var(--ink); box-shadow: 0 8px 0 var(--gold-2), 0 20px 60px rgba(0, 0, 0, 0.45); }
 .break-card.mid { left: 0; right: 0; width: fit-content; margin: 0 auto; }
 .break-card.new { animation: pop 0.4s ease-out backwards; }
 .break-card > b { flex: none; font-size: 104px; line-height: 1; }
 .break-card .txt { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font-size: 36px; font-weight: 500; line-height: 1.2; text-wrap: balance; }
-.break-card .missions { padding: 3px 20px; border-radius: 999px; background: var(--night); color: var(--snow); font-size: 28px; }
+.break-card .missions { padding: 3px 20px; border-radius: 999px; background: var(--night); color: var(--snow); font-size: 30px; }
 .board.still .line { animation: none; }
 .board.sealed .line.covered .bauble, .board.sealed .line.covered .name, .board.sealed .line.covered .pts { visibility: hidden; }
 .board.sealed .line.covered { background: var(--snow-2); }
