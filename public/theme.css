@@ -497,7 +497,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .candles .candle.lit::after { content: ''; position: absolute; top: 4px; width: 34px; height: 58px; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; background: radial-gradient(circle at 50% 70%, #fff6c2 0 20%, var(--gold) 45%, #f3722c 80%); box-shadow: 0 0 34px 10px rgba(242, 182, 50, 0.5); animation: flicker 0.18s infinite alternate; }
 .timeline { position: relative; width: 1500px; height: calc(110px + var(--rows, 1) * 62px); }
 .timeline .axis { position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; border-radius: 3px; background: var(--snow-2); }
-.timeline .axis span { position: absolute; top: 14px; transform: translateX(-50%); font-size: 24px; color: var(--snow-2); }
+.timeline .axis span { position: absolute; top: 14px; transform: translateX(-50%); white-space: nowrap; font-size: 24px; color: var(--snow-2); }
 .timeline .mark { position: absolute; top: 0; bottom: 24px; width: 6px; margin-left: -3px; background: var(--gold); border-radius: 3px; }
 .timeline .mark span { position: absolute; top: -40px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 28px; font-weight: 600; color: var(--gold); }
 .timeline .dot { position: absolute; transform: translateX(-50%); animation: pop 0.4s ease-out both; }

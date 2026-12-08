@@ -404,7 +404,7 @@ const STOPWATCH = {
     title: 'Fastest reactions',
     off: (ms) => ms,
     near: (ms) => ms < 300,
-    nearText: 'under the 300 ms SLO',
+    nearText: 'met the 300 ms SLO',
     fmt: (ms) => `${Math.round(ms)} ms`,
     axis: [100, 700],
     mark: 300,
@@ -465,6 +465,7 @@ function stopwatch(mode) {
         r.place = 1 + results.filter((o) => o.off < r.off).length;
         r.pts = ([0, 150, 100, 50][r.place] || 0) + (M.near(r.ms) ? 50 : 0);
         api.score(r.pid, r.pts);
+        if (mode === 'star' && r.place === 1) api.award?.('Fastest star catch', r.pid, M.fmt(r.ms));
       }
 
       const [lo, hi] = M.axis;
@@ -482,7 +483,7 @@ function stopwatch(mode) {
       const nameOf = (r) => esc(api.get(r.pid).name);
       const avg = results.reduce((s, r) => s + r.ms, 0) / results.length;
       const stats = mode === 'star'
-        ? `p50 ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)} · p99 ${M.fmt(byMs[byMs.length - 1].ms)} · ${near} of ${results.length} met the 300 ms SLO (+50)`
+        ? `p50 ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)} · p99 ${M.fmt(byMs[byMs.length - 1].ms)} · ${near} of ${results.length} ${M.nearText} (+50)`
         : `Average ${M.fmt(avg)}${results.length > 2 ? ` · Most impatient: ${nameOf(byMs[0])} · Most patient: ${nameOf(byMs[byMs.length - 1])}` : ''} · ${near} of ${results.length} ${M.nearText} (+50)`;
       const medals = ['🥇', '🥈', '🥉'];
       api.show(`
