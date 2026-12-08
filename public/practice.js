@@ -93,7 +93,13 @@
     // The final board stays until Back to lobby, as on the host's phone.
     $('#skip').hidden = s.phase === 'final';
     $('#end').hidden = s.phase === 'final';
-    $('#back').hidden = s.phase !== 'final';
+    // Back to lobby once the winners and the awards are up, and clickable a second later.
+    const back = s.phase === 'final' && !!s.done;
+    if (back && $('#back').hidden) {
+      $('#back').disabled = true;
+      setTimeout(() => { $('#back').disabled = false; }, 1000);
+    }
+    $('#back').hidden = !back;
     $('#sound').textContent = muted ? '🔇 Muted' : '🔊 Sound';
   }
 

@@ -227,7 +227,16 @@ function showMe(m) {
     $('#host-count').textContent = lobby ? `${h.players} in the room` : '';
     $('#host-start').hidden = !lobby;
     $('#host-start').textContent = h.resume ? 'Continue or start' : 'Pick rounds and start';
-    $('#host-back').hidden = h.phase !== 'final';
+    // Back to lobby shows once the winners and the awards are up, and takes taps
+    // a second later, so a tap meant for something else can't throw the board away.
+    const back = $('#host-back');
+    const showBack = h.phase === 'final' && !!h.done;
+    if (showBack && back.hidden) {
+      back.disabled = true;
+      clearTimeout(backTimer);
+      backTimer = setTimeout(() => { back.disabled = false; }, 1000);
+    }
+    back.hidden = !showBack;
     $('#host-skip').hidden = h.phase !== 'play';
     if (!skipping) $('#host-skip').textContent = h.open ? 'Hold to skip' : 'Skip';
     $('#host-end').hidden = h.phase !== 'play';
@@ -289,6 +298,7 @@ $('#host-end').addEventListener('click', () => {
 });
 $('#host-start').addEventListener('click', () => openSheet('rounds', 'lobby', roundsSheet));
 // The final board stays on the TV until the host leaves it.
+let backTimer = null; // Back to lobby takes taps a second after it shows
 $('#host-back').addEventListener('click', () => send({ t: 'host', action: 'back' }));
 $('#host-me').addEventListener('click', () => { if (me && me.host) openSheet('host', me.host.phase, hostSheet); });
 

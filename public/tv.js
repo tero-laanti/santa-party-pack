@@ -111,6 +111,7 @@ let played = []; // ids of the rounds already finished
 let missionsOver = false; // the rounds are over: the missions are revealed and can no longer be completed
 let awards = []; // {title, pid, name, color, detail}: the awards of the night, for the final board
 let finaleRun = 0; // counts finales, so a finale left early stops revealing
+let finaleDone = false; // the final board has revealed the winners and the awards
 let hostPid = null; // the host: the first person to join, or whoever the host handed over to
 let toldHost = null; // the host the phones last heard about
 
@@ -431,7 +432,7 @@ function onMessage(m) {
     else if (d.t === 'orn') { if (phase === 'lobby') setOrnament(p, d.bits); }
     else if (p !== vip()) return;
     else if (d.t === 'host' && d.action === 'handover') handOver(p, d.pid);
-    else if (d.t === 'host' && d.action === 'back' && phase === 'final') backToLobby();
+    else if (d.t === 'host' && d.action === 'back' && phase === 'final' && finaleDone) backToLobby();
     else if (d.t === 'start' && phase === 'lobby') runPack(Array.isArray(d.games) ? d.games.filter((id) => typeof id === 'string') : null);
     else if (d.t === 'continue' && phase === 'lobby') runPack(plan.filter((id) => !played.includes(id)), { resume: true });
     else if (d.t === 'host' && phase === 'play') {
@@ -478,6 +479,8 @@ function aboutMe(p) {
         // so the phone asks for a hold then.
         open: !!pending || liveRoutes.size > 0,
         step: skipStep,
+        // The final board has revealed everything, so Back to lobby can show.
+        done: phase === 'final' && finaleDone,
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
@@ -1126,6 +1129,7 @@ async function runPack(ids, { resume = false, intro = true } = {}) {
 async function finale() {
   phase = 'final';
   const run = ++finaleRun;
+  finaleDone = false;
   refreshHost();
   const list = onBoard().sort((a, b) => b.score - a.score);
   for (const p of list) p.rank = placeIn(list, p);
@@ -1182,6 +1186,8 @@ async function finale() {
   // The awards' place is kept from the start, so the board doesn't move when they come in.
   const card = $('#awards');
   if (card) { card.classList.remove('later'); Sound.play('bell'); }
+  // Now the host can leave the board: the host's phone hears it with this view.
+  finaleDone = true;
   for (const p of active()) setView(p, waitView('The end', `You came ${inWords(p.rank)} with ${p.score} points.`));
 }
 
@@ -1215,7 +1221,7 @@ const bots = () => [...players.values()].filter((p) => p.bot);
 // Keys on the TV (open with ?test): B adds a test player, Space starts.
 if (TEST && !PRACTICE) $('#keys').textContent = 'B: add a test player   Space: start';
 addEventListener('keydown', (e) => {
-  if (TEST && phase === 'final' && e.key === ' ') { e.preventDefault(); backToLobby(); return; }
+  if (TEST && phase === 'final' && e.key === ' ') { e.preventDefault(); if (finaleDone) backToLobby(); return; }
   if (!TEST || phase !== 'lobby') return;
   if (e.key === 'b' || e.key === 'B') {
     makeBot();
@@ -1232,7 +1238,7 @@ if (TEST) {
     state() {
       const next = phase === 'play' ? GAMES.find((g) => g.id === plan.find((id) => !played.includes(id))) : null;
       return {
-        room: ROOM, phase, round: next ? next.name : '',
+        room: ROOM, phase, round: next ? next.name : '', done: phase === 'final' && finaleDone,
         bots: bots().length, people: active().filter((p) => !p.bot).length, muted: Sound.muted,
         games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       };
