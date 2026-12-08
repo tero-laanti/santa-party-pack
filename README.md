@@ -39,7 +39,7 @@ Nine of the rounds make a short pack of about 26 minutes:
 - **Fetch Request** names an item, and whoever brings one to the table by the TV first lights one more light on the tree. The host judges on their phone.
 - In **Catch the Falling Star**, also a stopwatch round, you tap the star the moment it appears on your phone. You get three tries, and the middle one counts.
 - **Large Elf Model** is Santa's hotline. Four callers write in, and the room writes Santa's replies one word at a time. Everyone guesses the next word, and the most common one goes in.
-- **Letters to Santa** is the final. It plays last whichever rounds the host picks, and it pays double, which the TV says on its title card and the phones when the vote opens. Everyone finishes the same letter, and the room votes for the best ending. Each vote is worth 200 points.
+- **Letters to Santa** is the final. It plays last whichever rounds the host picks, and it pays double, which the TV says on its title card and the phones when the vote opens. Everyone finishes the same letter, and the room votes for the best ending. Each vote is worth 200 points. With nine or more letters the TV shows them four to a page, each ending in full, and turns the page every 6 seconds while the room votes.
 
 The other seven fill the hour. For a shorter night, untick them in the round picker:
 

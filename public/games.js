@@ -488,12 +488,12 @@ const GAMES = [
         await api.sleep(Math.min(6000, 2500 + entries[i].text.length * 40));
       }
 
-      // Then all of them at once, numbered, for the vote. Above eight they go in two columns.
+      // Then all of them at once, numbered, for the vote. Up to eight fit on the TV.
       const many = entries.length > 8;
       const cards = (reveal) => `
         <div class="center-col">
           <div class="card prompt-card small">${esc(letter)}</div>
-          <div class="answers ${many ? 'many' : ''}">
+          <div class="answers">
             ${entries.map((e, i) => `
               <div class="card answer ${reveal && e.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
                 <span class="num">${i + 1}</span>${esc(e.text)}
@@ -502,27 +502,48 @@ const GAMES = [
               </div>`).join('')}
           </div>
         </div>`;
-      // A big room's reveal lists every letter that got a vote, most votes
-      // first, in two columns: number, ending, who wrote it, votes. An ending
-      // gets three lines in up to five rows, two in six or seven, one in eight.
-      const tally = () => {
-        const shown = entries.filter((e) => e.votes > 0).sort((a, b) => b.votes - a.votes || entries.indexOf(a) - entries.indexOf(b));
-        const rows = Math.ceil(shown.length / 2);
-        return `
-        <div class="center-col">
+      // Nine or more go on pages of up to four, so every ending is there in full
+      // at a size the room can read, with its number as on the phones. The pages
+      // turn while the room votes. The reveal is paged the same way: the letters
+      // that got a vote, most votes first, each with its writer and its votes.
+      const PAGE_MS = 6000;
+      const inPages = (list) => {
+        const n = Math.ceil(list.length / 4);
+        const out = [];
+        for (let k = 0, at = 0; k < n; k++) {
+          const size = Math.floor(list.length / n) + (k < list.length % n ? 1 : 0);
+          out.push(list.slice(at, at + size));
+          at += size;
+        }
+        return out;
+      };
+      // The heading of a page: what's on it, and a dot for each page with this one lit.
+      const dots = (k, n) => (n > 1 ? `<span class="pager">${Array.from({ length: n }, (_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</span>` : '');
+      const page = (list, head, reveal) => `
+        <div class="center-col letters-page">
           <div class="card prompt-card small">${esc(letter)}</div>
-          <div class="answers many tally" style="--lines:${rows <= 5 ? 3 : rows <= 7 ? 2 : 1}">
-            ${shown.map((e, i) => `
-              <div class="card answer ${e.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
+          ${head ? `<div class="tv-sub">${head}</div>` : ''}
+          <div class="answers full">
+            ${list.map((e, i) => `
+              <div class="card answer ${reveal && e.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
                 <span class="num">${entries.indexOf(e) + 1}</span>
                 <span class="txt">${esc(e.text)}</span>
-                <span class="by">${api.bauble(api.get(e.pid))}<span class="nm">${esc(api.get(e.pid).name)}</span></span>
-                <span class="votes">${e.votes}</span>
+                ${reveal ? `<span class="by">${api.bauble(api.get(e.pid))}<span class="nm">${esc(api.get(e.pid).name)}</span></span>
+                            <span class="votes">${e.votes}</span>` : ''}
               </div>`).join('')}
           </div>
         </div>`;
+      const votePages = many ? inPages(entries) : [];
+      const votePage = (k) => {
+        const first = entries.indexOf(votePages[k][0]) + 1;
+        return page(votePages[k], `<span>Letters ${first} to ${first + votePages[k].length - 1} of ${entries.length}</span>${dots(k, votePages.length)}`, false);
       };
-      api.show(cards(false));
+      let turning = null;
+      if (many) {
+        let at = 0;
+        api.show(votePage(0));
+        turning = setInterval(() => { at = (at + 1) % votePages.length; api.show(votePage(at)); }, PAGE_MS);
+      } else api.show(cards(false));
 
       // Nobody votes for their own letter. The ballots come first, so the
       // phones can hear what a vote pays: double, since this is the final.
@@ -532,10 +553,15 @@ const GAMES = [
         if (mine.length) ballots.set(p.pid, mine);
       }
       const per = 2 * api.votePay(100, ballots.size);
-      const votes = await api.ask(api.players(), (p) => (ballots.has(p.pid)
-        ? { ...vote('Which ending is the best?', ballots.get(p.pid), entries, (e) => e.text),
-          note: `The last round pays double, so each vote is worth ${per} points.` }
-        : null), { seconds: 40 });
+      let votes;
+      try {
+        votes = await api.ask(api.players(), (p) => (ballots.has(p.pid)
+          ? { ...vote('Which ending is the best?', ballots.get(p.pid), entries, (e) => e.text),
+            note: `The last round pays double, so each vote is worth ${per} points.` }
+          : null), { seconds: 40 });
+      } finally {
+        clearInterval(turning);
+      }
 
       for (const [pid, index] of votes) ballots.get(pid)[index].votes++;
       const best = Math.max(...entries.map((e) => e.votes));
@@ -545,7 +571,11 @@ const GAMES = [
         if (e.win) api.award?.('Best letter', e.pid, `${e.votes} ${e.votes === 1 ? 'vote' : 'votes'}`);
       }
       api.sound('fanfare');
-      api.show(many ? tally() : cards(true));
+      const voted = entries.filter((e) => e.votes > 0).sort((a, b) => b.votes - a.votes || entries.indexOf(a) - entries.indexOf(b));
+      const reveal = many ? inPages(voted) : [];
+      if (!many) api.show(cards(true));
+      else if (reveal.length) api.show(page(reveal[0], dots(0, reveal.length), true));
+      else api.show(`<div class="center-col"><div class="card prompt-card small">${esc(letter)}</div><div class="tv-sub">No letter got a vote.</div></div>`);
       // Each writer hears how their letter did, since a big room's TV only lists the ones with votes.
       for (const e of entries) {
         const p = api.get(e.pid);
@@ -555,6 +585,10 @@ const GAMES = [
         api.view(p, api.wait(e.votes ? `+${e.votes * per}` : 'No votes', text));
       }
       await api.sleep(8000);
+      for (let k = 1; k < reveal.length; k++) {
+        api.show(page(reveal[k], dots(k, reveal.length), true));
+        await api.sleep(PAGE_MS);
+      }
     },
   },
 ];
