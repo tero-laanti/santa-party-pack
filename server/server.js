@@ -13,9 +13,13 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const PORT = process.env.PORT || 3030;
+// JOIN_URL sets the address the TV shows the phones, for when the one this
+// computer picks is wrong: JOIN_URL=http://192.168.1.23:3030 node server/server.js
+const JOIN_URL = joinUrl(process.env.JOIN_URL);
 const PUBLIC = path.join(__dirname, '..', 'public');
 const MAX_MESSAGE = 512 * 1024; // a drawing is the largest message
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -43,20 +47,51 @@ const server = http.createServer((req, res) => {
   }
 });
 
+// ---------- The address phones join at ----------
+// Virtual adapters (VMs, containers, VPNs, AirDrop) are not where the phones are.
+// Long names match anywhere in the adapter's name, so "VirtualBox Host-Only
+// Network" and "vEthernet (WSL)" count. Short ones count only as the whole name,
+// since "lo" is also in "Local Area Connection".
+const VIRTUAL = /docker|veth|vbox|virtualbox|vmnet|vmware|vmenet|vnic|hyper-v|wsl|parallels|utun|tailscale|zerotier|wireguard|virbr|awdl|llw|bridge|loopback|bluetooth|vpn|ipsec|nordlynx|hamachi|npcap|br-/i;
+const VIRTUAL_SHORT = /^(lo|tun|tap|wg|ppp|gif|stf|anpi)\d*$|^zt\w+$/i;
+const PRIVATE = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/;
+// A Windows VPN adapter is often just "Ethernet 3", so Wi-Fi wins a tie.
+const WIFI = /wi-?fi|wlan|wireless|^wl|^en0$/i;
+
+// The computer's IPv4 addresses, the likeliest join address first: a private
+// address on a real adapter (Wi-Fi first), then any real adapter, then the virtual ones.
+function lanAddresses() {
+  const rank = (n) => (VIRTUAL.test(n.nic) || VIRTUAL_SHORT.test(n.nic) ? 4 : 0)
+    + (n.address.startsWith('169.254.') ? 8 : 0) + (PRIVATE.test(n.address) ? 0 : 2) - (WIFI.test(n.nic) ? 1 : 0);
+  return Object.entries(os.networkInterfaces())
+    .flatMap(([nic, list]) => (list || []).map((n) => ({ ...n, nic })))
+    // Node 18.0 to 18.3 report the family as a number.
+    .filter((n) => (n.family === 'IPv4' || n.family === 4) && !n.internal)
+    .sort((a, b) => rank(a) - rank(b));
+}
+const lanOrigin = (n) => `http://${n.address}:${PORT}`;
+
+// JOIN_URL as an address without a trailing slash, null when it isn't set, and
+// undefined when it can't be read.
+function joinUrl(raw) {
+  if (!raw || !raw.trim()) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(raw.trim()) ? raw.trim() : `http://${raw.trim()}`);
+    return (url.origin + url.pathname.replace(/\/(phone|index)\.html$/i, '')).replace(/\/+$/, '');
+  } catch {
+    return undefined;
+  }
+}
+
 function serve(req, res) {
   const url = new URL(req.url, 'http://x');
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/lan.json') {
     // Lets the TV page print a join address that phones on the same Wi-Fi can open.
-    // Prefer the Wi-Fi or Ethernet address over VPN, Docker and other virtual adapters.
-    const all = Object.entries(require('node:os').networkInterfaces())
-      .flatMap(([nic, list]) => (list || []).map((n) => ({ ...n, nic })))
-      .filter((n) => n.family === 'IPv4' && !n.internal);
-    const virtual = /^(docker|br-|veth|vbox|vmnet|utun|tun|tap|wg|zt|tailscale|virbr|lo|awdl|llw|bridge)/i;
-    const lan = all.find((n) => !virtual.test(n.nic) && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))
-      || all.find((n) => !virtual.test(n.nic)) || all[0];
-    res.writeHead(200, { 'content-type': 'application/json' })
-      .end(JSON.stringify({ origin: lan ? `http://${lan.address}:${PORT}` : null }));
+    // fixed: the address comes from JOIN_URL, so the TV uses it wherever it is opened.
+    const best = lanAddresses()[0];
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      .end(JSON.stringify(JOIN_URL ? { origin: JOIN_URL, fixed: true } : { origin: best ? lanOrigin(best) : null, fixed: false }));
     return;
   }
   if (rel.endsWith('/')) rel += 'index.html';
@@ -268,4 +303,22 @@ server.on('error', (err) => {
 server.listen(PORT, () => {
   listening = true;
   console.log(`relay listening on ${PORT}`);
+  console.log(`Open http://localhost:${PORT} on the computer connected to the TV.`);
+  const lan = lanAddresses();
+  if (JOIN_URL === undefined) console.log(`JOIN_URL isn't an address, so it's ignored. It should look like http://192.168.1.23:${PORT}`);
+  if (JOIN_URL) {
+    console.log(`Phones join at ${JOIN_URL}/phone.html (set by JOIN_URL).`);
+    return;
+  }
+  if (!lan.length) {
+    console.log("No network connection found, so phones can't join yet. Connect this computer to the Wi-Fi the phones use.");
+    return;
+  }
+  console.log(`Phones join at ${lanOrigin(lan[0])}/phone.html`);
+  if (lan.length > 1) {
+    const others = lan.slice(1).map((n) => `${n.address} (${n.nic})`);
+    const list = others.length < 2 ? others[0] : `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}`;
+    console.log(`This computer also has ${list}. To use another address, run JOIN_URL=${lanOrigin(lan[1])} node server/server.js`);
+  }
+  console.log("If phones can't open the address, check that they're on the same Wi-Fi, the firewall lets node in, and any VPN is off.");
 });
