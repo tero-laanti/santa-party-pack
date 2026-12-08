@@ -267,14 +267,17 @@ function showBars(m) {
     bar.style.visibility = '';
     barGone = false;
   }
+  // Back to lobby shows once the winners and the awards are up, and takes taps
+  // a second later, so a tap meant for something else can't throw the board away.
+  // Without the host controls it's hidden too, so it waits that second again
+  // when they come back.
+  const back = $('#host-back');
+  if (!h) back.hidden = true;
   if (h) {
     const lobby = h.phase === 'lobby';
     $('#host-count').textContent = lobby ? `${h.players} in the room` : '';
     $('#host-start').hidden = !lobby;
     $('#host-start').textContent = h.resume ? 'Continue or start' : 'Pick rounds and start';
-    // Back to lobby shows once the winners and the awards are up, and takes taps
-    // a second later, so a tap meant for something else can't throw the board away.
-    const back = $('#host-back');
     const showBack = h.phase === 'final' && !!h.done;
     if (showBack && back.hidden) {
       back.disabled = true;
@@ -312,9 +315,10 @@ function stopHold() {
   $('#host-skip').classList.remove('holding');
 }
 const skipOpen = () => !!(me && me.host && me.host.open);
+const skipIdle = () => !!(me && me.host && me.host.idle);
 const stepNow = () => (me && me.host ? me.host.step : null);
 $('#host-skip').addEventListener('pointerdown', (e) => {
-  press = { step: stepNow(), hold: skipOpen() && !skipping };
+  press = { step: stepNow(), hold: skipOpen() && !skipping, idle: skipIdle() };
   if (!press.hold) return; // a tap does it (see click)
   e.preventDefault();
   const btn = $('#host-skip');
@@ -333,6 +337,8 @@ $('#host-skip').addEventListener('click', () => {
   press = null;
   // The click that ends a hold does nothing, even if the question closed during it.
   if (p && p.hold) return;
+  // So does a tap that starts or ends while there's nothing to skip.
+  if (skipIdle() || (p && p.idle)) return;
   if (!skipOpen() && !skipping) skipNow(p ? p.step : stepNow());
 });
 $('#host-skip').addEventListener('contextmenu', (e) => e.preventDefault());
@@ -895,7 +901,12 @@ function censusView(view) {
     if (yes === null || guess === null) {
       // Out of time: send whatever half is done.
       if (quiet && (yes !== null || guess !== null)) answer(view.id, { yes, guess });
-      else if (!quiet) problem.textContent = yes === null ? 'Tap YES or NO first.' : 'Now guess how many said yes.';
+      else if (!quiet) {
+        problem.textContent = yes === null ? 'Tap YES or NO first.' : 'Now guess how many said yes.';
+        // The line sits just above Send: on a short phone, scroll down to it.
+        const main = $('#main');
+        main.scrollTop = main.scrollHeight;
+      }
       return;
     }
     button.disabled = true;

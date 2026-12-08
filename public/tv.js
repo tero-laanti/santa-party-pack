@@ -117,6 +117,9 @@ let missionsOver = false; // the rounds are over: the missions are revealed and 
 let awards = []; // {title, run, winners: [{pid, name, color}], detail}: the awards of the night, for the final board
 let roundRun = ''; // the run of a round in progress, so the winners it awards together share an award
 let runSeq = 0;
+// The round in progress: {run, gain: pid -> points it has given}. It's saved with
+// the scores, so after a reload the round can be played again without its points counting twice.
+let current = null;
 let finaleRun = 0; // counts finales, so a finale left early stops revealing
 let finaleDone = false; // the final board has revealed the winners and the awards
 let hostPid = null; // the host: the first person to join, or whoever the host handed over to
@@ -253,7 +256,7 @@ function speak(words, onWord) {
     const done = () => {
       if (settled) return;
       settled = true;
-      naps.delete(stop);
+      if (naps.delete(stop)) waitOver();
       clearInterval(timer);
       clearTimeout(limit);
       light(words.length - 1);
@@ -487,6 +490,9 @@ function aboutMe(p) {
         // Skip throws away unsent work while a question or a live view is open,
         // so the phone asks for a hold then.
         open: !!pending || liveRoutes.size > 0,
+        // Nothing to skip, as in the moment between a question and its reveal:
+        // a tap then does nothing, and the button is ready again for the reveal.
+        idle: !pending && !liveRoutes.size && !naps.size,
         step: skipStep,
         // The final board has revealed everything, so Back to lobby can show.
         done: phase === 'final' && finaleDone,
@@ -567,6 +573,11 @@ function nextStep() {
 function waitStep() {
   if (!pending && !liveRoutes.size) nextStep();
 }
+// The last wait is over and nothing else is open: the host's phone hears that
+// there's nothing to skip until the next step.
+function waitOver() {
+  if (!naps.size && !pending && !liveRoutes.size) refreshHost();
+}
 // A wait the host can skip. The round can also end it itself: wait.end().
 function nap(ms) {
   if (ending) {
@@ -576,7 +587,7 @@ function nap(ms) {
   }
   let done;
   const wait = new Promise((resolve) => {
-    done = () => { clearTimeout(timer); naps.delete(done); resolve(); };
+    done = () => { clearTimeout(timer); if (naps.delete(done)) waitOver(); resolve(); };
     const timer = setTimeout(done, ms);
     naps.add(done);
   });
@@ -863,17 +874,37 @@ function restore() {
   try {
     const saved = JSON.parse(session.get('pack') || 'null');
     if (!saved) return;
+    // A round that was still in play starts again from the beginning when the
+    // pack continues, so the points and awards it had given so far go.
+    const cut = saved.current && typeof saved.current === 'object' ? saved.current : null;
+    const undo = cut && cut.gain && typeof cut.gain === 'object' ? cut.gain : {};
     // The phones rejoin by themselves and come back online with their scores.
     for (const p of saved.players || []) {
-      players.set(p.pid, { orn: null, mission: null, ...p, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
+      const score = (Number(p.score) || 0) - (Object.hasOwn(undo, p.pid) ? Number(undo[p.pid]) || 0 : 0);
+      players.set(p.pid, { orn: null, mission: null, ...p, score, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
     }
     plan = saved.plan || [];
     played = saved.played || [];
     hostPid = saved.host || null;
     // An award saved by an older TV page has one winner.
     awards = (Array.isArray(saved.awards) ? saved.awards : [])
-      .map((a) => (a.winners ? a : { title: a.title, run: '', winners: [{ pid: a.pid, name: a.name, color: a.color }], detail: a.detail }));
+      .map((a) => (a.winners ? a : { title: a.title, run: '', winners: [{ pid: a.pid, name: a.name, color: a.color }], detail: a.detail }))
+      .filter((a) => !cut || a.run !== cut.run);
+    if (saved.final) {
+      phase = 'final';
+      missionsOver = true;
+      resumeFinal = true;
+    }
   } catch {}
+}
+// After a reload during the finale (or the mission debrief just before it), the
+// final board starts again once the phones are back. The relay names them as
+// soon as the TV connects, and ends the list with a roster.
+let resumeFinal = false;
+function finaleAgain() {
+  if (!resumeFinal) return;
+  resumeFinal = false;
+  finale();
 }
 
 // ---------- Lobby: join, and play Ornament Hash while the others arrive ----------
@@ -1163,6 +1194,7 @@ async function finale() {
   phase = 'final';
   const run = ++finaleRun;
   finaleDone = false;
+  save();
   refreshHost();
   const list = onBoard().sort((a, b) => b.score - a.score);
   for (const p of list) p.rank = placeIn(list, p);
