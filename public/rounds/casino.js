@@ -336,7 +336,7 @@
         <div class="center-col cas cas-intro">
           <div class="card rules">
             <div>Everyone starts with <b>${START} ✨ Christmas spirit</b>.</div>
-            <div>Guess the number, pick an <b>error bar</b>, and bet <b>0–100 %</b> of your spirit.</div>
+            <div>Guess the number, pick an <b>error bar</b>, and bet as much of your spirit as you dare.</div>
             <div>Truth inside your bar: the bet comes back <b>× the multiplier</b>. Outside: the bet is gone.</div>
             <div class="cas-eg">Bet 20 ✨ on a ×4 bar: inside, 80 come back (+60 ✨). Outside, ${MINUS}20 ✨. At the end, your spirit becomes points.</div>
           </div>

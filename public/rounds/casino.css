@@ -41,7 +41,8 @@
 .cas-rev.dense { --h: 29px; --gap: 3px; --fs: 28px; }
 .cas-rev .cas-head { display: flex; align-items: center; gap: 18px; min-width: 0; font-size: 34px; color: var(--snow-2); }
 .cas-rev .cas-hi { flex: none; font-size: 44px; line-height: 1; }
-.cas-rev .cas-ht { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A long question takes two lines rather than losing its end. */
+.cas-rev .cas-ht { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
 .cas-rev .cas-chart { position: relative; display: flex; flex-direction: column; gap: var(--gap); padding-top: 60px; }
 .cas-rev .cas-row { display: grid; grid-template-columns: 250px 1140px 150px 190px; column-gap: 16px; align-items: center; height: var(--h); font-size: var(--fs); line-height: 1; animation: cas-in 0.35s ease-out both; animation-delay: calc(var(--i) * 45ms); }
 .cas-rev .cas-who { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 500; }

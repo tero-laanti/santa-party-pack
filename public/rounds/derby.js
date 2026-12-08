@@ -452,10 +452,10 @@ async function derbyRace(api, timers) {
     <div class="center-col derby-rules">
       ${herd}
       <div class="card rules">${bets ? `
-        <div>🦌 Each heat, a few of you <b>ride</b> as reindeer: three quick questions on your phone. Most right answers wins. Faster answers break ties.</div>
-        <div>🥕 Everyone else bets <b>5 carrots</b> on the winner. The winner's backers share the pot: <b>+10</b> points for each carrot won.</div>
+        <div>Each heat, a few of you <b>ride</b> as reindeer and answer three quick questions on your phone. Most right answers wins. Faster answers break ties.</div>
+        <div>Everyone else bets up to <b>5 carrots</b>, on one reindeer or several. The winner's backers share the pot, and each carrot won is worth 10 points.</div>
         <div>Riders: <b>+40</b> per right answer, <b>+80</b> for the win. Back the <b>dark horse</b> (fewest carrots) and your winnings double.</div>` : `
-        <div>🦌 You all <b>ride</b> as reindeer: three quick questions on your phone, in a surprise category.</div>
+        <div>You all <b>ride</b> as reindeer and answer three quick questions on your phone, in a surprise category.</div>
         <div>Most right answers wins. Faster answers break ties.</div>
         <div><b>+40</b> per right answer, <b>+80</b> for the win.</div>`}
       </div>
@@ -572,7 +572,7 @@ async function derbyRace(api, timers) {
       <div class="derby derby-finale">
         <div class="derby-big display">Derby results</div>
         ${awards.length ? `<div class="derby-awards">${awards.join('')}</div>` : ''}
-        ${rows ? `<div class="derby-champs">${rows}</div>` : '<div class="derby-note">No reindeer found a right answer. The carrots go to the reindeer.</div>'}
+        ${rows ? `<div class="derby-champs">${rows}</div>` : '<div class="derby-note">No reindeer found a right answer, so nobody won any carrots.</div>'}
       </div>`;
   };
 

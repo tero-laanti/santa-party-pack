@@ -179,8 +179,11 @@ body.phone {
 .phone .center { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 .phone .prompt.small { padding: 10px 14px; font-size: 16px; }
 .phone .look { align-self: center; width: min(100%, 36vh); aspect-ratio: 1; }
+/* The drawing screen: the easel takes the height the tools leave, so the
+   tools, the stamps and Done all fit on the phone without scrolling. */
+.phone .draw { flex: 1 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.phone .easel-box { position: relative; flex: 1 1 0; min-height: 160px; display: flex; align-items: center; justify-content: center; container-type: size; }
 .phone .easel {
-  align-self: center;
   flex: none;
   width: min(100%, 40vh);
   width: min(100%, calc(100dvh - 400px), 560px);
@@ -194,8 +197,15 @@ body.phone {
   box-shadow: inset 0 0 0 3px rgba(246, 241, 231, 0.25);
   touch-action: none;
 }
+@supports (width: 1cqmin) {
+  .phone .easel { width: min(100cqmin, 560px); min-width: 0; }
+}
+/* A message on the drawing screen shows over the foot of the easel instead of pushing the tools down. */
+.phone .error.over { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: 90%; min-height: 0; padding: 6px 14px; border-radius: 12px; background: rgba(11, 29, 58, 0.92); pointer-events: none; }
+.phone .error.over:empty { display: none; }
 .phone .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
-.phone .tools .error { min-height: 0; }
+.phone .stamps { flex: none; display: flex; align-items: center; gap: 8px; }
+.phone .stamps .chip { flex: none; }
 .dot { width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; box-shadow: 0 0 0 2px rgba(246, 241, 231, 0.35); touch-action: manipulation; }
 .dot.wool { border-radius: 8px; }
 .dot.on { box-shadow: 0 0 0 4px var(--gold); transform: scale(1.12); }
@@ -213,7 +223,9 @@ body.phone {
 .hostbar { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--pine); font-size: 14px; color: var(--gold); font-weight: 600; }
 .hostbar .chip { flex: 1; }
 .chip { border: 0; border-radius: 10px; padding: 8px 12px; font: 500 15px var(--font-ui); color: var(--snow); background: rgba(246, 241, 231, 0.16); touch-action: manipulation; }
-.tray { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 2px; }
+/* One row of stamps that scrolls sideways; the stamp cut off at the edge shows there are more. */
+.tray { flex: 1; min-width: 0; display: flex; gap: 8px; padding: 4px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.tray::-webkit-scrollbar { display: none; }
 .tray button { flex: none; width: 48px; height: 48px; border-radius: 12px; border: 3px solid transparent; padding: 3px; background: rgba(246, 241, 231, 0.12); touch-action: manipulation; }
 .tray button.on { border-color: var(--gold); background: rgba(242, 182, 50, 0.28); }
 .tray img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -328,19 +340,32 @@ body.tv { overflow: hidden; background: #050d1c; }
 .answer .votes { position: absolute; top: -18px; right: -14px; min-width: 64px; padding: 6px 14px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 30px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--green-2); }
 .answer.win { background: var(--gold); }
 .answer.win .votes { background: var(--red); box-shadow: 0 4px 0 var(--red-2); }
+/* Letters in a big room: the reveal lists the endings that got votes in two columns, each with its writer and votes. */
+.answers.tally .answer { display: flex; align-items: center; gap: 14px; padding: 8px 16px; font-size: 30px; line-height: 1.2; white-space: normal; overflow: visible; }
+.answers.tally .num { flex: none; margin-right: 0; }
+.answers.tally .txt { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); overflow: hidden; overflow-wrap: anywhere; }
+.answers.tally .by { flex: none; max-width: 280px; margin-top: 0; font-size: 26px; white-space: nowrap; }
+.answers.tally .by .bauble { font-size: 32px; }
+.answers.tally .by .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.answers.tally .votes { position: static; flex: none; min-width: 56px; }
 
 .sweater-big { width: 600px; height: 600px; }
 .tag { padding: 14px 30px; font-size: 46px; font-weight: 600; max-width: 1400px; }
-.rack { --s: 300px; display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 16px 20px; width: 100%; justify-items: center; }
-.rack .item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: pop 0.35s ease-out backwards; }
-.rack canvas { width: var(--s); height: var(--s); }
+.rack { --s: 300px; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 16px 20px; width: 100%; justify-items: center; }
+.rack .item { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; animation: pop 0.35s ease-out backwards; }
+.rack .pic { position: relative; }
+.rack canvas { display: block; width: var(--s); height: var(--s); }
 .rack .num { position: absolute; top: 0; left: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--red); color: var(--snow); font-size: 28px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 var(--red-2); }
-.rack .slogan { padding: 6px 14px; font-size: 30px; line-height: 1.15; font-weight: 600; text-align: center; max-width: calc(var(--s) + 60px); box-shadow: 0 4px 0 var(--shadow); }
-.rack .by { font-size: 26px; line-height: 1.15; color: var(--snow); text-align: center; background: rgba(11, 29, 58, 0.85); border-radius: 12px; padding: 4px 12px; max-width: calc(var(--s) + 80px); }
+.rack .slogan { padding: 6px 14px; font-size: 30px; line-height: 1.15; font-weight: 600; text-align: center; max-width: min(100%, calc(var(--s) + 190px)); overflow-wrap: anywhere; box-shadow: 0 4px 0 var(--shadow); }
+.rack .by { font-size: 26px; line-height: 1.15; color: var(--snow); text-align: center; background: rgba(11, 29, 58, 0.85); border-radius: 12px; padding: 4px 12px; max-width: min(100%, calc(var(--s) + 190px)); overflow-wrap: anywhere; }
+/* Each part of a credit goes onto the next line whole, and only breaks inside if it's wider than the credit. */
+.rack .by .nm { display: inline-block; max-width: 100%; }
 .rack .votes { position: absolute; top: 0; right: 0; min-width: 52px; padding: 6px 12px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 26px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--green-2); }
 .rack .item.win .slogan { background: var(--gold); }
-.rack.many .slogan { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.rack.many .by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; max-width: calc(var(--s) + 20px); }
+/* Five to eight sweaters a row: smaller type, so a 50-letter slogan and two long names still fit. */
+.rack.many { gap: 14px 10px; }
+.rack.many .slogan { padding: 4px 10px; font-size: 24px; }
+.rack.many .by { padding: 3px 6px; font-size: 22px; }
 
 .strip { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
 .strip { --w: 290px; }
@@ -350,14 +375,17 @@ body.tv { overflow: hidden; background: #050d1c; }
 .link .say { width: 100%; padding: 20px; font-size: 38px; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .credit { font-size: 28px; color: var(--snow); }
 .arrow { font-size: 60px; color: var(--gold); }
-.chains { display: grid; grid-template-columns: repeat(var(--cols, 1), 1fr); gap: 12px 22px; width: 100%; }
-.chains .card { display: flex; align-items: center; gap: 16px; padding: 12px 20px; font-size: 36px; font-weight: 500; text-align: left; animation: pop 0.35s ease-out backwards; }
+.chains { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 12px 22px; width: 100%; }
+.chains .card { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px 20px; font-size: 36px; font-weight: 500; text-align: left; animation: pop 0.35s ease-out backwards; }
 .chains .n, .chains .v { flex: none; min-width: 48px; height: 48px; padding: 0 12px; border-radius: 999px; color: var(--snow); font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .chains .n { background: var(--red); }
 .chains .v { margin-left: auto; background: var(--green); }
 .chains .card.win { background: var(--gold); }
-.chains.many .card { padding: 6px 16px; font-size: 32px; }
-.chains.many .card > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; min-width: 0; }
+.chains .ends { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chains .ends > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.chains .ends > span:first-child { font-size: 0.8em; color: var(--ink-2); }
+.chains.many { gap: 10px 22px; }
+.chains.many .card { padding: 6px 16px; font-size: 30px; line-height: 1.2; }
 
 .board { --cols: 1; --rows: 8; width: calc(var(--cols) * 840px + (var(--cols) - 1) * 24px); max-width: 100%; display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), auto); gap: 12px 24px; }
 .board .line { display: flex; align-items: center; gap: 18px; padding: 8px 24px; font-size: 38px; font-weight: 500; animation: pop 0.35s ease-out backwards; min-width: 0; }
@@ -551,7 +579,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .candles .candle.lit::after { content: ''; position: absolute; top: 4px; width: 34px; height: 58px; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; background: radial-gradient(circle at 50% 70%, #fff6c2 0 20%, var(--gold) 45%, #f3722c 80%); box-shadow: 0 0 34px 10px rgba(242, 182, 50, 0.5); animation: flicker 0.18s infinite alternate; }
 .timeline { position: relative; width: 1500px; height: calc(110px + var(--rows, 1) * 62px); }
 .timeline .axis { position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; border-radius: 3px; background: var(--snow-2); }
-.timeline .axis span { position: absolute; top: 14px; transform: translateX(-50%); font-size: 24px; color: var(--snow-2); }
+.timeline .axis span { position: absolute; top: 14px; transform: translateX(-50%); white-space: nowrap; font-size: 24px; color: var(--snow-2); }
 .timeline .mark { position: absolute; top: 0; bottom: 24px; width: 6px; margin-left: -3px; background: var(--gold); border-radius: 3px; }
 .timeline .mark span { position: absolute; top: -40px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 28px; font-weight: 600; color: var(--gold); }
 .timeline .dot { position: absolute; transform: translateX(-50%); animation: pop 0.4s ease-out both; }
