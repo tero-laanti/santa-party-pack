@@ -4,7 +4,32 @@ Christmas party rounds for the office. One TV shows the game, and everyone plays
 
 ## Rounds
 
-The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. These nine play by default, in this order, and take about 26 minutes with their stories:
+The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. All 16 are ticked to begin with. With their stories they take about 62 minutes, and they play in this order:
+
+| | Round | Ends at about |
+|---|---|---|
+| 1 | Undercover Tonttu | 1 min |
+| 2 | Gift Race Condition | 3 min |
+| 3 | Ugly Sweater | 7 min |
+| 4 | Merry Merge Conflict | 11 min |
+| 5 | Memory Leak | 14 min |
+| 6 | Chimney Whispers | 21 min |
+| 7 | Hold the Candle | 22 min |
+| 8 | Rooftop Run | 27 min |
+| 9 | Large Elf Model | 33 min |
+| 10 | Fetch Request | 36 min |
+| 11 | Korvatunturi's Casino | 42 min |
+| 12 | Secret Santa from Hell | 48 min |
+| 13 | Catch the Falling Star | 49 min |
+| 14 | Santa's Census | 53 min |
+| 15 | Reindeer Derby | 59 min |
+| 16 | Letters to Santa | 62 min |
+
+The times count the playing only, so add the [breaks](#breaks) you take. Rooftop Run ends about halfway, which makes it a good round to break after. A second break after Letters to Santa leaves room for a speech before the final scores.
+
+The order keeps the long writing and drawing rounds apart, with a quick or loud round between them, and spreads out the three that need everyone's eyes on the TV. **Reset to recommended** in the round picker ticks all 16 again.
+
+Nine of the rounds make a short pack of about 26 minutes:
 
 - **Undercover Tonttu** gives everyone a target and a secret word, and the missions run all game. See [Missions](#missions).
 - In **Gift Race Condition**, everyone loads one present onto Santa's sleigh by tapping COMMIT once. Two taps less than 0.45 seconds apart are a merge conflict, which tips the sleigh over and starts the load again. After two conflicts a mutex keeps order, and everyone waits a second after each present. A full sleigh is worth 200 points each, or 100 if it needed the mutex. If it still isn't full after 90 seconds, everyone gets 10 points for each present in the best attempt.
@@ -16,7 +41,7 @@ The host picks the rounds on their phone before the game starts, and the (i) bes
 - **Large Elf Model** is Santa's hotline. Four callers write in, and the room writes Santa's replies one word at a time. Everyone guesses the next word, and the most common one goes in.
 - **Letters to Santa** is the last round. Everyone finishes the same letter, and the room votes for the best ending.
 
-These seven are off by default, and the host can turn them on in the round picker:
+The other seven fill the hour. For a shorter night, untick them in the round picker:
 
 - **Chimney Whispers** (about 6.5 min) is broken telephone with drawings. You write a line, the next player draws it, the one after that describes the drawing, and so on. Then the room votes for the funniest chain.
 - In **Secret Santa from Hell** (about 6.5 min), up to eight of you make a wish. The others grant each wish with a catch, and the room votes for the best catch. The wisher's own vote counts double.
@@ -90,7 +115,7 @@ Open `http://localhost:3030/practice.html` to try the rounds by yourself. One wi
 
 - **NPCs** sets how many play with you, from 2 to 15. Change it between games.
 - **Play** starts the round picked in the menu, or the default pack. The (i) beside the menu tells that round's story, and the host's phone can pick rounds as usual too.
-- **Skip** and **End game** do what they do on the host's phone, and **Back to lobby** leaves the final board.
+- **Skip** and **End game** do what they do on the host's phone, and **Back to lobby** leaves the final board. During a [break](#breaks) the bar says Break, and Skip turns into **Carry on**.
 - The sound button turns the TV's sound on or off, and **New room** starts over with new scores.
 
 A real phone can join the practice room too, by scanning the code on the TV. On a phone screen, the TV sits above your phone. The NPCs answer at random, so they're easy to beat.
@@ -104,7 +129,7 @@ The host's phone has a bar at the top, under their name.
 - In the lobby it has **Pick rounds and start**, or **Continue or start** after a TV reload. In the round picker, the (i) beside a round tells its story.
 - During the game it has **Skip**, **End game** and, while missions run, **🕵 Tonttu!**.
 - While a question is open, Skip says **Hold to skip**. Hold it for a second, and the question closes 3 seconds later, so the phones can still send what they have. They then say "The host moved on". Between questions, one tap skips the rules, the story or the wait.
-- **Host** lists everyone else in the room, so you can make someone else the host.
+- **Host** lists everyone else in the room, so you can make someone else the host. During the game it also has **Break after this round**. See [Breaks](#breaks).
 - After the last round the TV reveals 3rd, 2nd and 1st with a drumroll, then the awards of the night. Tied winners share an award. **Back to lobby** appears once everything is revealed, and the board stays up until the host taps it.
 
 The rest happens by itself:
@@ -116,10 +141,26 @@ The rest happens by itself:
 - Title cards and scoreboards have a small QR code in the corner, so latecomers can join between rounds.
 - If the TV page is reloaded mid-game, the players and scores stay, and the host can continue with the rounds that were left. A round cut short by the reload drops the points it had given, so it can be played again from the start. A reload during the finale brings the final board back.
 
+### Breaks
+
+The game runs from round to round by itself, so the host asks for a break ahead of time. During any round, tap **Host** and tick **Break after this round**. A gold strip under the host bar shows that the break is coming, and **Cancel** on the strip calls it off until the round ends.
+
+When the round ends, the game stops on the scores. The TV adds a card that says Break, which round is next, and how many secret missions are done. Every phone shows its points and place, and the host's phone has a big **Carry on**. Nothing moves until the host taps it. **Skip** carries on too, and **End game** goes straight to the final scores.
+
+- Missions still count during a break, and the host can still pay them with **🕵 Tonttu!**. The TV updates the scores and the count.
+- A break after the last round comes before the mission reveal and the final scores, so it suits a speech before the winner. The TV keeps the top 3 covered until the host carries on.
+- Each break has to be asked for again. A game where nobody asks never stops by itself.
+- Phones fall asleep during a long break, and the scores keep everyone listed meanwhile. A phone that's still asleep when the next question opens joins from the question after it, so ask everyone to wake their phone before you tap **Carry on**.
+- Between two rounds the QR code stays on the TV, so latecomers can join during the break. They go on the scores at once.
+- If the host hands the job over during a break, **Carry on** moves to the new host's phone.
+- If the host's phone falls asleep, the next person who joined gets the button, and their phone first asks whether to carry on without the host. The button goes back to the host when their phone wakes up.
+- If the TV page is reloaded during a break, the break comes back by itself, with **Carry on** on the host's phone. Click the TV for sound again.
+
 ### The host's jobs
 
 - Join first, before anyone sees the QR code, and pick the rounds.
 - When someone shouts "Tonttu!", tap **🕵 Tonttu!**, check the word they show you on their phone, and tap their name.
+- Before a speech, the food or a glögi refill, tap **Host** and tick **Break after this round**. When the room is ready and the phones are awake again, tap **Carry on**.
 - In Fetch Request, stand at the table by the TV and tap who brought each item first, or **Nobody brought it** to move on. Judging leaves no time to fetch anything, so hand the host role over first if you'd rather play.
 - Skip only a stuck step. Skipping a question closes it for everyone.
 - After a TV reload, tap **Continue or start** on your phone and click the TV for sound.
@@ -135,7 +176,7 @@ The rest happens by itself:
 7. Open `http://localhost:3030` in a fresh tab, go full screen on the TV, click once for sound, and check the volume.
 8. Join first with your own phone, and check that the TV names you as the one who starts the game.
 9. Ask everyone to set Auto-Lock to 5 minutes, because phones can't keep their screen on over plain `http://`.
-10. During the game, award Tonttu claims, judge Fetch Request at the table, and skip only a stuck step.
+10. During the game, award Tonttu claims, judge Fetch Request at the table, and skip only a stuck step. Ask for a break a round ahead, with **Host** and **Break after this round**.
 11. If something breaks:
     - Reload a stuck phone.
     - If the TV reloads, tap **Continue or start** on your phone and click the TV for sound again.
@@ -174,7 +215,7 @@ If a line breaks a rule on purpose, put `voice-ok` and the reason in a comment o
 ## How it fits together
 
 - `public/index.html` and `public/tv.js` are the TV. The TV page holds all the game state, from the players and their scores to the missions and the round in play.
-- `public/phone.html` and `public/phone.js` are the phones. A phone only shows the view the TV sends it and sends the answer back. The views are wait, deck (the lobby game), text, choice, draw, mission, census, pad, tap and intro, plus the kinds the rounds in `public/rounds/` add.
+- `public/phone.html` and `public/phone.js` are the phones. A phone only shows the view the TV sends it and sends the answer back. The views are wait, deck (the lobby game), text, choice, draw, mission, census, pad, tap, intro and break (the wait between two rounds that the host asked for), plus the kinds the rounds in `public/rounds/` add.
 - `server/server.js` relays messages between the TV and the phones in a room, and keeps no game state. For local runs it also serves `public/`, and `/lan.json` tells the TV the join address.
 - `public/games.js` lists the rounds in play order (`GAMES`) and holds the original four. `public/more-games.js` holds the next ones, and `public/rounds/` the newest. Each round is an object with an `id`, a `name`, a `blurb`, its `mins`, `on` if it plays by default, a `kind` and `run(api)`. A `'round'` gets the scores after it, a `'quick'` one gets a shorter title card and no scores, and Undercover Tonttu is `'missions'`. `run` is an async function built from `api.show` (put a scene on the TV), `api.ask` (ask the phones and collect the answers), `api.sleep` (a wait the host can skip), `api.score`, `api.award` and `api.sound`. Gift Race Condition and Merry Merge Conflict use `api.channel` for live taps. The comment at the top of `tv.js` lists them all.
   - `intro` (optional) is the round's story, a list of plain-text paragraphs. The TV and the phones show it after the title card, for about as long as it takes to read, and the (i) in the round picker opens it. Without one, the (i) shows the blurb.
