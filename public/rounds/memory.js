@@ -854,7 +854,8 @@ ROUNDS.memory = {
           </div>`);
         api.sound(!said ? 'swish' : right.length * 2 >= said ? 'bell' : right.length ? 'pop' : 'sad');
         // "A star" reads as "a star" in a sentence; "JOY" and "3:00" stay as they are.
-        const inText = (o) => (/^[A-Z](?:[a-z]|\s)/.test(o) ? o[0].toLowerCase() + o.slice(1) : o);
+        // "Nothing" stays a quoted label, because "You said nothing" reads as no answer.
+        const inText = (o) => (o === 'Nothing' ? '"Nothing"' : /^[A-Z](?:[a-z]|\s)/.test(o) ? o[0].toLowerCase() + o.slice(1) : o);
         for (const p of crew) {
           const a = got.get(p.pid);
           api.view(p, a === undefined ? api.wait('Too slow', `The answer was ${inText(answer)}.`)
