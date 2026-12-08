@@ -296,16 +296,25 @@ setInterval(() => {
   ws.send(JSON.stringify({ t: 'hb' }));
 }, 15000);
 
-// A short blip is not worth a message; a real outage is.
+// A short blip is not worth a message; a real outage is. The reconnect attempts
+// call this about once a second, so the 2-second timer starts once per outage.
 function setOffline(off) {
   const strip = $('#status');
   if (!strip) return;
-  clearTimeout(offlineTimer);
-  if (!off) { strip.hidden = true; return; }
+  if (!off) {
+    clearTimeout(offlineTimer);
+    offlineTimer = null;
+    strip.hidden = true;
+    return;
+  }
+  if (offlineTimer || !strip.hidden) return;
   offlineTimer = setTimeout(() => {
-    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    strip.textContent = `Not connected to the game server. Retrying… ${local
-      ? 'Is node server/server.js still running?' : "Is the game's server approved and running?"}`;
+    offlineTimer = null;
+    // Run locally, the server is the node process on this computer or the LAN.
+    const local = /^(localhost|127\.|\[::1\]$|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+    strip.textContent = local
+      ? 'Lost the game server, trying again. Check that node server/server.js is still running.'
+      : "Lost the game server, trying again. Check that it's still running.";
     strip.hidden = false;
   }, 2000);
 }
