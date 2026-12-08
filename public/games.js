@@ -328,7 +328,7 @@ const GAMES = [
       center(`<div class="tv-sub">${everyone ? 'On your phone' : 'Santa picked these elves to make a wish'}</div>
         ${everyone ? '' : `<div class="tv-sub">${esc([...wishers].map((pid) => api.get(pid).name).join(', '))}</div>`}
         <div class="card prompt-card">Dear Santa, I wish…</div>
-        <div class="tv-sub">Keep it short. ${everyone ? 'The others' : 'Everyone else'} get to grant it.</div>`);
+        <div class="tv-sub">Keep it short. ${everyone ? 'The others get' : 'Everyone else gets'} to grant it.</div>`);
       const wished = await api.ask(api.players(),
         (p) => (wishers.has(p.pid)
           ? { kind: 'text', prompt: 'Make a wish. Start with "I wish…"', placeholder: 'I wish I was taller', idea: BOT_WISHES[Math.floor(Math.random() * BOT_WISHES.length)], max: 60 }
@@ -354,7 +354,9 @@ const GAMES = [
           const wish = (hands.get(p.pid) || [])[n];
           if (!wish) return null;
           dealt.set(p.pid, wish);
-          return { kind: 'text', prompt: `${api.get(wish.pid).name}: "${wish.text}". Grant it, with a catch.`, placeholder: 'You do, but…', max: 90 };
+          // The wish ends its own sentence, inside the quotes.
+          const said = /[.!?…]$/.test(wish.text) ? wish.text : `${wish.text}.`;
+          return { kind: 'text', prompt: `${api.get(wish.pid).name}: "${said}" Grant it, with a catch.`, placeholder: 'You do, but…', max: 90 };
         }, { seconds: 50, botLines: BOT_CATCHES });
         for (const [pid, text] of got) dealt.get(pid).catches.push({ pid, text, votes: 0, pick: false });
       }
