@@ -443,20 +443,34 @@ const GAMES = [
 
       // Then all of them at once, numbered, for the vote. Above eight they go in two columns.
       const many = entries.length > 8;
-      // The reveal of a big room shows the six best, with who wrote them.
-      const cards = (reveal) => {
-        const shown = reveal && many
-          ? entries.filter((e) => e.votes > 0).sort((a, b) => b.votes - a.votes).slice(0, 6)
-          : entries;
+      const cards = (reveal) => `
+        <div class="center-col">
+          <div class="card prompt-card small">${esc(letter)}</div>
+          <div class="answers ${many ? 'many' : ''}">
+            ${entries.map((e, i) => `
+              <div class="card answer ${reveal && e.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
+                <span class="num">${i + 1}</span>${esc(e.text)}
+                ${reveal ? `<div class="by">${api.bauble(api.get(e.pid))}${esc(api.get(e.pid).name)}</div>
+                            <div class="votes">${e.votes}</div>` : ''}
+              </div>`).join('')}
+          </div>
+        </div>`;
+      // A big room's reveal lists every letter that got a vote, most votes
+      // first, in two columns: number, ending, who wrote it, votes. An ending
+      // gets three lines in up to five rows, two in six or seven, one in eight.
+      const tally = () => {
+        const shown = entries.filter((e) => e.votes > 0).sort((a, b) => b.votes - a.votes || entries.indexOf(a) - entries.indexOf(b));
+        const rows = Math.ceil(shown.length / 2);
         return `
         <div class="center-col">
           <div class="card prompt-card small">${esc(letter)}</div>
-          <div class="answers ${many && !reveal ? 'many' : ''}">
+          <div class="answers many tally" style="--lines:${rows <= 5 ? 3 : rows <= 7 ? 2 : 1}">
             ${shown.map((e, i) => `
-              <div class="card answer ${reveal && e.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
-                <span class="num">${entries.indexOf(e) + 1}</span>${esc(e.text)}
-                ${reveal ? `<div class="by">${api.bauble(api.get(e.pid))}${esc(api.get(e.pid).name)}</div>
-                            <div class="votes">${e.votes}</div>` : ''}
+              <div class="card answer ${e.win ? 'win' : ''}" style="animation-delay:${i * 0.05}s">
+                <span class="num">${entries.indexOf(e) + 1}</span>
+                <span class="txt">${esc(e.text)}</span>
+                <span class="by">${api.bauble(api.get(e.pid))}<span class="nm">${esc(api.get(e.pid).name)}</span></span>
+                <span class="votes">${e.votes}</span>
               </div>`).join('')}
           </div>
         </div>`;
@@ -477,9 +491,18 @@ const GAMES = [
       for (const e of entries) {
         e.win = best > 0 && e.votes === best;
         api.score(e.pid, e.votes * 100);
+        if (e.win) api.award?.('Best letter', e.pid, `${e.votes} ${e.votes === 1 ? 'vote' : 'votes'}`);
       }
       api.sound('fanfare');
-      api.show(cards(true));
+      api.show(many ? tally() : cards(true));
+      // Each writer hears how their letter did, since a big room's TV only lists the ones with votes.
+      for (const e of entries) {
+        const p = api.get(e.pid);
+        if (!p) continue;
+        const text = !e.votes ? 'Nobody voted for your letter.'
+          : `Your letter got ${e.votes} ${e.votes === 1 ? 'vote' : 'votes'}.${e.win ? ' No letter got more.' : ''}`;
+        api.view(p, api.wait(e.votes ? `+${e.votes * 100}` : 'No votes', text));
+      }
       await api.sleep(8000);
     },
   },
