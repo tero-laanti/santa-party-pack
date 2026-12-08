@@ -203,7 +203,9 @@ function showMe(m) {
   $('#me-bauble').style.setProperty('--c', m.color);
   $('#me-initial').textContent = m.initial || '?';
   $('#me-name').textContent = m.name;
-  $('#me-score').textContent = [m.score ? `${m.score} pts` : '', m.rank || ''].filter(Boolean).join(' · ');
+  // Your points, with your place under them, once anyone has points.
+  $('#me-points').textContent = m.rank ? String(m.score) : '';
+  $('#me-rank').textContent = m.rank || '';
   const chip = $('#me-mission');
   chip.hidden = !m.mission;
   if (m.mission) chip.textContent = m.mission.done ? '✓ Mission' : '🕵 Mission';

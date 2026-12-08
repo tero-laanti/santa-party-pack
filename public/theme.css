@@ -155,7 +155,9 @@ body.phone {
 }
 .phone .bar .bauble { font-size: 38px; }
 .phone .bar .who { flex: 1; min-width: 0; font-weight: 600; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.phone .bar .score { font-weight: 600; font-size: 16px; color: var(--gold); }
+.phone .bar .score { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.phone .bar .score b { font-weight: 600; font-size: 19px; color: var(--gold); }
+.phone .bar .score small { font-weight: 500; font-size: 13px; color: var(--snow-2); }
 .phone main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
 .phone .big { font-size: 38px; text-align: center; color: var(--gold); line-height: 1.1; }
 .phone .hint { text-align: center; color: var(--snow-2); font-size: 16px; line-height: 1.4; }

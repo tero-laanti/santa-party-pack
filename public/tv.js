@@ -451,8 +451,11 @@ function aboutMe(p) {
           .map((q) => ({ pid: q.pid, name: q.name, color: q.color })),
       };
   }
+  const board = onBoard();
   return {
-    name: p.name, initial: initial(p.name), color: p.color, score: p.score, rank: p.rank,
+    name: p.name, initial: initial(p.name), color: p.color, score: p.score,
+    // From the scores as they are now, so it's never a scoreboard behind.
+    rank: board.includes(p) && board.some((q) => q.score > 0) ? placeIn(board, p) : '',
     mission: m ? { target: target ? target.name : 'your target', word: m.word, done: m.done } : null,
     host,
   };
@@ -862,15 +865,19 @@ function drawQr(text) {
 }
 
 // ---------- Pack flow ----------
+// The board lists everyone here and anyone who left with points. A place reads
+// '3rd of 12', or '=3rd of 12' when tied.
+function onBoard() { return [...players.values()].filter((p) => p.online || p.score > 0); }
+function placeIn(list, p) {
+  const above = list.filter((q) => q.score > p.score).length;
+  const tied = list.filter((q) => q.score === p.score).length > 1;
+  return `${tied ? '=' : ''}${ordinal(above + 1)} of ${list.length}`;
+}
 // Everyone on the board, in two columns above eight, with shared places for ties.
 // Each player's place also goes to their phone.
 function scoreboard(title) {
-  const list = [...players.values()].filter((p) => p.online || p.score > 0).sort((a, b) => b.score - a.score);
-  for (const p of list) {
-    const above = list.filter((q) => q.score > p.score).length;
-    const tied = list.filter((q) => q.score === p.score).length > 1;
-    p.rank = `${tied ? '=' : ''}${ordinal(above + 1)} of ${list.length}`;
-  }
+  const list = onBoard().sort((a, b) => b.score - a.score);
+  for (const p of list) p.rank = placeIn(list, p);
   const cols = list.length > 8 ? 2 : 1;
   const top = list.length ? list[0].score : 0;
   show(`
