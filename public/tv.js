@@ -223,10 +223,13 @@ function bauble(p, cls = '') {
 }
 
 // Who has answered: a name tag for everyone asked, lit once their answer is in.
-// Up to five sit in one row, more in two, so sixteen names fit. Once the room is
-// hurried along, only the ones the TV is still waiting for stay up.
+// The tags take one row or two, with every name whole. When sixteen long names
+// would need a third row, they go into columns that cut the longest names
+// (#who.tight in theme.css). Once the room is hurried along, only the ones the TV
+// is still waiting for stay up.
 function renderWho(job) {
   const who = $('#who');
+  who.classList.remove('tight');
   if (!job) { who.innerHTML = ''; return; }
   const tag = (p, cls) => `<span class="one ${cls}">${bauble(p)}<span class="nm">${esc(p.name)}</span></span>`;
   const waiting = job.hurried ? job.expect.filter((p) => !job.answers.has(p.pid) && p.online) : [];
@@ -235,6 +238,9 @@ function renderWho(job) {
   who.innerHTML = waiting.length
     ? `<span class="waiting">Waiting for</span>${waiting.map((p) => tag(p, 'late')).join('')}`
     : job.expect.map((p) => tag(p, job.answers.has(p.pid) ? 'done' : '')).join('');
+  // A third row starts two tag heights below the first.
+  const first = who.firstElementChild;
+  if (first) who.classList.toggle('tight', who.lastElementChild.offsetTop - first.offsetTop > 1.5 * first.offsetHeight);
 }
 
 let timerAnim = null;
