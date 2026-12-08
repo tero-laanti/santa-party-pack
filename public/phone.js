@@ -28,6 +28,7 @@ let failures = 0; // connection attempts in a row that never opened
 let viewTimer = null;
 let viewEnd = 0;
 let shownId = null; // id of the question on screen, so a re-sent view keeps what is half done
+let shownKind = null; // and its kind
 let outbox = null; // the answer sent for the question on screen, until the TV confirms it
 let onRetime = null; // lets the screen on show a new deadline
 let onUpdate = null; // lets the screen on take a newer version of its view (live views)
@@ -66,7 +67,32 @@ const firstChar = (s) => (Array.from(String(s).trim())[0] || '?').toUpperCase();
 const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 const bauble = (p) => el('span', { class: 'bauble', style: `--c:${p.color}` }, el('span', { text: firstChar(p.name) }));
 
-function screen(...children) { $('#main').replaceChildren(...children.filter(Boolean)); $('#main').scrollTop = 0; }
+function screen(...children) {
+  // A host bar that went away during the last question gives its space back now.
+  if (barGone) { barGone = false; $('#hostbar').hidden = true; $('#hostbar').style.visibility = ''; }
+  shiftedAt = -Infinity;
+  $('#main').replaceChildren(...children.filter(Boolean));
+  $('#main').scrollTop = 0;
+}
+
+// The bars above a question can change while you answer it: you become the
+// stand-in host, say. The question shouldn't move under your thumb, so main
+// scrolls by as much as it moved. When it can't, taps wait a moment.
+let barGone = false; // the host bar is gone but keeps its space until the next screen
+let shiftedAt = -Infinity; // when the view last moved by itself
+function steady(change) {
+  const main = $('#main');
+  const top = main.getBoundingClientRect().top;
+  change();
+  const moved = main.getBoundingClientRect().top - top;
+  if (!moved) return;
+  const want = main.scrollTop + moved;
+  main.scrollTop = want;
+  if (Math.abs(main.scrollTop - want) >= 1) shiftedAt = performance.now();
+}
+$('#main').addEventListener('click', (e) => {
+  if (performance.now() - shiftedAt < 400) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 let veilAction = null;
 function veil(title, text, canLeave = false, button = null) {
@@ -206,6 +232,15 @@ function onMessage(m) {
 function showMe(m) {
   if (!m) return;
   me = m;
+  const h = m.host;
+  // A hold is for the question that was open when it started. If that question
+  // closes by itself (or you stop being the host), the hold stops too.
+  if (skipHold && (!h || h.phase !== 'play' || !h.open || h.step !== holdStep)) stopHold();
+  steady(() => showBars(m));
+  if (sheet.kind && (!h || h.phase !== sheet.phase)) closeSheet();
+  else if (sheet.kind) sheet.refresh();
+}
+function showBars(m) {
   $('#bar').hidden = false;
   $('#me-bauble').style.setProperty('--c', m.color);
   $('#me-initial').textContent = m.initial || '?';
@@ -218,10 +253,16 @@ function showMe(m) {
   if (m.mission) chip.textContent = m.mission.done ? '✓ Mission' : '🕵 Mission';
   if (!m.mission) $('#secret').hidden = true;
   const h = m.host;
-  // A hold is for the question that was open when it started. If that question
-  // closes by itself (or you stop being the host), the hold stops too.
-  if (skipHold && (!h || h.phase !== 'play' || !h.open || h.step !== holdStep)) stopHold();
-  $('#hostbar').hidden = !h;
+  const bar = $('#hostbar');
+  if (!h && !bar.hidden && shownId && shownKind !== 'deck') {
+    // Mid-question: hide the buttons but keep their space until the next screen.
+    bar.style.visibility = 'hidden';
+    barGone = true;
+  } else {
+    bar.hidden = !h;
+    bar.style.visibility = '';
+    barGone = false;
+  }
   if (h) {
     const lobby = h.phase === 'lobby';
     $('#host-count').textContent = lobby ? `${h.players} in the room` : '';
@@ -242,8 +283,6 @@ function showMe(m) {
     $('#host-end').hidden = h.phase !== 'play';
     $('#host-tonttu').hidden = h.phase !== 'play' || !(h.agents && h.agents.length);
   }
-  if (sheet.kind && (!h || h.phase !== sheet.phase)) closeSheet();
-  else if (sheet.kind) sheet.refresh();
 }
 
 // ---------- Host controls ----------
@@ -302,11 +341,12 @@ let backTimer = null; // Back to lobby takes taps a second after it shows
 $('#host-back').addEventListener('click', () => send({ t: 'host', action: 'back' }));
 $('#host-me').addEventListener('click', () => { if (me && me.host) openSheet('host', me.host.phase, hostSheet); });
 
-// A line under the host bar when the host changes. Tap it to put it away.
+// A note over the name bar when the host changes. Tap it to put it away.
 let noteTimer = null;
 function hostNote(text) {
   const box = $('#host-note');
   box.textContent = text;
+  box.style.top = `${Math.max(0, $('#bar').getBoundingClientRect().top)}px`;
   box.hidden = false;
   clearTimeout(noteTimer);
   noteTimer = setTimeout(() => { box.hidden = true; }, 12000);
@@ -477,6 +517,7 @@ function render(view) {
     return;
   }
   shownId = view.id || null;
+  shownKind = view.kind;
   onRetime = null;
   onUpdate = null;
   clearInterval(viewTimer);
@@ -853,7 +894,7 @@ function censusView(view) {
     el('div', { class: 'yesno' }, yesBtn, noBtn),
     el('p', { class: 'hint', text: 'Nobody sees your answer, only the count.' }),
     el('p', { class: 'hint strong', text: `How many of the ${view.n} of you said yes?` }),
-    el('div', { class: 'nums' }, ...nums),
+    el('div', { class: view.n > 11 ? 'nums many' : 'nums' }, ...nums),
     problem,
     button);
   countdown(view, (s) => { if (!button.disabled) button.textContent = `Send · ${s}`; }, () => submit(true));
