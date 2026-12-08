@@ -413,14 +413,17 @@ function roundsSheet() {
   if (shown) return aboutRound(shown);
   const ids = h.games.map((g) => g.id);
   const recommended = () => new Set(h.games.filter((g) => g.on).map((g) => g.id));
+  // Picks are kept with the default pack they were made from. When the pack
+  // changes, they go, so the picker opens on the new recommended rounds.
+  const pack = [...recommended()].join(' ');
   if (!picked) {
     try {
       const saved = JSON.parse(store.get('rounds') || 'null');
-      if (Array.isArray(saved)) picked = new Set(saved.filter((id) => ids.includes(id)));
+      if (Array.isArray(saved) && store.get('rounds-pack') === pack) picked = new Set(saved.filter((id) => ids.includes(id)));
     } catch {}
     if (!picked || !picked.size) picked = recommended();
   }
-  const keep = () => { store.set('rounds', JSON.stringify([...picked])); sheet.refresh(); };
+  const keep = () => { store.set('rounds', JSON.stringify([...picked])); store.set('rounds-pack', pack); sheet.refresh(); };
   const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + roundMins(g), 0);
   const rows = h.games.map((g) => el('div', { class: 'pick-row' },
     el('button', {
