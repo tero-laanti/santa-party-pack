@@ -283,7 +283,8 @@ function joinScreen(error = '') {
       el('label', { class: 'ph-code' }, code, ...cells),
       who,
       problem),
-    el('div', { class: 'ph-grow' }),
+    // five tonttus cut from one strip wait on the table, until the keyboard needs the room
+    el('div', { class: 'ph-garland', 'aria-hidden': 'true' }, el('p-chain', { count: '5', hats: '5', seed: '130' })),
     mainKey('Join', { onclick: go, seed: 121 })));
   showCode();
 }
@@ -418,7 +419,9 @@ function meChanged() {
   meSig = sig;
   Paper.setPlayers([{ pid: 'me', name: who, letters: me ? lettersOf(me) : firstChar(who), answers: code || null, ...(hat.colour ? { seat: 0, hat: { colour: hat.colour } } : { seat: hat.seat }) }]);
   // The hat in the header is cut again with the new look.
-  $('#me-hatbox').replaceChildren(el('p-hat', { class: 'ph-me-hat', player: 'me', tilt: '-5', seed: '5745' }));
+  // A nightcap's bobble hangs out to the right, so it gets more room before the name.
+  const flops = code && Doll.look(code).shape === 'nightcap';
+  $('#me-hatbox').replaceChildren(el('p-hat', { class: `ph-me-hat${flops ? ' flops' : ''}`, player: 'me', tilt: '-5', seed: '5745' }));
 }
 
 // ---------- The header and the host's strip ----------

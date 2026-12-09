@@ -47,7 +47,8 @@ p-sheet .ph-soft, p-key .ph-soft { color: var(--ink-soft); }
   padding: 0 var(--margin) calc(9px * var(--u)) calc(var(--margin) + 1px);
   box-sizing: border-box;
 }
-.ph-me-hat { flex: none; --hat: calc(0.86 * var(--u)); margin: 0 calc(5px * var(--u)) calc(2px * var(--u)) 0; } /* a nightcap's bobble hangs out to the right */
+.ph-me-hat { flex: none; --hat: calc(0.86 * var(--u)); margin: 0 0 calc(2px * var(--u)) 0; }
+.ph-me-hat.flops { margin-right: calc(14px * var(--u)); } /* a nightcap's bobble hangs out to the right */
 /* A name that does not fit gets smaller, down to 18 px. A longer one goes onto two lines. */
 .ph-me { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: calc(27px * var(--u)); line-height: 1.15; padding-bottom: calc(6px * var(--u)); }
 .ph-me.two { white-space: normal; overflow-wrap: anywhere; line-height: 1.08; padding-bottom: calc(2px * var(--u)); }
@@ -106,6 +107,9 @@ body.ph-hosting main.ph-paper { padding-bottom: calc(6px * var(--u)); }
 /* ---------- joining ---------- */
 .ph-join { justify-content: flex-start; padding-top: calc(26px * var(--u)); }
 .ph-join .ph-cut { font-size: calc(44px * var(--u)); margin-bottom: calc(8px * var(--u)); }
+.ph-garland { flex: 1 1 0; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; padding-top: calc(10px * var(--u)); }
+.ph-garland p-chain { width: min(100%, calc(290px * var(--u))); }
+@container (max-height: 150px) { .ph-garland p-chain { display: none; } }
 .ph-joinsheet { flex: none; display: flex; flex-direction: column; gap: calc(12px * var(--u)); padding: calc(16px * var(--u)) 16px calc(18px * var(--u)); font-size: var(--body); line-height: 1.3; }
 .ph-label { font-size: var(--body); color: var(--ink); }
 /* the room code: four big boxes, and the letters typed go into them */
