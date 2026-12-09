@@ -63,8 +63,8 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
 .cs-mid .cs-who { font-size: var(--tv-note); }
 .cs-who > .name { display: block; max-width: 100%; }
 /* what was bet, and on which bar */
-.cs-bet { display: flex; align-items: center; justify-content: flex-end; font-size: var(--tv-label); line-height: 1; white-space: nowrap; }
-.cs-roomy .cs-bet { font-size: var(--tv-sticker); }
+.cs-stake { display: flex; align-items: center; justify-content: flex-end; font-size: var(--tv-label); line-height: 1; white-space: nowrap; }
+.cs-roomy .cs-stake { font-size: var(--tv-sticker); }
 /* A range the truth missed is toned down. One that bet nothing was dull from the start. */
 .cs-off { opacity: 0.42; }
 /* what came of it: a straw sticker for a win, a torn lingonberry one for a loss */
@@ -74,7 +74,7 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
 /* the answer, the one big straw thing, over the straw that marks it on every row */
 .cs-later > .cs-answer { height: 60px; padding: 0 22px; font-size: var(--tv-sticker); }
 /* The head tonttu's line at the end lies over the question: the fact, and who Santa bailed out. */
-.cs-later > .cs-note { left: var(--tv-edge-x); top: calc(var(--tv-edge-y) - 4px); max-width: 1792px; display: flex; flex-direction: column; gap: 4px; padding: 14px 30px 16px; font-size: var(--tv-name-small); line-height: 1.15; text-wrap: pretty; }
+.cs-later > .cs-note { left: var(--tv-edge-x); top: calc(var(--tv-edge-y) - 4px); width: calc(1920px - 2 * var(--tv-edge-x)); min-height: 112px; display: flex; justify-content: center; flex-direction: column; gap: 4px; padding: 14px 30px 16px; font-size: var(--tv-name-small); line-height: 1.15; text-wrap: pretty; }
 .cs-note .cs-bail { color: var(--pale-soft); }
 
 /* ---------- TV: nobody bet ---------- */
@@ -92,7 +92,7 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
 .cs-cr.none { color: var(--ink-soft); }
 .cs-ck { display: flex; justify-content: flex-end; }
 .cs-ck p-sticker { height: 54px; padding: 0 16px; font-size: var(--tv-label); }
-.cs-audit { position: absolute; right: 300px; top: -34px; }
+.cs-audit { position: absolute; right: 300px; top: -46px; }
 .cs-verdict { align-self: flex-start; max-width: 1120px; padding: 16px 30px 18px; font-size: var(--tv-note); line-height: 1.2; }
 /* The awards: a straw rosette for a win, a torn lingonberry slip for a loss. */
 .cs-awards { position: absolute; left: 1240px; right: var(--tv-edge-x); top: 156px; display: flex; flex-direction: column; gap: 34px; }
@@ -106,7 +106,7 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
 
 /* ---------- TV: cashing out ---------- */
 .cs-cash .cs-rule { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 146px; font-size: var(--tv-note); line-height: 1.2; }
-.cs-board { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 270px; display: flex; justify-content: center; gap: 150px; }
+.cs-board { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 270px; display: flex; justify-content: center; gap: 180px; }
 .cs-col { display: flex; gap: 18px; }
 .cs-ranks { display: flex; flex-direction: column; gap: 10px; }
 .cs-ranks > div { height: 80px; display: flex; align-items: center; justify-content: flex-end; min-width: 110px; font-size: var(--tv-rank); }
@@ -115,7 +115,7 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
 .cs-col p-tag > .total { font-size: var(--tv-note); }
 .cs-col p-tag > p-sticker { top: calc(50% - 28px); height: 56px; }
 .cs-lim { flex: none; font-size: var(--tv-label); color: var(--ink-soft); padding-left: 18px; }
-.cs-board.two .cs-col p-tag { width: 540px; }
+.cs-board.two .cs-col p-tag { width: 560px; }
 .cs-more { position: absolute; left: 0; right: 0; bottom: var(--tv-edge-y); text-align: center; font-size: var(--tv-label); }
 
 /* ---------- Phone: the three steps ---------- */

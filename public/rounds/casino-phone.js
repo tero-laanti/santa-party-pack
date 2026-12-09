@@ -289,7 +289,7 @@ if (CsShapes && typeof Parts !== 'undefined' && typeof customElements !== 'undef
 
     // ---- Step 3: the bet, as six paper chips ----
     const outcome = () => {
-      if (pct === null || bar === null) return 'Pick how much to bet.';
+      if (pct === null || bar === null) return 'Tap a chip to bet.';
       const bet = amount(pct);
       if (!bet) return 'With no bet, your spirit stays as it is.';
       const [n, d] = bars[bar].gain;
@@ -329,7 +329,7 @@ if (CsShapes && typeof Parts !== 'undefined' && typeof customElements !== 'undef
         if (bar === null) bar = Math.min(2, bars.length - 1);
         if (pct === null) pct = chips.includes(0) ? 0 : chips[0];
         step = 3;
-      } else if (bar === null) { step = 2; draw(); return; } else if (pct === null) { say('Pick how much to bet.'); return; }
+      } else if (bar === null) { step = 2; draw(); return; } else if (pct === null) { say('Pick a chip first.'); return; }
       setOff(send, true, false);
       setLabel(send, 'Sending…');
       keep();

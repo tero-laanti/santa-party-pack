@@ -282,8 +282,13 @@
     const f = year ? (v) => v : (v) => Math.log10(Math.max(1, v));
     let lo = Math.min(...ends.map(f));
     let hi = Math.max(...ends.map(f));
-    // Keep the truth in view: someone's wild guess must not squash everyone else.
-    const reach = year ? 700 : 4;
+    // Keep the truth in view: someone's wild guess must not squash everyone else. The chart
+    // reaches four times as far from the truth as the middle guess is, and that guess's range
+    // and anyone further out run off it, with a torn end or an arrow.
+    const mid = f(q.truth[0]) / 2 + f(q.truth[1]) / 2;
+    const far = rows.map((r) => Math.abs(f(r.guess) - mid)).sort((a, b) => a - b);
+    const typical = far.length ? far[Math.floor(far.length / 2)] : 0;
+    const reach = Math.max(year ? 40 : 1, Math.min(year ? 700 : 4, typical * 4));
     lo = Math.max(lo, f(q.truth[0]) - reach);
     hi = Math.min(hi, f(q.truth[1]) + reach);
     const least = year ? 40 : 1;
@@ -405,9 +410,9 @@
     const n = rows.length;
     const size = n <= 8 ? 'roomy' : n <= 12 ? 'mid' : 'dense';
     const S = {
-      roomy: { h: 64, gap: 10, strip: 30, sticker: 50 },
-      mid: { h: 52, gap: 6, strip: 26, sticker: 46 },
-      dense: { h: 41, gap: 2, strip: 22, sticker: 40 },
+      roomy: { h: 64, gap: 10, strip: 30, sticker: 50, hat: 74 },
+      mid: { h: 52, gap: 6, strip: 26, sticker: 46, hat: 64 },
+      dense: { h: 41, gap: 2, strip: 22, sticker: 40, hat: 54 },
     }[size];
     const top = Paper.num('--cs-rows-top', 278);
     const axis = makeAxis(q, rows);
@@ -456,9 +461,9 @@
       else later.push(`<p-sticker class="cs-out"${r.hit ? '' : ' tone="loss"'} data-k="${k}" seed="${4500 + k}" style="opacity:0.001;left:${px(outX)};top:${px(mid - S.sticker / 2)};height:${S.sticker}px">${r.hit ? `+${fmt(r.win)}` : `${MINUS}${fmt(r.bet)}`}</p-sticker>`);
       if (r.hit && r.box) later.push(`<p-sheet class="cs-hit" paper="straw" seed="${4200 + k}" tilt="0" lift="1.8"${r.box.torn} data-k="${k}" style="opacity:0.001;left:${px(r.box.x)};top:${px(r.box.y)};width:${px(r.box.w)};height:${px(S.strip)}"></p-sheet>`);
       return `${hat}
-        <span class="cs-who p-paint" style="left:${px(COL.left + 52)};top:${px(y)};width:${COL.who - 52}px;height:${S.h}px"><span class="name" data-fit="34">${esc(r.name)}</span></span>
+        <span class="cs-who p-paint" style="left:${px(COL.left + S.hat)};top:${px(y)};width:${COL.who - S.hat}px;height:${S.h}px"><span class="name" data-fit="34">${esc(r.name)}</span></span>
         ${piece}
-        <span class="cs-bet p-paint" data-k="${k}" style="left:${px(betX)};top:${px(y)};width:${COL.bet}px;height:${S.h}px">${fmt(r.bet)} on ×${BARS[r.bar].mult}</span>`;
+        <span class="cs-stake p-paint" data-k="${k}" style="left:${px(betX)};top:${px(y)};width:${COL.bet}px;height:${S.h}px">${fmt(r.bet)} on ×${BARS[r.bar].mult}</span>`;
     }).join('');
     const ticks = axis.ticks.map((t) => {
       const x = axis.x(t.v);
@@ -469,7 +474,7 @@
     const ruler = `<p-sheet class="kit-ruler cs-ruler" seed="611" tilt="0.1" lift="1.6" style="left:${px(AXIS - pad)};top:${px(rulerTop)};width:${px(W + 2 * pad)}">${ticks}</p-sheet>`;
     const truthTop = top - 14;
     const truth = `<p-sheet class="cs-truth" paper="straw" seed="619" tilt="0" lift="2.4" style="opacity:0.001;left:${px(AXIS + tl)};top:${px(truthTop)};width:${px(tw)};height:${px(rulerTop + 6 - truthTop)}"></p-sheet>`;
-    const answer = `<p-sticker class="cs-answer" seed="620" tilt="-2" style="opacity:0.001;top:${px(top - 76)}" data-x="${(AXIS + tl + tw / 2).toFixed(1)}">It's ${esc(d.say)}</p-sticker>`;
+    const answer = `<p-sticker class="cs-answer" seed="620" tilt="-2" style="opacity:0.001;top:${px(top - 64)}" data-x="${(AXIS + tl + tw / 2).toFixed(1)}">It's ${esc(d.say)}</p-sticker>`;
     const note = `<p-sheet class="cs-note" paper="spruce" seed="2230" tilt="0.3" style="opacity:0.001"><span class="cs-fact">${esc(d.fact)}</span>${d.bail ? `<span class="cs-bail">${esc(d.bail)}</span>` : ''}</p-sheet>`;
     return `<div class="p-scene cs cs-rev cs-${size}" style="--candle-x:34%;--candle-y:36%">
       ${csStrip(q, d.i, 'cs-head', esc)}
