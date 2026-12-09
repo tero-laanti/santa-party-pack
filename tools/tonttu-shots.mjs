@@ -9,6 +9,8 @@
 // The pictures go to shots/tonttu/ (it keeps itself out of git, as tools/shots.mjs does):
 //   sheet-21-looks.png      the 21 looks, one row a question: the contact sheet
 //   clashes.png             where two parts meet
+//   hoodie.png              the hood and the belt on a hoodie, with every hat and each answer to 4 and 6
+//   hoodie-sofa-720.png     the same, 720 wide: what the sofa sees
 //   chain-1920.png          sixteen random tonttus in the lobby, at 1920 by 1080
 //   chain-sofa-720.png      the same, 720 wide: what the sofa sees
 //   faces.png               tokens and name tags of the same sixteen
@@ -44,6 +46,7 @@ if (PORT === 3030 || DEBUG === 3030) throw new Error('3030 is not for scripts');
 const SHOTS = [
   ['sheet-21-looks.png', 'looks', { tall: true }],
   ['clashes.png', 'clashes', { tall: true }],
+  ['hoodie.png', 'hoodie', { tall: true, sofa: 'hoodie-sofa-720.png' }],
   ['chain-1920.png', 'chain', { sofa: 'chain-sofa-720.png' }],
   ['faces.png', 'faces', { zoom: 'faces-zoom.png' }],
   ['twins.png', 'twins', {}],
@@ -132,14 +135,15 @@ try {
     await page.ev('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
     await sleep(300);
     const info = await page.ev('JSON.stringify(window.BOARD || null)').then((s) => JSON.parse(s));
+    let H = 1080;
     if (o.tall) {
-      const H = await page.ev('Math.ceil(document.getElementById("table").getBoundingClientRect().height)');
+      H = await page.ev('Math.ceil(document.getElementById("table").getBoundingClientRect().height)');
       await page.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: H, deviceScaleFactor: 1, mobile: false });
       await page.ev('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
       await sleep(400);
     }
     await page.shot(path.join(OUT, file));
-    if (o.sofa) await page.shot(path.join(OUT, o.sofa), { x: 0, y: 0, width: 1920, height: 1080, scale: 0.375 });
+    if (o.sofa) await page.shot(path.join(OUT, o.sofa), { x: 0, y: 0, width: 1920, height: H, scale: 0.375 });
     if (o.zoom) await page.shot(path.join(OUT, o.zoom), { x: 60, y: 160, width: 1260, height: 420, scale: 2 });
     if (info) {
       facts[file] = { misfits: info.misfits, failed: info.failed, faces: info.faces, all: info.all ? { checked: info.all.checked, painted: info.all.painted, problems: info.all.problems.length, kinds: info.all.kinds, first: info.all.problems.slice(0, 40), ms: info.all.ms } : undefined };

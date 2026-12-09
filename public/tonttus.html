@@ -11,7 +11,7 @@
 /* The tonttu of every player, for the owner to look at: seven lobby questions, three answers each,
    2187 tonttus. With no board in the address it lists the boards. ?board=looks is one board alone at
    its real size, which is what tools/tonttu-shots.mjs opens. The game does not load this page.
-   Boards: looks, clashes, chain, faces, twins, all (TV, 1920 wide), phone (?step=0, 3 or 7) and phones. */
+   Boards: looks, clashes, hoodie, chain, faces, twins, all (TV, 1920 wide), phone (?step=0, 3 or 7) and phones. */
 html, body { margin: 0; background: var(--wall); }
 html.board.tv body { overflow: hidden; }
 html.board.tall body { overflow: auto; }
@@ -46,6 +46,8 @@ p-sheet.pick { display: inline-block; padding: 3px 12px 4px; font-size: 24px; li
 .lk-dolls { position: absolute; left: 0; top: 116px; display: flex; gap: 30px; align-items: flex-start; }
 .lk-doll { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 150px; }
 .lk-doll p-elf { width: 130px; }
+.lk-dolls.three { gap: 12px; }
+.lk-dolls.three .lk-doll { width: 140px; }
 
 /* ---------- board: when two parts meet ---------- */
 .cl-lead { position: absolute; left: var(--tv-edge-x); top: 118px; width: 1790px; font-size: var(--tv-label); line-height: 1.3; }
@@ -55,6 +57,16 @@ p-sheet.pick { display: inline-block; padding: 3px 12px 4px; font-size: 24px; li
 .cl-dolls { position: absolute; left: 0; top: 112px; display: flex; align-items: flex-start; gap: 0; }
 .cl-dolls p-elf { width: 104px; }
 .cl-dolls .sign { width: 34px; padding-top: 70px; text-align: center; font-size: var(--tv-label); color: var(--pale-soft); }
+
+/* ---------- board: the hoodie ---------- */
+.hd-lead { position: absolute; left: var(--tv-edge-x); top: 118px; width: 1790px; font-size: var(--tv-label); line-height: 1.3; }
+.hd-sec { position: absolute; left: var(--tv-edge-x); font-size: var(--tv-label); line-height: 1.2; color: var(--straw); }
+.hd-block { position: absolute; width: 560px; height: 360px; }
+.hd-block .big { position: absolute; left: 0; bottom: 64px; width: 150px; }
+.hd-block p-chain { position: absolute; left: 186px; bottom: 64px; }
+.hd-block .under { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; }
+.hd-name { position: absolute; left: var(--tv-edge-x); width: 220px; font-size: var(--tv-label); line-height: 1.2; }
+.hd-grid p-chain { position: absolute; left: 330px; }
 
 /* ---------- board: the lobby chain ---------- */
 .ch-count { position: absolute; right: var(--tv-edge-x); top: 30px; font-size: var(--tv-note); line-height: 1.15; }
@@ -151,7 +163,7 @@ const TRIES = {
   '3:2': { tries: [['', 'Hat colour'], ['scarf:snow', 'Snow']], pick: 0 },
   '4:2': { tries: [['', 'Bell'], ['chest:raisin', 'Raisin']], pick: 0 },
   '5:2': { tries: [['', 'Straw'], ['face:snow', 'Snow']], pick: 0 },
-  '6:2': { tries: [['', 'No hood'], ['outfit:hood', 'Hood down']], pick: 0 },
+  '6:2': { tries: [['', 'Night'], ['hood:hat', 'Hat colour'], ['hood:straw', 'Straw']], pick: 0 },
 };
 // The answers that leave their part as it was before the question
 const SAME = { '0:0': 'Plain, as before', '1:0': 'No brim, as before' };
@@ -162,7 +174,7 @@ function looks() {
       const t = TRIES[`${qi}:${ai}`], list = t ? t.tries : [['', '']], same = SAME[`${qi}:${ai}`];
       const dolls = list.map(([alt, label], ti) => `<div class="lk-doll">${elf(only(qi, ai), { colour: rowColour[qi], seed: 300 + qi * 31 + ai * 7, alt })}
         ${same ? `<div class="cap soft">${esc(same)}</div>` : ''}${t ? (ti === t.pick ? `<p-sheet class="pick" paper="straw" seed="${700 + qi * 9 + ai}" tilt="-1.5">${esc(label)}</p-sheet>` : `<div class="cap soft">${esc(label)}</div>`) : ''}</div>`).join('');
-      return `<div class="lk-a" style="left:${450 + ai * 490}px"><div class="an p-paint">${esc(answer)}</div><div class="lk-dolls">${dolls}</div></div>`;
+      return `<div class="lk-a" style="left:${450 + ai * 490}px"><div class="an p-paint">${esc(answer)}</div><div class="lk-dolls${list.length > 2 ? ' three' : ''}">${dolls}</div></div>`;
     }).join('');
     return `<div class="lk-row"><div class="lk-q p-paint"><b>${qi + 1}</b>${esc(q.q)}</div>${cells}</div>`;
   }).join('');
@@ -176,7 +188,7 @@ function looks() {
 /* ---------- where two parts meet ---------- */
 const CASES = [
   ['Scarf, beard', only(3, 2), only(5, 0)], ['Scarf, moustache', only(3, 2), only(5, 2)], ['Scarf, braids', only(3, 2), only(5, 1)], ['Glasses, brim down', only(6, 1), only(1, 2)],
-  ['Hoodie, buttons', only(6, 2), only(3, 0)], ['Hoodie, belt', only(6, 2), only(3, 1)], ['Hoodie, bell', only(6, 2), only(4, 2)], ['Hoodie, heart', only(6, 2), only(4, 0)],
+  ['Hoodie, buttons', only(6, 2), only(3, 0)], ['Hoodie, belt', only(6, 2), only(3, 1)], ['Hoodie, bell', only(6, 2), only(4, 2)], ['Hoodie, scarf', only(6, 2), only(3, 2)],
   ['Nightcap, stripes', only(2, 2), only(0, 1)], ['Nightcap, patch', only(2, 2), only(0, 2)], ['Nightcap, snow brim', only(2, 2), only(1, 1)], ['Nightcap, brim down', only(2, 2), only(1, 2)],
   ['Glasses, moustache', only(6, 1), only(5, 2)], ['Brim down, beard', only(1, 2), only(5, 0)], ['Bundled up', only(1, 2, 3, 2), only(6, 1, 5, 2)], ['Dress, belt', only(6, 0), only(3, 1)],
 ];
@@ -190,8 +202,48 @@ function clashes() {
   }).join('');
   return { height: 210 + 4 * 330 + 30, html: `<div class="p-scene cl" style="--candle-x:24%;--candle-y:16%">
   <p-word class="p-title" seed="42">Where parts meet</p-word>
-  <div class="cl-lead p-paint">Two parts alone, then both on one tonttu. A beard falls over a scarf. A brim pulled down rests on the glasses. Cookies peek out of a hoodie pocket.</div>
+  <div class="cl-lead p-paint">Two parts alone, then both on one tonttu. A beard falls over a scarf. A brim pulled down rests on the glasses. A scarf goes round the neck in front of a hood. Cookies peek out of a hoodie pocket.</div>
   <div class="cl-grid">${cells}</div>
+</div>` };
+}
+
+/* ---------- the hoodie: its hood, the belt on a hoodie, and every hat with every answer to 4 and 6 ---------- */
+// The answers of a hoodie: hat shape, question 4, question 6, then brim, pattern and chest.
+const hoodie = (shape, front, face, brim = 0, pattern = 0, chest = 0) => [pattern, brim, shape, front, chest, face, 2];
+const HOODS = { tries: [['', 'Night inside'], ['hood:hat', 'Hat colour inside'], ['hood:straw', 'Straw inside']], pick: 0 };
+const BELTS = { tries: [['', 'Belt round the middle'], ['hoodbelt:strap', 'Straw strap'], ['hoodbelt:strings', 'Buckle on the strings']], pick: 0 };
+function hoodieBoard() {
+  const C = COLOURS(), players = [];
+  const add = (answers, seat) => { const pid = `h${players.length + 1}`; players.push({ pid, name: pid, seat, answers }); return pid; };
+  // Each try: one tonttu larger, and three at their real size in the lobby, with the pairs that are hard at the neck.
+  const block = (t, ti, big, three, top, seed) => {
+    const [alt, label] = t.tries[ti], pids = three.map(([a, seat]) => add(a, seat));
+    return `<div class="hd-block" style="left:${60 + ti * 610}px;top:${top}px">
+      ${elf(big, { colour: C[6], seed: seed + ti, alt }).replace('<p-elf ', '<p-elf class="big" ')}
+      <p-chain players="${pids.join(' ')}" seed="${seed + 40 + ti}" tilt="0.2"${alt ? ` alt="${alt}"` : ''} style="width:${3 * Paper.CW}px"></p-chain>
+      <div class="under">${ti === t.pick ? `<p-sheet class="pick" paper="straw" seed="${seed + 80 + ti}" tilt="-1.2">${esc(label)}</p-sheet>` : `<div class="cap soft">${esc(label)}</div>`}</div>
+    </div>`;
+  };
+  const hoods = HOODS.tries.map((_, ti) => block(HOODS, ti, hoodie(1, 0, 2, 1, 0, 0), [[hoodie(0, 2, 0, 0, 1, 0), 1], [hoodie(1, 0, 1, 1, 0, 1), 10], [hoodie(2, 1, 2, 2, 2, 2), 13]], 250, 4100)).join('');
+  const belts = BELTS.tries.map((_, ti) => block(BELTS, ti, hoodie(1, 1, 1, 1, 0, 0), [[hoodie(0, 1, 0, 0, 1, 1), 1], [hoodie(1, 1, 1, 1, 0, 2), 10], [hoodie(2, 1, 2, 2, 2, 0), 13]], 720, 4200)).join('');
+  // every hat, with each answer to questions 4 and 6; brims, patterns and chests turn so each row has all of them
+  const names = ['Bobble hat', 'Tall hat', 'Nightcap'], rowTop = (r) => 1330 + r * 250;
+  const rows = names.map((name, r) => {
+    const pids = Array.from({ length: 9 }, (_, c) => add(hoodie(r, Math.floor(c / 3), c % 3, (c + r) % 3, (c + 2 * r) % 3, (2 * c + r) % 3), (r * 9 + c) % 16));
+    return `<div class="hd-name p-paint" style="top:${rowTop(r) + 120}px">${esc(name)}</div>
+      <p-chain players="${pids.join(' ')}" seed="${4300 + r * 7}" tilt="0.15" style="top:${rowTop(r) + 62}px;width:${9 * Paper.CW}px"></p-chain>`;
+  }).join('');
+  Paper.setPlayers(players);
+  return { height: rowTop(3) + 40, html: `<div class="p-scene hd" style="--candle-x:24%;--candle-y:8%">
+  <p-word class="p-title" seed="47">The hoodie</p-word>
+  <div class="hd-lead p-paint">Whatever's clean. The hood lies down behind the neck, with its inside showing, and its strings hang from under the chin. The three small ones are at their real size in the lobby. On straw is the one to use.</div>
+  <div class="hd-sec p-paint" style="top:220px">The hood</div>
+  ${hoods}
+  <div class="hd-sec p-paint" style="top:690px">Reject non-essential, on a hoodie</div>
+  ${belts}
+  <div class="hd-sec p-paint" style="top:1160px">Every hat, with each answer to questions 4 and 6</div>
+  <div class="hd-lead p-paint soft" style="top:1216px">From the left, three with cookies, three with a belt and three with a scarf. In each three come a beard, braids and a moustache. Each row has every brim.</div>
+  <div class="hd-grid">${rows}</div>
 </div>` };
 }
 
@@ -313,12 +365,12 @@ function check(a) {
     }
     // a glued part over a cut hides the cut (the cookies in a hoodie pocket are meant to)
     for (const g of p.glued) {
-      if (g.overHole) continue;
-      for (const poly of g.polys) for (const hole of p.holes) {
+      for (const poly of g.polys) for (const [hi, hole] of p.holes.entries()) {
+        if (g.overHole && g.overHole.includes(p.holeKinds[hi])) continue;
         const box = meet(Paper.bbox([poly]), Paper.bbox([hole]));
         if (box.x1 <= box.x0 || box.y1 <= box.y0) continue;
         const area = sample(box, 0.5, (pt) => Doll.inside(pt, poly) && Doll.inside(pt, hole));
-        if (area > 1.5) problems.push(`the ${g.kind} covers ${area.toFixed(1)} of a cut`);
+        if (area > 1.5) problems.push(`the ${g.kind} covers ${area.toFixed(1)} of the ${p.holeKinds[hi]} cut`);
       }
     }
     // every cut is in the paper, with paper all round it
@@ -417,6 +469,7 @@ function faceCheck(scene) {
 const BOARDS = {
   looks: { kind: 'tv', tall: true, name: 'The 21 looks', about: 'One row a question, with the tonttu that only that answer changes.', build: looks },
   clashes: { kind: 'tv', tall: true, name: 'Where parts meet', about: 'Two parts alone, then both on one tonttu.', build: clashes },
+  hoodie: { kind: 'tv', tall: true, name: 'The hoodie', about: 'Its hood, the belt on a hoodie, and every hat with each answer to questions 4 and 6.', build: hoodieBoard },
   chain: { kind: 'tv', name: 'The lobby chain', about: 'Sixteen at random, at their real size, with names. Open it at 720 wide for the sofa.', build: chain, after: placeTags },
   faces: { kind: 'tv', name: 'Small faces', about: 'Tokens and name tags for the same sixteen.', build: faces, ready: faceCheck },
   twins: { kind: 'tv', name: 'Hash collision', about: 'Two players who answered the same.', build: twins },
