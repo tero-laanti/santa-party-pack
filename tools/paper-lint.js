@@ -69,6 +69,8 @@ const CONVERTED = [
   'public/rounds/memory*',
   'public/rounds/casino*',
   'public/rounds/derby*',
+  'public/rounds/wishes*',
+  'public/rounds/chain*',
 ];
 // =============================================================================
 
