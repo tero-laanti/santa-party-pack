@@ -20,8 +20,12 @@ const { RNG, hash, DEG, env } = Paper;
 // How high a piece lies and how far off square it may rest (tokens.css).
 const LIFT = { glued: Paper.num('--lift-glued', 1.2), tag: Paper.num('--lift-tag', 2), sheet: Paper.num('--lift-sheet', 2.8) };
 const TILT = { piece: Paper.num('--tilt', 2), sticker: Paper.num('--tilt-sticker', 4), stamp: Paper.num('--tilt-stamp', 6) };
-// What a result did to the score, as a paper. Red is for points taken away and for nothing else.
-const TONES = { win: 'straw', loss: 'lingon', plain: 'birch' };
+// What a result did to the score, as a paper. A gain is straw.
+// What a round took away is a plain slip with a torn end: right and wrong have no colours.
+// --loss-paper, or ?loss=lingon, tries the lingonberry one.
+const LOSS = Paper.choice('loss', '--loss-paper', ['birch', 'lingon']);
+if (LOSS === 'lingon') document.documentElement.classList.add('loss-lingon');
+const TONES = { win: 'straw', loss: LOSS, plain: 'birch' };
 // motion.js and shapes.js are separate files. A page that leaves one out still gets its pieces, at rest.
 const moves = () => (typeof Motion !== 'undefined' ? Motion : null);
 const shapes = () => (typeof Shapes !== 'undefined' ? Shapes : null);
@@ -173,9 +177,9 @@ class Piece extends HTMLElement {
   repaint() { request(this); return painted(); }
 }
 
-/* <p-sheet paper tone seed lift tilt torn cut fold dull> A cut rectangle: the join sheet, a question
+/* <p-sheet paper seed lift tilt torn cut fold dull> A cut rectangle: the join sheet, a question
    strip, a note, a slip. paper: birch (the default), straw, lingon, spruce, night or snow.
-   tone: win, loss or plain picks the paper for a result. torn: the right end is torn, not cut.
+   torn: the right end is torn, not cut.
    torn="left": the left end is, for the other half of a strip that was torn in two.
    cut="8": the corners are clipped by 8 px. fold="0.5": folded once, half way down. dull: a slip
    that is done with. lift and tilt: how high it lies and how many degrees off square. */
@@ -192,25 +196,31 @@ class PSheet extends Piece {
       sh.tear = sh.tear.map(([x, y]) => [w - x, y]);
     }
     const fold = num(this, 'fold', 0);
-    const k = sh.k || 1;
-    const inside = sh.tear ? (g) => {   // where it tore, the white inside of the sheet shows
-      const Rt = RNG(this._seed + 5);
-      g.save(); g.lineJoin = 'round';
-      g.strokeStyle = Paper.rgba('--light-rgb', 0.55); g.lineWidth = 9 * k; g.beginPath(); sh.tear.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
-      g.strokeStyle = Paper.rgba('--light-rgb', 0.5); g.lineWidth = 4 * k; g.beginPath(); sh.tear.forEach((p, i) => (i ? g.lineTo(p[0] + Rt.sym(1.5 * k), p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
-      g.restore();
-    } : fold ? (g) => {   // folded once: the lower part leans away from the light
+    const inside = sh.tear ? tearInside(sh, this._seed + 5) : fold ? (g) => {   // folded once: the lower part leans away from the light
       const fy = h * fold, line = phone ? 0.5 : 1;
       g.fillStyle = Paper.rgba('--shade-rgb', 0.09); g.fillRect(-4, fy, w + 8, h - fy + 4);
       g.fillStyle = Paper.rgba('--shade-rgb', 0.35); g.fillRect(-4, fy - line / 2, w + 8, line);
       g.fillStyle = Paper.rgba('--light-rgb', 0.75); g.fillRect(-4, fy + line / 2, w + 8, line * 0.8);
     } : null;
+    this._polys = sh.polys;
     this.put(Paper.paintPiece([{
       polys: sh.polys, paper: this.paper, seed: this._seed + 1, grainRot: 0, inside,
       lift: num(this, 'lift', phone ? 1.5 : big ? LIFT.sheet : 2.2), curl: big ? R.sym(0.3) : 0, curlPivot: [0, 0],
       ao: phone ? 0.16 : 0.18, aoBlur: phone ? 5 : big ? 10 : 6, wave: 0.045, tone: this.hasAttribute('dull') ? Paper.rgba('--shade-rgb', 0.08) : null,
     }], this.light()));
   }
+}
+
+// Where a piece tore, the white inside of the paper shows along the tear.
+function tearInside(sh, seed) {
+  const k = sh.k || 1;
+  return (g) => {
+    const Rt = RNG(seed);
+    g.save(); g.lineJoin = 'round';
+    g.strokeStyle = Paper.rgba('--light-rgb', 0.55); g.lineWidth = 9 * k; g.beginPath(); sh.tear.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
+    g.strokeStyle = Paper.rgba('--light-rgb', 0.5); g.lineWidth = 4 * k; g.beginPath(); sh.tear.forEach((p, i) => (i ? g.lineTo(p[0] + Rt.sym(1.5 * k), p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
+    g.restore();
+  };
 }
 
 /* <p-tag player paper off dimmable> A gift tag with a hole. player adds that player's hat at the hole end.
@@ -299,7 +309,7 @@ class PHat extends Piece {
   rest() { return this.restFor(this.hasAttribute('lying')); }
   paint() {
     const k = this._w / 46;
-    const made = Paper.hatLayers({ ...this._o, k, x: 23 * k, y: 56 * k, seed: this._seed + 745, lift: env.kind === 'phone' ? 1 : 1.5 * Math.min(1.2, Math.max(0.6, k)), ao: 0.1, aoBlur: Math.max(1.6, 4 * Math.min(1, k)), edge: Math.min(env.edge, k * 1.25 * env.edge) });
+    const made = Paper.hatLayers({ ...this._o, k, x: 23 * k, y: 56 * k, seed: this._seed + 745, lift: env.kind === 'phone' ? 1 : 1.5 * Math.min(1.2, Math.max(0.6, k)), ao: this.classList.contains('p-tag-hat') ? 0.24 : 0.1, aoBlur: Math.max(1.6, 4 * Math.min(1, k)), edge: Math.min(env.edge, k * 1.25 * env.edge) });
     this.put(Paper.paintPiece(made.layers, this.light()));
   }
 }
@@ -338,13 +348,15 @@ class PToken extends Piece {
 }
 
 /* <p-sticker tone> A small straw label such as "+100": what a player got since the last scoreboard.
-   tone="loss", or class="loss", is the red one for points taken away. Nothing else is red. */
+   tone="loss", or class="loss": what a round took away. It is a plain slip with a torn end, because
+   right and wrong have no colours. --loss-paper, or ?loss=lingon, makes it lingonberry. */
 class PSticker extends Piece {
   build() { if (this.classList.contains('loss') && !this.hasAttribute('tone')) this.setAttribute('tone', 'loss'); this.tiltFrom(TILT.sticker * 0.875); }
   paint() {
     const R = RNG(this._seed + 8600), w = this._w, h = this._h, c = Math.min(9, h * 0.15);
-    const pts = Paper.snip([[c, 0], [w - c, 0], [w, c], [w, h - c], [w - c, h], [c, h], [0, h - c], [0, c]], R, { bite: 100, wob: 0.5, jit: 0.9 });
-    this.put(Paper.paintPiece([{ polys: [pts], paper: this.paper, lift: 1.8, ao: 0.12, aoBlur: 5, seed: this._seed + 1, grainRot: 0, wave: 0.05 }], this.light()));
+    const torn = this.getAttribute('tone') === 'loss' ? Paper.sheetShape(w, h, R, { torn: true, bite: 100, jit: 0.9 }) : null;
+    const polys = torn ? torn.polys : [Paper.snip([[c, 0], [w - c, 0], [w, c], [w, h - c], [w - c, h], [c, h], [0, h - c], [0, c]], R, { bite: 100, wob: 0.5, jit: 0.9 })];
+    this.put(Paper.paintPiece([{ polys, paper: this.paper, lift: 1.8, ao: 0.12, aoBlur: 5, seed: this._seed + 1, grainRot: 0, wave: 0.05, inside: torn ? tearInside(torn, this._seed + 5) : null }], this.light()));
   }
 }
 PSticker.paper = 'straw';
@@ -352,6 +364,7 @@ PSticker.paper = 'straw';
 /* <p-word size paper lift> Cut letters, for titles and for one big number. Each letter is traced from the
    heading font and cut by hand, and is its own small piece. Until that has happened the word is plain
    text in the same font. size: the letter height in px (or set font-size in CSS). paper: birch, straw or lingon.
+   Lingon letters belong on a birch sheet: on the night table they are too dark to read.
    word.text = '12' cuts it again. word.pretrace('0123456789') traces letters it may need later. */
 class PWord extends Piece {
   build() {
@@ -389,7 +402,7 @@ class PWord extends Piece {
   }
   paint() {
     const { size, family, weight } = this._font, phone = env.kind === 'phone';
-    const R = RNG(this._seed + 9), k = size / 82;
+    const R = RNG(this._seed + 9), k = size / 82, near = Math.max(0.5, Math.min(1, k));   // a small letter casts a thinner shadow
     const cutting = phone ? { eps: 1.2, bite: 60, wob: 0.5, jit: 0.4, tilt: 2.6, dy: 1 } : { eps: 1.7, bite: 400, wob: 0, jit: 0.5, tilt: 3, dy: 2.5 * Math.min(1.4, k) };
     this._letters.forEach((s, i) => {
       const [x, y] = this._spots[i], ch = s.textContent;
@@ -398,7 +411,7 @@ class PWord extends Piece {
       for (const old of s.querySelectorAll('canvas')) { old.remove(); old.width = 0; old.height = 0; }
       if (!polys.length) return;
       const made = Paper.paintPiece([{
-        polys, paper: this.paper, lift: num(this, 'lift', phone ? 1.9 : LIFT.glued + 0.2 + (size > 100 ? 0.3 : 0)), ao: phone ? 0.18 : 0.1, aoBlur: 5, wave: 0.05, seed: (this._seed + 9) * 31 + i * 7,
+        polys, paper: this.paper, lift: num(this, 'lift', phone ? 1.9 : (LIFT.glued + 0.2 + (size > 100 ? 0.3 : 0)) * near), ao: phone ? 0.18 : 0.1, aoBlur: phone ? 5 : 5 * near, wave: 0.05, seed: (this._seed + 9) * 31 + i * 7,
       }], Paper.lightIn(this._ox + x, this._oy + y + size / 2, this.rot));
       s.prepend(made.shadow, made.face);
     });
@@ -670,7 +683,7 @@ class PElf extends PChain {
    (the minus and plus of a number). main: the one big action of a screen, a straw strip across the
    whole width. second: a smaller birch button for another action, never under 48 px high.
    It is a button to the keyboard and to a screen reader, and it goes down under a thumb.
-   Listen for click. disabled: it does nothing and looks it. */
+   Listen for click. disabled: it does nothing and lies in the shade, with its word still in ink. */
 class PKey extends PSheet {
   build() {
     if (!this.hasAttribute('role')) this.setAttribute('role', 'button');
@@ -682,6 +695,13 @@ class PKey extends PSheet {
     this.addEventListener('click', (e) => { if (this.off) e.stopImmediatePropagation(); }, true);
   }
   get off() { return this.hasAttribute('disabled') || this.getAttribute('aria-disabled') === 'true'; }
+  // The shade of a key that cannot be pressed: a flat sheet over the face, shown and hidden by opacity alone.
+  paint() {
+    super.paint();
+    for (const old of this.querySelectorAll(':scope > .p-dim')) old.remove();
+    const face = this.querySelector(':scope > .p-face');
+    if (face && this._polys) face.after(dimOver(this._polys));
+  }
   get paper() { return this.getAttribute('paper') || (this.hasAttribute('main') ? 'straw' : 'birch'); }
 }
 

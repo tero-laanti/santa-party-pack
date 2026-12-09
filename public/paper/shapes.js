@@ -13,7 +13,8 @@
    time it is used. Nothing here is a picture file.
 
    A part is [paper, path, options]. paper: one of the five papers, snow, or any
-   colour. path: SVG path data in the shape's own box. options: s (the part is a
+   colour. Night is the table, so a shape has to read without it: a dark detail
+   is small and glued on pale paper, or it is a hole the table shows through. path: SVG path data in the shape's own box. options: s (the part is a
    line this thick, not a filled outline), cap, dash, eo (the path has holes),
    lift (how high this part lies).
 
@@ -21,6 +22,7 @@
 const Shapes = (() => {
 'use strict';
 const { RNG, hash } = Paper;
+const INK = Paper.token('--ink');   // coal is the one black thing: it shows by its pale facets
 const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 const oval = (x, y, rx, ry) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
 const star = (x, y, r1, r2, n) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? r2 : r1; d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`; } return d + 'Z'; };
@@ -63,10 +65,11 @@ const LIB = {
   ] },
   presents: { w: 104, h: 100, parts: [
     ['lingon', 'M6 58L46 56L46 96L6 96Z'],
-    ['spruce', 'M50 48L98 50L98 96L50 96Z'],
-    ['birch', 'M28 20L70 22L70 56L28 56Z'],
-    ['straw', 'M22 57L30 57L30 96L22 96ZM70 49L79 49L79 96L70 96ZM45 21L53 21L53 56L45 56Z', { lift: 0.9 }],
-    ['straw', 'M49 21L36 8L32 18ZM49 21L62 8L66 18Z', { lift: 1.2 }],
+    ['birch', 'M50 48L98 50L98 96L50 96Z'],
+    ['straw', 'M28 20L70 22L70 56L28 56Z'],
+    ['straw', 'M22 57L30 57L30 96L22 96ZM70 49L79 49L79 96L70 96Z', { lift: 0.9 }],
+    ['lingon', 'M45 21L53 21L53 56L45 56Z', { lift: 0.9 }],
+    ['lingon', 'M49 21L36 8L32 18ZM49 21L62 8L66 18Z', { lift: 1.2 }],
   ] },
   spruce: { w: 100, h: 104, parts: [
     ['straw', 'M43 88L57 88L58 102L42 102Z'],
@@ -95,7 +98,7 @@ const LIB = {
   ] },
   envelope: { w: 104, h: 76, parts: [
     ['birch', 'M5 8L99 6L100 70L4 71Z'],
-    ['snow', 'M6 8L52 44L98 7Z', { lift: 1.4 }],
+    ['birch', 'M6 8L52 44L98 7Z', { lift: 1.6 }],
     ['lingon', circle(52, 40, 7), { lift: 1 }],
   ] },
   chimney: { w: 80, h: 104, parts: [
@@ -132,8 +135,8 @@ const LIB = {
     ['birch', 'M6 60L98 59L102 73L2 74Z', { lift: 1.6 }],
   ] },
   can: { w: 64, h: 104, parts: [
-    ['snow', 'M14 8L50 8L55 15L55 92L50 99L14 99L9 92L9 15Z'],
-    ['night', 'M9 34L55 33L55 74L9 75Z', { lift: 0.8 }],
+    ['birch', 'M14 8L50 8L55 15L55 92L50 99L14 99L9 92L9 15Z'],
+    ['lingon', 'M9 34L55 33L55 74L9 75Z', { lift: 0.8 }],
     ['straw', 'M22 46L42 46L32 64Z', { lift: 0.7 }],
   ] },
   spoon: { w: 50, h: 110, parts: [['snow', 'M25 4C39 4 43 22 39 33C36 41 29 43 28.5 48L30 100C30 107 20 107 20 100L21.5 48C21 43 14 41 11 33C7 22 11 4 25 4Z']] },
@@ -149,7 +152,7 @@ const LIB = {
     ['straw', `M34 18L84 8L84 22L40 31L40 80L34 80Z M78 14L84 14L84 70L78 70Z ${oval(27, 80, 13, 10)}${oval(71, 70, 13, 10)}`],
   ] },
   reel: { w: 110, h: 104, parts: [
-    ['night', 'M70 80L104 86L102 100L60 94Z'],
+    ['straw', 'M70 80L104 86L102 100L60 94Z'],
     ['birch', `${circle(50, 50, 44)}${circle(50, 50, 6)}${circle(50, 24, 10)}${circle(74.7, 42, 10)}${circle(65.3, 71, 10)}${circle(34.7, 71, 10)}${circle(25.3, 42, 10)}`, { eo: true }],
   ] },
   keyboard: { w: 104, h: 104, parts: [['birch', `M3 31L101 29L101 75L3 76Z${keys()}`, { eo: true }]] },
@@ -157,9 +160,10 @@ const LIB = {
 
   /* ---- Merge, Rooftop Run and Derby ---- */
   coal: { w: 100, h: 92, parts: [
-    ['night', 'M22 38L42 14L68 16L90 40L83 72L56 86L27 80L11 60Z'],
-    ['birch', 'M42 28L62 25L52 38Z', { lift: 0.7 }],
-    ['birch', 'M66 52L77 49L72 61Z', { lift: 0.7 }],
+    [INK, 'M22 38L42 14L68 16L90 40L83 72L56 86L27 80L11 60Z'],
+    ['birch', 'M26 39L43 19L55 31L38 48Z', { lift: 0.7 }],
+    ['birch', 'M61 21L68 21L85 40L72 36Z', { lift: 0.7 }],
+    ['birch', 'M45 60L62 56L55 73Z', { lift: 0.7 }],
   ] },
   gem: { w: 100, h: 92, parts: [
     ['lingon', 'M9 34L91 33L50 88Z'],
@@ -200,9 +204,9 @@ const LIB = {
   ] },
   ruler: { w: 104, h: 104, parts: [['straw', `M2 37L100 35L101 65L3 67Z${marks()}`, { eo: true }]] },
   weight: { w: 100, h: 100, parts: [
-    ['spruce', `${circle(50, 20, 15)}${circle(50, 20, 7)}`, { eo: true }],
-    ['spruce', 'M38 32L62 32L66 44L80 44L94 96L6 96L20 44L34 44Z', { lift: 2 }],
-    ['birch', 'M35 62L65 61L66 80L34 81Z', { lift: 0.8 }],
+    ['birch', `${circle(50, 20, 15)}${circle(50, 20, 7)}`, { eo: true }],
+    ['birch', 'M38 32L62 32L66 44L80 44L94 96L6 96L20 44L34 44Z', { lift: 2 }],
+    ['straw', 'M35 62L65 61L66 80L34 81Z', { lift: 0.8 }],
   ] },
   thermometer: { w: 60, h: 110, parts: [
     ['snow', 'M21 6L39 6L39 64C50 70 53 88 43 98C35 106 21 105 14 96C6 86 10 70 21 64Z'],
@@ -224,7 +228,7 @@ const LIB = {
   ] },
   heart: { w: 100, h: 96, parts: [
     ['straw', 'M50 92L9 46C-1 26 19 7 38 13C44 15 48 20 50 26C52 20 56 15 62 13C81 7 101 26 91 46Z'],
-    ['snow', 'M50 74L24 45C18 33 29 24 39 27C45 29 48 34 50 40C52 34 55 29 61 27C71 24 82 33 76 45Z', { s: 3.2, lift: 0.8 }],
+    ['birch', 'M50 74L24 45C18 33 29 24 39 27C45 29 48 34 50 40C52 34 55 29 61 27C71 24 82 33 76 45Z', { lift: 0.9 }],
   ] },
   pig: { w: 104, h: 96, parts: [
     ['straw', 'M14 50C5 46 6 34 13 38', { s: 3.2, cap: 'round' }],
@@ -255,10 +259,9 @@ const LIB = {
     ['lingon', 'M24 96L24 36A19 19 0 0 1 62 36L62 44', { s: 14.5, dash: [7, 10], lift: 0.7 }],
   ] },
   bug: { w: 100, h: 100, parts: [
-    ['night', 'M24 44L7 35M22 58L4 58M26 72L9 84M76 44L93 35M78 58L96 58M74 72L91 84M42 14L34 3M58 14L66 3', { s: 3.2, cap: 'round' }],
-    ['night', circle(50, 23, 13)],
-    ['lingon', oval(50, 58, 29, 33), { lift: 2 }],
-    ['night', `M48.6 27h2.8v62h-2.8Z${circle(37, 46, 5.5)}${circle(63, 46, 5.5)}${circle(35, 68, 5.5)}${circle(65, 68, 5.5)}`, { lift: 0.6 }],
+    ['birch', 'M26 44L7 35M24 58L4 58M28 72L9 84M74 44L93 35M76 58L96 58M72 72L91 84M43 15L34 3M57 15L66 3', { s: 5 }],
+    ['birch', circle(50, 23, 13)],
+    ['lingon', `${oval(50, 58, 29, 33)}${circle(37, 46, 5.5)}${circle(63, 46, 5.5)}${circle(35, 68, 5.5)}${circle(65, 68, 5.5)}`, { eo: true, lift: 2 }],
   ] },
 };
 

@@ -93,7 +93,7 @@ p-sheet, p-tag, p-sticker, p-token, p-hat, p-word, p-cord, p-chain, p-elf, p-tim
 p-sheet { background: var(--birch); color: var(--ink); }
 p-sheet[paper="straw"], p-sheet[tone="win"] { background: var(--straw); }
 p-sheet[paper="spruce"] { background: var(--spruce); color: var(--pale); }
-p-sheet[paper="lingon"], p-sheet[tone="loss"] { background: var(--lingon); color: var(--pale); }
+p-sheet[paper="lingon"], html.loss-lingon p-sheet[tone="loss"] { background: var(--lingon); color: var(--pale); }
 p-sheet[paper="night"] { background: var(--night); color: var(--pale); }
 p-sheet[paper="snow"] { background: var(--snow); }
 
@@ -112,12 +112,13 @@ p-tag {
 }
 p-tag[paper="straw"] { background: var(--straw); }
 p-tag > .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: 14px; padding: 0.12em 0; }
-p-tag > .total { flex: none; font-size: var(--tv-total); padding-left: 16px; }
+p-tag > .total { flex: none; font-size: var(--tv-total); padding-left: 30px; }
 /* what the round added lies across the end of the tag, in a column of its own */
 p-tag > .plus { position: absolute; left: 100%; top: 0; bottom: 0; width: 116px; display: flex; align-items: center; justify-content: center; }
 /* the same sticker written straight into the tag, with nothing around it */
 p-tag > p-sticker { position: absolute; left: calc(100% + 6px); top: calc(50% - 30px); }
-.p-table.phone p-tag > p-sticker { top: calc(50% - 17px); }
+/* on a phone there is no room beside a tag, so the sticker lies on its end */
+.p-table.phone p-tag > p-sticker { left: auto; right: 9px; top: calc(50% - 17px); }
 p-tag > .p-tag-hat { flex: none; --lie-x: -2px; --lie-y: -5px; --lie-k: 1; --hop: 12px; }
 /* eight players or fewer: one cord of taller tags with bigger names */
 p-tag.large { width: var(--tv-tag-large-w); height: var(--tv-tag-large-h); --hat: 1.3; font-size: var(--tv-name-large); padding-left: 52px; }
@@ -128,10 +129,9 @@ p-tag.small > .name { flex: none; overflow: visible; margin-left: 11px; }
 .p-table.phone p-tag { width: auto; height: var(--ph-second-h); padding: 0 12px 0 28px; --hat: 0.62; font-size: var(--body); }
 .p-table.phone p-tag > .name { margin-left: 8px; }
 .p-table.phone p-tag > .total { font-size: var(--body); padding-left: 8px; }
-/* a tag that is not counted yet is dim, and brightens by opacity alone */
+/* a tag that is not counted yet lies in the shade, and brightens by opacity alone. Its name stays ink. */
 .p-dim { opacity: 0; }
 p-tag[off] > .p-dim, p-token:not([on]) > .p-dim, p-token[away] > .p-dim { opacity: 1; }
-p-tag[off] > .name { opacity: 0.62; }
 
 /* ---------- hat ---------- */
 p-hat {
@@ -157,7 +157,7 @@ p-token {
 }
 p-token .p-initials { padding-top: 0.42em; }
 p-token .p-initials.two { font-size: var(--tv-initial-two); letter-spacing: -0.03em; }
-p-token:not([on]) .p-initials, p-token[away] .p-initials { opacity: 0.55; }
+p-token:not([on]) .p-initials, p-token[away] .p-initials { opacity: 0.82; }
 p-token > .p-token-hat {
   position: absolute;
   left: calc(50% - 23px * var(--hat) + 1px);
@@ -180,8 +180,9 @@ p-sticker {
   background: var(--straw);
   white-space: nowrap;
 }
-/* What a round took away. The only red sticker: red is for losses and for nothing else. */
-p-sticker.loss, p-sticker[tone="loss"] { color: var(--pale); background: var(--lingon); }
+/* What a round took away: a plain slip with a torn end. Right and wrong have no colours. */
+p-sticker.loss, p-sticker[tone="loss"] { background: var(--birch); }
+html.loss-lingon p-sticker.loss, html.loss-lingon p-sticker[tone="loss"] { color: var(--pale); background: var(--lingon); }
 .p-table.phone p-sticker { height: 34px; padding: 0 10px; font-size: var(--body); }
 
 /* ---------- cut letters ---------- */
@@ -191,10 +192,15 @@ p-word {
   color: var(--birch);
   white-space: nowrap;
   --gap: -0.03em;
+  /* The box of a word holds the tails and the dots of its letters too, and takes no more room for it.
+     The shipped heading font reaches 0.10 em past the line, above and below. */
+  padding: 0.14em 0;
+  margin: -0.14em 0;
 }
 p-word[paper="lingon"] { color: var(--lingon); }
 p-word[paper="straw"] { color: var(--straw); }
 .p-letter { display: inline-block; position: relative; z-index: 0; margin-right: var(--gap); }
+.p-letter:nth-last-child(2) { margin-right: 0; }   /* the last letter ends the word: only the baseline mark comes after it */
 .p-space { display: inline-block; width: 0.33em; }
 .p-baseline { display: inline-block; width: 0; height: 0; }
 p-word.p-painted .p-letter { color: transparent; }
@@ -263,7 +269,11 @@ p-key {
 p-key[main] { width: auto; height: calc(var(--ph-button-h) * var(--u)); background: var(--straw); }
 /* another action: smaller, and never under 48 px high */
 p-key[second] { width: auto; min-width: 120px; height: var(--ph-second-h); padding: 0 14px; font-size: max(var(--ph-floor), calc(var(--ph-body) * var(--u))); }
-p-key[disabled], p-key[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+/* a key that cannot be pressed lies flat in the shade. The paper stays whole and the word stays ink. */
+p-key[disabled], p-key[aria-disabled="true"] { cursor: default; }
+p-key[disabled]:not(.p-painted), p-key[aria-disabled="true"]:not(.p-painted) { opacity: 0.6; }   /* with no canvas there is no shade to lie in */
+p-key[disabled] > .p-dim, p-key[aria-disabled="true"] > .p-dim { opacity: 1; }
+p-key[disabled] > .p-shadow, p-key[aria-disabled="true"] > .p-shadow { opacity: 0.5; }
 /* A key that has the keyboard's attention lies on a strip of pale straw. */
 p-key:focus-visible::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -8px; height: 4px; background: var(--straw-light); }
 /* the minus and the plus of a number, drawn as bars of ink so they are the same weight in both fonts */
