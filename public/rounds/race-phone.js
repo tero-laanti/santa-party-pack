@@ -118,6 +118,9 @@ VIEWS.tap = (view) => {
   const gift = el('gr-shape', { class: 'gr-gift', name: 'gift', seed: '612', 'aria-label': 'Your present' }, hat);
   const box = el('div', { class: 'gr-box' }, gift);
   const pic = el('div', { class: 'gr-pic' }, box);
+  // A buzz needs a page someone has touched: before that Chrome refuses it, and says so in
+  // the console (a phone in the practice page's frame, before its first tap).
+  const buzz = (pattern) => { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(pattern); };
   const commit = mainKey('COMMIT', { seed: 616 });
   commit.classList.add('gr-commit');
   const go = (fn) => { if (built && moving()) painted().then(fn); };
@@ -183,7 +186,7 @@ VIEWS.tap = (view) => {
     live(view.id, tap);
     state = 'sending';
     show();
-    if (navigator.vibrate) navigator.vibrate(25);
+    buzz(25);
     // No word from the TV: send the same tap again. It is still the same moment.
     clearTimeout(retry);
     retry = setTimeout(() => { if (shownId === view.id && state === 'sending') live(view.id, tap); }, 1500);
@@ -193,7 +196,7 @@ VIEWS.tap = (view) => {
     const fresh = v.state !== state || v.state === 'bounced';
     view = v;
     state = v.state;
-    if (state === 'conflict' && navigator.vibrate) navigator.vibrate([80, 60, 80]);
+    if (state === 'conflict') buzz([80, 60, 80]);
     show(fresh);
   };
 
