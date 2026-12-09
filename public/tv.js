@@ -614,7 +614,7 @@ function onMessage(m) {
     setOffline(false);
     showPaper(`<div class="p-scene mv" style="--candle-x:30%;--candle-y:40%">
       <p-word class="p-title" seed="41">This TV moved</p-word>
-      <p-sheet class="mv-note" paper="spruce" tilt="1.1" seed="2203">The game is open in another tab or window. Close this one.</p-sheet>
+      <p-sheet class="mv-note" paper="birch" tilt="1.1" seed="2203">The game is open in another tab or window. Close this one.</p-sheet>
     </div>`);
   } else if (m.t === 'taken') {
     // Another TV owns this room code. Start a fresh room rather than fight over it.

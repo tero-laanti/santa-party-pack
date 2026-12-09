@@ -17,8 +17,10 @@
 #scene.paper { position: absolute; inset: 0; z-index: 1; display: block; padding: 0; gap: 0; }
 #scene.paper > .p-scene { overflow: hidden; }
 /* The foot is as tall as the old foot and the old string of lights together, so an
-   old scene keeps the 886 px it was laid out in. */
-#foot { position: relative; z-index: 2; flex: none; display: block; height: 234px; margin-top: auto; padding: 0; gap: 0; }
+   old scene keeps the 886 px it was laid out in. That puts the row of tokens 20 px into
+   the bottom margin while phones answer. Once the rounds are paper, the foot can be the
+   plan's 250 px (--tv-foot), and the row moves up out of the margin. */
+#foot { position: relative; z-index: 2; flex: none; display: block; height: 194px; margin-top: auto; padding: 0; gap: 0; }
 #keys { z-index: 41; font-weight: 400; line-height: normal; }
 
 /* ---------- the foot, while phones answer ---------- */
