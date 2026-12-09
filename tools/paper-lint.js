@@ -49,6 +49,9 @@ const os = require('os');
 // top of the repo. A * stands for any run of letters, so 'public/rounds/census*'
 // is census.js, census.css and census-phone.js.
 const CONVERTED = [
+  'public/phone.html',
+  'public/phone.js',
+  'public/rounds/lobby-phone.js',
 ];
 // =============================================================================
 

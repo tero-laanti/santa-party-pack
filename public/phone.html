@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Santa's Party Pack</title>
+<!-- The rounds that are not converted yet keep their old look, laid flat on the night table
+     by paper/legacy.css. The frame around them, and the screens of phone.js, are paper. -->
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="rounds/lobby.css">
 <link rel="stylesheet" href="rounds/tonttu.css">
 <link rel="stylesheet" href="rounds/race.css">
 <link rel="stylesheet" href="rounds/stopwatch.css">
@@ -15,42 +16,46 @@
 <link rel="stylesheet" href="rounds/rooftop.css">
 <link rel="stylesheet" href="rounds/casino.css">
 <link rel="stylesheet" href="rounds/derby.css">
+<link rel="stylesheet" href="paper/tokens.css">
+<link rel="stylesheet" href="paper/legacy.css">
+<link rel="stylesheet" href="paper/paper.css">
+<link rel="stylesheet" href="paper/phone-frame.css">
 </head>
-<body class="phone">
-<div class="lights"></div>
-<div class="bar" id="bar" hidden>
-  <span class="bauble" id="me-bauble"><span id="me-initial"></span></span>
-  <span class="who" id="me-name"></span>
-  <button class="chip mission" id="me-mission" hidden>🕵 Mission</button> <!-- voice-ok: the 🕵 mission chip is a deliberate picture -->
-  <span class="score" id="me-score"><b id="me-points"></b><small id="me-rank"></small></span>
-</div>
-<!-- At the top, away from the Send and Done buttons at the bottom of a view. -->
-<div class="hostbar" id="hostbar" hidden>
-  <button class="chip host-me" id="host-me"><span id="host-label">Host</span><small id="host-count"></small></button>
-  <button class="chip go" id="host-start" hidden>Pick rounds and start</button>
-  <button class="chip go" id="host-back" hidden>Back to lobby</button>
-  <button class="chip skip" id="host-skip" hidden>Skip</button>
-  <button class="chip" id="host-end" hidden>End game</button>
-  <button class="chip spy" id="host-tonttu" hidden>🕵 Tonttu!</button> <!-- voice-ok: the host's half of the 🕵 mission chip -->
-</div>
-<!-- Shows while the host has asked for a break after the round in play. -->
-<div class="host-break" id="host-break" hidden>
-  <span class="tick">✓</span>
-  <span class="txt">Break after this round</span>
-  <button class="chip" id="host-break-off">Cancel</button>
-</div>
-<div class="host-note" id="host-note" role="status" hidden></div>
+<body class="phone p-table">
+<!-- Who you are: your hat, your name, your points over your place, and the folded Mission note. -->
+<header class="ph-head" id="bar" hidden>
+  <span class="ph-hatbox" id="me-hatbox"></span>
+  <div class="ph-me ph-paint" id="me-name"></div>
+  <div class="ph-score ph-paint" id="me-score"><b id="me-points"></b><small id="me-rank"></small></div>
+  <p-key second class="ph-mission" id="me-mission" fold="0.74" tilt="1.6" seed="40" aria-label="Hold to see your secret mission" hidden>Mission</p-key>
+</header>
 <main id="main"></main>
-<div class="sheet" id="sheet" hidden></div>
-<div class="secret" id="secret" hidden></div>
-<div class="veil" id="veil" hidden>
-  <div class="big display" id="veil-title"></div>
-  <p class="hint" id="veil-text"></p>
-  <button class="btn" id="veil-btn" hidden>Change room code</button>
+<!-- The host's strip: the Host tab, and what the host may want next. -->
+<div class="ph-host" id="hostbar" hidden>
+  <button class="ph-btn ph-tab" id="host-me" type="button"><p-key second tilt="-1.1" seed="91" role="none" tabindex="-1">Host</p-key></button>
+  <div class="ph-hostinfo" id="host-count"></div>
+  <p-sheet class="ph-asked" id="host-break" paper="straw" tilt="0.6" seed="93" hidden>Break after this round</p-sheet>
+  <button class="ph-btn" id="host-start" type="button" hidden><p-key second tilt="0.8" seed="94" role="none" tabindex="-1">Start</p-key></button>
+  <button class="ph-btn" id="host-back" type="button" hidden><p-key second tilt="0.8" seed="95" role="none" tabindex="-1">Back to lobby</p-key></button>
 </div>
+<p-sheet class="ph-note" id="host-note" paper="straw" tilt="-0.4" seed="97" role="status" hidden></p-sheet>
+<div class="ph-sheet" id="sheet" hidden></div>
+<div class="ph-secret" id="secret" hidden></div>
+<div class="ph-veil" id="veil" hidden>
+  <p-sheet torn tilt="-0.6" seed="410" id="veil-slip">
+    <p-stamp tilt="-4" seed="411" id="veil-stamp">ON HOLD</p-stamp>
+    <div id="veil-title"></div>
+    <p class="ph-soft" id="veil-text"></p>
+  </p-sheet>
+  <button class="ph-btn" id="veil-btn" type="button" hidden><p-key second tilt="0.9" seed="412" role="none" tabindex="-1" id="veil-key">Change room code</p-key></button>
+</div>
+<div class="p-candle"></div>
+<script src="paper/paper.js"></script>
+<script src="paper/doll.js"></script>
+<script src="paper/parts.js"></script>
+<script src="paper/motion.js"></script>
 <script src="stamps.js"></script>
 <script src="draw.js"></script>
-<script src="ornament.js"></script>
 <script src="rounds/rounds.js"></script>
 <script src="rounds/lobby-phone.js"></script>
 <script src="rounds/tonttu-phone.js"></script>
