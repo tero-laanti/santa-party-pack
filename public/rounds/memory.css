@@ -1,85 +1,87 @@
-/* Memory Leak: a picture on the TV, then questions about it on the phones.
-   Every rule here is under a .mem class, so nothing leaks into the other rounds. */
+/* Memory Leak in paper: the TV scenes (memory.js). The phones use the frame's own wait,
+   choice and result screens, so the round has no phone file. Sizes and colours come from
+   public/paper/tokens.css, and the rules card from the round kit. The few that only this
+   round has are the --ml- tokens below, and memory.js reads them with Paper.token and
+   Paper.num. Every class of its own starts with ml-. This file loads before paper.css, so a
+   rule that changes a part names an ml- class, which wins over its element rule. */
 
-.mem { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; }
-
-/* The picture, in a paper frame. 1400x800 plus the frame fits the 836 px tall scene. */
-.mem-frame { position: relative; flex: none; padding: 10px; border-radius: 18px; background: var(--snow); box-shadow: 0 8px 0 var(--shadow); line-height: 0; }
-.mem-pic { display: block; width: 1400px; height: 800px; border-radius: 10px; }
-.mem-pic text { font-family: var(--font-ui); }
-.mem-frame.small .mem-pic { width: 1092px; height: 624px; }
-.mem-show:not(.mem-gc) .mem-frame { animation: mem-in 0.35s ease-out; }
-@keyframes mem-in { from { transform: scale(0.94); opacity: 0; } }
-
-/* Loading: a countdown. */
-.mem-load { gap: 22px; }
-.mem-file { font: 500 36px ui-monospace, Menlo, Consolas, monospace; color: var(--ice); }
-.mem-num { font: 600 280px var(--font-ui); line-height: 0.9; color: var(--gold); text-shadow: 0 10px 0 var(--shadow); animation: mem-num 0.85s ease-out both; }
-@keyframes mem-num { from { transform: scale(1.7); opacity: 0; } 35% { transform: scale(1); opacity: 1; } }
-
-/* Garbage collected: a glitch, then the picture is freed block by block. */
-.mem-pic.mem-glitch { animation: mem-glitch 1.3s steps(1, end) forwards; }
-@keyframes mem-glitch {
-  0% { transform: none; filter: none; }
-  8% { transform: translate(-18px, 6px) skewX(7deg); filter: hue-rotate(110deg) saturate(2.4); }
-  16% { transform: translate(14px, -5px); filter: invert(1); }
-  24% { transform: translate(-9px, 2px) skewX(-5deg); filter: hue-rotate(-80deg) contrast(1.7); }
-  32% { transform: translate(6px, 0); filter: none; }
-  40% { transform: none; filter: grayscale(0.6); animation-timing-function: linear; }
-  100% { transform: none; filter: grayscale(1) brightness(0.45); }
+:root {
+  --ml-black: #26262c;     /* a black cat, a chalkboard, a top hat: a paper darker than the night table */
+  --ml-brown: #8a5a2b;     /* a brown cat, the teddy bears */
+  --ml-reveal: 0.9;        /* the picture in the reveal, against its size while it was shown */
+  --ml-who-pitch: 140px;   /* one row of tokens under the answers, hats and all */
+  --ml-dim: 0.48;          /* how bright the reveal leaves everything but the answer */
+  --ml-tag-w: 820px;       /* a tag of the memory dump */
+  /* The craft papers of the pictures: the colours a question asks about, kept apart from the
+     players' hat colours, which are for hats on the table only. */
+  --ml-green: #5f8c46;
+  --ml-blue: #4f83b3;
+  --ml-purple: #7a5ea6;
+  --ml-yellow: #e3c14e;
+  --ml-orange: #d0702e;
+  --ml-pink: #d4889f;
 }
-.mem-blocks { position: absolute; inset: 10px; display: grid; grid-template-columns: repeat(14, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 10px; overflow: hidden; }
-.mem-blocks i { background: var(--night); opacity: 0; animation: mem-free 0.25s var(--d, 0.5s) forwards; }
-@keyframes mem-free { to { opacity: 1; } }
-.mem-freed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; line-height: 1.1; opacity: 0; animation: mem-fade 0.3s 1.1s forwards; }
-.mem-freed b { font: 600 84px var(--font-ui); color: var(--gold); text-shadow: 0 6px 0 var(--shadow); }
-.mem-freed code { font: 500 40px ui-monospace, Menlo, Consolas, monospace; color: var(--ice); }
-@keyframes mem-fade { to { opacity: 1; } }
 
-/* A question. */
-.mem-tag { font-size: 32px; font-weight: 600; color: var(--gold); letter-spacing: 0.5px; }
-.mem .card.mem-prompt { max-width: 1500px; padding: 40px 60px; font-size: 64px; font-weight: 500; line-height: 1.2; animation: pop 0.3s ease-out; }
-.mem-opts { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 400px)); gap: 24px; justify-content: center; width: 100%; }
-.mem .card.mem-opt { display: flex; align-items: center; justify-content: center; min-height: 112px; padding: 20px 22px; font-size: 46px; font-weight: 600; line-height: 1.15; animation: pop 0.3s ease-out both; }
-.mem .card.mem-opt:nth-child(2) { animation-delay: 0.06s; }
-.mem .card.mem-opt:nth-child(3) { animation-delay: 0.12s; }
-.mem .card.mem-opt:nth-child(4) { animation-delay: 0.18s; }
-.mem-hint { font-size: 34px; color: var(--snow-2); }
+/* ---------- TV: a picture ---------- */
+/* A picture is 1232 by 704 px of pieces laid straight on the table: memory.js places each. */
+.ml-pic { position: absolute; left: 0; top: 0; }
+.ml-pic > *, .ml-over > ml-cut { position: absolute; }
+ml-cut { display: block; position: absolute; z-index: 0; box-sizing: border-box; }
+/* the words printed on a piece: a pennant, a sign, the sleigh */
+.ml-t { position: absolute; transform: translate(-50%, -50%); font: 700 1em/1 var(--font-text); white-space: nowrap; letter-spacing: 0.02em; }
+.ml-t.ink { color: var(--ink); }
+.ml-t.pale { color: var(--pale); }
+.ml-t.cut { font-family: var(--font-cut); }
+/* a picture still to come is cut here, out of sight, where it will lie */
+.ml-keep { position: absolute; width: 1232px; height: 704px; opacity: 0.001; pointer-events: none; }
 
-/* The answer: the picture again, lit where the answer was. */
-.mem.mem-rev { flex-direction: row; gap: 32px; }
-.mem-side { flex: none; width: 620px; display: flex; flex-direction: column; gap: 14px; text-align: left; }
-.mem-side .mem-tag { font-size: 30px; }
-.mem-q { font-size: 38px; line-height: 1.2; color: var(--snow); }
-.mem .card.mem-answer { display: flex; align-items: center; gap: 18px; padding: 14px 26px; font-size: 54px; font-weight: 600; line-height: 1.1; background: var(--gold); color: var(--ink); animation: pop 0.35s ease-out; }
-.mem-answer .tick { flex: none; font-size: 0.8em; color: var(--green-2); }
-.mem-tally { display: flex; flex-direction: column; gap: 8px; }
-.mem-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 5px 20px; border-radius: 12px; background: rgba(246, 241, 231, 0.1); font-size: 34px; color: var(--snow-2); }
-.mem-row span { min-width: 0; overflow-wrap: anywhere; }
-.mem-row b { flex: none; font-weight: 600; }
-.mem-row.right { background: var(--green); color: var(--snow); font-weight: 600; }
-.mem-got { font-size: 38px; color: var(--snow); }
-.mem-got b { color: var(--gold); }
-.mem-who { display: flex; flex-wrap: wrap; gap: 10px; min-height: 48px; padding-top: 4px; }
-.mem-who .bauble { font-size: 44px; animation: pop 0.3s ease-out both; }
-.mem-ring { animation: mem-march 1.2s linear infinite; }
-@keyframes mem-march { to { stroke-dashoffset: -60; } }
-.mem-stamp { transform-box: fill-box; transform-origin: center; animation: mem-stamp 0.4s 0.3s ease-out both; }
-@keyframes mem-stamp { from { transform: scale(2.4); opacity: 0; } }
+/* ---------- TV: loading ---------- */
+/* Where the picture lies: under the title, in the middle, clear of the foot. */
+.ml-box { position: absolute; width: 1232px; height: 704px; }
+.ml-count, .ml-gc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ml-file { font-size: var(--tv-note); line-height: 1.15; letter-spacing: 0.02em; }
+.ml-num { margin: 10px 0 0; font-size: var(--tv-numeral); line-height: 0.8; padding: 0 0 0.05em; }
+.ml-eyes { margin-top: 34px; font-size: var(--tv-seconds); line-height: 1.15; }
+/* the garbage collector's slip */
+.ml-gc { pointer-events: none; }
+.ml-slip { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 40px 64px 36px; }
+.ml-slip p-stamp { font-size: 52px; }
+.ml-bytes { font-size: var(--tv-note); line-height: 1.15; }
 
-/* The memory dump at the end. */
-.mem.mem-dump { gap: 18px; }
-.mem-dump .tv-title { font-size: 84px; }
-.mem-heap { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), auto); grid-auto-flow: column; gap: 8px 28px; width: min(100%, calc(var(--cols, 1) * 880px)); }
-.mem .card.mem-line { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 5px 22px; font-size: 34px; text-align: left; animation: pop 0.3s ease-out both; }
-.mem-line .bauble { font-size: 44px; }
-.mem-line .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; font-weight: 500; }
-.mem-line > b { flex: none; min-width: 2.8em; text-align: right; font-weight: 600; }
-.mem .card.mem-line.top { background: var(--gold); }
-.mem-cells { flex: none; display: flex; gap: 5px; }
-.mem-cells i { width: 22px; height: 30px; border-radius: 4px; background: #c9c1af; }
-.mem-cells i.ok { background: var(--green); }
-.mem-cells i.bad { background: var(--red); }
-.mem-cells i.off { background: transparent; box-shadow: inset 0 0 0 2px #b9b19f; }
-.mem-verdict { font-size: 36px; line-height: 1.3; color: var(--snow); }
-.mem-verdict b { color: var(--gold); }
+/* ---------- TV: a question ---------- */
+/* The question on a torn birch strip across the top, as a Census question lies. */
+.ml-q { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; align-items: center; min-height: 118px; padding: 18px 34px 18px 46px; font-size: var(--tv-question); line-height: 1.2; }
+.ml-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+/* The answers on birch slips down the left; memory.js sets each one's top. */
+.ml-opts { position: absolute; left: 64px; width: 620px; }
+.ml-opt { position: absolute; left: 0; width: 620px; height: 76px; display: flex; align-items: center; padding: 0 28px 0 34px; font-size: 52px; line-height: 1; white-space: nowrap; }
+.ml-ot { flex: 1 1 auto; min-width: 0; }
+.ml-votes { flex: none; padding-left: 24px; font-size: var(--tv-total); }
+.ml-right { z-index: 1; }   /* the answer cut from straw, laid over its own slip */
+/* what to do, painted where the picture was */
+.ml-say { position: absolute; left: 747px; width: 1109px; top: 420px; text-align: center; font-size: 56px; line-height: 1.3; }
+
+/* ---------- TV: the reveal ---------- */
+/* how many got it, and their tokens, under the answers */
+.ml-said { position: absolute; left: 72px; width: 640px; top: 660px; font-size: var(--tv-seconds); line-height: 1.15; }
+.ml-who { position: absolute; left: 64px; top: 800px; width: 620px; height: 210px; pointer-events: none; }
+.ml-who > p-token { position: absolute; }
+/* The picture again on the right, a little smaller, its answer lit. */
+.ml-slot { position: absolute; left: 747px; top: 300px; width: 1232px; height: 704px; transform: scale(var(--ml-reveal)); transform-origin: 0 0; pointer-events: none; }
+.ml-over { position: absolute; inset: 0; }
+/* everything but the answer, toned down piece by piece: the table between them stays the table */
+.ml-pic.ml-lit > .ml-off { filter: brightness(var(--ml-dim)) saturate(0.7); }
+.ml-mark { position: absolute; height: 56px; padding: 0 16px; font-size: 42px; }
+/* a question about something that was never there: the slip with the stamp */
+.ml-trick { position: absolute; transform: translate(-50%, -50%); }   /* memory.js sets where: clear of what the question was about */
+
+/* ---------- TV: the memory dump ---------- */
+/* Tags wider than the scoreboard's: a 16-letter name and "9 of 9" on one tag. */
+.ml-heap { position: absolute; left: var(--tv-edge-x); top: 160px; display: flex; gap: 40px; }
+.ml-heap p-cord { gap: 14px; }
+.ml-heap p-tag, .ml-heap p-tag.large { width: var(--ml-tag-w); }
+.ml-dump.two .ml-heap { top: 150px; }
+.ml-dump.two .ml-heap p-cord { gap: 4px; }
+/* the head tonttu's note: who remembered the most. On the right of one cord, under two. */
+.ml-verdict { position: absolute; left: 980px; right: var(--tv-edge-x); top: 300px; padding: 30px 44px 34px; font-size: var(--tv-question); line-height: 1.2; text-wrap: balance; }
+.ml-dump.two .ml-verdict { left: var(--tv-edge-x); right: auto; max-width: 1792px; top: 900px; padding: 16px 32px 18px; font-size: var(--tv-note); }

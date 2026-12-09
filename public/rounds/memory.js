@@ -1,36 +1,59 @@
-// Memory Leak: a Christmas picture is loaded into memory (it shows on the TV
-// for a few seconds), the garbage collector frees it, and then everyone answers
+// Memory Leak: a Christmas picture is loaded into memory (it lies on the TV for a few
+// seconds), the garbage collector sweeps it off the table, and then everyone answers
 // questions about it on their phone.
 //
-// The pictures are SVG, drawn here from random details, so no two games are the
-// same. Each scene keeps what it drew, and its questions ask about exactly that.
-// Every countable thing stands well apart from the next, inside a 1400x800 frame.
+// The pictures are made here from random details, so no two games are the same. Each
+// picture keeps what it laid down, and its questions ask about exactly that. Every
+// countable thing stands well apart from the next, inside a 1400 by 800 frame.
+//
+// In paper (plan 5.1), built as Santa's Census is (census.js explains how):
+// - A picture is a collage of cut paper laid straight on the night table: the table is
+//   its sky and its wall. Its pieces come from the shape library (paper/shapes.js) where
+//   it has them, and the rest are this round's own cut-outs, <ml-cut> (below), drawn in
+//   the library's own way: a few flat parts, each one paper and one outline, cut with
+//   scissors. Words in a picture are printed on its pieces as real text.
+// - The rules card is the round kit's.
+// - Loading: a straw countdown where the picture will lie, then the picture's pieces drop
+//   in, top rows first. The garbage collector sweeps them off the table, and a birch slip
+//   gets the screen's stamp.
+// - A question lies on a torn birch strip, its answers on birch slips down the left.
+//   The reveal comes on the same scene: the answer is cut from straw and laid over its
+//   slip, each slip gets its votes, and the picture is laid down again on the right with
+//   everything but the answer toned down, a straw frame round the answer, and straw
+//   stickers counting the things a count question counted.
+// - The memory dump: everyone's tag with how many they remembered, the best on straw,
+//   and the head tonttu's note. The worst player is not named.
+// A picture is cut once, out of sight, during the scene before it shows (the rules card,
+// or the questions about the picture before), and the same pieces are carried from scene
+// to scene, so nothing is cut while a picture moves. While the phones answer, everything
+// stays above y 830, which also clears the plan's 250 px foot.
+// The phones use the frame's own wait, choice and result screens.
+// The look is memory.css. Every name of its own starts with ml.
 'use strict';
 
-// Everything lives in this one object, so no name clashes with the other scripts.
-const MEMORY_LEAK = (() => {
+const ML = (() => {
   const W = 1400;
   const H = 800;
-  const FONT = "Fredoka, 'Avenir Next', 'Trebuchet MS', sans-serif";
-  const INK = '#0a1428';
-  const SNOW = '#f6f1e7';
-  const SNOW2 = '#e6dfd0';
-  const NIGHT = '#0b1d3a';
-  const GOLD = '#f2b632';
-  const GOLD2 = '#a87a14';
-  const SKIN = '#f2c9a0';
-  const WOOD = '#8a5a2b';
-  const WOOD2 = '#6b4428';
-  const RED = '#d62839';
-  // The colours a question can ask about, by their plain names, and a darker edge for each.
-  const COLOURS = {
-    red: '#d62839', green: '#22a35a', blue: '#4a8cf0', purple: '#a066e6', yellow: '#f7d13a',
-    white: '#f6f1e7', black: '#1c1c24', orange: '#f5841f', pink: '#f68cc1', brown: '#8a5a2b',
+  // A picture lies on the table at this many px for each of its units: 1232 by 704 px.
+  const K = 0.88;
+  // Papers by name, and the colours a question can ask about, by their plain names.
+  // A colour is a paper's name, a token (--...) or a hex. The colours are craft papers of this round (memory.css), never the players' hat colours.
+  const TWINE = '--twine';
+  const WOOD = '--twine-dark';
+  const PALE = '--twine-light';
+  const BLACK = '--ml-black';
+  const HUE = {
+    red: 'lingon', green: '--ml-green', blue: '--ml-blue', purple: '--ml-purple', yellow: '--ml-yellow',
+    white: 'snow', black: BLACK, orange: '--ml-orange', pink: '--ml-pink', brown: '--ml-brown',
   };
-  const DARKER = {
-    red: '#8f1622', green: '#136337', blue: '#2a5bb0', purple: '#6b3fa6', yellow: '#b8951a',
-    white: '#b9b19f', black: '#000000', orange: '#b85a0e', pink: '#c25a8f', brown: '#5a3a1a',
-  };
+  // Print on a coloured piece: pale on the dark ones, ink on the rest.
+  const DARK = new Set(['lingon', BLACK, '--ml-brown', WOOD, 'spruce']);
+  const inkOn = (c) => (DARK.has(c) ? 'pale' : 'ink');
+  function colour(c) {
+    if (typeof c !== 'string') return 'birch';
+    if (c.startsWith('--')) return Paper.token(c) || '#888888';
+    return c;
+  }
 
   const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const any = (list) => list[Math.floor(Math.random() * list.length)];
@@ -44,27 +67,106 @@ const MEMORY_LEAK = (() => {
     return a;
   };
   const r1 = (n) => Math.round(n * 10) / 10;
+  const px = (v) => `${Math.round(v * 10) / 10}px`;
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   // n numbers spaced `step` apart around `mid`.
   const row = (n, mid, step) => Array.from({ length: n }, (_, i) => r1(mid + (i - (n - 1) / 2) * step));
 
-  // ---------- Drawing ----------
-  // A paper-cut layer: a hard shadow under it, like the cards on the TV.
-  const shadow = (body) => `<g filter="url(#mem-sh)">${body}</g>`;
-  const text = (x, y, size, fill, s) =>
-    `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-family="${FONT}" font-weight="700" text-anchor="middle">${s}</text>`;
-  const sparkle = (x, y, r = 8) =>
-    `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${GOLD}"/>`;
-  function starPoints(cx, cy, R, r) {
-    const pts = [];
-    for (let k = 0; k < 10; k++) {
+  // ---------- Outlines, in picture units ----------
+  const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const poly = (s) => s.trim().split(/\s+/).map((p) => p.split(',').map(Number));
+  // An ellipse, turned by rot degrees.
+  function ell(cx, cy, rx, ry = rx, rot = 0) {
+    const n = Math.max(10, Math.min(36, Math.round(Math.max(rx, ry) / 2)));
+    const c = Math.cos((rot * Math.PI) / 180);
+    const s = Math.sin((rot * Math.PI) / 180);
+    return Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      const x = Math.cos(a) * rx;
+      const y = Math.sin(a) * ry;
+      return [r1(cx + x * c - y * s), r1(cy + x * s + y * c)];
+    });
+  }
+  const circ = (cx, cy, r) => ell(cx, cy, r, r);
+  // A straight strip w wide from one point to another.
+  function bar(x1, y1, x2, y2, w) {
+    const l = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const nx = (-(y2 - y1) / l) * (w / 2);
+    const ny = ((x2 - x1) / l) * (w / 2);
+    return [[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]].map(([x, y]) => [r1(x), r1(y)]);
+  }
+  // An opening with a round top: x0 to x1, the curve from spring up to top, down to the floor.
+  function arch(x0, x1, spring, top, floor) {
+    const cx = (x0 + x1) / 2;
+    const rx = (x1 - x0) / 2;
+    const ry = spring - top;
+    const out = [[x0, floor]];
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI - (i / 12) * Math.PI;
+      out.push([r1(cx + Math.cos(a) * rx), r1(spring - Math.sin(a) * ry)]);
+    }
+    out.push([x1, floor]);
+    return out;
+  }
+  // A snowy hill along the bottom: its top edge rolls gently.
+  function hill(y0, amp, phase, to = H) {
+    const out = [[0, to]];
+    for (let x = 0; x <= W; x += 70) out.push([x, r1(y0 + amp * Math.sin((x / W) * Math.PI * 2 + phase))]);
+    out.push([W, to]);
+    return out;
+  }
+  function starPts(cx, cy, R, r) {
+    return Array.from({ length: 10 }, (_, k) => {
       const a = (Math.PI / 5) * k - Math.PI / 2;
       const d = k % 2 ? r : R;
-      pts.push(`${r1(cx + d * Math.cos(a))},${r1(cy + d * Math.sin(a))}`);
-    }
-    return pts.join(' ');
+      return [r1(cx + d * Math.cos(a)), r1(cy + d * Math.sin(a))];
+    });
   }
-  // Big snowflakes: n dots in the area, apart from each other and clear of the boxes.
+  // A word printed on a piece: its middle at x, y, size in picture units.
+  const words = (x, y, size, s, tone = 'ink', o = {}) => ({ x, y, size, s, tone, ...o });
+
+  // ---------- A picture: its pieces, bottom first ----------
+  // A piece is one of:
+  //   cut:   this round's own cut-out, <ml-cut>: parts [paper, outline, options], each
+  //          outline a list of points (cut with scissors), a list of such lists (a shape
+  //          with holes), or an SVG path (traced, as the shape library's are).
+  //          box [x, y, w, h] in picture units; the parts are in picture units too, or in
+  //          the library's own units with lib { w, h } (and flip to face the other way).
+  //   shape: a <p-shape> from the library, x, y, its width, and paper for its main part.
+  //   elf:   a <p-elf>, standing with its feet at y.
+  function picture() {
+    const list = [];
+    const boxOf = (parts) => {
+      let x0 = 1e9;
+      let y0 = 1e9;
+      let x1 = -1e9;
+      let y1 = -1e9;
+      for (const [, g] of parts) {
+        if (typeof g === 'string') throw new Error('a traced part needs a box');
+        const loops = Array.isArray(g[0][0]) ? g : [g];
+        for (const loop of loops) for (const [x, y] of loop) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      }
+      return [Math.floor(x0) - 1, Math.floor(y0) - 1, Math.ceil(x1 - x0) + 2, Math.ceil(y1 - y0) + 2];
+    };
+    return {
+      list,
+      cut(parts, o = {}) { list.push({ kind: 'cut', parts, box: o.box || boxOf(parts), ...o }); },
+      lib(name, x, y, w, o = {}) {
+        const sh = Shapes.get(name);
+        list.push({ kind: 'cut', lib: { w: sh.w, h: sh.h }, box: [x, y, w, (w * sh.h) / sh.w], parts: [...(o.keep || sh.parts.map((_, i) => i)).map((i) => sh.parts[i]), ...(o.extra || [])], ...o });
+      },
+      shape(name, x, y, w, o = {}) {
+        const sh = Shapes.get(name) || { w: 100, h: 100 };
+        list.push({ kind: 'shape', name, box: [x, y, w, (w * sh.h) / sh.w], ...o });
+      },
+      elf(x, feet, w, o = {}) {
+        const h = (w * Paper.DOLL_H) / Paper.CW;
+        list.push({ kind: 'elf', box: [x - w / 2, feet - h, w, h], ...o });
+      },
+    };
+  }
+
+  // Snowflakes: n small snow discs in the area, apart from each other and clear of the boxes.
   // The tries are capped, so a crowded area just gets fewer.
   function flakes(n, [ax, ay, aw, ah], avoid = [], gap = 48) {
     const dots = [];
@@ -75,22 +177,18 @@ const MEMORY_LEAK = (() => {
       if (dots.some((d) => (d.x - x) ** 2 + (d.y - y) ** 2 < gap * gap)) continue;
       dots.push({ x, y, r: 5 + Math.random() * 3 });
     }
-    return dots.map((d) => `<circle cx="${r1(d.x)}" cy="${r1(d.y)}" r="${r1(d.r)}" fill="#ffffff"/>`).join('');
+    return dots.map((d) => ['snow', circ(r1(d.x), r1(d.y), r1(d.r)), { lift: 1 }]);
   }
-  function moon(kind, cx, cy, r) {
-    if (kind === 'none') return '';
-    const glow = `<circle cx="${cx}" cy="${cy}" r="${r + 28}" fill="${SNOW}" opacity="0.08"/>`;
-    if (kind === 'full') {
-      return `${glow}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${SNOW}"/><circle cx="${cx - 18}" cy="${cy - 12}" r="10" fill="${SNOW2}"/>` +
-        `<circle cx="${cx + 16}" cy="${cy + 16}" r="13" fill="${SNOW2}"/><circle cx="${cx + 12}" cy="${cy - 22}" r="6" fill="${SNOW2}"/>`;
-    }
-    return `${glow}<path d="M${cx} ${cy - r}A${r} ${r} 0 0 1 ${cx} ${cy + r}Z" fill="${SNOW}"/><circle cx="${cx + 20}" cy="${cy + 12}" r="9" fill="${SNOW2}"/>`;
+  // The moon: a full birch disc with its seas, half of one, or none.
+  function moon(p, kind, cx, cy, r) {
+    if (kind === 'full') p.cut([['birch', circ(cx, cy, r)], [PALE, circ(cx - 18, cy - 12, 10), { lift: 0.4 }], [PALE, circ(cx + 16, cy + 16, 13), { lift: 0.4 }], [PALE, circ(cx + 12, cy - 22, 6), { lift: 0.4 }]], { tilt: 0 });
+    if (kind === 'half') p.cut([['birch', [[cx, cy - r], ...ell(cx, cy, r).filter(([x]) => x > cx + 0.5).sort((a, b) => a[1] - b[1]), [cx, cy + r]]], [PALE, circ(cx + 20, cy + 12, 9), { lift: 0.4 }]], { tilt: 0 });
   }
 
   // ---------- Questions ----------
   // { id, group, type, q, options, answer (index), spot, marks, markR, stamp }
   //   spot: what the reveal lights up, { rect: [x, y, w, h] } or { circle: [cx, cy, r] }
-  //   marks: numbered badges on the things a count question counted
+  //   marks: numbered stickers on the things a count question counted
   // A picture never gets two questions of the same group.
   function count(id, q, n, lo, hi, spot, marks = null, group = id, markR = 20) {
     // Four numbers in a row around the right one, never below lo - 1 or above hi + 2.
@@ -98,7 +196,7 @@ const MEMORY_LEAK = (() => {
     const from = int(Math.max(min, n - 3), Math.min(n, hi + 2 - 3));
     return { id, group, type: 'count', q, options: [0, 1, 2, 3].map((k) => String(from + k)), answer: n - from, spot, marks, markR };
   }
-  function colour(id, q, name, palette, spot, group = id) {
+  function colourQ(id, q, name, palette, spot, group = id) {
     const others = mixed(palette.filter((c) => c !== name)).slice(0, 3);
     const options = palette.filter((c) => c === name || others.includes(c));
     return { id, group, type: 'colour', q, options: options.map(cap), answer: options.indexOf(name), spot };
@@ -121,39 +219,12 @@ const MEMORY_LEAK = (() => {
     return { id: 'clock', group: 'clock', type: 'thing', q: 'What time did the clock show?', options: hours.map((h) => `${h}:00`), answer: hours.indexOf(hour), spot };
   }
   // About something that was never there. The last picture may get one.
-  const trick = (t) => ({ id: 'trick', group: 'trick', type: 'trick', q: t.q, options: ['None', '1', '2', '3'], answer: 0, spot: null, stamp: t.stamp });
+  const trick = (t) => ({ id: 'trick', group: 'trick', type: 'trick', q: t.q, options: ['None', '1', '2', '3'], answer: 0, spot: null, stamp: t.stamp, at: t.at });
 
   // ---------- Scene 1: a living room on Christmas Eve ----------
   const BAUBLE_SLOTS = [[655, 298], [745, 298], [700, 352], [605, 428], [700, 420], [795, 428], [700, 495], [565, 572], [655, 566], [745, 566], [835, 572]];
-  function topper(kind) {
-    if (kind === 'star') return `<circle cx="700" cy="126" r="76" fill="url(#mem-glow)"/>` + shadow(`<polygon points="${starPoints(700, 126, 44, 19)}" fill="${GOLD}" stroke="${GOLD2}" stroke-width="3"/>`);
-    if (kind === 'angel') {
-      return shadow(`<ellipse cx="679" cy="124" rx="16" ry="30" fill="${SNOW2}" transform="rotate(-25 679 124)"/>` +
-        `<ellipse cx="721" cy="124" rx="16" ry="30" fill="${SNOW2}" transform="rotate(25 721 124)"/>` +
-        `<path d="M700 104L724 166H676Z" fill="${SNOW}"/><circle cx="700" cy="96" r="14" fill="${SKIN}"/>`) +
-        `<ellipse cx="700" cy="74" rx="17" ry="6" fill="none" stroke="${GOLD}" stroke-width="5"/>`;
-    }
-    if (kind === 'bow') {
-      return shadow(`<path d="M694 144L676 190L690 186L700 150Z" fill="${RED}"/><path d="M706 144L724 190L710 186L700 150Z" fill="${RED}"/>` +
-        `<path d="M700 140Q662 104 652 138Q650 166 700 140Z" fill="${RED}" stroke="#8f1622" stroke-width="3"/>` +
-        `<path d="M700 140Q738 104 748 138Q750 166 700 140Z" fill="${RED}" stroke="#8f1622" stroke-width="3"/><circle cx="700" cy="141" r="9" fill="#8f1622"/>`);
-    }
-    if (kind === 'flake') {
-      const arms = [0, 60, 120, 180, 240, 300].map((deg) => {
-        const a = (deg * Math.PI) / 180;
-        const x = (d) => r1(700 + d * Math.sin(a));
-        const y = (d) => r1(120 - d * Math.cos(a));
-        const side = (s) => {
-          const b = a + (s * Math.PI) / 4;
-          return `M${x(24)} ${y(24)}L${r1(x(24) + 13 * Math.sin(b))} ${r1(y(24) - 13 * Math.cos(b))}`;
-        };
-        return `M700 120L${x(40)} ${y(40)}${side(1)}${side(-1)}`;
-      }).join('');
-      return shadow(`<path d="${arms}" stroke="${SNOW}" stroke-width="7" stroke-linecap="round" fill="none"/>`);
-    }
-    return '';
-  }
-  const CATS = { black: ['#1c1c24', '#c9d1d9', '#c8e64a'], white: [SNOW, INK, '#6ec6ff'], orange: ['#f5841f', INK, '#c8e64a'], brown: ['#8a5a2b', INK, '#c8e64a'] };
+  // Eyes that show on each colour of cat.
+  const CATS = { black: [BLACK, '--ml-yellow'], white: ['snow', '--ml-blue'], orange: ['--ml-orange', '--ml-green'], brown: ['--ml-brown', '--ml-yellow'] };
 
   function livingRoom() {
     const s = {
@@ -162,80 +233,61 @@ const MEMORY_LEAK = (() => {
       presents: int(2, 6), cat: any(['black', 'white', 'orange', 'brown']), hour: int(1, 11),
       stockings: int(2, 5), snowing: coin(), word: any(['JOY', 'HOPE', 'NOEL', 'PEACE', 'MERRY', 'CHEER']),
     };
-    const out = [];
-    const boxes = [];
-    // Wall, skirting board, wooden floor.
-    out.push(`<rect width="${W}" height="${H}" fill="#1e3a5f"/>`);
-    for (let x = 40; x < W; x += 80) out.push(`<rect x="${x}" width="40" height="628" fill="#21406a"/>`);
-    out.push(`<rect y="628" width="${W}" height="16" fill="${SNOW2}"/><rect y="644" width="${W}" height="156" fill="#4a3020"/>` +
-      `<path d="M0 700H${W}M0 752H${W}" stroke="#3a2516" stroke-width="4"/>`);
+    const p = picture();
+    // The floor: boards, and a skirting board along the wall. The wall is the table.
+    p.cut([[TWINE, rect(0, 644, W, 156)], [WOOD, rect(0, 698, W, 5), { lift: 0.5 }], [WOOD, rect(0, 750, W, 5), { lift: 0.5 }], ['birch', rect(0, 628, W, 18), { lift: 1 }]], { lift: 1, tilt: 0 });
 
-    // The window, with candles on the sill.
-    out.push(shadow(`<rect x="80" y="130" width="320" height="290" rx="8" fill="${SNOW}"/>`));
-    out.push(`<rect x="96" y="146" width="288" height="258" fill="${NIGHT}"/>`);
-    out.push(s.snowing ? flakes(14, [104, 154, 272, 150], [], 40) : [[140, 190], [320, 176], [206, 236], [350, 228]].map(([x, y]) => sparkle(x, y, 7)).join(''));
-    out.push(`<rect x="234" y="146" width="12" height="258" fill="${SNOW}"/><rect x="96" y="262" width="288" height="12" fill="${SNOW}"/>`);
-    out.push(shadow(`<rect x="64" y="420" width="352" height="20" rx="4" fill="${SNOW2}"/>`));
+    // The window: snow or the moon outside, the frame, and candles on the sill.
+    if (s.snowing) p.cut(flakes(14, [104, 154, 272, 150], [], 40), { lift: 0.8, tilt: 0, scatter: true });
+    else p.shape('moon', 300, 172, 54, { paper: 'birch', tilt: -8 });
+    p.cut([['birch', [rect(80, 130, 320, 290), rect(96, 146, 288, 258)]], ['birch', rect(234, 146, 12, 258), { lift: 1 }], ['birch', rect(96, 262, 288, 12), { lift: 1 }]], { tilt: 0 });
+    p.cut([[TWINE, rect(64, 420, 352, 20)]], { tilt: 0 });
     const candleX = row(s.candles, 240, 50);
-    for (const x of candleX) {
-      out.push(`<circle cx="${x}" cy="338" r="24" fill="url(#mem-glow)"/>`);
-      out.push(shadow(`<rect x="${x - 11}" y="362" width="22" height="58" rx="3" fill="${RED}"/>`));
-      out.push(`<rect x="${x + 3}" y="362" width="8" height="58" fill="#8f1622" opacity="0.45"/>` +
-        `<path d="M${x} 322Q${x + 10} 340 ${x} 354Q${x - 10} 340 ${x} 322Z" fill="${GOLD}"/><path d="M${x} 334Q${x + 5} 344 ${x} 352Q${x - 5} 344 ${x} 334Z" fill="#fff6c2"/>`);
-      boxes.push([x - 11, 322, 22, 98, 'candle']);
-    }
+    for (const x of candleX) p.shape('candle', x - 20, 420 - 73, 40, { tilt: 0 });
 
     // A word on pennants above the window.
     const T = s.word.length * 56 + (s.word.length - 1) * 8;
     const wx = 240 - T / 2;
-    out.push(`<path d="M${wx - 20} 48H${wx + T + 20}" stroke="${SNOW2}" stroke-width="3"/>`);
+    p.cut([[TWINE, `M${wx - 20} 48H${wx + T + 20}`, { s: 4 }]], { box: [wx - 22, 44, T + 44, 8], lift: 0.8, tilt: 0 });
     [...s.word].forEach((ch, i) => {
       const x = wx + i * 64;
-      const red = i % 2 === 0;
-      out.push(shadow(`<path d="M${x} 48H${x + 56}V112L${x + 28} 98L${x} 112Z" fill="${red ? RED : SNOW}"/>`));
-      out.push(text(x + 28, 90, 36, red ? SNOW : INK, ch));
+      p.cut([[i % 2 ? PALE : 'birch', [[x, 46], [x + 56, 46], [x + 56, 112], [x + 28, 98], [x, 112]]]], { texts: [words(x + 28, 74, 46, ch)], tilt: i % 2 ? 1.5 : -1.5 });
     });
 
     // The clock, on the hour.
-    out.push(shadow(`<circle cx="1150" cy="205" r="64" fill="${SNOW}" stroke="${GOLD2}" stroke-width="10"/>`));
-    for (let k = 0; k < 12; k++) {
+    const ticks = Array.from({ length: 12 }, (_, k) => {
       const a = (k * Math.PI) / 6;
-      out.push(`<line x1="${r1(1150 + 46 * Math.sin(a))}" y1="${r1(205 - 46 * Math.cos(a))}" x2="${r1(1150 + 55 * Math.sin(a))}" y2="${r1(205 - 55 * Math.cos(a))}" stroke="${INK}" stroke-width="${k % 3 ? 4 : 7}"/>`);
-    }
-    const ha = (s.hour * Math.PI) / 6;
-    out.push(`<line x1="1150" y1="205" x2="${r1(1150 + 32 * Math.sin(ha))}" y2="${r1(205 - 32 * Math.cos(ha))}" stroke="${INK}" stroke-width="11" stroke-linecap="round"/>` +
-      `<line x1="1150" y1="205" x2="1150" y2="157" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="1150" cy="205" r="7" fill="${GOLD}"/>`);
-
-    // The fireplace, with stockings on the mantel.
-    out.push(shadow(`<rect x="952" y="344" width="396" height="290" fill="#5b6478"/>`));
-    out.push(`<path d="M952 404H1348M952 464H1348M952 524H1348M952 584H1348" stroke="#4d5568" stroke-width="4"/>` +
-      `<path d="M1060 634V530Q1060 470 1150 470Q1240 470 1240 530V634Z" fill="#1a1410"/>` +
-      `<rect x="1092" y="606" width="116" height="16" rx="8" fill="${WOOD}"/>` +
-      `<path d="M1104 610Q1094 572 1122 548Q1120 580 1140 592Q1142 556 1162 534Q1186 574 1178 610Z" fill="#f5841f"/>` +
-      `<path d="M1124 610Q1120 588 1138 574Q1142 594 1154 610Z" fill="#f7d13a"/>` +
-      `<rect x="944" y="628" width="412" height="18" fill="#45506a"/>`);
-    out.push(shadow(`<rect x="930" y="318" width="440" height="26" rx="4" fill="${SNOW2}"/>`));
-    const stockX = row(s.stockings, 1150, 80);
-    const socks = mixed([[RED, SNOW], ['#22a35a', SNOW], [SNOW, RED], ['#4a8cf0', SNOW]]);
-    stockX.forEach((x, i) => {
-      const [body, cuff] = socks[i % socks.length];
-      out.push(shadow(`<path d="M${x - 17} 362V424Q${x - 17} 446 ${x + 5} 446H${x + 24}Q${x + 38} 446 ${x + 38} 432Q${x + 38} 418 ${x + 22} 418H${x + 17}V362Z" fill="${body}"/>` +
-        `<rect x="${x - 22}" y="344" width="44" height="20" rx="4" fill="${cuff}"/>`));
-      boxes.push([x - 22, 344, 60, 102, 'stocking']);
+      return [BLACK, bar(1150 + 45 * Math.sin(a), 205 - 45 * Math.cos(a), 1150 + 55 * Math.sin(a), 205 - 55 * Math.cos(a), k % 3 ? 4 : 7), { lift: 0.4 }];
     });
+    const ha = (s.hour * Math.PI) / 6;
+    p.cut([[WOOD, circ(1150, 205, 70)], ['birch', circ(1150, 205, 59), { lift: 0.9 }], ...ticks,
+      [BLACK, bar(1150, 205, 1150 + 33 * Math.sin(ha), 205 - 33 * Math.cos(ha), 11), { lift: 1.1 }],
+      [BLACK, bar(1150, 208, 1150, 155, 6), { lift: 1.2 }], [BLACK, circ(1150, 205, 7), { lift: 0.8 }]], { tilt: 0 });
 
-    // The tree: three paper layers, one colour of baubles, and maybe something on top.
-    out.push(shadow(`<polygon points="500,600 900,600 700,360" fill="#17573f"/>`));
-    out.push(shadow(`<polygon points="545,455 855,455 700,250" fill="#1d6b4c"/>`));
-    out.push(shadow(`<polygon points="590,330 810,330 700,160" fill="#22804f"/>`));
-    out.push(`<rect x="682" y="600" width="36" height="44" fill="#4a2e1a"/>`);
-    out.push(topper(s.topper));
-    const baubles = mixed(BAUBLE_SLOTS).slice(0, s.baubles);
-    for (const [x, y] of baubles) {
-      out.push(shadow(`<rect x="${x - 5}" y="${y - 23}" width="10" height="8" rx="2" fill="${GOLD}"/><circle cx="${x}" cy="${y}" r="17" fill="${COLOURS[s.bauble]}"/>`));
-      out.push(`<circle cx="${x - 6}" cy="${y - 6}" r="5" fill="#ffffff" opacity="0.45"/>`);
-      boxes.push([x - 17, y - 23, 34, 40, 'bauble']);
+    // The fireplace, with stockings on the mantel. Its opening shows the table.
+    const mortar = [[952, 402, 396], [952, 462, 396], [952, 522, 108], [1240, 522, 108], [952, 582, 108], [1240, 582, 108]].map(([x, y, w]) => [WOOD, rect(x, y, w, 4), { lift: 0.4 }]);
+    p.cut([[TWINE, [rect(952, 344, 396, 290), arch(1060, 1240, 530, 470, 634)]], ...mortar], { lift: 1.4, tilt: 0 });
+    p.shape('flame', 1112, 512, 70, { tilt: 2 });
+    p.cut([[WOOD, rect(1088, 602, 124, 18)]], { tilt: -1 });
+    p.cut([[WOOD, rect(944, 628, 412, 18)]], { tilt: 0 });
+    p.cut([['birch', rect(930, 318, 440, 26)]], { lift: 2, tilt: 0 });
+    const stockX = row(s.stockings, 1150, 80);
+    const socks = mixed(['lingon', '--ml-green', '--ml-blue', '--ml-orange']);
+    stockX.forEach((x, i) => p.shape('sock', x - 26, 340, 68, { paper: socks[i % socks.length], tilt: i % 2 ? 2 : -2 }));
+
+    // The tree: three tiers of spruce, one colour of baubles, and maybe something on top.
+    p.cut([[WOOD, rect(682, 596, 36, 48)], ['spruce', poly('500,600 900,600 700,360')], ['spruce', poly('545,455 855,455 700,250'), { lift: 1.6 }], ['spruce', poly('590,330 810,330 700,160'), { lift: 1.6 }]], { lift: 1.8, tilt: 0 });
+    if (s.topper === 'star') p.shape('star', 652, 78, 96, { paper: 'birch', tilt: 0 });
+    if (s.topper === 'flake') p.shape('snowflake', 656, 78, 88, { tilt: 0 });
+    if (s.topper === 'angel') {
+      p.cut([['birch', ell(677, 126, 16, 32, -25)], ['birch', ell(723, 126, 16, 32, 25)], ['snow', poly('700,104 726,168 674,168'), { lift: 1.3 }], ['birch', circ(700, 96, 15), { lift: 1.3 }],
+        [PALE, [ell(700, 72, 19, 7), ell(700, 72, 12, 3)], { lift: 1 }]], { tilt: 0 });
     }
+    if (s.topper === 'bow') {
+      p.cut([['lingon', 'M694 144L676 190L690 186L700 150Z M706 144L724 190L710 186L700 150Z'], ['lingon', 'M700 140Q662 104 652 138Q650 166 700 140Z M700 140Q738 104 748 138Q750 166 700 140Z', { lift: 1.3 }], ['lingon', circ(700, 141, 10), { lift: 1.2 }]], { box: [646, 104, 108, 92], tilt: 0 });
+    }
+    const baubles = mixed(BAUBLE_SLOTS).slice(0, s.baubles);
+    for (const [x, y] of baubles) p.shape('ornament', x - 23, y - 33, 46, { paper: HUE[s.bauble], tilt: 0 });
 
     // Presents under the tree, in a row with gaps, so they are easy to count.
     const gap = 22;
@@ -245,7 +297,7 @@ const MEMORY_LEAK = (() => {
     if (sum > room) widths = widths.map((w) => Math.floor((w * room) / sum));
     const total = widths.reduce((a, b) => a + b, 0) + gap * (s.presents - 1);
     const giftStart = Math.round(700 - total / 2);
-    const gifts = mixed([[RED, SNOW], [GOLD, RED], ['#4a8cf0', GOLD], ['#a066e6', SNOW], [SNOW, RED], ['#22a35a', GOLD]]);
+    const gifts = mixed([['lingon', 'birch'], ['--ml-blue', 'birch'], ['--ml-purple', 'snow'], ['birch', 'lingon'], ['--ml-green', 'birch'], ['--ml-yellow', 'lingon']]);
     const giftX = [];
     let gx = giftStart;
     widths.forEach((w, i) => {
@@ -253,64 +305,41 @@ const MEMORY_LEAK = (() => {
       const y = 668 - h;
       const [body, rib] = gifts[i];
       const mid = gx + w / 2;
-      out.push(shadow(`<rect x="${gx}" y="${y}" width="${w}" height="${h}" rx="4" fill="${body}"/><rect x="${mid - 5}" y="${y}" width="10" height="${h}" fill="${rib}"/>` +
-        `<ellipse cx="${mid - 9}" cy="${y - 4}" rx="10" ry="7" fill="${rib}"/><ellipse cx="${mid + 9}" cy="${y - 4}" rx="10" ry="7" fill="${rib}"/>`));
+      p.cut([[body, rect(gx, y, w, h)], [rib, rect(mid - 5, y, 10, h), { lift: 0.8 }], [rib, ell(mid - 10, y - 4, 11, 7, -12), { lift: 1 }], [rib, ell(mid + 10, y - 4, 11, 7, 12), { lift: 1 }]], { tilt: i % 2 ? 1 : -1 });
       giftX.push(mid);
-      boxes.push([gx, y - 11, w, h + 11, 'present']);
       gx += w + gap;
     });
 
-    // The cat, sitting on a green rug under the window, so any colour of cat stands out.
-    const [fur, line, eye] = CATS[s.cat];
+    // The cat, sitting in a spruce armchair under the window, so any colour of cat stands out.
+    const [fur, eye] = CATS[s.cat];
     const cx = 236;
     const cy = 712;
-    out.push(`<ellipse cx="250" cy="754" rx="160" ry="38" fill="#1d6b4c" stroke="#2a8a5f" stroke-width="8"/>`);
-    const tail = `M${cx + 30} ${cy + 34}Q${cx + 88} ${cy + 28} ${cx + 70} ${cy - 20}`;
-    out.push(shadow(`<path d="${tail}" fill="none" stroke="${line}" stroke-width="20" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${fur}" stroke-width="14" stroke-linecap="round"/>` +
-      `<ellipse cx="${cx}" cy="${cy}" rx="40" ry="48" fill="${fur}" stroke="${line}" stroke-width="3"/>` +
-      `<path d="M${cx - 28} ${cy - 70}L${cx - 22} ${cy - 102}L${cx - 4} ${cy - 84}Z" fill="${fur}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<path d="M${cx + 28} ${cy - 70}L${cx + 22} ${cy - 102}L${cx + 4} ${cy - 84}Z" fill="${fur}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` +
-      `<circle cx="${cx}" cy="${cy - 58}" r="30" fill="${fur}" stroke="${line}" stroke-width="3"/>` +
-      `<ellipse cx="${cx - 14}" cy="${cy + 44}" rx="13" ry="8" fill="${fur}" stroke="${line}" stroke-width="3"/><ellipse cx="${cx + 14}" cy="${cy + 44}" rx="13" ry="8" fill="${fur}" stroke="${line}" stroke-width="3"/>`));
-    out.push(`<ellipse cx="${cx - 11}" cy="${cy - 62}" rx="5" ry="7" fill="${eye}"/><ellipse cx="${cx + 11}" cy="${cy - 62}" rx="5" ry="7" fill="${eye}"/>` +
-      `<ellipse cx="${cx - 11}" cy="${cy - 62}" rx="2" ry="5" fill="${INK}"/><ellipse cx="${cx + 11}" cy="${cy - 62}" rx="2" ry="5" fill="${INK}"/>` +
-      `<path d="M${cx - 5} ${cy - 50}H${cx + 5}L${cx} ${cy - 44}Z" fill="#f68cc1"/>`);
-    boxes.push([cx - 42, cy - 104, 137, 156, 'cat']);
+    p.cut([['spruce', rect(146, 588, 190, 130)], ['spruce', rect(124, 692, 234, 70), { lift: 1.4 }], ['spruce', rect(112, 652, 36, 112), { lift: 1.7 }], ['spruce', rect(334, 652, 36, 112), { lift: 1.7 }]], { tilt: 0 });
+    p.cut([[fur, `M${cx + 30} ${cy + 34}Q${cx + 88} ${cy + 28} ${cx + 70} ${cy - 20}`, { s: 16, cap: 'round' }], [fur, ell(cx, cy, 40, 48), { lift: 1.3 }],
+      [fur, ell(cx - 14, cy + 44, 13, 8), { lift: 1 }], [fur, ell(cx + 14, cy + 44, 13, 8), { lift: 1 }],
+      [fur, poly(`${cx - 30},${cy - 66} ${cx - 22},${cy - 104} ${cx - 2},${cy - 84}`), { lift: 1.2 }], [fur, poly(`${cx + 30},${cy - 66} ${cx + 22},${cy - 104} ${cx + 2},${cy - 84}`), { lift: 1.2 }],
+      [fur, circ(cx, cy - 58, 30), { lift: 1.4 }], [eye, ell(cx - 11, cy - 62, 6, 8), { lift: 0.6 }], [eye, ell(cx + 11, cy - 62, 6, 8), { lift: 0.6 }],
+      [s.cat === 'black' ? WOOD : BLACK, ell(cx - 11, cy - 62, 2.2, 6), { lift: 0.4 }], [s.cat === 'black' ? WOOD : BLACK, ell(cx + 11, cy - 62, 2.2, 6), { lift: 0.4 }],
+      ['--ml-pink', poly(`${cx - 6},${cy - 50} ${cx + 6},${cy - 50} ${cx},${cy - 43}`), { lift: 0.5 }]], { box: [cx - 48, cy - 110, 162, 172] });
 
     const qs = [
-      count('candles', 'How many candles stood in the window?', s.candles, 2, 6, { rect: [candleX[0] - 36, 300, (s.candles - 1) * 50 + 72, 176] }, candleX.map((x) => [x, 454])),
+      count('candles', 'How many candles stood in the window?', s.candles, 2, 6, { rect: [candleX[0] - 36, 300, (s.candles - 1) * 50 + 72, 176] }, candleX.map((x) => [x, 458])),
       thing('topper', 'What was on top of the tree?', s.topper, { star: 'A star', angel: 'An angel', bow: 'A red bow', flake: 'A snowflake', none: 'Nothing' }, { circle: [700, 122, 74] }),
-      colour('baubleColour', 'What colour were the baubles on the tree?', s.bauble, ['red', 'blue', 'purple', 'yellow', 'white', 'pink', 'orange'], { rect: [490, 236, 420, 370] }, 'baubles'),
-      count('baubleCount', 'How many baubles were on the tree?', s.baubles, 3, 7, { rect: [490, 236, 420, 380] }, [...baubles].sort((a, b) => Math.round(a[1] / 40) - Math.round(b[1] / 40) || a[0] - b[0]).map(([x, y]) => [x + 26, y + 20]), 'baubles', 15),
+      colourQ('baubleColour', 'What colour were the baubles on the tree?', s.bauble, ['red', 'blue', 'purple', 'yellow', 'white', 'pink', 'orange'], { rect: [490, 236, 420, 370] }, 'baubles'),
+      count('baubleCount', 'How many baubles were on the tree?', s.baubles, 3, 7, { rect: [490, 236, 420, 380] }, [...baubles].sort((a, b) => Math.round(a[1] / 40) - Math.round(b[1] / 40) || a[0] - b[0]).map(([x, y]) => [x + 30, y + 26]), 'baubles', 15),
       count('presents', 'How many presents were under the tree?', s.presents, 2, 6, { rect: [giftStart - 20, 584, total + 40, 150] }, giftX.map((x) => [x, 708])),
-      colour('cat', 'What colour was the cat?', s.cat, ['black', 'white', 'orange', 'brown'], { circle: [cx + 16, cy - 26, 108] }),
+      colourQ('cat', 'What colour was the cat?', s.cat, ['black', 'white', 'orange', 'brown'], { circle: [cx + 16, cy - 30, 112] }),
       clockTime(s.hour, { circle: [1150, 205, 86] }),
-      count('stockings', 'How many stockings hung on the fireplace?', s.stockings, 2, 5, { rect: [stockX[0] - 36, 334, (s.stockings - 1) * 80 + 92, 164] }, stockX.map((x) => [x + 8, 476])),
+      count('stockings', 'How many stockings hung on the fireplace?', s.stockings, 2, 5, { rect: [stockX[0] - 36, 334, (s.stockings - 1) * 80 + 92, 164] }, stockX.map((x) => [x + 8, 470])),
       yesNo('snow', 'Was it snowing outside?', s.snowing, { rect: [68, 120, 344, 330] }),
       thing('word', 'Which word hung above the window?', s.word, { JOY: 'JOY', HOPE: 'HOPE', NOEL: 'NOEL', PEACE: 'PEACE', MERRY: 'MERRY', CHEER: 'CHEER' }, { rect: [wx - 18, 34, T + 36, 92] }),
     ];
-    return { file: 'living_room.svg', body: out.join(''), qs, trick: { q: 'How many dogs were in the room?', stamp: '404: dog not found' }, boxes, s };
+    return { file: 'living_room.svg', pieces: p.list, qs, trick: { q: 'How many dogs were in the room?', stamp: '404: DOG NOT FOUND', at: [1000, 730] }, s };
   }
 
   // ---------- Scene 2: Santa's sleigh over the rooftops ----------
-  // A reindeer facing right, drawn around the middle of its body.
-  const REINDEER =
-    `<path d="M26 10L40 32M16 12L22 36M-26 10L-44 26M-18 13L-30 34" stroke="${WOOD2}" stroke-width="7" stroke-linecap="round"/>` +
-    `<ellipse rx="44" ry="20" fill="#a0672f"/><ellipse cx="-44" cy="-8" rx="9" ry="6" fill="${SNOW}"/>` +
-    `<path d="M22 -12L44 -38L58 -30L38 2Z" fill="#a0672f"/>` +
-    `<path d="M50 -50L42 -80M44 -68L30 -76M58 -50L64 -78M62 -66L76 -72" stroke="#e0c08a" stroke-width="5" stroke-linecap="round"/>` +
-    `<ellipse cx="56" cy="-40" rx="17" ry="12" fill="#a0672f"/><ellipse cx="70" cy="-36" rx="10" ry="8" fill="#b87d45"/>` +
-    `<ellipse cx="45" cy="-50" rx="8" ry="4" fill="${WOOD}" transform="rotate(-30 45 -50)"/><circle cx="58" cy="-44" r="3" fill="${INK}"/>` +
-    `<path d="M26 -14L40 4" stroke="${RED}" stroke-width="6"/>`;
-  const CARGO = {
-    sack: `<path d="M104 318Q92 270 128 252Q120 236 146 238Q172 236 164 252Q200 270 188 318Z" fill="#a0672f"/><path d="M130 250Q146 258 162 250" fill="none" stroke="${WOOD2}" stroke-width="5"/>`,
-    tree: `<polygon points="146,256 198,318 94,318" fill="#1d8a4c"/><polygon points="146,226 188,286 104,286" fill="#22a35a"/><polygon points="146,198 178,250 114,250" fill="#2bb866"/>`,
-    snowman: `<circle cx="146" cy="294" r="26" fill="#ffffff"/><circle cx="146" cy="254" r="19" fill="#ffffff"/><circle cx="140" cy="250" r="2.5" fill="${INK}"/><circle cx="152" cy="250" r="2.5" fill="${INK}"/>` +
-      `<path d="M146 256L162 259L146 262Z" fill="#f5841f"/><rect x="133" y="218" width="26" height="20" fill="${INK}"/><rect x="126" y="236" width="40" height="5" rx="2" fill="${INK}"/>`,
-    presents: `<rect x="98" y="280" width="50" height="38" rx="3" fill="${RED}"/><rect x="118" y="280" width="10" height="38" fill="${SNOW}"/>` +
-      `<rect x="150" y="288" width="44" height="30" rx="3" fill="${GOLD}"/><rect x="167" y="288" width="10" height="30" fill="${RED}"/>` +
-      `<rect x="118" y="244" width="48" height="36" rx="3" fill="#4a8cf0"/><rect x="137" y="244" width="10" height="36" fill="${GOLD}"/>`,
-  };
+  // What rides in the back of the sleigh: a shape from the library, left, top and width.
+  const CARGO = { sack: ['sack', 98, 222, 98], tree: ['spruce', 96, 212, 102], snowman: ['snowman', 102, 210, 90], presents: ['presents', 94, 222, 106] };
 
   function sleighRide() {
     const s = {
@@ -318,17 +347,15 @@ const MEMORY_LEAK = (() => {
       sleigh: any(['red', 'green', 'blue', 'yellow', 'purple']), moon: any(['full', 'half', 'none']), snowing: coin(),
       cargo: any(['sack', 'tree', 'snowman', 'presents']), houses: int(3, 5), label: any(['EXPRESS', 'TURBO', 'SANTA 1', 'HO HO HO']), // voice-ok: painted on the sleigh in the picture
     };
-    const out = [];
+    const p = picture();
     const boxes = [];
-    out.push(`<rect width="${W}" height="${H}" fill="${NIGHT}"/><rect y="460" width="${W}" height="340" fill="#102a4f"/>`);
-    out.push(moon(s.moon, 130, 105, 56));
-    out.push([[330, 64], [520, 128], [700, 56], [880, 122], [1060, 58], [1250, 112], [1352, 44]].map(([x, y]) => sparkle(x, y)).join(''));
+    moon(p, s.moon, 130, 105, 56);
 
-    // The town: snowy ground and a row of houses with gaps between them.
-    out.push(`<path d="M0 704Q350 680 700 704T${W} 704V${H}H0Z" fill="${SNOW2}"/>`);
+    // The town: a snowy hill and a row of houses with gaps between them.
+    p.cut([['birch', hill(700, 10, 0.6)]], { lift: 1, tilt: 0 });
     const slot = 1320 / s.houses;
     const hw = Math.min(210, Math.round(slot - 80));
-    const walls = mixed(['#9e2b25', '#2f5f8a', '#c9962a', '#2e6b4f', '#6a4c93']);
+    const walls = mixed([TWINE, 'birch', PALE, '--ml-brown', 'spruce']);
     const houseX = [];
     const roofs = [];
     for (let i = 0; i < s.houses; i++) {
@@ -337,156 +364,135 @@ const MEMORY_LEAK = (() => {
       const top = 706 - h;
       const x = cx - hw / 2;
       const chx = cx + hw / 4;
-      out.push(shadow(`<rect x="${chx - 13}" y="${top - 62}" width="26" height="50" fill="#5b6478"/><rect x="${chx - 17}" y="${top - 68}" width="34" height="10" rx="4" fill="${SNOW}"/>`));
-      out.push(shadow(`<rect x="${x}" y="${top}" width="${hw}" height="${h}" fill="${walls[i]}"/><polygon points="${x - 18},${top + 4} ${x + hw + 18},${top + 4} ${cx},${top - 72}" fill="${SNOW}"/>`));
-      out.push(`<rect x="${r1(x + hw * 0.22 - 16)}" y="${top + 26}" width="32" height="36" fill="#f7d13a"/><rect x="${r1(x + hw * 0.78 - 16)}" y="${top + 26}" width="32" height="36" fill="#f7d13a"/>` +
-        `<rect x="${cx - 17}" y="${top + h - 58}" width="34" height="58" fill="#3a2416"/>`);
+      const half = ((hw / 2 + 18) * 30) / 76;
+      p.cut([[WOOD, rect(chx - 13, top - 62, 26, 54)], ['snow', rect(chx - 17, top - 68, 34, 10), { lift: 1 }]], { tilt: 0 });
+      p.cut([[walls[i], rect(x, top, hw, h)], [WOOD, poly(`${x - 18},${top + 4} ${x + hw + 18},${top + 4} ${cx},${top - 72}`), { lift: 1.5 }],
+        ['snow', poly(`${r1(cx - half)},${top - 42} ${r1(cx + half)},${top - 42} ${cx},${top - 72}`), { lift: 0.8 }],
+        [PALE, rect(r1(x + hw * 0.22 - 16), top + 26, 32, 36), { lift: 0.7 }], [PALE, rect(r1(x + hw * 0.78 - 16), top + 26, 32, 36), { lift: 0.7 }],
+        [WOOD, rect(cx - 17, top + h - 58, 34, 58), { lift: 0.8 }]], { tilt: 0 });
       houseX.push(cx);
       roofs.push(top - 72);
-      boxes.push([x - 18, top - 72, hw + 36, h + 72, 'house']);
+      boxes.push([x - 18, top - 72, hw + 36, h + 72]);
     }
 
     // The sleigh: what it carries at the back, Santa, then the sleigh itself in front of them.
-    out.push(shadow(CARGO[s.cargo]));
-    out.push(shadow(`<path d="M196 320Q196 262 236 258Q276 262 276 320Z" fill="${RED}"/>`));
-    out.push(`<path d="M262 286Q298 286 318 300" fill="none" stroke="${RED}" stroke-width="16" stroke-linecap="round"/><circle cx="321" cy="302" r="9" fill="${INK}"/>` +
-      `<circle cx="236" cy="236" r="22" fill="${SKIN}"/><path d="M214 238Q214 282 236 286Q258 282 258 238Q248 252 236 252Q224 252 214 238Z" fill="${SNOW}"/>` +
-      `<circle cx="244" cy="230" r="3" fill="${INK}"/><circle cx="249" cy="240" r="5" fill="#e8907a"/>`);
-    out.push(shadow(`<path d="M212 222Q216 180 254 174Q278 172 292 198L264 222Z" fill="${COLOURS[s.hat]}"/><rect x="208" y="214" width="60" height="14" rx="7" fill="${SNOW}"/><circle cx="294" cy="200" r="10" fill="${SNOW}"/>`));
-    out.push(shadow(`<path d="M90 318H330Q378 318 392 362L398 404H122Q90 404 90 372Z" fill="${COLOURS[s.sleigh]}" stroke="${DARKER[s.sleigh]}" stroke-width="5"/>`));
-    out.push(`<path d="M108 336H352" stroke="${GOLD}" stroke-width="5"/>` + text(244, 387, 32, s.sleigh === 'yellow' ? INK : SNOW, s.label) +
-      `<path d="M128 404V430M330 404V430" stroke="#c9d1d9" stroke-width="8"/><path d="M76 432H352Q402 432 406 396" fill="none" stroke="#c9d1d9" stroke-width="9" stroke-linecap="round"/>`);
+    const [cargo, cgx, cgy, cgw] = CARGO[s.cargo];
+    p.shape(cargo, cgx, cgy, cgw, { tilt: 0 });
+    p.cut([['lingon', 'M196 322Q196 262 236 258Q276 262 276 322Z'], ['lingon', 'M262 286Q298 286 318 300', { s: 16, cap: 'round', lift: 1.2 }], [BLACK, circ(321, 302, 9), { lift: 1 }],
+      ['birch', circ(236, 236, 22), { lift: 1.2 }], ['snow', 'M214 238Q214 282 236 286Q258 282 258 238Q248 252 236 252Q224 252 214 238Z', { lift: 1 }],
+      [BLACK, circ(244, 230, 3), { lift: 0.4 }], ['--ml-pink', circ(250, 240, 5), { lift: 0.5 }]], { box: [190, 210, 146, 116], tilt: 0 });
+    p.cut([[HUE[s.hat], 'M212 222Q216 180 254 174Q278 172 292 198L264 222Z'], ['snow', rect(208, 214, 60, 14), { lift: 1 }], ['snow', circ(294, 200, 10), { lift: 1 }]], { box: [204, 168, 104, 64], tilt: 0 });
+    const sleigh = HUE[s.sleigh];
+    p.cut([[sleigh, 'M90 318H330Q378 318 392 362L398 404H122Q90 404 90 372Z'], ['birch', rect(108, 332, 244, 7), { lift: 0.8 }]],
+      { box: [86, 314, 316, 94], tilt: 0, texts: [words(244, 373, 44, s.label, inkOn(sleigh))] });
+    p.cut([['birch', 'M128 404V430M330 404V430', { s: 8 }], ['birch', 'M76 432H352Q402 432 406 396', { s: 9, cap: 'round' }]], { box: [68, 390, 346, 50], tilt: 0 });
 
-    // The team, rising a little towards the front. The front one has the special nose.
+    // The team, rising a little towards the front, on twine reins. The front one has the special nose.
     const team = Array.from({ length: s.reindeer }, (_, i) => [470 + i * 150, 330 - i * 14]);
-    out.push(`<polyline points="${[[321, 302], ...team.map(([x, y]) => [x + 26, y - 8])].map((p) => p.join(',')).join(' ')}" fill="none" stroke="${GOLD}" stroke-width="3"/>`);
+    const reins = [[321, 302], ...team.map(([x, y]) => [x + 32, y - 14])];
+    const ry = reins.map(([, y]) => y);
+    p.cut([[TWINE, `M${reins.map(([x, y]) => `${x} ${y}`).join('L')}`, { s: 4 }]], { box: [314, Math.min(...ry) - 6, reins[reins.length - 1][0] - 314 + 8, Math.max(...ry) - Math.min(...ry) + 12], lift: 1, tilt: 0 });
     const [lx, ly] = team[team.length - 1];
-    const nose = [r1(lx + 68), r1(ly - 31.5)];
+    // The library's reindeer faces left: turned round, its nose is 101.5 units across, 44 down.
+    const RD = 120 / 110;
+    const nose = [r1(lx - 50 + 101.5 * RD), r1(ly - 75 + 44 * RD)];
     team.forEach(([x, y], i) => {
-      out.push(shadow(`<g transform="translate(${x} ${y}) scale(0.85)">${REINDEER}</g>`));
-      out.push(i === team.length - 1
-        ? `<circle cx="${nose[0]}" cy="${nose[1]}" r="22" fill="${COLOURS[s.nose]}" opacity="0.35"/><circle cx="${nose[0]}" cy="${nose[1]}" r="11" fill="${COLOURS[s.nose]}"/>`
-        : `<circle cx="${r1(x + 68)}" cy="${r1(y - 31.5)}" r="5" fill="${INK}"/>`);
-      boxes.push([x - 45, y - 68, 117, 99, 'reindeer']);
+      const front = i === team.length - 1;
+      p.lib('reindeer', x - 50, y - 75, 120, { flip: true, keep: [0, 1], extra: [[front ? HUE[s.nose] : BLACK, circ(8.5, 44, front ? 10 : 3.6), { lift: 1 }]], tilt: 0 });
     });
     if (s.snowing) {
-      out.push(flakes(34, [20, 20, 1360, 660], [[60, 30, 150, 150], [60, 160, 360, 290], [415, ly - 80, lx + 110 - 415, 330 + 40 - (ly - 80)],
-        ...boxes.filter((b) => b[4] === 'house')], 56));
+      p.cut(flakes(34, [20, 20, 1360, 640], [[60, 30, 150, 150], [60, 160, 360, 290], [415, ly - 80, lx + 110 - 415, 330 + 40 - (ly - 80)], ...boxes], 56), { lift: 0.8, tilt: 0, scatter: true });
     }
 
     const qs = [
-      count('reindeer', 'How many reindeer pulled the sleigh?', s.reindeer, 2, 6, { rect: [415, ly - 116, lx + 100 - 415, 370 - (ly - 116)] }, team.map(([x, y]) => [x + 4, y - 92])),
-      colour('hat', "What colour was Santa's hat?", s.hat, ['red', 'green', 'blue', 'purple'], { circle: [252, 204, 64] }),
-      colour('nose', 'What colour was the nose of the reindeer at the front?', s.nose, ['red', 'blue', 'green', 'yellow'], { circle: [nose[0], nose[1], 46] }),
-      colour('sleigh', 'What colour was the sleigh?', s.sleigh, ['red', 'green', 'blue', 'yellow', 'purple'], { rect: [66, 300, 352, 146] }),
+      count('reindeer', 'How many reindeer pulled the sleigh?', s.reindeer, 2, 6, { rect: [415, ly - 116, lx + 100 - 415, 370 - (ly - 116)] }, team.map(([x, y]) => [x + 6, y - 96])),
+      colourQ('hat', "What colour was Santa's hat?", s.hat, ['red', 'green', 'blue', 'purple'], { circle: [252, 204, 64] }),
+      colourQ('nose', 'What colour was the nose of the reindeer at the front?', s.nose, ['red', 'blue', 'green', 'yellow'], { circle: [nose[0], nose[1], 46] }),
+      colourQ('sleigh', 'What colour was the sleigh?', s.sleigh, ['red', 'green', 'blue', 'yellow', 'purple'], { rect: [66, 300, 352, 146] }),
       thing('moon', 'What did the moon look like?', s.moon, { full: 'A full moon', half: 'A half moon', none: 'No moon' }, { circle: [130, 105, 80] }),
       yesNo('snow', 'Was it snowing?', s.snowing, null),
       thing('cargo', 'What was in the back of the sleigh?', s.cargo, { sack: 'A sack', tree: 'A Christmas tree', snowman: 'A snowman', presents: 'A pile of presents' }, { circle: [146, 262, 76] }),
-      count('houses', 'How many houses were there?', s.houses, 3, 5, { rect: [16, 420, 1368, 300] }, houseX.map((x, i) => [x, roofs[i] - 26])),
-      thing('label', 'What was written on the sleigh?', s.label, { EXPRESS: 'EXPRESS', TURBO: 'TURBO', 'SANTA 1': 'SANTA 1', 'HO HO HO': 'HO HO HO' }, { rect: [136, 348, 216, 54] }), // voice-ok: the words painted on the sleigh
+      count('houses', 'How many houses were there?', s.houses, 3, 5, { rect: [16, 420, 1368, 300] }, houseX.map((x, i) => [x, roofs[i] - 28])),
+      thing('label', 'What was written on the sleigh?', s.label, { EXPRESS: 'EXPRESS', TURBO: 'TURBO', 'SANTA 1': 'SANTA 1', 'HO HO HO': 'HO HO HO' }, { rect: [126, 344, 236, 58] }), // voice-ok: the words painted on the sleigh
     ];
-    return { file: 'sleigh_ride.svg', body: out.join(''), qs, trick: { q: 'How many elves rode in the sleigh?', stamp: '404: elf not found' }, boxes, s };
+    return { file: 'sleigh_ride.svg', pieces: p.list, qs, trick: { q: 'How many elves rode in the sleigh?', stamp: '404: ELF NOT FOUND', at: [840, 745] }, s };
   }
 
   // ---------- Scene 3: the elves' workshop ----------
-  const TEDDY =
-    `<ellipse cy="-32" rx="24" ry="26" fill="#a0672f"/><ellipse cy="-28" rx="13" ry="15" fill="#d9b48a"/>` +
-    `<ellipse cx="-24" cy="-38" rx="8" ry="13" fill="#a0672f" transform="rotate(20 -24 -38)"/><ellipse cx="24" cy="-38" rx="8" ry="13" fill="#a0672f" transform="rotate(-20 24 -38)"/>` +
-    `<ellipse cx="-14" cy="-7" rx="12" ry="7" fill="#d9b48a"/><ellipse cx="14" cy="-7" rx="12" ry="7" fill="#d9b48a"/>` +
-    `<circle cx="-16" cy="-86" r="9" fill="#a0672f"/><circle cx="16" cy="-86" r="9" fill="#a0672f"/><circle cx="-16" cy="-86" r="4" fill="#d9b48a"/><circle cx="16" cy="-86" r="4" fill="#d9b48a"/>` +
-    `<circle cy="-72" r="21" fill="#a0672f"/><ellipse cy="-65" rx="10" ry="8" fill="#d9b48a"/><ellipse cy="-68" rx="4" ry="3" fill="${INK}"/>` +
-    `<circle cx="-7" cy="-78" r="3" fill="${INK}"/><circle cx="7" cy="-78" r="3" fill="${INK}"/><path d="M-9 -52L0 -56L9 -52L0 -48Z" fill="${RED}"/>`;
-  // A gingerbread figure: a white icing outline first, then the biscuit on top of it.
-  const gingerShape = (c, out) =>
-    `<g stroke="${c}" fill="${c}" stroke-linecap="round"><path d="M-6 -22L-13 -5M6 -22L13 -5" stroke-width="${out ? 20 : 13}"/>` +
-    `<path d="M-18 -42H18" stroke-width="${out ? 18 : 12}"/><rect x="-12" y="-50" width="24" height="32" rx="10" stroke-width="${out ? 6 : 0}"/>` +
-    `<circle cy="-58" r="13" stroke-width="${out ? 6 : 0}"/></g>`;
-  const GINGER = gingerShape(SNOW, true) + gingerShape('#c47a35', false) +
-    `<circle cx="-4.5" cy="-60" r="2.2" fill="${SNOW}"/><circle cx="4.5" cy="-60" r="2.2" fill="${SNOW}"/><path d="M-5 -53Q0 -49 5 -53" stroke="${SNOW}" stroke-width="2" fill="none"/>` +
-    `<circle cy="-40" r="2.5" fill="${SNOW}"/><circle cy="-31" r="2.5" fill="${SNOW}"/>`;
-  // An elf, standing, drawn around the point between its feet.
-  const elf = (hat) =>
-    `<ellipse cx="-17" cy="-8" rx="19" ry="9" fill="${WOOD2}"/><ellipse cx="17" cy="-8" rx="19" ry="9" fill="${WOOD2}"/>` +
-    `<rect x="-21" y="-62" width="14" height="54" fill="${RED}"/><rect x="7" y="-62" width="14" height="54" fill="${RED}"/>` +
-    `<path d="M-21 -48H-7M-21 -32H-7M7 -48H21M7 -32H21" stroke="${SNOW}" stroke-width="7"/>` +
-    `<ellipse cx="-44" cy="-120" rx="11" ry="28" fill="#1d8a4c" transform="rotate(14 -44 -120)"/><ellipse cx="44" cy="-120" rx="11" ry="28" fill="#1d8a4c" transform="rotate(-14 44 -120)"/>` +
-    `<circle cx="-50" cy="-94" r="9" fill="${SKIN}"/><circle cx="50" cy="-94" r="9" fill="${SKIN}"/>` +
-    `<path d="M-36 -152H36L48 -64Q0 -50 -48 -64Z" fill="#22a35a"/>` +
-    `<rect x="-44" y="-100" width="88" height="12" fill="${INK}"/><rect x="-9" y="-104" width="18" height="20" rx="3" fill="none" stroke="${GOLD}" stroke-width="4"/>` +
-    `<path d="M-28 -186L-52 -200L-30 -168Z" fill="${SKIN}"/><path d="M28 -186L52 -200L30 -168Z" fill="${SKIN}"/><circle cy="-180" r="32" fill="${SKIN}"/>` +
-    `<circle cx="-11" cy="-184" r="4" fill="${INK}"/><circle cx="11" cy="-184" r="4" fill="${INK}"/>` +
-    `<circle cx="-18" cy="-170" r="6" fill="#f68cc1" opacity="0.6"/><circle cx="18" cy="-170" r="6" fill="#f68cc1" opacity="0.6"/>` +
-    `<path d="M-10 -168Q0 -160 10 -168" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
-    `<path d="M-34 -202Q-22 -268 24 -262Q8 -238 34 -202Z" fill="${hat}"/><rect x="-36" y="-210" width="72" height="16" rx="8" fill="${SNOW}"/><circle cx="26" cy="-262" r="10" fill="${SNOW}"/>`;
+  // A teddy bear sitting, drawn around the middle of the shelf under it.
+  const teddy = (x, y) => {
+    const B = '--ml-brown';
+    const t = ([cx, cy]) => [r1(cx + x), r1(cy + y)];
+    const at = (pts) => pts.map(t);
+    return [
+      [B, at(ell(-24, -38, 8, 13, 20)), {}], [B, at(ell(24, -38, 8, 13, -20)), { lift: 1 }], [B, at(ell(0, -32, 24, 26)), { lift: 1.3 }],
+      [PALE, at(ell(0, -28, 13, 15)), { lift: 0.6 }], [B, at(ell(-14, -7, 12, 7)), { lift: 1 }], [B, at(ell(14, -7, 12, 7)), { lift: 1 }],
+      [B, at(circ(-16, -86, 9)), { lift: 1 }], [B, at(circ(16, -86, 9)), { lift: 1 }], [B, at(circ(0, -72, 21)), { lift: 1.3 }],
+      [PALE, at(ell(0, -65, 10, 8)), { lift: 0.6 }], [BLACK, at(ell(0, -68, 4, 3)), { lift: 0.4 }],
+      [BLACK, at(circ(-7, -78, 3)), { lift: 0.4 }], [BLACK, at(circ(7, -78, 3)), { lift: 0.4 }],
+      ['lingon', at(poly('-10,-52 0,-56 10,-52 0,-47')), { lift: 0.7 }],
+    ];
+  };
+  // A gingerbread figure, standing on the tray, with dots of snow-white icing.
+  const ginger = (x, y) => [
+    [TWINE, `M${x - 6} ${y - 22}L${x - 13} ${y - 5}M${x + 6} ${y - 22}L${x + 13} ${y - 5}`, { s: 12, cap: 'round' }],
+    [TWINE, `M${x - 19} ${y - 42}H${x + 19}`, { s: 12, cap: 'round', lift: 1 }],
+    [TWINE, rect(x - 12, y - 50, 24, 32), { lift: 1 }], [TWINE, circ(x, y - 59, 13), { lift: 1.2 }],
+    ['snow', circ(x - 4.5, y - 61, 2.4), { lift: 0.4 }], ['snow', circ(x + 4.5, y - 61, 2.4), { lift: 0.4 }],
+    ['snow', circ(x, y - 40, 2.8), { lift: 0.4 }], ['snow', circ(x, y - 30, 2.8), { lift: 0.4 }],
+  ];
 
   function workshop() {
     const s = {
       elves: int(2, 5), hat: any(['red', 'blue', 'yellow', 'purple', 'orange']), teddies: int(2, 5), cookies: int(2, 6),
       days: int(2, 9), sign: any(['ELVES ONLY', 'NO PEEKING', 'TOP SECRET', 'KEEP OUT']), train: any(['red', 'blue', 'yellow', 'purple']), snowing: coin(),
     };
-    const out = [];
-    const boxes = [];
-    out.push(`<rect width="${W}" height="${H}" fill="#0f3d2e"/>`);
-    for (let x = 50; x < W; x += 100) out.push(`<rect x="${x}" width="4" height="600" fill="#0c3326"/>`);
-    out.push(`<rect y="600" width="${W}" height="200" fill="${WOOD2}"/><path d="M0 660H${W}M0 730H${W}" stroke="#5a3820" stroke-width="4"/>`);
+    const p = picture();
+    // The floor. The wall is the table.
+    p.cut([[WOOD, rect(0, 600, W, 200)], [TWINE, rect(0, 660, W, 4), { lift: 0.4 }], [TWINE, rect(0, 730, W, 4), { lift: 0.4 }]], { lift: 1, tilt: 0 });
 
     // The window.
-    out.push(shadow(`<rect x="50" y="50" width="260" height="200" rx="8" fill="${SNOW}"/>`));
-    out.push(`<rect x="64" y="64" width="232" height="172" fill="${NIGHT}"/>`);
-    out.push(s.snowing ? flakes(12, [72, 72, 216, 156], [], 36) : [[100, 100], [252, 116], [126, 206], [244, 204]].map(([x, y]) => sparkle(x, y, 7)).join(''));
-    out.push(`<rect x="174" y="64" width="12" height="172" fill="${SNOW}"/><rect x="64" y="144" width="232" height="12" fill="${SNOW}"/>`);
+    if (s.snowing) p.cut(flakes(12, [72, 72, 216, 156], [], 36), { lift: 0.8, tilt: 0, scatter: true });
+    else p.shape('moon', 222, 80, 48, { paper: 'birch', tilt: -8 });
+    p.cut([['birch', [rect(50, 50, 260, 200), rect(64, 64, 232, 172)]], ['birch', rect(174, 64, 12, 172), { lift: 1 }], ['birch', rect(64, 144, 232, 12), { lift: 1 }]], { tilt: 0 });
 
     // A sign on two strings, and the countdown on a chalkboard.
-    out.push(`<path d="M420 24V74M760 24V74" stroke="${SNOW2}" stroke-width="3"/><circle cx="420" cy="24" r="5" fill="${GOLD}"/><circle cx="760" cy="24" r="5" fill="${GOLD}"/>`);
-    out.push(shadow(`<rect x="380" y="70" width="420" height="92" rx="10" fill="#d9b48a" stroke="${WOOD}" stroke-width="6"/>`));
-    out.push(text(590, 132, 44, INK, s.sign));
-    out.push(shadow(`<rect x="900" y="40" width="430" height="224" rx="8" fill="#1d2b24" stroke="${WOOD}" stroke-width="12"/>`));
-    out.push(text(1030, 120, 38, SNOW, 'DAYS TO') + text(1030, 172, 38, SNOW, 'CHRISTMAS') +
-      `<path d="M936 194H1124" stroke="${SNOW}" stroke-opacity="0.35" stroke-width="3"/>` + text(1236, 198, 120, GOLD, String(s.days)));
+    p.cut([[TWINE, 'M420 24V74M760 24V74', { s: 3 }], [WOOD, circ(420, 24, 6), { lift: 0.8 }], [WOOD, circ(760, 24, 6), { lift: 0.8 }]], { box: [410, 14, 360, 64], lift: 0.8, tilt: 0 });
+    p.cut([['birch', rect(380, 70, 420, 92)]], { texts: [words(590, 116, 48, s.sign)], tilt: 0 });
+    p.cut([[TWINE, [rect(894, 34, 442, 236), rect(908, 48, 414, 208)]], [BLACK, rect(908, 48, 414, 208), { lift: 0.5 }], ['snow', rect(936, 186, 190, 3), { lift: 0.3 }]],
+      { tilt: 0, texts: [words(1031, 106, 44, 'DAYS TO', 'pale'), words(1031, 156, 44, 'CHRISTMAS', 'pale'), words(1238, 158, 128, String(s.days), 'pale', { cut: true })] });
 
     // Teddy bears on a shelf.
-    out.push(shadow(`<rect x="40" y="400" width="540" height="18" rx="3" fill="${WOOD}"/><path d="M90 418V452L120 418ZM530 418V452L500 418Z" fill="${WOOD2}"/>`));
+    p.cut([[TWINE, rect(40, 400, 540, 18)], [WOOD, poly('90,418 90,452 120,418'), { lift: 1 }], [WOOD, poly('530,418 530,452 500,418'), { lift: 1 }]], { tilt: 0 });
     const teddyX = row(s.teddies, 310, 100);
-    for (const x of teddyX) {
-      out.push(shadow(`<g transform="translate(${x} 400)">${TEDDY}</g>`));
-      boxes.push([x - 32, 305, 64, 95, 'teddy']);
-    }
+    for (const x of teddyX) p.cut(teddy(x, 400), { tilt: x % 2 ? 2 : -2 });
 
     // The workbench: gingerbread figures on a tray, and a toy train.
-    out.push(shadow(`<rect x="620" y="440" width="740" height="22" rx="4" fill="${WOOD}"/><rect x="644" y="462" width="22" height="138" fill="${WOOD2}"/><rect x="1314" y="462" width="22" height="138" fill="${WOOD2}"/>`));
-    out.push(`<rect x="640" y="428" width="440" height="12" rx="5" fill="#c9d1d9"/>`);
+    p.cut([[WOOD, rect(644, 462, 22, 138)], [WOOD, rect(1314, 462, 22, 138)], [TWINE, rect(620, 440, 740, 22), { lift: 1.6 }]], { tilt: 0 });
+    p.cut([['birch', rect(640, 428, 440, 12)]], { tilt: 0 });
     const cookieX = row(s.cookies, 860, 74);
-    for (const x of cookieX) {
-      out.push(`<g transform="translate(${x} 428)">${GINGER}</g>`);
-      boxes.push([x - 27, 354, 54, 79, 'gingerbread']);
-    }
-    const tc = COLOURS[s.train];
-    const td = DARKER[s.train];
-    out.push(shadow(`<rect x="1104" y="352" width="56" height="10" rx="3" fill="${td}"/><rect x="1110" y="360" width="44" height="44" fill="${tc}"/>` +
-      `<rect x="1120" y="368" width="24" height="18" rx="3" fill="${SNOW}"/><rect x="1110" y="392" width="104" height="34" rx="6" fill="${tc}"/>` +
-      `<rect x="1180" y="364" width="16" height="30" fill="${INK}"/><path d="M1214 414H1240" stroke="${INK}" stroke-width="5"/>` +
-      `<rect x="1240" y="384" width="92" height="42" rx="6" fill="${tc}"/><rect x="1240" y="398" width="92" height="8" fill="${td}"/>`));
-    out.push([1128, 1162, 1196, 1262, 1310].map((x) => `<circle cx="${x}" cy="430" r="10" fill="${INK}"/><circle cx="${x}" cy="430" r="4" fill="${GOLD}"/>`).join(''));
+    for (const x of cookieX) p.cut(ginger(x, 428), { box: [x - 28, 344, 56, 92], tilt: x % 2 ? 1.5 : -1.5 });
+    const tc = HUE[s.train];
+    p.cut([[tc, rect(1240, 384, 92, 42)], ['snow', rect(1240, 398, 92, 8), { lift: 0.6 }], [BLACK, rect(1104, 352, 56, 10), { lift: 1 }], [tc, rect(1110, 360, 44, 44), { lift: 1.2 }],
+      ['birch', rect(1120, 368, 24, 18), { lift: 0.6 }], [tc, rect(1110, 392, 104, 34), { lift: 1.3 }], [BLACK, rect(1180, 364, 16, 30), { lift: 0.8 }], [BLACK, rect(1214, 412, 26, 5), { lift: 0.6 }],
+      ...[1128, 1162, 1196, 1262, 1310].flatMap((x) => [[BLACK, circ(x, 430, 11), { lift: 1 }], ['birch', circ(x, 430, 4), { lift: 0.5 }]])], { tilt: 0 });
 
-    // The elves, on the floor in front.
+    // The elves, on the floor in front: paper tonttus, every one with the same colour of hat.
     const elfX = row(s.elves, 700, 240);
-    for (const x of elfX) {
-      out.push(shadow(`<g transform="translate(${x} 782)">${elf(COLOURS[s.hat])}</g>`));
-      boxes.push([x - 52, 510, 104, 272, 'elf']);
-    }
+    elfX.forEach((x, i) => p.elf(x, 782, 146, { colour: HUE[s.hat], answers: `0${int(0, 2)}${int(0, 2)}${int(0, 2)}${int(0, 2)}${int(0, 2)}${int(0, 2)}`, turned: i % 2 === 1 }));
 
     const span = (list, step) => (list.length - 1) * step;
     const qs = [
-      count('elves', 'How many elves were in the workshop?', s.elves, 2, 5, { rect: [elfX[0] - 72, 452, span(elfX, 240) + 144, 338] }, elfX.map((x) => [x, 478])),
-      colour('hat', "What colour were the elves' hats?", s.hat, ['red', 'blue', 'yellow', 'purple', 'orange'], { rect: [elfX[0] - 64, 498, span(elfX, 240) + 128, 100] }),
-      count('teddies', 'How many teddy bears sat on the shelf?', s.teddies, 2, 5, { rect: [32, 290, 556, 196] }, teddyX.map((x) => [x, 464])),
-      count('cookies', 'How many gingerbread figures were on the tray?', s.cookies, 2, 6, { rect: [628, 298, 464, 152] }, cookieX.map((x) => [x, 328])),
-      count('days', 'How many days to Christmas did the board say?', s.days, 2, 9, { rect: [888, 28, 454, 248] }),
+      count('elves', 'How many elves were in the workshop?', s.elves, 2, 5, { rect: [elfX[0] - 100, 440, span(elfX, 240) + 200, 350] }, elfX.map((x) => [x, 452])),
+      colourQ('hat', "What colour were the elves' hats?", s.hat, ['red', 'blue', 'yellow', 'purple', 'orange'], { rect: [elfX[0] - 100, 440, span(elfX, 240) + 200, 350] }),
+      count('teddies', 'How many teddy bears sat on the shelf?', s.teddies, 2, 5, { rect: [32, 290, 556, 196] }, teddyX.map((x) => [x, 466])),
+      count('cookies', 'How many gingerbread figures were on the tray?', s.cookies, 2, 6, { rect: [628, 298, 464, 152] }, cookieX.map((x) => [x, 322])),
+      count('days', 'How many days to Christmas did the board say?', s.days, 2, 9, { rect: [886, 26, 458, 252] }),
       thing('sign', 'What did the sign say?', s.sign, { 'ELVES ONLY': 'ELVES ONLY', 'NO PEEKING': 'NO PEEKING', 'TOP SECRET': 'TOP SECRET', 'KEEP OUT': 'KEEP OUT' }, { rect: [366, 12, 448, 162] }),
-      colour('train', 'What colour was the toy train?', s.train, ['red', 'blue', 'yellow', 'purple'], { rect: [1092, 338, 254, 110] }),
+      colourQ('train', 'What colour was the toy train?', s.train, ['red', 'blue', 'yellow', 'purple'], { rect: [1092, 338, 254, 110] }),
       yesNo('snow', 'Was it snowing outside?', s.snowing, { rect: [40, 40, 280, 220] }),
     ];
-    return { file: 'workshop.svg', body: out.join(''), qs, trick: { q: 'How many reindeer were in the workshop?', stamp: '404: reindeer not found' }, boxes, s };
+    return { file: 'workshop.svg', pieces: p.list, qs, trick: { q: 'How many reindeer were in the workshop?', stamp: '404: REINDEER NOT FOUND', at: [700, 745] }, s };
   }
 
   // ---------- Scene 4: the office Christmas party ----------
@@ -497,86 +503,79 @@ const MEMORY_LEAK = (() => {
       candles: int(2, 6), hats: int(2, 4), board: any(['SHIP IT', 'CODE FREEZE', 'HOTFIX', 'ROLLBACK']),
       days: any([0, 0, 0, 1, 2, 3, 4, 5, 6, 7]), snowing: coin(), cloth: any(['red', 'green', 'blue', 'white']),
     };
-    const out = [];
-    const boxes = [];
-    out.push(`<rect width="${W}" height="${H}" fill="#24395a"/><rect y="700" width="${W}" height="12" fill="#1b2b45"/><rect y="712" width="${W}" height="88" fill="#33415c"/>`);
+    const p = picture();
+    // The carpet. The wall is the table.
+    p.cut([[WOOD, rect(0, 700, W, 100)], [TWINE, rect(0, 700, W, 10), { lift: 0.8 }]], { lift: 1, tilt: 0 });
 
     // The window: the city at night.
-    out.push(shadow(`<rect x="40" y="40" width="330" height="266" rx="8" fill="#c9d1d9"/>`));
-    out.push(`<rect x="54" y="54" width="302" height="238" fill="${NIGHT}"/>`);
-    out.push(s.snowing ? flakes(12, [62, 62, 286, 150], CITY, 40) : [[90, 96], [200, 80], [316, 112], [160, 160]].map(([x, y]) => sparkle(x, y, 7)).join(''));
-    out.push(CITY.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#14305c"/>` +
-      `<rect x="${x + 10}" y="${y + 14}" width="9" height="11" fill="${GOLD}"/><rect x="${x + w - 20}" y="${y + 34}" width="9" height="11" fill="${GOLD}"/>`).join(''));
+    if (s.snowing) p.cut(flakes(12, [62, 62, 286, 150], CITY, 40), { lift: 0.8, tilt: 0, scatter: true });
+    else p.shape('moon', 300, 70, 44, { paper: 'birch', tilt: -8 });
+    p.cut(CITY.flatMap(([x, y, w, h], i) => [[BLACK, rect(x, y, w, h + 2), i ? {} : {}], [PALE, rect(x + 10, y + 14, 9, 11), { lift: 0.4 }], [PALE, rect(x + w - 20, y + 34, 9, 11), { lift: 0.4 }]]), { lift: 1, tilt: 0 });
+    p.cut([['birch', [rect(40, 40, 330, 266), rect(54, 54, 302, 238)]]], { tilt: 0 });
 
     // The whiteboard, and the days-without-incidents sign.
-    out.push(shadow(`<rect x="430" y="40" width="450" height="236" rx="8" fill="#c9d1d9"/><rect x="442" y="52" width="426" height="212" rx="4" fill="${SNOW}"/>`));
-    out.push(text(655, 178, 54, RED, s.board) + `<path d="M500 206Q575 196 650 206T800 206" fill="none" stroke="#4a8cf0" stroke-width="4" stroke-linecap="round"/>` +
-      `<rect x="560" y="276" width="190" height="10" rx="4" fill="#9aa3b5"/>`);
-    out.push(shadow(`<rect x="930" y="40" width="430" height="236" rx="10" fill="${INK}" stroke="${RED}" stroke-width="8"/>`));
-    out.push(text(1145, 104, 34, SNOW, 'DAYS WITHOUT') + text(1145, 146, 34, SNOW, 'INCIDENTS') + text(1145, 252, 104, GOLD, String(s.days)));
+    p.cut([[TWINE, [rect(430, 40, 450, 236), rect(442, 52, 426, 212)]], ['birch', rect(442, 52, 426, 212), { lift: 0.5 }], ['--ml-blue', 'M500 206Q575 196 650 206T800 206', { s: 5, cap: 'round', lift: 0.3 }], [TWINE, rect(560, 276, 190, 10), { lift: 1 }]],
+      { box: [426, 36, 458, 254], tilt: 0, texts: [words(655, 160, 58, s.board)] });
+    p.cut([[BLACK, rect(930, 40, 430, 236)]], { tilt: 0, texts: [words(1145, 90, 44, 'DAYS WITHOUT', 'pale'), words(1145, 138, 44, 'INCIDENTS', 'pale'), words(1145, 216, 108, String(s.days), 'pale', { cut: true })] });
 
     // The desk: screens full of code, something on top of one, and a mug.
-    out.push(shadow(`<rect x="30" y="520" width="690" height="22" rx="4" fill="#c9a36b"/><rect x="48" y="542" width="18" height="166" fill="${WOOD2}"/><rect x="684" y="542" width="18" height="166" fill="${WOOD2}"/>`));
+    p.cut([[WOOD, rect(48, 542, 18, 160)], [WOOD, rect(684, 542, 18, 160)], [TWINE, rect(30, 520, 690, 22), { lift: 1.6 }]], { tilt: 0 });
     const screenX = row(s.screens, 320, 150);
+    const CODE = ['--ml-green', '--ml-blue', '--ml-pink', PALE, '--ml-green'];
     for (const x of screenX) {
-      out.push(shadow(`<rect x="${x - 8}" y="478" width="16" height="34" fill="#5b6478"/><rect x="${x - 32}" y="508" width="64" height="12" rx="4" fill="#5b6478"/>` +
-        `<rect x="${x - 62}" y="394" width="124" height="88" rx="6" fill="${INK}" stroke="#c9d1d9" stroke-width="6"/>`));
-      out.push(`<rect x="${x - 48}" y="410" width="56" height="7" rx="3" fill="#22a35a"/><rect x="${x - 40}" y="424" width="74" height="7" rx="3" fill="#4a8cf0"/>` +
-        `<rect x="${x - 40}" y="438" width="44" height="7" rx="3" fill="#f68cc1"/><rect x="${x - 48}" y="452" width="66" height="7" rx="3" fill="${GOLD}"/><rect x="${x - 40}" y="466" width="34" height="7" rx="3" fill="#22a35a"/>`);
-      boxes.push([x - 65, 391, 130, 129, 'screen']);
+      p.cut([[WOOD, rect(x - 8, 476, 16, 36)], [WOOD, rect(x - 32, 508, 64, 12), { lift: 1 }], ['birch', rect(x - 62, 394, 124, 88), { lift: 1.6 }], [BLACK, rect(x - 54, 402, 108, 72), { lift: 0.5 }],
+        ...[[-48, 410, 56], [-40, 424, 74], [-40, 438, 44], [-48, 452, 66], [-40, 466, 34]].map(([dx, y, w], k) => [CODE[k], rect(x + dx, y, w, 6), { lift: 0.3 }])], { tilt: 0 });
     }
-    const px = screenX[int(0, s.screens - 1)];
-    const PERCH = {
-      duck: `<ellipse cx="${px}" cy="374" rx="28" ry="17" fill="#f7d13a"/><circle cx="${px + 16}" cy="352" r="14" fill="#f7d13a"/><path d="M${px + 28} 349L${px + 42} 355L${px + 28} 360Z" fill="#f5841f"/>` +
-        `<circle cx="${px + 19}" cy="348" r="3" fill="${INK}"/><path d="M${px - 14} 370Q${px} 384 ${px + 12} 370" fill="none" stroke="#b8951a" stroke-width="4"/>`,
-      cactus: `<rect x="${px - 9}" y="318" width="18" height="50" rx="9" fill="#22a35a"/><path d="M${px - 9} 344H${px - 20}V330M${px + 9} 338H${px + 20}V326" fill="none" stroke="#22a35a" stroke-width="9" stroke-linecap="round"/>` +
-        `<rect x="${px - 16}" y="362" width="32" height="29" rx="4" fill="#c96a3a"/>`,
-      hat: `<path d="M${px - 46} 392Q${px - 30} 336 ${px + 10} 338Q${px + 44} 342 ${px + 52} 380L${px + 30} 392Z" fill="${RED}"/><rect x="${px - 50}" y="384" width="100" height="14" rx="7" fill="${SNOW}"/><circle cx="${px + 52}" cy="380" r="10" fill="${SNOW}"/>`,
-      none: '',
-    };
-    if (s.perch !== 'none') out.push(shadow(PERCH[s.perch]));
-    const mc = COLOURS[s.mug];
-    out.push(`<path d="M640 456Q632 444 642 432M656 456Q648 444 658 432" fill="none" stroke="${SNOW}" stroke-opacity="0.6" stroke-width="4" stroke-linecap="round"/>`);
-    out.push(shadow(`<path d="M672 488Q694 488 694 500Q694 512 672 512" fill="none" stroke="${INK}" stroke-width="12"/><path d="M672 488Q694 488 694 500Q694 512 672 512" fill="none" stroke="${mc}" stroke-width="6"/>` +
-      `<rect x="626" y="474" width="48" height="46" rx="6" fill="${mc}" stroke="${INK}" stroke-width="3"/>`));
+    const px0 = screenX[int(0, s.screens - 1)];
+    if (s.perch === 'duck') {
+      p.cut([['--ml-yellow', ell(px0, 376, 28, 17)], ['--ml-yellow', circ(px0 + 16, 354, 14), { lift: 1.2 }], ['--ml-orange', poly(`${px0 + 28},${351} ${px0 + 43},${357} ${px0 + 28},${362}`), { lift: 1 }],
+        [BLACK, circ(px0 + 19, 350, 3), { lift: 0.4 }], [PALE, ell(px0 - 4, 376, 12, 7, -10), { lift: 0.6 }]], { tilt: 0 });
+    }
+    if (s.perch === 'cactus') {
+      p.cut([['--ml-green', `M${px0 - 9} 344H${px0 - 20}V330M${px0 + 9} 338H${px0 + 20}V326`, { s: 9, cap: 'round' }], ['--ml-green', rect(px0 - 9, 318, 18, 50), { lift: 1.3 }], ['--ml-orange', rect(px0 - 16, 362, 32, 31), { lift: 1.5 }]], { box: [px0 - 28, 310, 56, 86], tilt: 0 });
+    }
+    if (s.perch === 'hat') p.shape('hat-santa', px0 - 50, 316, 100, { tilt: -3 });
+    const mug = Shapes.get('mug');
+    const mugH = mug ? (84 * mug.h) / mug.w : 72;
+    p.shape('mug', 612, 520 - mugH, 84, { paper: HUE[s.mug], tilt: 0 });
 
     // The party table: a cake with candles, and party hats.
-    out.push(shadow(`<rect x="760" y="540" width="600" height="164" rx="6" fill="${COLOURS[s.cloth]}"/>`));
-    out.push(`<path d="M760 548H1360" stroke="${DARKER[s.cloth]}" stroke-width="6"/><path d="M770 690H1350" stroke="${s.cloth === 'white' ? RED : SNOW}" stroke-width="6" stroke-dasharray="18 10"/>`);
-    out.push(shadow(`<rect x="784" y="534" width="272" height="8" rx="4" fill="#c9d1d9"/><rect x="800" y="470" width="240" height="66" rx="10" fill="${WOOD2}"/>` +
-      `<path d="M800 482Q800 470 812 470H1028Q1040 470 1040 482V490Q1020 504 1004 490Q988 506 970 490Q952 506 934 490Q916 506 898 490Q880 506 862 490Q844 506 826 490Q812 502 800 490Z" fill="${SNOW}"/>`));
+    const cloth = HUE[s.cloth];
+    p.cut([[cloth, rect(760, 540, 600, 164)]], { tilt: 0 });
+    p.cut([['birch', rect(784, 532, 272, 9)], [WOOD, rect(800, 470, 240, 64), { lift: 1.6 }],
+      ['snow', 'M800 470H1040V490Q1020 504 1004 490Q988 506 970 490Q952 506 934 490Q916 506 898 490Q880 506 862 490Q844 506 826 490Q812 502 800 490Z', { lift: 1 }]], { box: [780, 466, 280, 78], tilt: 0 });
     const candleX = row(s.candles, 920, 40);
-    for (const x of candleX) {
-      out.push(`<circle cx="${x}" cy="418" r="18" fill="url(#mem-glow)"/><rect x="${x - 7}" y="432" width="14" height="40" rx="3" fill="${SNOW}"/>` +
-        `<path d="M${x - 7} 446L${x + 7} 440M${x - 7} 460L${x + 7} 454" stroke="${RED}" stroke-width="4"/><path d="M${x} 408Q${x + 8} 422 ${x} 432Q${x - 8} 422 ${x} 408Z" fill="${GOLD}"/>`);
-      boxes.push([x - 7, 408, 14, 64, 'candle']);
-    }
+    for (const x of candleX) p.shape('candle', x - 13, 424, 26, { tilt: 0 });
     const hatX = row(s.hats, 1215, 72);
-    const hatCols = mixed(['#f7d13a', '#4a8cf0', '#f68cc1', '#a066e6']);
+    const hatCols = mixed(['--ml-yellow', '--ml-blue', '--ml-pink', '--ml-purple']);
     hatX.forEach((x, i) => {
-      out.push(shadow(`<path d="M${x - 24} 540L${x} 474L${x + 24} 540Z" fill="${hatCols[i]}"/><path d="M${x - 13} 518L${x + 7} 502M${x - 8} 534L${x + 14} 516" stroke="${SNOW}" stroke-width="5"/><circle cx="${x}" cy="472" r="8" fill="${SNOW}"/>`));
-      boxes.push([x - 24, 464, 48, 76, 'party hat']);
+      p.cut([[hatCols[i], poly(`${x - 25},540 ${x},472 ${x + 25},540`)], ['snow', bar(x - 13, 518, x + 7, 502, 5), { lift: 0.5 }], ['snow', bar(x - 9, 534, x + 14, 516, 5), { lift: 0.5 }], ['snow', circ(x, 471, 9), { lift: 1 }]], { tilt: i % 2 ? 2 : -2 });
     });
 
     const qs = [
       count('screens', 'How many screens were on the desk?', s.screens, 2, 4, { rect: [screenX[0] - 82, 380, (s.screens - 1) * 150 + 164, 154] }, screenX.map((x) => [x, 438])),
-      thing('perch', 'What sat on top of a screen?', s.perch, { duck: 'A rubber duck', cactus: 'A cactus', hat: 'A Santa hat', none: 'Nothing' }, { rect: [screenX[0] - 76, 312, (s.screens - 1) * 150 + 152, 96] }),
-      colour('mug', 'What colour was the coffee mug?', s.mug, ['red', 'green', 'yellow', 'white', 'pink', 'orange'], { circle: [662, 480, 62] }),
-      count('candles', 'How many candles were on the cake?', s.candles, 2, 6, { rect: [782, 372, 276, 178] }, candleX.map((x) => [x, 390]), 'candles', 16),
-      count('hats', 'How many party hats were on the table?', s.hats, 2, 4, { rect: [1066, 410, 300, 140] }, hatX.map((x) => [x, 438])),
+      thing('perch', 'What sat on top of a screen?', s.perch, { duck: 'A rubber duck', cactus: 'A cactus', hat: 'A Santa hat', none: 'Nothing' }, { rect: [screenX[0] - 76, 306, (s.screens - 1) * 150 + 152, 102] }),
+      colourQ('mug', 'What colour was the coffee mug?', s.mug, ['red', 'green', 'yellow', 'white', 'pink', 'orange'], { circle: [654, r1(520 - mugH / 2), r1(Math.max(60, mugH / 2 + 16))] }),
+      count('candles', 'How many candles were on the cake?', s.candles, 2, 6, { rect: [782, 372, 276, 178] }, candleX.map((x) => [x, 396]), 'candles', 16),
+      count('hats', 'How many party hats were on the table?', s.hats, 2, 4, { rect: [1066, 410, 300, 140] }, hatX.map((x) => [x, 440])),
       thing('board', 'What was written on the whiteboard?', s.board, { 'SHIP IT': 'SHIP IT', 'CODE FREEZE': 'CODE FREEZE', HOTFIX: 'HOTFIX', ROLLBACK: 'ROLLBACK' }, { rect: [418, 28, 474, 270] }),
       count('incidents', 'How many days without incidents did the sign say?', s.days, 0, 7, { rect: [918, 28, 454, 260] }),
       yesNo('snow', 'Was it snowing outside?', s.snowing, { rect: [30, 30, 350, 286] }),
-      colour('cloth', 'What colour was the tablecloth?', s.cloth, ['red', 'green', 'blue', 'white'], { rect: [748, 528, 624, 188] }),
+      colourQ('cloth', 'What colour was the tablecloth?', s.cloth, ['red', 'green', 'blue', 'white'], { rect: [748, 528, 624, 188] }),
     ];
-    return { file: 'office_party.svg', body: out.join(''), qs, trick: { q: 'How many snowmen were at the party?', stamp: '404: snowman not found' }, boxes, s };
+    return { file: 'office_party.svg', pieces: p.list, qs, trick: { q: 'How many snowmen were at the party?', stamp: '404: SNOWMAN NOT FOUND', at: [700, 752] }, s };
   }
 
   // ---------- Scene 5: a snowman in the front garden ----------
-  const BIRD =
-    `<path d="M-16 -20L-28 -10L-14 -8Z" fill="#45506a"/><ellipse cy="-18" rx="20" ry="15" fill="#8d96a8"/><ellipse cx="3" cy="-13" rx="14" ry="10" fill="#e0525e"/>` +
-    `<ellipse cx="-5" cy="-20" rx="11" ry="7" fill="#5b6478"/><circle cx="12" cy="-32" r="11" fill="#8d96a8"/><path d="M1 -34A11 11 0 0 1 23 -34Z" fill="${INK}"/>` +
-    `<path d="M22 -33L30 -31L22 -28Z" fill="${INK}"/><circle cx="15" cy="-31" r="2.5" fill="${INK}"/>`;
+  // A bird facing right, drawn around the point it sits on.
+  const bird = (x, y, k = 1.2) => {
+    const t = (pts) => pts.map(([a, b]) => [r1(x + a * k), r1(y + b * k)]);
+    return [
+      [WOOD, t(poly('-16,-20 -29,-10 -14,-7')), {}], ['birch', t(ell(0, -18, 20, 15)), { lift: 1.2 }], ['lingon', t(ell(4, -12, 13, 9)), { lift: 0.8 }],
+      [TWINE, t(ell(-6, -20, 11, 7, -10)), { lift: 0.9 }], ['birch', t(circ(12, -32, 11)), { lift: 1.2 }], [BLACK, t(poly('2,-34 6,-41 13,-43 20,-41 23,-35')), { lift: 0.6 }],
+      [BLACK, t(poly('22,-34 31,-31 22,-28')), { lift: 0.6 }], [BLACK, t(circ(15, -31, 2.5)), { lift: 0.4 }],
+    ];
+  };
   function garden() {
     const s = {
       door: any(['green', 'blue', 'yellow', 'white']), holds: any(['broom', 'shovel', 'cane', 'none']),
@@ -584,126 +583,67 @@ const MEMORY_LEAK = (() => {
       buttons: int(2, 4), birds: int(2, 4), number: any([7, 12, 13, 21, 24, 31, 42]), sledge: any(['red', 'blue', 'green', 'yellow']),
       moon: any(['full', 'half', 'none']), snowing: coin(),
     };
-    const out = [];
-    const boxes = [];
-    out.push(`<rect width="${W}" height="${H}" fill="${NIGHT}"/>`);
-    out.push(moon(s.moon, 1310, 92, 50));
-    out.push([[90, 70], [250, 110], [480, 64], [760, 80], [980, 150], [1150, 60]].map(([x, y]) => sparkle(x, y)).join(''));
-    out.push(`<path d="M0 560Q300 540 640 566T${W} 556V${H}H0Z" fill="#dfe7f1"/><path d="M0 700Q500 680 900 710T${W} 690V${H}H0Z" fill="#eef3f8"/>`);
+    const p = picture();
+    moon(p, s.moon, 1190, 118, 56);
+    // Two snowy hills, the far one first. The sky is the table.
+    // Spruces at the edge of the forest behind, and the snow of the garden.
+    for (const [x, w] of [[30, 120], [690, 110], [1150, 130], [1270, 110]]) p.shape('spruce', x, 600 - w * 1.04, w, { paper: 'spruce', tilt: 0 });
+    p.cut([['birch', hill(606, 7, 2.1, 736)]], { lift: 1.6, tilt: 0 });
 
-    // The house: a red wooden cottage with white corners.
-    out.push(shadow(`<rect x="520" y="168" width="40" height="80" fill="#5b6478"/><rect x="514" y="160" width="52" height="12" rx="5" fill="${SNOW}"/>`));
-    out.push(shadow(`<rect x="100" y="300" width="560" height="300" fill="#9e2b25"/>`));
-    for (let x = 128; x < 644; x += 28) out.push(`<rect x="${x}" y="306" width="3" height="294" fill="#8a241f"/>`);
-    out.push(`<rect x="100" y="300" width="16" height="300" fill="${SNOW}"/><rect x="644" y="300" width="16" height="300" fill="${SNOW}"/>`);
-    out.push(shadow(`<polygon points="70,306 690,306 380,140" fill="#3a3f4f"/><polyline points="76,302 380,146 684,302" fill="none" stroke="${SNOW}" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>`));
-    out.push(shadow(`<rect x="338" y="224" width="84" height="56" rx="10" fill="${SNOW}" stroke="${INK}" stroke-width="3"/>`) + text(380, 266, 40, INK, String(s.number)));
+    // The house: a wooden cottage with birch corners, a dark roof under snow, and its number.
+    p.cut([[WOOD, rect(520, 168, 40, 90)], ['snow', rect(514, 160, 52, 12), { lift: 1 }]], { tilt: 0 });
+    p.cut([[WOOD, rect(100, 300, 560, 300)], ...Array.from({ length: 18 }, (_, k) => [TWINE, rect(128 + k * 28, 306, 3, 294), { lift: 0.3 }]),
+      ['birch', rect(100, 300, 16, 300), { lift: 0.8 }], ['birch', rect(644, 300, 16, 300), { lift: 0.8 }]], { tilt: 0 });
+    p.cut([[BLACK, poly('70,306 690,306 380,140')], ['snow', 'M76 302L380 146L684 302', { s: 20, cap: 'round', lift: 0.9 }]], { box: [62, 132, 636, 184], tilt: 0 });
+    p.cut([['birch', rect(336, 222, 88, 60)]], { tilt: 0, texts: [words(380, 253, 48, String(s.number))] });
     for (const wx of [170, 510]) {
-      out.push(shadow(`<rect x="${wx}" y="380" width="120" height="110" fill="${SNOW}"/>`));
-      out.push(`<rect x="${wx + 10}" y="390" width="100" height="90" fill="#f7d13a"/><path d="M${wx + 60} 390V480M${wx + 10} 435H${wx + 110}" stroke="${SNOW}" stroke-width="8"/>`);
+      p.cut([['birch', rect(wx, 380, 120, 110)], [PALE, rect(wx + 10, 390, 100, 90), { lift: 0.5 }], ['birch', rect(wx + 56, 390, 8, 90), { lift: 0.7 }], ['birch', rect(wx + 10, 431, 100, 8), { lift: 0.7 }]], { tilt: 0 });
     }
-    out.push(shadow(`<rect x="334" y="416" width="92" height="186" fill="#3a3f4f"/><rect x="342" y="424" width="76" height="178" fill="${COLOURS[s.door]}"/>`));
-    out.push(`<rect x="352" y="436" width="56" height="70" rx="4" fill="none" stroke="${DARKER[s.door]}" stroke-width="4"/><circle cx="406" cy="520" r="6" fill="${GOLD}"/>` +
-      `<rect x="318" y="598" width="124" height="14" rx="3" fill="#c9d1d9"/>`);
+    p.cut([[BLACK, rect(334, 416, 92, 186)], [HUE[s.door], rect(342, 424, 76, 178), { lift: 1 }], [BLACK, circ(406, 520, 6), { lift: 0.7 }], ['birch', rect(318, 598, 124, 14), { lift: 1.2 }]], { tilt: 0 });
 
     // The sledge, on the snow in front.
-    out.push(shadow(`<path d="M150 650H330L322 676H158Z" fill="${COLOURS[s.sledge]}"/><path d="M168 676V704M312 676V704" stroke="${DARKER[s.sledge]}" stroke-width="8"/>` +
-      `<path d="M130 706H330Q356 706 360 684" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`));
-    out.push(`<path d="M360 684Q396 700 418 728" fill="none" stroke="${WOOD}" stroke-width="3"/>`);
+    p.cut([[TWINE, 'M360 684Q396 700 418 728', { s: 3 }]], { box: [354, 678, 70, 56], lift: 0.6, tilt: 0 });
+    const sl = HUE[s.sledge];
+    p.cut([[BLACK, 'M168 674V706M312 674V706', { s: 8 }], [BLACK, 'M130 706H330Q356 706 360 684', { s: 7, cap: 'round' }], [sl, poly('150,650 330,650 322,676 158,676'), { lift: 1.6 }]], { box: [124, 644, 242, 70], tilt: 0 });
 
     // The snowman: buttons, a scarf, maybe a hat, maybe something in its hand.
-    const ball = (cy, r) => shadow(`<circle cx="900" cy="${cy}" r="${r}" fill="#ffffff" stroke="#b8c4d6" stroke-width="3"/>`);
-    out.push(ball(650, 72), ball(540, 54), ball(452, 40));
-    out.push(`<path d="M852 520L792 478M812 492L800 470M948 520L1008 482M990 494L1000 470" stroke="${WOOD}" stroke-width="7" stroke-linecap="round"/>`);
-    out.push(`<circle cx="886" cy="442" r="5" fill="${INK}"/><circle cx="914" cy="442" r="5" fill="${INK}"/><path d="M900 452L944 460L900 466Z" fill="#f5841f"/>` +
-      [[884, 472], [892, 477], [900, 479], [908, 477], [916, 472]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="${INK}"/>`).join(''));
-    const sc = COLOURS[s.scarf];
-    out.push(`<path d="M858 486Q900 504 942 486L944 504Q900 522 856 504Z" fill="${sc}"/><path d="M916 500L930 566L950 562L938 498Z" fill="${sc}"/><path d="M930 566L950 562" stroke="${DARKER[s.scarf]}" stroke-width="6"/>`);
+    const sc = HUE[s.scarf];
     const buttonY = row(s.buttons, 554, 20);
-    for (const y of buttonY) {
-      out.push(`<circle cx="900" cy="${y}" r="7" fill="${INK}"/>`);
-      boxes.push([893, y - 7, 14, 14, 'button']);
-    }
-    const HATS = {
-      top: `<rect x="872" y="370" width="56" height="44" rx="3" fill="${INK}"/><rect x="872" y="400" width="56" height="8" fill="${RED}"/><rect x="858" y="410" width="84" height="9" rx="4" fill="${INK}"/>`,
-      bucket: `<path d="M866 420L876 368H924L934 420Z" fill="#9aa3b5"/><path d="M866 420H934" stroke="#5b6478" stroke-width="6"/><path d="M878 380H922" stroke="#5b6478" stroke-width="3"/>`,
-      wool: `<path d="M862 424Q862 372 900 370Q938 372 938 424Z" fill="${sc}"/><rect x="858" y="414" width="84" height="16" rx="8" fill="${SNOW}"/><circle cx="900" cy="366" r="12" fill="${SNOW}"/>`,
-      none: '',
-    };
-    if (s.hat !== 'none') out.push(shadow(HATS[s.hat]));
-    const HOLDS = {
-      broom: `<path d="M1008 400V640" stroke="${WOOD}" stroke-width="8" stroke-linecap="round"/><path d="M986 636H1030L1042 694H974Z" fill="#d9b48a"/><path d="M990 652H1026" stroke="${WOOD}" stroke-width="4"/>`,
-      shovel: `<path d="M1008 410V626" stroke="${WOOD}" stroke-width="8"/><rect x="994" y="398" width="28" height="10" rx="5" fill="${INK}"/><path d="M984 622H1032L1036 686Q1008 700 980 686Z" fill="#9aa3b5" stroke="#5b6478" stroke-width="3"/>`,
-      cane: `<path d="M1008 640V430A22 22 0 0 1 1052 430V444" fill="none" stroke="${SNOW}" stroke-width="13" stroke-linecap="round"/><path d="M1008 640V430A22 22 0 0 1 1052 430V444" fill="none" stroke="${RED}" stroke-width="13" stroke-dasharray="12 12"/>`,
-      none: '',
-    };
-    if (s.holds !== 'none') out.push(shadow(HOLDS[s.holds]));
+    p.cut([[TWINE, 'M852 520L792 478M812 492L800 470M948 520L1008 482M990 494L1000 470', { s: 7, cap: 'round' }],
+      ['snow', circ(900, 650, 72), { lift: 1.6 }], ['snow', circ(900, 540, 54), { lift: 1.6 }], ['snow', circ(900, 452, 40), { lift: 1.6 }],
+      [BLACK, circ(886, 442, 5), { lift: 0.4 }], [BLACK, circ(914, 442, 5), { lift: 0.4 }], ['--ml-orange', poly('900,452 944,460 900,466'), { lift: 0.8 }],
+      [BLACK, 'M884 471Q900 483 916 471', { s: 4, cap: 'round', lift: 0.3 }],
+      ...buttonY.map((y) => [BLACK, circ(900, y, 7), { lift: 0.5 }]),
+      [sc, 'M858 486Q900 504 942 486L944 504Q900 522 856 504Z', { lift: 1 }], [sc, poly('916,500 930,566 950,562 938,498'), { lift: 1.1 }]], { box: [786, 400, 228, 326], tilt: 0 });
+    if (s.hat === 'top') p.cut([[BLACK, rect(858, 410, 84, 9)], [BLACK, rect(872, 370, 56, 44), { lift: 1.2 }], ['lingon', rect(872, 398, 56, 8), { lift: 0.6 }]], { tilt: -2 });
+    if (s.hat === 'bucket') p.cut([['--ml-blue', poly('866,420 876,368 924,368 934,420')], [BLACK, rect(876, 378, 48, 3), { lift: 0.3 }]], { tilt: -3 });
+    if (s.hat === 'wool') p.cut([[sc, 'M862 424Q862 372 900 370Q938 372 938 424Z'], ['snow', rect(858, 414, 84, 16), { lift: 1 }], ['snow', circ(900, 366, 12), { lift: 1 }]], { box: [854, 352, 92, 80], tilt: 0 });
+    if (s.holds === 'broom') p.cut([[TWINE, 'M1008 400V640', { s: 8, cap: 'round' }], [PALE, poly('986,636 1030,636 1042,694 974,694'), { lift: 1.3 }], [TWINE, rect(988, 650, 40, 4), { lift: 0.4 }]], { box: [970, 394, 76, 304], tilt: 0 });
+    if (s.holds === 'shovel') p.cut([[TWINE, 'M1008 410V626', { s: 8 }], [BLACK, rect(994, 398, 28, 10), { lift: 1 }], ['--ml-blue', 'M984 622H1032L1036 686Q1008 700 980 686Z', { lift: 1.3 }]], { box: [976, 394, 64, 304], tilt: 0 });
+    if (s.holds === 'cane') p.cut([['snow', 'M1008 640V430A22 22 0 0 1 1052 430V444', { s: 13, cap: 'round' }], ['lingon', 'M1008 640V430A22 22 0 0 1 1052 430V444', { s: 13.5, dash: [12, 12], lift: 0.5 }]], { box: [998, 398, 66, 250], tilt: 0 });
 
     // Birds on the fence.
-    out.push(shadow(`<rect x="1050" y="536" width="350" height="12" fill="${WOOD}"/><rect x="1050" y="580" width="350" height="12" fill="${WOOD}"/>` +
-      [1062, 1126, 1190, 1254, 1318, 1382].map((x) => `<rect x="${x}" y="520" width="16" height="96" rx="3" fill="${WOOD}"/>`).join('')));
-    out.push(`<rect x="1050" y="530" width="350" height="7" rx="3" fill="${SNOW}"/>`);
+    p.cut([[TWINE, rect(1050, 536, 350, 12)], [TWINE, rect(1050, 580, 350, 12)], ...[1062, 1126, 1190, 1254, 1318, 1382].map((x) => [TWINE, rect(x, 520, 16, 96), { lift: 1.2 }]), ['snow', rect(1050, 529, 350, 7), { lift: 0.8 }]], { tilt: 0 });
     const birdX = row(s.birds, 1225, 84);
-    for (const x of birdX) {
-      out.push(shadow(`<g transform="translate(${x} 531) scale(1.2)">${BIRD}</g>`));
-      boxes.push([x - 34, 479, 70, 49, 'bird']);
-    }
-    if (s.snowing) out.push(flakes(30, [20, 20, 1360, 500], [[60, 130, 640, 490], [1250, 32, 120, 120], [840, 350, 130, 170], [1040, 470, 360, 140], [960, 380, 100, 330]], 56));
+    for (const x of birdX) p.cut(bird(x, 531), { tilt: x % 2 ? 2 : -2 });
+    if (s.snowing) p.cut(flakes(30, [20, 20, 1360, 500], [[60, 130, 640, 490], [1120, 48, 140, 140], [840, 350, 130, 170], [1040, 470, 360, 140], [960, 380, 100, 330]], 56), { lift: 0.8, tilt: 0, scatter: true });
 
     const qs = [
-      colour('door', 'What colour was the front door?', s.door, ['green', 'blue', 'yellow', 'white'], { rect: [320, 404, 120, 214] }),
+      colourQ('door', 'What colour was the front door?', s.door, ['green', 'blue', 'yellow', 'white'], { rect: [320, 404, 120, 214] }),
       thing('holds', 'What was the snowman holding?', s.holds, { broom: 'A broom', shovel: 'A shovel', cane: 'A candy cane', none: 'Nothing' }, { rect: [958, 384, 108, 324] }),
-      colour('scarf', "What colour was the snowman's scarf?", s.scarf, ['red', 'blue', 'purple', 'yellow', 'pink', 'orange', 'green'], { circle: [904, 512, 72] }),
+      colourQ('scarf', "What colour was the snowman's scarf?", s.scarf, ['red', 'blue', 'purple', 'yellow', 'pink', 'orange', 'green'], { circle: [904, 512, 72] }),
       thing('hat', "What was on the snowman's head?", s.hat, { top: 'A top hat', bucket: 'A bucket', wool: 'A woolly hat', none: 'Nothing' }, { circle: [900, 408, 68] }),
-      count('buttons', 'How many buttons did the snowman have?', s.buttons, 2, 4, { rect: [830, 500, 140, 112] }, buttonY.map((y, j) => [j % 2 ? 942 : 858, y]), 'buttons', 14),
-      count('birds', 'How many birds sat on the fence?', s.birds, 2, 4, { rect: [1040, 420, 356, 140] }, birdX.map((x) => [x, 450])),
+      count('buttons', 'How many buttons did the snowman have?', s.buttons, 2, 4, { rect: [830, 500, 140, 112] }),
+      count('birds', 'How many birds sat on the fence?', s.birds, 2, 4, { rect: [1040, 420, 356, 140] }, birdX.map((x) => [x, 446])),
       number('number', 'What was the house number?', s.number, [7, 12, 13, 21, 24, 31, 42], { rect: [326, 212, 108, 80] }),
-      colour('sledge', 'What colour was the sledge?', s.sledge, ['red', 'blue', 'green', 'yellow'], { rect: [118, 634, 314, 108] }),
-      thing('moon', 'What did the moon look like?', s.moon, { full: 'A full moon', half: 'A half moon', none: 'No moon' }, { circle: [1310, 92, 74] }),
+      colourQ('sledge', 'What colour was the sledge?', s.sledge, ['red', 'blue', 'green', 'yellow'], { rect: [118, 634, 314, 108] }),
+      thing('moon', 'What did the moon look like?', s.moon, { full: 'A full moon', half: 'A half moon', none: 'No moon' }, { circle: [1190, 118, 80] }),
       yesNo('snow', 'Was it snowing?', s.snowing, null),
     ];
-    return { file: 'front_garden.svg', body: out.join(''), qs, trick: { q: 'How many cats were in the garden?', stamp: '404: cat not found' }, boxes, s };
+    return { file: 'front_garden.svg', pieces: p.list, qs, trick: { q: 'How many cats were in the garden?', stamp: '404: CAT NOT FOUND', at: [840, 80] }, s };
   }
 
   const SCENES = [livingRoom, sleighRide, workshop, office, garden];
-
-  // ---------- Putting a picture together ----------
-  function badge(x, y, n, r) {
-    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}" stroke="${INK}" stroke-width="3"/>${text(x, r1(y + r * 0.42), Math.round(r * 1.25), INK, n)}`;
-  }
-  // The reveal: everything but the asked-about part goes dark, with a ring round it.
-  function spotlight(q) {
-    const parts = [];
-    if (q.spot) {
-      let hole;
-      let ring;
-      if (q.spot.rect) {
-        const [x, y, w, h] = q.spot.rect;
-        const r = 16;
-        hole = `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
-        ring = `<rect class="mem-ring" x="${x}" y="${y}" width="${w}" height="${h}" rx="16"`;
-      } else {
-        const [cx, cy, r] = q.spot.circle;
-        hole = `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-        ring = `<circle class="mem-ring" cx="${cx}" cy="${cy}" r="${r}"`;
-      }
-      parts.push(`<path d="M0 0H${W}V${H}H0Z${hole}" fill="#040a18" fill-opacity="0.62" fill-rule="evenodd"/>`,
-        `${ring} fill="none" stroke="${GOLD}" stroke-width="7" stroke-dasharray="18 12"/>`);
-    }
-    (q.marks || []).forEach(([x, y], i) => parts.push(badge(x, y, i + 1, q.markR || 20)));
-    if (q.stamp) {
-      parts.push(`<path d="M0 0H${W}V${H}H0Z" fill="#040a18" fill-opacity="0.45"/><g class="mem-stamp"><g transform="rotate(-7 700 400)">` +
-        `<rect x="250" y="322" width="900" height="150" rx="20" fill="${SNOW}" fill-opacity="0.95" stroke="${RED}" stroke-width="12"/>${text(700, 420, 64, RED, q.stamp)}</g></g>`);
-    }
-    return parts.join('');
-  }
-  function picture(scene, q = null, cls = '') {
-    return `<svg class="mem-pic ${cls}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
-      `<defs><filter id="mem-sh" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">` +
-      `<feDropShadow dx="0" dy="5" stdDeviation="0" flood-color="#040a18" flood-opacity="0.45"/></filter>` +
-      `<radialGradient id="mem-glow"><stop offset="0" stop-color="#fff3b0" stop-opacity="0.9"/><stop offset="0.45" stop-color="#f7d13a" stop-opacity="0.35"/><stop offset="1" stop-color="#f7d13a" stop-opacity="0"/></radialGradient></defs>` +
-      `${scene.body}${q ? spotlight(q) : ''}</svg>`;
-  }
 
   // Three questions about a picture: different things, not all of one type, and
   // at most one yes-or-no question a game. The last picture may get the trick question.
@@ -724,13 +664,304 @@ const MEMORY_LEAK = (() => {
     return out;
   }
 
-  // The garbage collector frees the picture block by block.
-  function blocks() {
-    return Array.from({ length: 14 * 8 }, () => `<i style="--d:${(0.15 + Math.random() * 0.8).toFixed(2)}s"></i>`).join('');
+  // ---------- Cutting a picture ----------
+  // Every piece of every picture of the game, by "picture:index", for <ml-cut> to find.
+  const specs = new Map();
+  let made = 0;
+  // A picture's pieces as markup jobs: each adds one piece to the box it is given, so they
+  // can be cut one a frame. Returns { box, jobs }: box is the picture's own element.
+  function cutJobs(scene) {
+    const id = `p${++made}`;
+    const box = document.createElement('div');
+    box.className = 'ml-pic';
+    box.style.width = px(W * K);
+    box.style.height = px(H * K);
+    box.mlSpecs = scene.pieces;
+    const jobs = scene.pieces.map((sp, i) => () => {
+      specs.set(`${id}:${i}`, sp);
+      box.insertAdjacentHTML('beforeend', pieceHtml(sp, `${id}:${i}`, 7000 + i * 31, K));
+    });
+    return { box, jobs };
+  }
+  // One piece of a picture as markup, at k px a unit.
+  function pieceHtml(sp, key, seed, k) {
+    const [x, y, w, h] = sp.box;
+    const at = `left:${px(x * k)};top:${px(y * k)};width:${px(w * k)}`;
+    const tilt = sp.tilt ?? 0;
+    if (sp.kind === 'shape') return `<p-shape name="${sp.name}"${sp.paper ? ` paper="${colour(sp.paper)}"` : ''} tilt="${tilt}" seed="${seed}" style="${at}"></p-shape>`;
+    if (sp.kind === 'elf') return `<p-elf hat colour="${colour(sp.colour)}" answers="${sp.answers}"${sp.turned ? ' turned' : ''} tilt="${tilt}" seed="${seed}" style="${at}"></p-elf>`;
+    const texts = (sp.texts || []).map((t) => `<span class="ml-t ${t.tone}${t.cut ? ' cut' : ''}" style="left:${px((t.x - x) * k)};top:${px((t.y - y) * k)};font-size:${px(t.size * k)}">${Parts.esc(t.s)}</span>`).join('');
+    return `<ml-cut cut="${key}" tilt="${tilt}" seed="${seed}" style="${at};height:${px(h * k)}">${texts}</ml-cut>`;
   }
 
-  return { SCENES, picture, questionsFor, blocks, W, H };
+  // The layers of one cut-out, for Paper.paintPiece, as the shape library makes them: each
+  // outline traced or cut with scissors, the first part lying highest off the table.
+  function layers(sp, wpx, hpx, seed) {
+    const R = Paper.RNG(seed);
+    const lw = sp.lib ? sp.lib.w : sp.box[2];
+    const ox = sp.lib ? 0 : sp.box[0];
+    const oy = sp.lib ? 0 : sp.box[1];
+    const k = wpx / lw;
+    const edge = Math.min(Paper.env.edge, Math.max(0.35, k) * Paper.env.edge);
+    const map = ([x, y]) => [(sp.flip ? lw - (x - ox) : x - ox) * k, (y - oy) * k];
+    const out = [];
+    sp.parts.forEach(([paper, g, o = {}], i) => {
+      let polys;
+      if (typeof g === 'string') {
+        polys = Paper.trace((c) => {
+          c.scale(k, k);
+          if (sp.flip) { c.translate(lw, 0); c.scale(-1, 1); }
+          c.translate(-ox, -oy);
+          const path = new Path2D(g);
+          if (o.s) {
+            c.lineWidth = o.s;
+            c.lineCap = o.cap || 'butt';
+            c.lineJoin = 'round';
+            c.setLineDash(o.dash || []);
+            c.stroke(path);
+            c.setLineDash([]);
+          } else c.fill(path, o.eo ? 'evenodd' : 'nonzero');
+        }, wpx, hpx, { scale: k < 0.8 ? 3 : 2, eps: 1.05 }).map((pl) => pl.map(([x, y]) => [x + R.sym(0.5), y + R.sym(0.5)]));
+      } else {
+        const loops = Array.isArray(g[0][0]) ? g : [g];
+        polys = loops.map((loop) => Paper.snip(loop.map(map), R, { bite: 130, wob: 0.6, jit: 0.5 }));
+      }
+      if (!polys.length) return;
+      const first = !out.length;
+      out.push({
+        polys, paper: colour(paper),
+        lift: first ? (sp.lift ?? 1.8) : (o.lift ?? 1.1),
+        ao: first ? 0.12 : 0.07, aoBlur: first ? 5 : 2.5, seed: seed + i * 13, wave: 0.05, edge,
+      });
+    });
+    return out;
+  }
+
+  // The straw frame laid round the answer in the reveal, in picture units.
+  function ringHtml(spot, key, seed) {
+    const t = 9;
+    let g;
+    if (spot.rect) {
+      const [x, y, w, h] = spot.rect;
+      g = [rect(x - t, y - t, w + 2 * t, h + 2 * t), rect(x + t, y + t, w - 2 * t, h - 2 * t)];
+    } else {
+      const [cx, cy, r] = spot.circle;
+      g = [circ(cx, cy, r + t), circ(cx, cy, r - t)];
+    }
+    const sp = { kind: 'cut', parts: [['straw', g]], lift: 2 };
+    const pts = g[0];
+    sp.box = [Math.min(...pts.map((q) => q[0])) - 1, Math.min(...pts.map((q) => q[1])) - 1, 0, 0];
+    sp.box[2] = Math.max(...pts.map((q) => q[0])) - sp.box[0] + 2;
+    sp.box[3] = Math.max(...pts.map((q) => q[1])) - sp.box[1] + 2;
+    specs.set(key, sp);
+    return pieceHtml(sp, key, seed, K).replace('<ml-cut ', '<ml-cut class="ml-ring" ');
+  }
+  // Whether the reveal leaves a piece of the picture lit: the pieces that are mostly inside
+  // what it lights up, and those that fill most of it. Snowflakes over the whole sky are lit
+  // only for a question about the whole picture (was it snowing?). A question about
+  // something that was never there tones every piece down.
+  function lit(sp, q) {
+    if (!q.spot) return q.type === 'yesno';
+    if (sp.scatter) return q.id === 'snow';
+    const [x, y, w, h] = sp.box;
+    const [sx, sy, sw, sh] = q.spot.rect || [q.spot.circle[0] - q.spot.circle[2], q.spot.circle[1] - q.spot.circle[2], 2 * q.spot.circle[2], 2 * q.spot.circle[2]];
+    const ix = Math.max(0, Math.min(x + w, sx + sw) - Math.max(x, sx));
+    const iy = Math.max(0, Math.min(y + h, sy + sh) - Math.max(y, sy));
+    return ix * iy >= 0.5 * w * h || ix * iy >= 0.35 * sw * sh;
+  }
+
+  return { SCENES, questionsFor, cutJobs, layers, ringHtml, lit, specs, W, H, K };
 })();
+
+// <ml-cut cut="picture:index"> One cut-out of a picture: a piece of paper the shape
+// library doesn't have, cut as its pieces are. The words on it are its own spans.
+if (typeof Parts !== 'undefined' && !customElements.get('ml-cut')) {
+  customElements.define('ml-cut', class extends Parts.Piece {
+    build() { this._spec = ML.specs.get(this.getAttribute('cut')) || null; this.tiltFrom(0); }
+    paint() {
+      if (!this._spec) return;
+      this.put(Paper.paintPiece(ML.layers(this._spec, this._w, this._h, this._seed), this.light()));
+    }
+  });
+}
+
+// ---------- The scenes ----------
+const ML_PICS = 3;
+// Where a picture lies on the table while it is shown, and where its next one is cut.
+const ML_AT = { left: 344, top: 152 };
+
+// The rules card (plan 3.2, Kit.rulesCard): three birch tags on one twine, a straw numeral
+// beside each, the points on a straw sticker and the screen's one stamp.
+function mlRules(points) {
+  return Kit.rulesCard({
+    cls: 'ml ml-rules',
+    title: 'Memory Leak',
+    corner: Kit.corner(ML_PICS, 0, `${ML_PICS} pictures`),
+    lead: 'Each picture is gone in seconds.',
+    rules: ["Study the picture while it's on the TV.", 'Then answer three questions about it.', 'Caching is cheating.'],
+    stamp: 'NO PHOTOS',
+    points: [`+${points} a right answer`],
+    prop: 'reel',
+    seed: 500,
+  });
+}
+// The keep: a picture still to come is cut here, out of sight, where it will lie.
+const mlKeep = () => `<div class="ml-keep" style="left:${ML_AT.left}px;top:${ML_AT.top}px"></div>`;
+
+// Loading a picture: the countdown where the picture will lie, then the picture, then the
+// garbage collector. The picture's pieces are put in .ml-box when the scene is shown.
+function mlLoad(o, esc) {
+  return `<div class="p-scene ml ml-load" style="--candle-x:30%;--candle-y:40%">
+    <p-word class="p-title" seed="41">Memory Leak</p-word>
+    ${Kit.corner(o.of, o.i + 1, `Picture ${o.i + 1} of ${o.of}`)}
+    <div class="ml-box" style="left:${ML_AT.left}px;top:${ML_AT.top}px">
+      <div class="ml-count">
+        <div class="ml-file p-paint">$ load ${esc(o.file)}</div>
+        <p-word class="ml-num" paper="straw" seed="78">3</p-word>
+        <div class="ml-eyes p-paint">Eyes on the TV</div>
+      </div>
+      <div class="ml-gc"><p-sheet class="ml-slip" tilt="-1.2" seed="611" style="opacity:0.001"><p-stamp tilt="-5" seed="93" style="opacity:0.001">GARBAGE COLLECTED</p-stamp><span class="ml-bytes">0 bytes reachable</span></p-sheet></div>
+    </div>
+    ${mlKeep()}
+  </div>`;
+}
+
+// One question while the phones answer: the question on its strip, its answers on birch
+// slips down the left, and where the picture was. The reveal's pieces lie in it out of
+// sight: the answer's straw slip, the votes, and in .ml-slot the picture and what lights
+// up the answer in it.
+const ML_OPT = { top: 300, h: 76, gap: 12 };
+function mlAsk(o, esc) {
+  const { q } = o;
+  const opts = q.options.map((t, k) => `<p-sheet class="ml-opt" tilt="${[-0.5, 0.4, -0.3, 0.6][k % 4]}" seed="${720 + k}" style="top:${k * (ML_OPT.h + ML_OPT.gap)}px"><span class="ml-ot">${esc(t)}</span><span class="ml-votes" style="opacity:0.001"></span></p-sheet>`).join('');
+  const right = `<p-sheet class="ml-opt ml-right" paper="straw" tilt="0.8" seed="730" style="opacity:0.001;top:${q.answer * (ML_OPT.h + ML_OPT.gap)}px"><span class="ml-ot">${esc(q.options[q.answer])}</span><span class="ml-votes"></span></p-sheet>`;
+  return `<div class="p-scene ml ml-ask" style="--candle-x:24%;--candle-y:44%">
+    <p-word class="p-title" seed="41">Memory Leak</p-word>
+    ${Kit.corner(o.of, o.i + 1, `Picture ${o.i + 1}, question ${o.j + 1} of ${o.n}`)}
+    <p-sheet class="ml-q" torn tilt="-0.3" seed="${341 + o.i * 3 + o.j}"><span class="ml-qt">${esc(q.q)}</span></p-sheet>
+    <div class="ml-opts" style="top:${ML_OPT.top}px">${opts}${right}</div>
+    <div class="ml-say p-paint">The picture is gone.<br>Answer from memory, on your phone.</div>
+    <div class="ml-said p-paint" style="opacity:0.001"></div>
+    <div class="ml-who"></div>
+    <div class="ml-slot">
+      <div class="ml-over" style="opacity:0.001"></div>
+    </div>
+    ${mlKeep()}
+  </div>`;
+}
+
+// The reveal's pieces, cut one a frame while the phones answer: the straw frame round the
+// answer, a sticker on each thing counted, the slip for a question about something that
+// was never there, and a token for everyone who can answer.
+function mlLaterJobs(root, o, api) {
+  const { q } = o;
+  const over = root.querySelector('.ml-over');
+  const who = root.querySelector('.ml-who');
+  const put = (box, html) => { box.insertAdjacentHTML('beforeend', html); return box.lastElementChild; };
+  const g = { tokens: new Map(), marks: [], ring: null, slip: null };
+  root.mlReveal = g;
+  const jobs = [];
+  const K = ML.K;
+  // Everything but the answer is toned down now, out of sight, so nothing is redrawn as it lands.
+  const pic = root.querySelector('.ml-slot > .ml-pic');
+  if (pic) {
+    jobs.push(() => {
+      const list = pic.mlSpecs || [];
+      [...pic.children].forEach((el, k) => el.classList.toggle('ml-off', !!list[k] && !ML.lit(list[k], q)));
+      pic.classList.add('ml-lit');
+    });
+  }
+  if (q.spot) jobs.push(() => { g.ring = put(over, ML.ringHtml(q.spot, `q${o.i}-${o.j}`, 2900 + o.j)); g.ring.style.opacity = '0.001'; });
+  (q.marks || []).forEach(([x, y], k) => jobs.push(() => {
+    g.marks.push(put(over, `<p-sticker class="ml-mark" seed="${8640 + k}" tilt="${k % 2 ? 3 : -3}" style="opacity:0.001;left:${Math.round(x * K - 28)}px;top:${Math.round(y * K - 26)}px">${k + 1}</p-sticker>`));
+  }));
+  if (q.stamp) {
+    jobs.push(() => {
+      const [tx, ty] = q.at || [ML.W / 2, ML.H / 2];
+      g.slip = put(over, `<div class="ml-trick" style="left:${Math.round(tx * K)}px;top:${Math.round(ty * K)}px"><p-sheet class="ml-slip" tilt="-2" seed="612" style="opacity:0.001"><p-stamp tilt="-5" seed="94" style="opacity:0.001">${api.esc(q.stamp)}</p-stamp></p-sheet></div>`).firstElementChild;
+    });
+  }
+  o.crew.forEach((p, k) => jobs.push(() => {
+    g.tokens.set(p.pid, put(who, `<p-token player="${api.esc(p.pid)}" on seed="${9300 + k * 11}" style="opacity:0.001"></p-token>`));
+  }));
+  return jobs;
+}
+
+// The reveal of one question, on its own scene. d: { votes, right (pids), line }.
+// Returns the beats: answer() lays the straw answer and the votes, picture() lays the
+// picture down again with the answer lit, who() brings who got it right.
+function mlReveal(root, d) {
+  const none = { answer() {}, picture() {}, who() {} };
+  const g = root && root.isConnected && root.mlReveal;
+  if (!g) return none;
+  const here = () => root.isConnected;
+  const say = root.querySelector('.ml-say');
+  const said = root.querySelector('.ml-said');
+  const slips = [...root.querySelectorAll('.ml-opt:not(.ml-right)')];
+  const right = root.querySelector('.ml-right');
+  const over = root.querySelector('.ml-over');
+  const pic = root.querySelector('.ml-slot > .ml-pic');
+  slips.forEach((s, k) => { s.querySelector('.ml-votes').textContent = String(d.votes[k]); });
+  right.querySelector('.ml-votes').textContent = String(d.votes[d.answer]);
+  said.textContent = d.line;
+  // Who got it right: their tokens in rows under the line, as many to a row as fit.
+  const T = Paper.num('--tv-token', 66);
+  const step = T + 10;
+  const per = Math.max(1, Math.floor((600 + 10) / step));
+  const toks = d.right.map((pid) => g.tokens.get(pid)).filter(Boolean);
+  toks.forEach((el, k) => {
+    el.style.left = `${(k % per) * step}px`;
+    el.style.top = `${Math.floor(k / per) * Paper.num('--ml-who-pitch', 116)}px`;
+  });
+  return {
+    answer() {
+      if (!here()) return;
+      Motion.vanish(say);
+      Kit.bring(right, 0, 'stick');
+      for (const el of [...slips, right]) {
+        const v = el.querySelector('.ml-votes');
+        v.style.opacity = '';
+        Motion.appear(v, 2);
+      }
+      said.style.opacity = '';
+      Motion.appear(said, 4);
+    },
+    picture() {
+      if (!here() || !pic) return;
+      pic.style.opacity = '';
+      Motion.drop(pic, 0, { height: 6 });
+      over.style.opacity = '';
+      if (g.ring) Kit.bring(g.ring, 6, 'drop', { height: 6 });
+      g.marks.forEach((m, k) => Kit.bring(m, 8 + k, 'stick'));
+      if (g.slip) {
+        Kit.bring(g.slip, 7);
+        const stamp = g.slip.querySelector('p-stamp');
+        stamp.style.opacity = '';
+        Motion.stamp(stamp, 10);
+      }
+    },
+    who() { if (here()) toks.forEach((el, k) => Kit.bring(el, k, 'stick')); },
+  };
+}
+
+// The memory dump: everyone's tag with how many they remembered, the best on straw, and the
+// head tonttu's note. The tags hang in the order the players joined, not ranked, so nobody
+// is shown at the bottom. They hang on one cord, or on two for more than eight.
+function mlDump(o, api) {
+  const { esc } = api;
+  const half = o.shown.length > 8 ? Math.ceil(o.shown.length / 2) : o.shown.length;
+  const cords = o.shown.length > 8 ? [o.shown.slice(0, half), o.shown.slice(half)] : [o.shown];
+  const size = o.shown.length <= 6 ? 'large' : '';
+  const tag = (h, k) => `<p-tag${size ? ` class="${size}"` : ''} player="${esc(h.pid)}"${o.leaks.includes(h) ? ' paper="straw"' : ''} seed="${8400 + k * 17}"><span class="name" data-fit="40">${esc(h.name)}</span><b class="total">${h.right} of ${h.of}</b></p-tag>`;
+  let k = 0;
+  const heap = cords.map((list, c) => `<p-cord dir="column" seed="${8170 + c}">${list.map((h) => tag(h, k++)).join('')}</p-cord>`).join('');
+  return `<div class="p-scene ml ml-dump${cords.length > 1 ? ' two' : ''}" style="--candle-x:30%;--candle-y:40%">
+    <p-word class="p-title" seed="41">Memory dump</p-word>
+    ${Kit.corner(ML_PICS, ML_PICS, `After ${o.asked} questions`)}
+    <div class="ml-heap">${heap}</div>
+    <p-sheet class="ml-verdict" paper="spruce" tilt="0.6" seed="2230">${o.verdict.map((v) => `<p>${esc(v)}</p>`).join('')}</p-sheet>
+  </div>`;
+}
 
 ROUNDS.memory = {
   id: 'memory',
@@ -745,13 +976,12 @@ ROUNDS.memory = {
   kind: 'round',
   async run(api) {
     const { esc } = api;
-    const M = MEMORY_LEAK;
     if (!api.players().length) return;
     const POINTS = 50;
-    const PICTURES = 3;
+    const PICTURES = ML_PICS;
     const SHOW = [7, 6, 6]; // seconds each picture stays in memory
     const ASK = 10; // seconds for each question
-    const scenes = api.shuffle(M.SCENES).slice(0, PICTURES).map((make) => make());
+    const scenes = api.shuffle(ML.SCENES).slice(0, PICTURES).map((make) => make());
     const game = { yesNo: false };
     // pid -> { name, color, marks: [] } where each question asked is 1 (right), 0 (wrong) or -1 (no answer)
     const heap = new Map();
@@ -763,64 +993,129 @@ ROUNDS.memory = {
     };
     let asked = 0;
 
-    api.show(`
-      <div class="center-col">
-        <div class="card rules llm-rules">
-          <div>Study each picture, then answer three questions about it.</div>
-          <div>No photos. Caching is cheating.</div>
-          <div class="llm-chips"><span class="llm-chip">Each right answer <b>+${POINTS}</b></span></div>
-        </div>
-      </div>`);
+    // Pictures are cut one piece a frame, out of sight, while a scene waits: the first during
+    // the rules card, each next one while the room answers questions about the one before.
+    // The jobs go on from scene to scene; the reveal's own pieces come first.
+    const cutter = (() => {
+      let first = [];
+      let rest = [];
+      let run = 0;
+      const soon = (fn) => requestAnimationFrame(() => setTimeout(fn, 0));
+      return {
+        soon(jobs) { first = first.concat(jobs); },
+        later(jobs) { rest = rest.concat(jobs); },
+        // one job a frame once this scene has arrived, while it is on the table
+        on(root) {
+          const me = ++run;
+          if (!root) return;
+          Promise.resolve(root.arrived).then((ok) => {
+            if (!ok) return;
+            const next = () => {
+              if (me !== run || !root.isConnected) return;
+              const job = first.shift() || rest.shift();
+              if (!job) return;
+              job();
+              soon(next);
+            };
+            soon(next);
+          });
+        },
+        stop() { run++; },
+        finishSoon() { while (first.length) first.shift()(); },
+        finish() { this.finishSoon(); while (rest.length) rest.shift()(); },
+      };
+    })();
+    // The picture being asked about, and the next one, cut ahead in the keep.
+    let pic = null;
+    let next = null;
+    const keep = (root) => { const k = root && root.querySelector('.ml-keep'); if (k && next) k.append(next.box); };
+
+    next = ML.cutJobs(scenes[0]);
+    cutter.later(next.jobs);
+    const rules = api.show(mlRules(POINTS), { after: (root) => { root.insertAdjacentHTML('beforeend', mlKeep()); keep(root); }, skip: (root) => [...root.querySelectorAll('.ml-keep')] });
+    cutter.on(rules);
     for (const p of api.players()) api.view(p, api.wait('Memory Leak', 'Read the rules on the TV.'));
     await api.sleep(8000);
 
     for (let i = 0; i < scenes.length; i++) {
       const scene = scenes[i];
+      cutter.stop();
+      pic = next;
+      next = null;
       for (const p of api.players()) api.view(p, api.wait('Eyes on the TV', `Picture ${i + 1} of ${scenes.length} is coming up on the TV, and it won't stay long.`));
+      // Loading: a countdown where the picture will lie. Whatever of it isn't cut yet is cut
+      // now, before anything moves.
+      let num = null;
+      const load = api.show(mlLoad({ i, of: scenes.length, file: scene.file }, esc), {
+        after: (root) => {
+          pic.box.style.opacity = '0.001';
+          root.querySelector('.ml-box').append(pic.box);
+          cutter.finish();
+          num = root.querySelector('.ml-num');
+        },
+        skip: (root) => [root.querySelector('.ml-num'), root.querySelector('.ml-pic'), root.querySelector('.ml-gc')],
+        enter: (root, bare) => { if (num) Motion.drop(num, bare); },
+      });
+      if (load) Promise.resolve(load.arrived).then(() => { if (num && num.isConnected) num.pretrace('21'); });
       for (const n of [3, 2, 1]) {
-        api.show(`
-          <div class="mem mem-load">
-            <div class="tv-sub">Picture ${i + 1} of ${scenes.length}</div>
-            <div class="mem-file"><code>$ load ${scene.file}</code></div>
-            <div class="mem-num">${n}</div>
-            <div class="tv-sub">Eyes on the TV</div>
-          </div>`);
+        if (n < 3 && num && num.isConnected) {
+          num.text = String(n);
+          Parts.painted().then(() => { if (num.isConnected) Motion.drop(num, 0, { steps: 3, height: 6 }); });
+        }
         api.sound('tick');
         await api.sleep(900);
       }
 
-      // Loaded: the picture, for a few seconds.
+      // Loaded: the picture, for a few seconds. Its pieces drop in, the top rows first.
       const secs = SHOW[i] || 6;
-      api.show(`<div class="mem mem-show"><div class="mem-frame">${M.picture(scene)}</div></div>`);
+      if (load && load.isConnected) {
+        Motion.vanish(load.querySelector('.ml-count'));
+        pic.box.style.opacity = '';
+        const tall = ML.H * ML.K;
+        for (const el of pic.box.children) Motion.drop(el, Math.round((el.offsetTop / tall) * 4), { steps: 3, height: 5 });
+      }
       api.sound('go');
       api.timer(secs);
       await api.sleep(secs * 1000);
       api.timer(0);
 
-      // Garbage collected.
-      api.show(`
-        <div class="mem mem-show mem-gc">
-          <div class="mem-frame">${M.picture(scene, null, 'mem-glitch')}
-            <div class="mem-blocks">${M.blocks()}</div>
-            <div class="mem-freed"><b>Garbage collected</b><code>0 bytes reachable</code></div>
-          </div>
-        </div>`);
+      // Garbage collected: the picture is swept off the table, and the slip gets its stamp.
+      if (load && load.isConnected) {
+        Motion.sweep(pic.box, { keep: true });
+        const slip = load.querySelector('.ml-slip');
+        Kit.bring(slip, 6);
+        const stamp = slip.querySelector('p-stamp');
+        stamp.style.opacity = '';
+        Motion.stamp(stamp, 9);
+      }
       api.sound('tear');
       await api.sleep(2200);
 
-      const qs = M.questionsFor(scene, i === scenes.length - 1, game);
+      const qs = ML.questionsFor(scene, i === scenes.length - 1, game);
       for (let j = 0; j < qs.length; j++) {
         const q = qs[j];
         const crew = api.players();
         if (!crew.length) return;
-        api.show(`
-          <div class="mem mem-ask">
-            <div class="mem-tag">Picture ${i + 1} of ${scenes.length}, question ${j + 1} of ${qs.length}</div>
-            <div class="card mem-prompt">${esc(q.q)}</div>
-            <div class="mem-opts" style="--n:${q.options.length}">${q.options.map((o) => `<div class="card mem-opt">${esc(o)}</div>`).join('')}</div>
-            <div class="mem-hint">The picture is gone. Answer from memory, on your phone.</div>
-          </div>`);
+        cutter.stop();
+        // The next picture is cut while the room answers about this one.
+        if (j === 0 && i + 1 < scenes.length) { next = ML.cutJobs(scenes[i + 1]); cutter.later(next.jobs); }
+        const o = { q, i, j, n: qs.length, of: scenes.length, crew };
+        const root = api.show(mlAsk(o, esc), {
+          after: (r) => {
+            Kit.fitStrip(r.querySelector('.ml-q'), '.ml-qt', { lines: 1, least: 50 });
+            for (const el of pic.box.children) { el.style.opacity = ''; el.classList.remove('ml-off'); }
+            pic.box.classList.remove('ml-lit');
+            pic.box.style.opacity = '0.001';
+            r.querySelector('.ml-slot').prepend(pic.box);
+            keep(r);
+          },
+          skip: (r) => [r.querySelector('.ml-right'), r.querySelector('.ml-said'), r.querySelector('.ml-who'), r.querySelector('.ml-slot'), r.querySelector('.ml-keep')],
+        });
+        if (root) cutter.soon(mlLaterJobs(root, o, api));
+        cutter.on(root);
         const got = await api.ask(crew, () => ({ kind: 'choice', prompt: q.q, options: q.options }), { seconds: ASK });
+        cutter.stop();
+        cutter.finishSoon();
 
         const votes = q.options.map(() => 0);
         const right = [];
@@ -839,23 +1134,16 @@ ROUNDS.memory = {
         const line = !said ? 'Nobody answered.'
           : right.length === said ? (said === 1 ? 'The only one who answered got it right.' : `All ${said} got it right.`)
             : !right.length ? 'Nobody got it right.'
-              : `<b>${right.length}</b> of ${said} got it right.`;
-        api.show(`
-          <div class="mem mem-rev">
-            <div class="mem-frame small">${M.picture(scene, q)}</div>
-            <div class="mem-side">
-              <div class="mem-tag">Picture ${i + 1}, question ${j + 1} of ${qs.length}</div>
-              <div class="mem-q">${esc(q.q)}</div>
-              <div class="card mem-answer"><span class="tick">✓</span>${esc(answer)}</div>
-              <div class="mem-tally">${q.options.map((o, k) => `<div class="mem-row ${k === q.answer ? 'right' : ''}"><span>${esc(o)}</span><b>${votes[k]}</b></div>`).join('')}</div>
-              <div class="mem-got">${line}</div>
-              <div class="mem-who">${right.map((pid) => api.get(pid)).filter(Boolean).map((p) => api.bauble(p)).join('')}</div>
-            </div>
-          </div>`);
+              : `${right.length} of ${said} got it right.`;
+        await Parts.painted();   // the reveal's pieces are cut while nothing moves
+        const shown = mlReveal(root, { votes, answer: q.answer, right, line });
+        shown.answer();
         api.sound(!said ? 'slide' : right.length * 2 >= said ? 'bell' : right.length ? 'pop' : 'sad');
+        setTimeout(() => shown.who(), 500);
+        setTimeout(() => shown.picture(), 700);
         // "A star" reads as "a star" in a sentence; "JOY" and "3:00" stay as they are.
         // "Nothing" stays a quoted label, because "You said nothing" reads as no answer.
-        const inText = (o) => (o === 'Nothing' ? '"Nothing"' : /^[A-Z](?:[a-z]|\s)/.test(o) ? o[0].toLowerCase() + o.slice(1) : o);
+        const inText = (s) => (s === 'Nothing' ? '"Nothing"' : /^[A-Z](?:[a-z]|\s)/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
         for (const p of crew) {
           const a = got.get(p.pid);
           api.view(p, a === undefined ? api.wait('Too slow', `The answer was ${inText(answer)}.`)
@@ -865,6 +1153,7 @@ ROUNDS.memory = {
         await api.sleep(4000);
       }
     }
+    cutter.stop();
 
     // The memory dump: what each elf still holds after the garbage collector.
     for (const p of api.players()) track(p); // anyone who came in at the very end is listed too
@@ -876,32 +1165,14 @@ ROUNDS.memory = {
     if (!list.length) return;
     const top = list[0].right;
     const leaks = top > 0 ? list.filter((h) => h.right === top) : [];
-    const full = list.filter((h) => h.of >= 3);
-    const low = full.length ? Math.min(...full.map((h) => h.right)) : top;
-    const sweepers = low < top ? full.filter((h) => h.right === low) : [];
-    const names = (hs) => esc(api.andList(hs.map((h) => h.name)));
     // "7 of 9", or "7 each" when they were not all asked as many.
-    const outOf = (hs, n, verb = '') => (hs.every((h) => h.of === hs[0].of) ? `${n} of ${hs[0].of}${verb && ` ${verb}`}` : `${n}${verb && ` ${verb}`} each`);
-    const cols = list.length > 8 ? 2 : 1;
-    const CELL = { 1: 'ok', 0: 'bad', '-1': 'miss' }; // right, wrong, no answer; not asked: 'off'
+    const outOf = (hs, n) => (hs.every((h) => h.of === hs[0].of) ? `${n} of ${hs[0].of}` : `${n} each`);
     const verdict = [];
     if (!leaks.length) verdict.push('Nobody got a single one right.');
-    else if (leaks.length > 3) verdict.push(`<b>${leaks.length} elves</b> remembered the most, ${outOf(leaks, top)}.`);
-    else verdict.push(`<b>${names(leaks)}</b> remembered the most, ${outOf(leaks, top)}.`);
-    if (sweepers.length && sweepers.length <= 3) verdict.push(`${names(sweepers)} kept ${outOf(sweepers, low)}. Very tidy.`);
-    api.show(`
-      <div class="mem mem-dump">
-        <div class="tv-title display">Memory dump</div>
-        <div class="mem-heap" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
-          ${list.map((h, k) => {
-            const p = api.get(h.pid) || h;
-            const cells = Array.from({ length: asked }, (_, n) => `<i class="${CELL[h.marks[n]] || 'off'}"></i>`).join('');
-            return `<div class="card mem-line ${leaks.includes(h) ? 'top' : ''}" style="animation-delay:${(k * 0.06).toFixed(2)}s">
-              ${api.bauble(p)}<span class="name">${esc(h.name)}</span><span class="mem-cells">${cells}</span><b>${h.right} of ${h.of}</b></div>`;
-          }).join('')}
-        </div>
-        <div class="mem-verdict">${verdict.join('<br>')}</div>
-      </div>`);
+    else if (leaks.length > 3) verdict.push(`${leaks.length} elves remembered the most, ${outOf(leaks, top)}.`);
+    else verdict.push(`${api.andList(leaks.map((h) => h.name))} remembered the most, ${outOf(leaks, top)}.`);
+    const shown = [...heap.keys()].map((pid) => list.find((h) => h.pid === pid));
+    api.show(mlDump({ shown, leaks, verdict, asked }, api));
     api.sound('win');
     for (const h of list) {
       const p = api.get(h.pid);
