@@ -510,7 +510,7 @@ function showBars(m) {
   const ranked = !!m.rank;
   if (score.hidden === ranked) { score.hidden = !ranked; shownName = ''; }
   $('#me-points').innerHTML = ranked && paper ? Parts.digits(m.score) : ranked ? String(m.score) : '';
-  $('#me-rank').textContent = m.rank || '';
+  $('#me-rank').textContent = (m.rank || '').replace(/^=/, 'joint ');   // the TV writes a tie as =3rd
   const note = $('#me-mission');
   if (note.hidden !== !m.mission) { note.hidden = !m.mission; shownName = ''; }
   if (m.mission) {
@@ -686,7 +686,24 @@ function refreshSheet(force = false) {
   $('#sheet').replaceChildren(...build().filter(Boolean));
   const again = $('#sheet .ph-list');
   if (again && !force) again.scrollTop = scroll;
+  for (const l of $('#sheet').querySelectorAll('.ph-list')) l.after(moreBelow(l));
   if (!$('#sheet').hidden) wake($('#sheet'));
+  requestAnimationFrame(() => { for (const m of $('#sheet').querySelectorAll('.ph-more')) m.show(); });
+}
+// Under a list of the sheet that scrolls: how many of its pieces are below the edge, wholly
+// or under the fade. Nothing at all when the list fits.
+function moreBelow(list) {
+  const line = el('p', { class: 'ph-more', 'aria-hidden': 'true', hidden: '' });
+  line.show = () => {
+    line.hidden = list.scrollHeight <= list.clientHeight + 2;
+    if (line.hidden) return;
+    const edge = list.getBoundingClientRect().bottom - 12;
+    const below = [...list.children].filter((b) => b.getBoundingClientRect().bottom > edge).length;
+    if (below) line.textContent = `Scroll down for ${below} more`;
+    line.style.visibility = below ? '' : 'hidden';
+  };
+  list.addEventListener('scroll', line.show, { passive: true });
+  return line;
 }
 function closeSheet() {
   sheet.kind = null;
@@ -1186,7 +1203,7 @@ function choiceView(view) {
     if (!options.classList.contains('scroll')) { more.hidden = true; return; }
     more.hidden = false;
     const edge = options.getBoundingClientRect().bottom - 12;
-    const below = buttons.filter((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2 > edge; }).length;
+    const below = buttons.filter((b) => b.getBoundingClientRect().bottom > edge).length;   // under the fade counts too
     if (below) more.textContent = `Scroll down for ${below} more`;
     more.style.visibility = below ? '' : 'hidden';
   };

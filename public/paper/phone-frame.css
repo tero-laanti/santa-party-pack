@@ -202,7 +202,7 @@ html.loss-birch .ph-result[tone="loss"] { color: var(--ink); }
 }
 .ph-pad input { flex: none; height: calc(48px * var(--u)); }
 .ph-pad textarea:focus, .ph-pad input:focus { outline: none; }
-.ph-pad textarea::placeholder, .ph-pad input::placeholder { color: var(--ink-soft); opacity: 1; }
+.ph-pad textarea::placeholder, .ph-pad input::placeholder { color: rgba(var(--dark-rgb), 0.5); opacity: 1; }   /* lighter than typed words, so a hint never looks written */
 .ph-left { flex: none; align-self: flex-end; font-size: var(--ph-floor); color: var(--ink-soft); line-height: 1.2; }
 .ph-chips { flex: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .ph-chips .ph-btn { width: auto; }
@@ -298,7 +298,7 @@ pd-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .ph-pick > .ph-btn:first-child { flex: 1 1 auto; min-width: 0; }
 .ph-pick > .ph-btn:first-child > p-key { display: flex; align-items: center; gap: 12px; height: auto; min-height: calc(64px * var(--u)); padding: 8px 14px; white-space: normal; text-align: left; }
 /* the tick: a slot pressed into the key, and a straw square with an ink tick when the round is in */
-.ph-pick .ph-tick { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; background: rgba(var(--dark-rgb), 0.08); border: 0 solid rgba(var(--dark-rgb), 0.17); border-width: 2px 0 0 2px; font-size: var(--ph-floor); }
+.ph-pick .ph-tick { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; background: rgba(var(--dark-rgb), 0.08); border: 2px solid rgba(var(--dark-rgb), 0.45); border-width: 3px 2px 2px 3px; font-size: var(--ph-floor); }
 .ph-pick .ph-tick.on { background: var(--straw); border-width: 0; }
 .ph-pick .ph-tick.on::after { content: ''; width: 9px; height: 15px; margin-top: -3px; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .ph-pick .ph-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--body); line-height: 1.2; }
