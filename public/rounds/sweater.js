@@ -49,68 +49,15 @@ if (typeof Parts !== 'undefined' && !customElements.get('sw-sweater')) {
 // A sweater is 930 by 757 units of a drawing: its height follows its width.
 const swHigh = (w) => Math.round(w * 757 / 930);
 const swTok = (name, or) => Paper.num(name, or);
-// A slip whose words wrap is as wide as its longest line, not as wide as the room it was
-// given. Only a slip of two lines or more changes, and only if its lines stay as they were.
-function swHug(sheet) {
-  if (!sheet || !sheet.isConnected) return;
-  const was = sheet.style.width;
-  sheet.style.width = '';
-  const lines = new Map();
-  const range = document.createRange();
-  const walk = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
-  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
-    if (!t.nodeValue.trim()) continue;
-    range.selectNodeContents(t);
-    for (const r of range.getClientRects()) {
-      if (!r.width) continue;
-      const k = Math.round(r.top / 8);
-      const l = lines.get(k) || [Infinity, -Infinity];
-      lines.set(k, [Math.min(l[0], r.left), Math.max(l[1], r.right)]);
-    }
-  }
-  if (lines.size > 1) {
-    // the TV may be scaled to its window: the lines are measured on the screen, the slip in px
-    const scale = sheet.getBoundingClientRect().width / sheet.offsetWidth || 1;
-    const widest = Math.max(...[...lines.values()].map(([a, b]) => b - a)) / scale;
-    const cs = getComputedStyle(sheet);
-    const w = Math.ceil(widest + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 2;
-    if (w < sheet.offsetWidth - 2) {
-      const h = sheet.offsetHeight;
-      sheet.style.width = `${w}px`;
-      if (sheet.offsetHeight > h) sheet.style.width = '';
-    }
-  }
-  if (sheet.style.width !== was && sheet._built) Parts.request(sheet);
-}
+// A slip whose words wrap is as wide as its longest line (Kit.hug).
+const swHug = (sheet) => Kit.hug(sheet);
 const swSeed = (i) => 7300 + i;   // the same cut at every size, from the catwalk to the results
 
 // ---------- Pieces that come later ----------
 // Work done one job a frame once the scene has arrived, and only in a frame where nothing
-// on the table moves: the sweaters are cut ahead, and the pages and looks that come later.
-// add(job) queues one. finish() does what is left at once.
-function swAhead(root) {
-  const jobs = [];
-  let over = false;
-  let going = false;
-  let arrived = false;
-  const moving = () => typeof document.getAnimations === 'function' && document.getAnimations().some((a) => {
-    if (a.playState !== 'running' || !a.effect || !a.effect.getTiming) return false;
-    return a.effect.getTiming().iterations !== Infinity;   // the candle's flicker never stops
-  });
-  const soon = () => { going = true; requestAnimationFrame(() => setTimeout(next, 0)); };
-  function next() {
-    going = false;
-    if (over || !root.isConnected) { over = true; return; }
-    if (!jobs.length) return;
-    if (!moving()) jobs.shift()();
-    soon();
-  }
-  Promise.resolve(root.arrived).then((r) => { arrived = !!r; if (r && !going) soon(); });
-  return {
-    add(job) { jobs.push(job); if (arrived && !going && !over) soon(); },
-    finish() { while (jobs.length && !over && root.isConnected) jobs.shift()(); },
-  };
-}
+// on the table moves (Kit.ahead, quiet): the sweaters are cut ahead, and the pages and looks
+// that come later. add(job) queues one. finish() does what is left at once.
+const swAhead = (root) => Kit.ahead(root, [], { quiet: true });
 // A group comes in as a scene does: its pieces drop in their order and the painted words
 // appear, close enough together that the last has landed within a second and a half.
 function swIn(group, lead = 0) {

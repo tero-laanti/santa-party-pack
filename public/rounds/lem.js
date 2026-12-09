@@ -145,11 +145,7 @@ KINDS.elf = {
 
 // A shape of the library printed in ink, flat in the paper as a stamp is: the horses in
 // Aino's message. lem-phone.js prints them the same way on the phone.
-function lemPrint(name) {
-  const sh = typeof Shapes !== 'undefined' && Shapes.get(name);
-  if (!sh) return '';
-  return `<svg class="lem-print" viewBox="0 0 ${sh.w} ${sh.h}" role="img" aria-label="${name}"><path d="${sh.parts.map((p) => p[1]).join('')}" fill-rule="evenodd"/></svg>`;
-}
+const lemPrint = (name) => Shapes.print(name, { cls: 'lem-print' });   // a shape printed in ink in a line of text
 const lemText = (text, esc) => esc(text).replace(/\{horse\}/g, () => lemPrint('horse'));
 
 // One word of Santa's reply, cut out as a scrap and glued down. Each scrap gets one of

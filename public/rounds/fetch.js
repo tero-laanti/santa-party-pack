@@ -218,8 +218,8 @@ ROUNDS.fetch = {
         skip: (scene) => frSkip(scene, i > 0),
       });
       api.sound('go');
-      // In name order, so the judge finds the winner quickly. "Nobody" comes first, where
-      // the judge sees it on a small phone without scrolling.
+      // In name order, so the judge finds the winner quickly. "Nobody brought it" lies apart
+      // under the names, where the judge's thumb is.
       const crew = [...api.players()].sort((a, b) => a.name.localeCompare(b.name, 'fi'));
       for (const p of crew) {
         if (p !== judge) api.view(p, api.wait('Go fetch', `Bring ${item.what} to the table by the TV.${item.note ? ` ${item.note}` : ''}`));
@@ -227,8 +227,11 @@ ROUNDS.fetch = {
       const got = await api.ask([judge], () => ({
         kind: 'choice',
         prompt: `Who brought ${item.what} to the table first?`,
-        // Not just "Nobody", which could also be someone's name.
+        // Not just "Nobody", which could also be someone's name. It lies apart, under the
+        // names, as a tag of its own, and each name has its hat.
         options: ['Nobody brought it', ...crew.map((p) => p.name)],
+        apart: 1,
+        hats: [null, ...crew.map((p) => ({ colour: p.color, answers: p.answers ? Doll.code(p.answers) : '' }))],
       }), { seconds: FETCH_SECONDS });
       const choice = got.get(judge.pid);
       const winner = choice !== undefined && choice > 0 && choice <= crew.length ? crew[choice - 1] : null;

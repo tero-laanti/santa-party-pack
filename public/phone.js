@@ -124,7 +124,13 @@ function key(label, o = {}) {
   b.face = face;
   return b;
 }
-const mainKey = (label, o = {}) => key(label, { kind: 'main', cls: `ph-send send ${o.cls || ''}`, tilt: -0.4, lift: 2, ...o });
+// o.cls adds classes to the button: it never takes away ph-send and send.
+const mainKey = (label, o = {}) => key(label, { kind: 'main', tilt: -0.4, lift: 2, ...o, cls: `ph-send send ${o.cls || ''}`.trim() });
+// A short buzz of the phone (ms, or a pattern). Only once someone has touched the page: before that
+// Chrome refuses it and says so in the console. A phone that can't buzz just doesn't.
+function buzz(pattern) {
+  if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(pattern);
+}
 // A key that can't be pressed lies in the shade. shade: false keeps the paper as it is.
 function setOff(b, off, shade = true) {
   b.disabled = !!off;
@@ -141,7 +147,9 @@ function cutTitle(text, cls = '') {
   if (!t) return null;
   const words = t.split(/\s+/);
   const longest = Math.max(...words.map((w) => Array.from(w).length));
-  if (t.length > 26 || longest > 16) return el('h1', { class: `ph-title p-paint ${cls}`.trim(), text: t });
+  // A word of wide letters (sixteen W's) is measured: cut at 30 px it must fit a 360 px phone.
+  const wide = paper && Paper.textWidth && words.some((w) => Paper.textWidth(w, 30, Paper.token('--font-cut'), 900) > 312);
+  if (t.length > 26 || longest > 16 || wide) return el('h1', { class: `ph-title p-paint ${cls}`.trim(), text: t });
   const size = longest > 12 ? 'small' : longest > 10 ? 'mid' : '';
   const h = el('h1', { class: `ph-cut ${cls} ${size}`.replace(/\s+/g, ' ').trim(), 'aria-label': t });
   words.forEach((w, i) => { if (i) h.append(' '); h.append(el('p-word', { seed: 600 + i * 7 + t.length }, w)); });
@@ -182,6 +190,8 @@ function screen(...children) {
 // o.landed(root) runs once its pieces have landed (at once when nothing moves): the place
 // for a piece that comes after them, such as the sticker on your tag.
 // o.dock: the Host tab may lie beside the screen's straw strip (see dock).
+// o.skip: a selector for pieces that don't drop in with the rest (one that starts hidden and
+// comes later); see Motion.scene.
 let screenSeq = 0;
 function paperScreen(root, o = {}) {
   begin('paper');
@@ -194,7 +204,7 @@ function paperScreen(root, o = {}) {
   if (o.after) o.after(root);
   const seq = ++screenSeq;
   const landed = () => { if (o.landed && seq === screenSeq && root.isConnected) o.landed(root); };
-  if (o.drop !== false && paper && moving()) painted().then(() => (seq === screenSeq && root.isConnected ? Motion.scene(root, { max: 560 }) : null)).then(landed);
+  if (o.drop !== false && paper && moving()) painted().then(() => (seq === screenSeq && root.isConnected ? Motion.scene(root, { max: 560, skip: o.skip }) : null)).then(landed);
   else if (o.landed) (paper ? painted() : Promise.resolve()).then(landed);
   return root;
 }
@@ -510,7 +520,7 @@ function showBars(m) {
   const ranked = !!m.rank;
   if (score.hidden === ranked) { score.hidden = !ranked; shownName = ''; }
   $('#me-points').innerHTML = ranked && paper ? Parts.digits(m.score) : ranked ? String(m.score) : '';
-  $('#me-rank').textContent = (m.rank || '').replace(/^=/, 'joint ');   // the TV writes a tie as =3rd
+  $('#me-rank').textContent = (m.rank || '').replace(/^=/, 'joint ');   // the TV sends a tie as 'joint 3rd'; an older TV wrote =3rd
   const note = $('#me-mission');
   if (note.hidden !== !m.mission) { note.hidden = !m.mission; shownName = ''; }
   if (m.mission) {
@@ -974,12 +984,26 @@ function fitElf(box, most = Number(box && box.dataset.most) || 150) {
 }
 
 // A wait tells you something. A result that is yours has a tone, and lies on your own tag:
-// a win is a straw sticker put down on it with what you got, and the line why under it. A
-// loss gets no sticker, and a torn slip says what happened (lingonberry, or birch with
-// ?loss=birch). Anything else is plain, and your tonttu waits with you.
+// a win is a straw sticker put down on it with what you got, and the line why under it.
+// A loss gets no sticker. Red is only for a real loss: points taken (the TV sends points,
+// what the round did to your score, or a title of −N) or a failure (fail: a conflict, a
+// bust). Then a torn lingonberry slip says what happened (birch with ?loss=birch). A miss,
+// a loss that cost nothing, is a plain birch slip: "No points this time.", what the round
+// said under it, and the round's title small over it. Anything else is plain, and your
+// tonttu waits with you.
+const NO_POINTS = 'No points this time.';
 function waitView(view) {
-  const tone = view.tone === 'win' || view.tone === 'loss' ? view.tone : '';
-  const title = String(view.title || '');
+  let tone = view.tone === 'win' || view.tone === 'loss' ? view.tone : '';
+  let title = String(view.title || '');
+  let text = view.text ? String(view.text) : '';
+  let kicker = '';
+  if (tone === 'loss' && !view.fail && !(Number(view.points) < 0) && !/^\s*[−-]\d/.test(title)) {
+    tone = 'miss';
+    // The title stays, small, when it says more than that there were no points.
+    if (!/^no points\b/i.test(title.trim())) kicker = title;
+    title = NO_POINTS;
+    if (text.trim().toLowerCase().startsWith(NO_POINTS.toLowerCase())) text = text.trim().slice(NO_POINTS.length).trim();
+  }
   if (tone) {
     const len = Array.from(title).length;
     const tag = el('p-tag', { player: 'me', seed: '321', tilt: '-0.6' }, el('span', { class: 'name', 'data-fit': '16', text: me ? me.name : name }));
@@ -990,10 +1014,11 @@ function waitView(view) {
       el('div', { class: 'ph-grow' }),
       el('div', { class: `ph-mine${stick ? ' stuck' : ''}` }, tag, stick),
       tone === 'win'
-        ? (view.text ? paint('p', 'ph-said', view.text) : null)
-        : el('p-sheet', { class: 'ph-result', tone, tilt: '0.7', seed: String(320 + len) },
+        ? (text ? paint('p', 'ph-said', text) : null)
+        : el('p-sheet', { class: `ph-result${tone === 'miss' ? ' ph-miss' : ''}`, tone: tone === 'loss' ? 'loss' : null, tilt: '0.7', seed: String(320 + len) },
+          kicker ? el('p', { class: 'ph-kicker', text: kicker }) : null,
           el('h1', { class: `ph-big${len <= 8 ? ' short' : ''}`, text: title }),
-          view.text ? el('p', { class: 'ph-said', text: view.text }) : null),
+          text ? el('p', { class: 'ph-said', text }) : null),
       el('div', { class: 'ph-grow' })),
     { landed: () => { if (!stick) return; stick.style.opacity = ''; if (paper && moving()) Motion.stick(sticker, 0); } });
     return;
@@ -1174,11 +1199,28 @@ function choiceView(view) {
       if (ws) ws.close();
     }, 3000);
   };
+  // apart: the first options lie apart under the list, a tag of another kind (not one of the names).
+  // hats: an option that is a player has their hat (the colour names the seat, Paper.seatOf).
+  const apart = Math.max(0, Math.min(view.options.length - 1, Number(view.apart) || 0));
+  // A hat is a colour, or { colour, answers } (Doll.code): then it is cut as that player answered.
+  const hatOf = (index) => {
+    const v = Array.isArray(view.hats) ? view.hats[index] : null;
+    const c = v && typeof v === 'object' ? v.colour : v;
+    if (!c || !paper) return null;
+    const code = v && typeof v === 'object' && v.answers ? String(v.answers) : null;
+    const seat = Paper.seatOf(c), h = seat >= 0 ? Paper.hatFor(seat) : { colour: c, striped: false };
+    // players 1 to 8 wear plain hats, 9 to 16 two snow stripes (plan 2.6); a patch stays
+    const asked = code ? Doll.look(code).pattern : 'plain';
+    return el('p-hat', { class: 'ph-opt-hat', colour: h.colour, answers: code, striped: h.striped && asked !== 'patch' ? true : null,
+      pattern: !h.striped && asked === 'stripes' ? 'plain' : null, seed: String(395 + index), 'aria-hidden': 'true' });
+  };
   const buttons = view.options.map((text, index) => key([
     ...(view.nums ? [el('span', { class: 'num', text: String(view.nums[index]) })] : []),
+    ...(index >= apart && hatOf(index) ? [hatOf(index)] : []),
     el('span', { class: 'label', text: String(text) }),
   ], {
-    cls: 'option', seed: 390 + index, tilt: [-0.6, 0.5, -0.3, 0.7, -0.5][index % 5],
+    kind: index < apart ? 'second' : undefined,
+    cls: index < apart ? 'option ph-apart' : 'option', seed: 390 + index, tilt: [-0.6, 0.5, -0.3, 0.7, -0.5][index % 5],
     onclick: () => {
       if (!vote) { go(index); return; }
       const first = pick === null;
@@ -1196,7 +1238,8 @@ function choiceView(view) {
     sendKey.style.visibility = 'hidden';
     sendKey.addEventListener('click', () => { if (pick === null) { say('Tap one first.'); return; } go(pick); });
   }
-  const options = el('div', { class: 'ph-options' }, ...buttons);
+  const options = el('div', { class: 'ph-options' }, ...buttons.slice(apart));
+  const aside = apart ? el('div', { class: 'ph-aside' }, ...buttons.slice(0, apart)) : null;
   // A list that has to scroll says how many tags are still below its edge.
   const more = el('p', { class: 'ph-more p-paint', 'aria-hidden': 'true', hidden: true });
   options.showMore = () => {
@@ -1214,6 +1257,7 @@ function choiceView(view) {
     view.nums ? paint('p', 'ph-text ph-soft ph-hint', 'The numbers match the TV.') : null,
     options,
     more,
+    aside,
     status,
     sendKey ? el('div', { class: 'ph-grow' }) : null,
     sendKey), { after: (root) => fitOptions(root, options, view), dock: true });
@@ -1223,10 +1267,11 @@ function choiceView(view) {
 // tags get smaller (still a thumb high, the words at 16 px or more), then the screen round
 // them gives room (a slimmer question, closer gaps, no line about the numbers, which the tags
 // carry anyway), then short answers go into two columns. Only a list that still doesn't fit,
-// such as a vote among sixteen, scrolls, and says how many are below its edge.
+// such as a vote among sixteen, scrolls, and says how many are below its edge. Two columns
+// can be dense first: each tag 44 px high, no more than a thumb needs.
 function fitOptions(root, options, view) {
   options.refit = () => {
-    options.classList.remove('tight', 'compact', 'two', 'scroll');
+    options.classList.remove('tight', 'compact', 'two', 'dense', 'scroll');
     root.classList.remove('compact');
     options.removeAttribute('data-fit-ok');
     fitOptions(root, options, view);
@@ -1246,10 +1291,15 @@ function fitOptions(root, options, view) {
   root.classList.add('compact');
   if (fits()) return done();
   // Two columns: short answers always, longer ones only if that saves a list of many from scrolling.
-  const short = view.options.length >= 4 && view.options.every((o) => Array.from(String(o)).length <= 24);
-  if (short || view.options.length > 8) {
+  const listed = view.options.slice(Math.max(0, Number(view.apart) || 0));
+  const short = listed.length >= 4 && listed.every((o) => Array.from(String(o)).length <= 24);
+  if (short || listed.length > 8) {
     options.classList.add('two');
     if (fits()) return done();
+    // dense: two columns of tags a thumb high and no more (44 px), so sixteen names fit a small phone
+    options.classList.add('dense');
+    if (fits()) return done();
+    options.classList.remove('dense');
     if (!short) options.classList.remove('two');
   }
   options.classList.add('scroll');

@@ -245,6 +245,7 @@ p-stamp {
   color: var(--stamp);
   white-space: nowrap;
 }
+p-stamp[ink] { color: var(--ink); }   /* a stamp that is no loss nor failure, such as SHIPPED */
 p-stamp.p-painted { color: transparent; }
 .p-table.phone p-stamp { font-size: var(--ph-floor); }
 

@@ -161,13 +161,6 @@ body.phone, .sheet, .veil { background-size: 512px 512px; }
 .commit, .commit.ready, .commit.ready:active, .commit.done, .commit.conflict, .present { box-shadow: none; }
 .present span { text-shadow: none; }
 
-/* rooftop.css */
-.rt .rt-pile, .rt .rt-dev, .rt .rt-got .rt-badge, .rt .rt-chip, .phone .rtp-news, .phone .rtp-tag { border-radius: 0; }
-.rt .rt-pile, .rt.rt-eve .rt-pile, .rt .rt-or, .rt .rt-got .rt-badge,
-.phone .rtp-pick.picked, .phone .rtp-jump.picked, .phone .rtp-jump, .phone .rtp-jump:active { box-shadow: none; }
-.rt.rt-eve .rt-mid .tv-title { text-shadow: none; }
-.phone .rtp-pick.picked { background: var(--straw); }
-
 /* stopwatch.css */
 .pad, .pad .wick, .candles .candle::before, .timeline .axis, .timeline .mark { border-radius: 0; }
 .pad, .pad .wick, .candles .candle::before { box-shadow: none; }

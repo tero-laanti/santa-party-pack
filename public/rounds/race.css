@@ -2,9 +2,8 @@
    (race-phone.js). Sizes and colours come from public/paper/tokens.css, and the rules
    card from the round kit (paper/round-kit.css). The few that only the race has are the
    --gr- tokens below, and race.js and race-phone.js read them with Paper.num. Every class
-   of its own starts with gr-, and so do its two parts, <gr-shape> and <gr-stamp>
-   (race.js). This file loads before paper.css, so a rule that changes a part names a
-   gr- class, which wins over its element rule. */
+   of its own starts with gr-. Its two shapes are added in race-phone.js (gr-sleigh,
+   gr-gift), and cut with <p-shape>. */
 
 :root {
   --gr-right: 1110px;       /* the left edge of the right column: the count and the packing slip */
@@ -26,10 +25,6 @@
 }
 
 /* ---------- both: the round's own parts ---------- */
-/* what paper.css gives every part */
-gr-shape, gr-stamp { display: block; position: relative; z-index: 0; box-sizing: border-box; }
-gr-shape { width: 120px; }
-gr-shape:not(.p-painted) { background: var(--birch); }
 /* The hat of whoever loaded a present stands on its lid, where the bow would be. When the
    present tears, each half has the hat of one of the two who tapped (on the phone, your
    own hat on the left half). --hat comes from the present's size. */
@@ -39,10 +34,6 @@ gr-shape:not(.p-painted) { background: var(--birch); }
 
 /* paper-lint: tv */
 /* ---------- TV ---------- */
-/* a stamp printed in ink, as p-stamp is printed in red */
-gr-stamp { display: inline-block; padding: 0.375em 0.55em; font: 700 var(--tv-stamp)/1 var(--font-text); letter-spacing: 0.09em; color: var(--ink); white-space: nowrap; }
-gr-stamp.p-painted { color: transparent; }
-.kit-rule gr-stamp { flex: none; }
 
 /* the line of news across the top: who tapped together, who the room waits for, the end */
 .gr-news { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: var(--gr-news-top); font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }

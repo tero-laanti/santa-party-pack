@@ -91,6 +91,7 @@ html.guide body { height: auto; }
 .sh-grid { position: absolute; left: 60px; top: 36px; width: 1800px; display: grid; grid-template-columns: repeat(9, 200px); grid-auto-rows: 168px; }
 .sh-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .sh-cell p-shape { flex: none; }
+.sh-halves { display: flex; gap: 10px; }
 .sh-cell .p-paint { margin-top: 6px; font-size: var(--tv-label); line-height: 1.15; white-space: nowrap; }
 
 /* ---------- board: scoreboard ---------- */
@@ -235,6 +236,11 @@ p-key.ph-mission { width: 70px; min-width: 0; height: var(--ph-second-h); paddin
 <script src="paper/parts.js"></script>
 <script src="paper/motion.js"></script>
 <script src="paper/fake-players.js"></script>
+<!-- the rounds that add shapes of their own (Shapes.add), for the board of round shapes -->
+<script src="rounds/rounds.js"></script>
+<script src="rounds/race-phone.js"></script>
+<script src="rounds/merge-phone.js"></script>
+<script src="rounds/rooftop-phone.js"></script>
 <script>
 'use strict';
 const Q = Paper.QUERY;
@@ -323,16 +329,19 @@ function hats() {
 </div>`;
 }
 
-function shapes() {
+function shapes(list = Shapes.GROUPS.flatMap(([, names]) => names)) {
   const seen = new Set(), cells = [];
-  for (const [, names] of Shapes.GROUPS) for (const name of names) {
+  for (const name of list) {
     const sh = Shapes.get(name);
     if (seen.has(sh)) continue;
     seen.add(sh);
-    cells.push(`<div class="sh-cell"><p-shape name="${name}" size="${Math.round(Math.min(150, 112 * sh.w / sh.h))}" seed="${6000 + cells.length * 7}" aria-label="${name}"></p-shape><div class="p-paint">${name}</div></div>`);
+    const size = sh.cut ? ' w="180" h="110"' : ` size="${Math.round(Math.min(180, 112 * sh.w / sh.h))}"`;
+    cells.push(`<div class="sh-cell"><p-shape name="${name}"${size} seed="${6000 + cells.length * 7}" aria-label="${name}"></p-shape><div class="p-paint">${name}</div></div>`);
   }
   return `<div class="p-scene sh" style="--candle-x:32%;--candle-y:40%"><div class="sh-grid">${cells.join('')}</div></div>`;
 }
+// The shapes the rounds add (Shapes.add), and one half of each torn present.
+const roundShapes = () => shapes(Shapes.added).replace(/<\/div><\/div>$/, `${['gr-gift', 'mg-cube-1', 'krampus'].map((n, i) => `<div class="sh-cell"><div class="sh-halves"><p-shape name="${n}" half="left" size="78" seed="${6900 + i}"></p-shape><p-shape name="${n}" half="right" size="78" seed="${6900 + i}"></p-shape></div><div class="p-paint">${n}</div></div>`).join('')}</div></div>`);
 
 /* The slip for joining late lies beside one cord, or under the second cord while that has five tags
    or fewer. With 14 or 15 players there is no room for it, and with 16 the room is full.
@@ -589,7 +598,8 @@ const BOARDS = {
   sheets: { kind: 'tv', name: 'Sheets and words', about: 'The five papers and snow, a torn strip, notes and slips, cut letters at three sizes, stickers, stamps, the timer strip, the himmeli and the slip for joining late.', build: sheets },
   players: { kind: 'tv', name: 'Hats and names', about: 'Every player as a token and as a name tag. Scoreboard tags on a cord, the large tag, and elves alone and in a chain.', build: players },
   hats: { kind: 'tv', name: 'Sixteen hats', about: 'The three hat sets side by side, and the tokens of the set in use. Try this board with the colour blind views.', build: hats },
-  shapes: { kind: 'tv', name: 'Shapes', about: 'Every shape of the library, with the name it is asked for by.', build: shapes },
+  shapes: { kind: 'tv', name: 'Shapes', about: 'Every shape of the library, with the name it is asked for by.', build: () => shapes() },
+  'round-shapes': { kind: 'tv', name: 'Round shapes', about: 'The shapes the rounds add to the library (Shapes.add), and three shapes torn in two.', build: roundShapes },
   scoreboard: { kind: 'tv', name: 'Scoreboard', about: 'Play shows the whole beat: the old order, the stickers, the count, the slide and the new order.', build: () => scoreboard('after'), play: playBeat },
   answering: { kind: 'tv', name: 'While phones answer', about: 'Play brings in the answers that are still out, one hat at a time.', build: answering, after: fitWho, play: answersArrive },
   lobby: { kind: 'tv', name: 'Lobby', about: 'The join sheet lies square so the code scans. Every name sits under its own elf.', build: lobby, after: placeLobby },

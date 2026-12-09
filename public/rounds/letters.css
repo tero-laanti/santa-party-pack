@@ -61,7 +61,7 @@
    slip's end. */
 .lt-cards { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 168px; bottom: var(--tv-edge-y); display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 34px 44px; }
 .lt-two .lt-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--lt-rows, 3), auto); grid-auto-flow: column; gap: 22px 44px; }
-.lt-card { position: relative; justify-self: start; width: max-content; max-width: 100%; min-width: min(100%, 960px); display: flex; flex-direction: column; align-items: flex-start; }
+.lt-card { position: relative; justify-self: start; width: max-content; max-width: 100%; min-width: min(100%, 980px); display: flex; flex-direction: column; align-items: flex-start; }   /* a tag of sixteen W's fits beside its sticker */
 /* the ending keeps clear of the tag that hangs over its lower edge */
 .lt-card > .lt-end { align-self: stretch; min-height: 96px; padding: 10px 130px 26px 64px; }
 .lt-two .lt-card > .lt-end { padding-right: 110px; font-size: var(--lt-end-two); }

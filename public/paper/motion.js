@@ -98,10 +98,11 @@ function appear(el, lead = 0) {
   return play(el, { kf: [{ offset: 0, opacity: 0, easing: 'step-end' }, { offset: 1, opacity: 1 }], duration: lead * STEP });
 }
 /* What a scene is made of, in document order. A cord is not one piece: its twine is laid, then each tag drops. */
-function dropList(root) {
+function dropList(root, skip) {
   const out = [];
   const walk = (el) => {
     for (const c of el.children) {
+      if (skip && c.matches(skip)) continue;
       if (c.localName === 'p-cord') { for (const tw of c.querySelectorAll(':scope > .p-twine')) out.push({ el: tw, kind: 'appear' }); walk(c); }
       else if (c.classList.contains('p-piece')) out.push({ el: c, kind: 'drop' });
       else if (c.classList.contains('p-paint')) out.push({ el: c, kind: 'appear' });
@@ -112,9 +113,11 @@ function dropList(root) {
   return out;
 }
 /* A whole scene drops in: the bare table first, then the pieces in document order, 2 steps apart,
-   closer together when there are many, so the last one has landed within 1.6 s. */
+   closer together when there are many, so the last one has landed within 1.6 s.
+   o: { max, gap, steps, skip }. skip: a selector for pieces (and what is inside them) left as they
+   are, such as one that starts hidden and is brought in later on its own. */
 function scene(root, o = {}) {
-  const items = dropList(root), n = items.length, steps = o.steps ?? STEPS.drop;
+  const items = dropList(root, o.skip), n = items.length, steps = o.steps ?? STEPS.drop;
   root.style.opacity = '';   // a scene that was cut out of sight (Parts.show with veil) is seen from this frame on
   if (!n || still()) return Promise.resolve({ pieces: n, ms: 0 });
   const lastStart = Math.max(0, Math.floor((o.max ?? SCENE_MAX) / STEP) - steps);

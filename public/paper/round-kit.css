@@ -15,6 +15,9 @@
 }
 
 /* ---------- the rules card (Kit.rulesCard, plan 3.2) ---------- */
+/* who is in, for a round of a live view (Kit.whoRow): as the frame's own row in the foot */
+.kit-who { position: absolute; left: 0; right: 0; justify-content: center; gap: var(--f-gap, 46px); }
+.kit-who p-token { --hat: 1.22; }
 .kit-lead { position: absolute; left: var(--tv-edge-x); top: 206px; font-size: var(--tv-seconds); line-height: 1.15; }
 .kit-steps { position: absolute; left: var(--tv-edge-x); top: 340px; display: flex; align-items: flex-start; gap: 34px; }
 /* a straw numeral beside each tag: the two columns keep the same 100 px rows and 50 px gaps */

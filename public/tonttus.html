@@ -140,7 +140,7 @@ p-sheet.pick { display: inline-block; padding: 3px 12px 4px; font-size: 24px; li
 const Q = new URLSearchParams(location.search), boardName = Q.get('board') || '';
 const table = document.getElementById('table');
 const esc = Parts.esc, QS = Doll.QUESTIONS;
-const COLOURS = () => Paper.hatColours('sixteen');
+const COLOURS = () => Array.from({ length: 16 }, (_, i) => Paper.hatFor(i).colour);   // the hat colours of the sixteen seats
 const address = (change) => { const q = new URLSearchParams(location.search); for (const [k, v] of Object.entries(change)) { if (v === null) q.delete(k); else q.set(k, v); } const s = q.toString(); return location.pathname + (s ? `?${s}` : ''); };
 // seven answers with one of them given, the rest still out
 const only = (...pairs) => { const a = Array(Doll.N).fill(null); for (let i = 0; i < pairs.length; i += 2) a[pairs[i]] = pairs[i + 1]; return a; };

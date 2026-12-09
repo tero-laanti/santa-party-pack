@@ -301,6 +301,8 @@ class PHat extends Piece {
       look: lk,
       shape: this.getAttribute('shape') || (mine ? lk.shape : 'tall'),
       pattern: this.hasAttribute('striped') ? 'stripes' : this.getAttribute('pattern') || (mine ? lk.pattern : h.striped ? 'stripes' : 'plain'),
+      // a player's seat: 9 to 16 wear two snow stripes, and 1 to 8 never do (Doll.hat, plan 2.6)
+      marked: p && !this.hasAttribute('striped') && !this.hasAttribute('pattern') ? !!h.striped : undefined,
       brim: brim === null ? lk.brim : brim === 'down' ? 'down' : 'snow',
       wideStripes: this.hasAttribute('wide'),
       fit: small ? 'small' : 'full',
@@ -562,7 +564,7 @@ class PChain extends Piece {
 /* <p-timer seconds left> The straw strip on the TV. It is cut as one segment a second, so a second
    going by is a piece falling off, and nothing is painted again. Set left to the seconds that remain,
    or let Motion.timer(el) count it down. The last three offcuts stay beside the strip.
-   <p-timer badge>18 s</p-timer> is the small clock on a phone. */
+   <p-timer badge>18 s</p-timer> is the small clock on a phone, a straw disc as time is straw (plan 2.2). */
 class PTimer extends Piece {
   static get observedAttributes() { return ['left']; }
   attributeChangedCallback() { if (this._built && !this._badge) this.cut(); }
@@ -581,12 +583,17 @@ class PTimer extends Piece {
     this.cut(true);
   }
   // Takes segments off the end until `left` are there. Each lands near the end of the strip; three stay.
+  // An offcut lands where the strip used to reach, never past its full length (and a hair more): the
+  // words at the right of the TV's foot ("11 of 16 are in.") start 44 px after it.
   cut(atOnce) {
     const left = Math.max(0, Math.min(this._n, num(this, 'left', this._n)));
+    const full = this.offsetWidth;
     while (this._gone > left) {
       const i = --this._gone, s = this._segs[i], R = RNG(this._seed + 530 + i);
       const spot = [[26, 20, 24], [78, -14, -37], [150, 30, 63]][i % 3];
-      s._fall = `translate(${(spot[0] + R.sym(8)).toFixed(1)}px, ${(spot[1] + R.sym(5)).toFixed(1)}px) rotate(${(spot[2] + R.sym(9)).toFixed(1)}deg)`;
+      const room = full ? full + 12 - (s.offsetLeft + s.offsetWidth) : Infinity;
+      const dx = Math.min(spot[0] + R.sym(8), Math.max(-4, room - 10));
+      s._fall = `translate(${dx.toFixed(1)}px, ${(spot[1] + R.sym(5)).toFixed(1)}px) rotate(${(spot[2] + R.sym(9)).toFixed(1)}deg)`;
       s.classList.add('p-off');
       this._fallen.push(s);
       if (atOnce || !moves()) s.style.transform = s._fall; else Motion.fall(s, s._fall);
@@ -598,7 +605,7 @@ class PTimer extends Piece {
     if (this._badge) {
       const R = RNG(this._seed + 50), r = this._w / 2;
       const disc = Paper.place([Paper.snip(Paper.circlePts(0, 0, r, 20), R, { bite: 200, wob: 0, jit: 0.4 })], r, r, R.sym(10));
-      this.put(Paper.paintPiece([{ polys: disc, paper: 'birch', lift: 1.1, ao: 0.14, aoBlur: 4, seed: this._seed + 1, wave: 0.04 }], this.light()));
+      this.put(Paper.paintPiece([{ polys: disc, paper: 'straw', lift: 1.1, ao: 0.14, aoBlur: 4, seed: this._seed + 1, wave: 0.04 }], this.light()));
       return;
     }
     for (const old of this.querySelectorAll(':scope > .p-reach')) old.remove();
@@ -627,14 +634,17 @@ class PTimer extends Piece {
 
 PTimer.paper = 'straw';
 
-/* <p-stamp tilt> A rubber stamp, such as ANONYMOUS. It is printed into the paper under it, so it has no
-   shadow. Its words are set in capitals by whoever writes them. Motion.stamp(el) brings it down. */
+/* <p-stamp tilt ink> A rubber stamp, such as ANONYMOUS. It is printed into the paper under it, so it has no
+   shadow. Its words are set in capitals by whoever writes them. Motion.stamp(el) brings it down.
+   It is printed in the stamp colour. ink: printed in ink, for a stamp that must not read as a loss or a
+   failure next to one that does, such as SHIPPED beside CONFLICT. */
 class PStamp extends Piece {
   build() { this._text = this.textContent.trim(); this.tiltFrom(TILT.stamp * 0.85); }
   measure() { const cs = getComputedStyle(this); this._font = { size: parseFloat(cs.fontSize), family: cs.fontFamily }; }
   paint() {
     for (const old of this.querySelectorAll(':scope > .p-print')) old.remove();
-    this.prepend(Paper.stampCanvas(this._text, this._w, this._h, { size: this._font.size, family: this._font.family, seed: this._seed + 88, track: this._font.size * 0.09 }));
+    const ink = this.hasAttribute('ink') ? Paper.token('--ink') : undefined;
+    this.prepend(Paper.stampCanvas(this._text, this._w, this._h, { size: this._font.size, family: this._font.family, seed: this._seed + 88, track: this._font.size * 0.09, colour: ink }));
   }
 }
 
@@ -722,24 +732,35 @@ class PKey extends PSheet {
   get paper() { return this.getAttribute('paper') || (this.hasAttribute('main') ? 'straw' : 'birch'); }
 }
 
-/* <p-shape name paper size half> One of the cut shapes of shapes.js, such as a reindeer or a sleigh.
-   size: its width in px (or set width in CSS), and its height follows. paper: another paper for its main part.
-   half="left" or half="right": one half of the shape torn down the middle. Lay both halves in the same
-   place and Motion.tear pulls them apart. */
+/* <p-shape name paper size half w h> One of the cut shapes of shapes.js, such as a reindeer or a sleigh, or
+   one a round added (Shapes.add). size: its width in px (or set width in CSS), and its height follows.
+   paper: another paper for its main part. half="left" or half="right": one half of the shape torn down
+   the middle. Lay both halves in the same place and Motion.tear pulls them apart. A shape cut to its
+   box (a roof as wide as a house) takes its width and height from w and h, or from CSS. A shape tied
+   with twine gets its twine. */
 class PShape extends Piece {
   static get observedAttributes() { return ['name', 'paper', 'half']; }
   attributeChangedCallback() { if (this._built) { this.frame(); request(this); } }
-  build() { if (!this.hasAttribute('role')) this.setAttribute('role', 'img'); this.tiltFrom(1.5); this.frame(); }
+  build() {
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'img');
+    const sh = shapes() && Shapes.get(this.getAttribute('name'));
+    this.tiltFrom(sh && sh.cut ? 0 : 1.5);
+    this.frame();
+  }
   frame() {
     const sh = shapes() && Shapes.get(this.getAttribute('name'));
     this._shape = sh || null;
     if (this.hasAttribute('size')) this.style.width = `${num(this, 'size', 100)}px`;
-    if (sh) this.style.aspectRatio = `${sh.w} / ${sh.h}`;
+    if (this.hasAttribute('w')) this.style.width = `${num(this, 'w', 100)}px`;
+    if (this.hasAttribute('h')) this.style.height = `${num(this, 'h', 100)}px`;
+    if (sh && !sh.cut) this.style.aspectRatio = `${sh.w} / ${sh.h}`;
   }
   paint() {
     if (!this._shape) return;
-    const layers = Shapes.layers(this.getAttribute('name'), { width: this._w, seed: this._seed + 6100, paper: this.getAttribute('paper'), half: this.getAttribute('half') });
-    this.put(Paper.paintPiece(layers, this.light()));
+    const name = this.getAttribute('name');
+    const o = { width: this._w, height: this._h, seed: this._seed + 6100, paper: this.getAttribute('paper'), half: this.getAttribute('half') };
+    const light = this.light();
+    this.put(Shapes.finish(name, Paper.paintPiece(Shapes.layers(name, o), light), o, light));
   }
 }
 
@@ -771,6 +792,30 @@ function digits(n) {
 }
 // The same with a sign in front, for a sticker: +100 or −40.
 const signed = (n) => (Number(n) < 0 ? '' : '+') + digits(n);
+/* A name too wide for its place even at its smallest size (no space to break at, such as sixteen
+   W's) goes onto two lines: the element gets the class two, and a name with no space is cut in half,
+   the first half ending in a hyphen (tv-frame.css), so it reads as one name on two lines and not as
+   two names. sel: the elements to look at (the names on the scoreboard's tags and the finale's steps). */
+function twoLines(root, sel = 'p-tag > .name[data-fit], .fn-who > .nw[data-fit]') {
+  const range = document.createRange();
+  for (const el of root.querySelectorAll(sel)) {
+    range.selectNodeContents(el);
+    if (range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5) continue;
+    el.classList.add('two');
+    const chars = [...el.textContent.trim()];
+    if (chars.length > 1 && !chars.some((ch) => /\s/.test(ch))) {
+      const cut = Math.ceil(chars.length / 2);
+      el.innerHTML = `<span class="half">${esc(chars.slice(0, cut).join(''))}</span><span class="half">${esc(chars.slice(cut).join(''))}</span>`;
+    }
+  }
+}
+/* A number in words on the table or a phone, the one way the game writes numbers (voice guide 15):
+   thousands with a narrow no-break space, a real minus sign. figure(4350) is "4 350", figure(-40, true)
+   is "−40" and figure(1200, true) is "+1 200". Plain text: escape it like any other. */
+function figure(n, sign = false) {
+  const v = Math.round(Number(n) || 0), s = String(Math.abs(v)).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+  return (v < 0 ? '\u2212' : sign && v > 0 ? '+' : '') + s;
+}
 
 /* Names that are too long for their place get smaller, down to a floor: <span class="name" data-fit="34">.
    Returns a line for every name that still does not fit at its floor. */
@@ -841,5 +886,5 @@ async function show(table, html, o = {}) {
   return { scene, cut: cutMs, shown, glass: at === null ? null : Math.max(cutMs, at - t0), pieces: stats.pieces - cutBefore, misfits };
 }
 
-return { start, define, request, painted, recut, repaintAll, stats, census, Piece, TONES, esc, digits, signed, fitNames, fitStage, onGlass, show };
+return { start, define, request, painted, recut, repaintAll, stats, census, Piece, TONES, esc, digits, signed, figure, twoLines, fitNames, fitStage, onGlass, show };
 })();

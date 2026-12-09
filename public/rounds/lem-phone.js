@@ -13,9 +13,8 @@ VIEWS.elf = (view) => {
   if (!screen) return;
   screen.classList.add('lem-write');
   const words = screen.querySelector('.ph-quote > p');
-  const sh = typeof Shapes !== 'undefined' && Shapes.get('horse');
-  if (!words || !sh || !/\{horse\}/.test(words.textContent)) return;
-  const horse = `<svg class="lem-print" viewBox="0 0 ${sh.w} ${sh.h}" role="img" aria-label="horse"><path d="${sh.parts.map((p) => p[1]).join('')}" fill-rule="evenodd"/></svg>`;
+  const horse = Shapes.print('horse', { cls: 'lem-print' });
+  if (!words || !horse || !/\{horse\}/.test(words.textContent)) return;
   const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // The sheet is cut once the screen is in, a moment from now: the horses are in by then.
   words.innerHTML = esc(words.textContent).replace(/\{horse\}/g, horse);

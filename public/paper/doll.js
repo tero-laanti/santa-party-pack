@@ -343,7 +343,7 @@ const colourOf = (c) => (c in Paper.FLAT ? Paper.FLAT[c] : c);
 function patchPaper(colour, alt) {
   const L = lum(colourOf(colour));
   if (alt === 'hat') {
-    const list = Paper.hatColours ? Paper.hatColours('sixteen') : [];
+    const list = Paper.hatColours ? Paper.hatColours() : [];
     let best = null, d = -1;
     for (const c of list) { const dd = Math.abs(lum(c) - L) + (c.toLowerCase() === String(colour).toLowerCase() ? -9 : 0); if (dd > d) { d = dd; best = c; } }
     return best || 'straw';
@@ -397,13 +397,18 @@ function hatShape(shape, R, side = 1, fit = 'full') {
 }
 
 /* A hat, cut and set down by hand. o: { look or shape, pattern, brim, colour, k, seed, x, y, lift, ao,
-   aoBlur, edge, side, fit, striped, bobble }. Its origin is the middle of its lower edge, at x, y.
+   aoBlur, edge, side, fit, striped, bobble, marked }. Its origin is the middle of its lower edge, at x, y.
    The old switches still work: striped is the stripes, bobble the bobble hat, brim true the snow brim.
+   marked says whose seat it is (plan 2.6): true for players 9 to 16, who wear the colours of 1 to 8 with
+   two snow stripes whatever they answered (a patch stays on too); false for players 1 to 8, whose hats
+   are plain even when they answered "stripes" (a patch stays), so no two of sixteen wear the same hat.
    Returns { layers, bw, hg, tip, low, high }: low and high are how far it reaches below and above its origin. */
 function hat(o = {}) {
   const lk = o.look || null;
   const shape = o.shape || (lk ? lk.shape : o.bobble ? 'bobble' : 'tall');
-  const pattern = o.pattern || (lk ? lk.pattern : o.striped ? 'stripes' : 'plain');
+  const asked = o.pattern || (lk ? lk.pattern : o.striped ? 'stripes' : 'plain');
+  const pattern = o.marked === true && asked !== 'patch' ? 'stripes' : o.marked === false && asked === 'stripes' ? 'plain' : asked;
+  const seatStripes = o.marked === true;
   const brim = o.brim === true ? 'snow' : o.brim || (lk ? lk.brim : 'none');
   const alt = (lk && lk.alt) || o.alt || {};
   const seed = o.seed || 740, R = RNG(seed), k = o.k || 1, colour = o.colour || 'lingon';
@@ -419,7 +424,7 @@ function hat(o = {}) {
     g.save(); g.scale(1 / s, 1 / s); g.beginPath(); poly.forEach(([x, y], i) => (i ? g.lineTo(x * s, y * s) : g.moveTo(x * s, y * s))); g.closePath();
     g.fillStyle = snow || Paper.FLAT.snow; g.fill(); g.restore();
   };
-  const stripes = pattern === 'stripes' ? (g) => {
+  const stripes = pattern === 'stripes' || seatStripes ? (g) => {
     g.save(); g.translate(ox, oy);
     if (sh.bands) {
       for (const b of sh.bands) {
@@ -562,12 +567,12 @@ function chain(o) {
 }
 
 /* One whole tonttu with its hat, as the layers of one piece: for a picture of many at once.
-   o: { k, seed, flip, x, y }. The origin is the top of the cell, in its middle. */
+   o: { k, seed, flip, x, y, marked (see hat) }. The origin is the top of the cell, in its middle. */
 function layers(answers, colour = 'lingon', o = {}) {
   const lk = answers && answers.outfit ? answers : look(answers), k = o.k || 1, seed = o.seed || 77;
   const ch = chain({ n: 1, k, seed, looks: [lk], colours: [colour], first: o.flip ? 1 : 0, traceScale: o.traceScale });
   const [hx, hy] = ch.head(0);
-  const h = hat({ look: lk, colour, k: k * (o.hatK || 1), seed: seed + 745, x: hx, y: hy, side: ch.side(0), lift: 1.5 * Math.min(1.2, Math.max(0.6, k)), edge: Math.min(Paper.env.edge, k * 1.25 * Paper.env.edge) });
+  const h = hat({ look: lk, colour, marked: o.marked, k: k * (o.hatK || 1), seed: seed + 745, x: hx, y: hy, side: ch.side(0), lift: 1.5 * Math.min(1.2, Math.max(0.6, k)), edge: Math.min(Paper.env.edge, k * 1.25 * Paper.env.edge) });
   const all = [...ch.layers, ...h.layers];
   const dx = (o.x || 0) - CW * k / 2, dy = o.y || 0;
   if (dx || dy) for (const l of all) l.polys = place(l.polys, dx, dy);

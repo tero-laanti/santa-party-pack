@@ -35,9 +35,13 @@
 #f-who p-token { --hat: 1.22; } /* the tallest hat stays clear of the words above the row */
 
 /* ---------- slips laid over any scene: the server is gone, a mission is done ---------- */
-/* the server's slip first, a mission's under it when both are out */
+/* The server's slip at the top centre. A mission's slip lies low across the foot
+   instead (#stage is transformed, so fixed is the stage's own box), where it never covers a
+   round's title or its corner: the foot only has a row of tokens in it while phones answer,
+   and the slip goes after 6 s. */
 #slips { position: absolute; left: 0; right: 0; top: var(--tv-edge-y); z-index: 42; display: flex; flex-direction: column; align-items: center; gap: 18px; pointer-events: none; }
 #status, #banner { display: flex; justify-content: center; }
+#banner { position: fixed; left: 0; right: 0; bottom: 26px; }
 #status[hidden], #banner[hidden] { display: none; }
 .tv-slip { display: flex; align-items: center; gap: 22px; max-width: 1500px; padding: 16px 34px; font-size: var(--tv-label); line-height: 1.25; }
 .tv-slip > p-hat { flex: none; --hat: 1.2; }
@@ -149,7 +153,7 @@ p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overfl
 .br-slip { position: absolute; left: 0; right: 0; top: 34px; display: flex; justify-content: center; }
 .br-slip p-sheet { max-width: 1500px; padding: 16px 36px 18px; font-size: var(--tv-note); line-height: 1.2; text-align: center; }
 .br-slip p-sheet b { font-weight: inherit; }
-.br-slip p-sheet .soft { display: block; font-size: var(--tv-label); }
+.br-slip p-sheet .soft { display: block; font-size: var(--tv-note); }   /* the open missions: read from the sofa, not a footnote */
 .on-break > .p-title, .on-break > .p-corner, .on-break .sb-this { visibility: hidden; } /* the slip takes their place */
 .sb p-tag > .total { text-align: right; } /* a total pinned to its widest keeps to the right edge */
 

@@ -29,22 +29,70 @@ const Kit = (() => {
   // of a reveal while the room answers. A job that adds a piece pays for its cut in that
   // frame. finish() does what is left at once: the reveal has come, and nothing moves yet.
   // It stops by itself when the scene leaves the table.
-  function ahead(root, jobs) {
+  //   o.quiet: a job only runs in a frame where nothing on the table moves (Sweater's rule:
+  //   a cut never lands in a frame of a drop). The candle's flicker doesn't count.
+  // add(job) queues one more job, also after the first ones are done or finish() was called.
+  const moving = () => typeof document.getAnimations === 'function' && document.getAnimations().some((a) => {
+    if (a.playState !== 'running' || !a.effect || !a.effect.getTiming) return false;
+    return a.effect.getTiming().iterations !== Infinity;   // the candle's flicker never stops
+  });
+  function ahead(root, jobs = [], o = {}) {
+    const list = [...jobs];
     let i = 0;
     let over = false;
-    const soon = (fn) => requestAnimationFrame(() => setTimeout(fn, 0));   // early in a frame, with the most time to spare
-    const next = () => {
-      if (over || i >= jobs.length || !root.isConnected) return;
-      jobs[i++]();
-      soon(next);
-    };
-    Promise.resolve(root.arrived).then((r) => { if (r) soon(next); });
+    let going = false;
+    let arrived = false;
+    const soon = () => { going = true; requestAnimationFrame(() => setTimeout(next, 0)); };   // early in a frame, with the most time to spare
+    function next() {
+      going = false;
+      if (over || !root.isConnected) { over = true; return; }
+      if (i >= list.length) return;
+      if (!o.quiet || !moving()) list[i++]();
+      soon();
+    }
+    Promise.resolve(root.arrived).then((r) => { arrived = !!r; if (r && !going && !over) soon(); });
     return {
+      add(job) { list.push(job); if (arrived && !going && !over) soon(); },
+      // what is queued runs now; a job added after it runs one a frame again
       finish() {
-        while (!over && i < jobs.length && root.isConnected) jobs[i++]();
-        over = true;
+        while (!over && i < list.length && root.isConnected) list[i++]();
       },
     };
+  }
+
+  // A slip whose words wrap is as wide as its longest line, not as wide as the room it was
+  // given. Only a slip of two lines or more changes, and only if its lines stay as they were.
+  // (Sweater's slogans; for any p-sheet or p-tag of words that wrap.)
+  function hug(sheet) {
+    if (!sheet || !sheet.isConnected) return;
+    const was = sheet.style.width;
+    sheet.style.width = '';
+    const lines = new Map();
+    const range = document.createRange();
+    const walk = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      if (!t.nodeValue.trim()) continue;
+      range.selectNodeContents(t);
+      for (const r of range.getClientRects()) {
+        if (!r.width) continue;
+        const k = Math.round(r.top / 8);
+        const l = lines.get(k) || [Infinity, -Infinity];
+        lines.set(k, [Math.min(l[0], r.left), Math.max(l[1], r.right)]);
+      }
+    }
+    if (lines.size > 1) {
+      // the TV may be scaled to its window: the lines are measured on the screen, the slip in px
+      const scale = sheet.getBoundingClientRect().width / sheet.offsetWidth || 1;
+      const widest = Math.max(...[...lines.values()].map(([a, b]) => b - a)) / scale;
+      const cs = getComputedStyle(sheet);
+      const w = Math.ceil(widest + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 2;
+      if (w < sheet.offsetWidth - 2) {
+        const h = sheet.offsetHeight;
+        sheet.style.width = `${w}px`;
+        if (sheet.offsetHeight > h) sheet.style.width = '';
+      }
+    }
+    if (sheet.style.width !== was && sheet._built) Parts.request(sheet);
   }
 
   // A piece that was cut out of sight (style opacity 0.001: a hidden piece is not cut) comes
@@ -180,20 +228,42 @@ const Kit = (() => {
     return { html, x, left, width, step };
   }
 
+  // Who is in the room, for a round of a live view (api.channel), whose foot the frame leaves
+  // empty: a token on a cord for each player, where the frame's own row lies while phones
+  // answer, and as it looks there. crew: the players. o = { cls, seed (900), on: the pids
+  // whose hat is on }. Markup to put in the scene; Kit.footTop() is where the foot begins,
+  // for words that go above the row (the frame's count lies at footTop - 8).
+  const footTop = () => {
+    const f = document.getElementById('foot');
+    return Paper.num('--tv-h', 1080) - ((f && f.offsetHeight) || 194);
+  };
+  function whoRow(crew, o = {}) {
+    const esc = Parts.esc;
+    const n = crew.length;
+    const T = Paper.num('--tv-token', 66);
+    const gap = Math.max(6, Math.min(46, (1792 - n * T) / Math.max(1, n - 1)));
+    const on = o.on || new Set();
+    const tokens = crew.map((p, i) => `<p-token player="${esc(p.pid)}" seed="${9100 + i * 13}"${on.has(p.pid) ? ' on' : ''}${p.online === false ? ' away' : ''}></p-token>`).join('');
+    return `<p-cord class="kit-who${o.cls ? ` ${o.cls}` : ''}" seed="${o.seed || 900}" style="top:${footTop() + 104}px;--f-gap:${gap.toFixed(1)}px">${tokens}</p-cord>`;
+  }
+
   // The rules card (plan 3.2), a whole scene: the round's name, its corner, one painted lead
   // line, then the rules on birch tags threaded on one twine, a straw numeral beside each.
   // The one stamp of the screen goes on the first tag, the points are straw stickers stuck
   // on the last, and a shape stands on the right.
   //   o = { title, corner, lead, rules: [sentence, ...], stamp, points: [sticker, ...],
   //         prop: a shape's name, propSize (360), cls: the round's own scene classes,
-  //         seed: added to every piece's seed (0), so two rounds' cards are cut apart }
+  //         seed: added to every piece's seed (0), so two rounds' cards are cut apart,
+  //         stampInk: the stamp is printed in ink (not a loss or a failure, p-stamp ink),
+  //         propHtml: markup of the round's own in place of prop (a team of shapes, a demo),
+  //         more: markup put last in the scene, such as pieces that come later }
   // A rule is one short sentence: its tag stays one line. Returns the scene's markup.
   function rulesCard(o) {
     const esc = Parts.esc;
     const s = o.seed || 0;
     const rules = o.rules || [];
     const nums = rules.map((_, k) => `<div><p-word paper="straw" seed="${81 + s + k}">${k + 1}</p-word></div>`).join('');
-    const tags = rules.map((rule, k) => `<p-tag class="kit-rule" seed="${8201 + s + k}"><span>${esc(rule)}</span>${k === 0 && o.stamp ? `<p-stamp tilt="-4" seed="${88 + s}">${esc(o.stamp)}</p-stamp>` : ''}</p-tag>`).join('');
+    const tags = rules.map((rule, k) => `<p-tag class="kit-rule" seed="${8201 + s + k}"><span>${esc(rule)}</span>${k === 0 && o.stamp ? `<p-stamp${o.stampInk ? ' ink' : ''} tilt="-4" seed="${88 + s}">${esc(o.stamp)}</p-stamp>` : ''}</p-tag>`).join('');
     const points = (o.points || []).map((text, k) => `<p-sticker seed="${8601 + s + k}">${esc(text)}</p-sticker>`).join('');
     return `<div class="p-scene kit-rules${o.cls ? ` ${o.cls}` : ''}" style="--candle-x:30%;--candle-y:40%">
     <p-word class="p-title" seed="${41 + s}">${esc(o.title)}</p-word>
@@ -206,9 +276,10 @@ const Kit = (() => {
         ${points ? `<div class="kit-points">${points}</div>` : ''}
       </div>
     </div>
-    ${o.prop ? `<p-shape class="kit-prop" name="${esc(o.prop)}" size="${o.propSize || 360}"></p-shape>` : ''}
+    ${o.propHtml || (o.prop ? `<p-shape class="kit-prop" name="${esc(o.prop)}" size="${o.propSize || 360}"></p-shape>` : '')}
+    ${o.more || ''}
   </div>`;
   }
 
-  return { beats, ahead, bring, corner, keep, fitStrip, pile, spot, ruler, rulesCard };
+  return { beats, ahead, hug, bring, corner, keep, fitStrip, pile, spot, ruler, rulesCard, whoRow, footTop };
 })();

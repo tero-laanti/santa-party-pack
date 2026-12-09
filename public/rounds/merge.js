@@ -23,18 +23,9 @@
 // - At the end, the best mergers on straw tags, and the pile-up in a spruce note.
 // The pieces of a reveal are cut while the room grabs, one a frame (Kit.ahead), out of
 // sight, and those whose words the reveal decides are cut while it plays.
-// The cut-outs, presents and boxes, and the phone's view are in merge-phone.js, which
-// the TV loads too. The look is merge.css. Every class of its own starts with mg-.
+// The cut-outs of the presents (MergeCut, shapes mg-*) and the phone's view are in
+// merge-phone.js, which the TV loads too. The look is merge.css. Every class of its own starts with mg-.
 'use strict';
-
-// The cut-outs (merge-phone.js) are not in index.html: the round loads them.
-const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Promise((resolve) => {
-  const s = document.createElement('script');
-  s.src = 'rounds/merge-phone.js';
-  s.onload = () => resolve(true);
-  s.onerror = () => resolve(false);
-  document.head.append(s);
-});
 
 (() => {
   const GRABS = 6;
@@ -85,18 +76,18 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
   };
   // What the ? box can hold, and the paper cut-out that shows it: coal and the sock from
   // the shape library (the sock cut from birch, since red is for losses), the star and
-  // the gem cut in straw by merge-phone.js. A small room gets less (see roomScale), so a
+  // the gem cut in straw. A small room gets less (see roomScale), so a
   // prize is named by its value.
   const BOX = [
     { name: 'coal', v: -100, cut: '<p-shape name="coal"', w: 100, h: 92 },
     { name: 'socks', v: 0, cut: '<p-shape name="sock" paper="birch"', w: 100, h: 104 },
-    { v: 300, cut: '<mg-cut name="star"', w: 100, h: 100 },
-    { v: 500, cut: '<mg-cut name="gem"', w: 100, h: 92 },
+    { v: 300, cut: '<p-shape name="straw-star"', w: 100, h: 100 },
+    { v: 500, cut: '<p-shape name="gem"', w: 100, h: 92 },
   ];
   const STEAL = 150; // the Krampus box, grabbed alone: taken from the leader
   const FINE = 50; // the Krampus box, two or more: each of them loses this
   const SACK = 240; // the quorum sack pays each grabber SACK / room size × grabbers (30 × in a room of 8)
-  const COLOURS = 11; // the eleven cuts of a present (MergeCut.look): no two alike
+  const COLOURS = 11; // the eleven cuts of a present (MergeCut.look, merge-phone.js): no two alike
 
   // Presents: about 0.65 per player, so collisions stay likely and pile-ups grow with the room.
   const count = (n) => Math.max(3, Math.min(11, Math.round(n * 0.65)));
@@ -115,8 +106,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
   // ---------- Sizes ----------
   const px = (v) => `${Math.round(v * 10) / 10}px`;
   const tok = (name, or) => Paper.num(name, or);
-  // How tall the frame's foot is: the tokens and the count lie where its own would.
-  const footH = () => { const f = document.getElementById('foot'); return (f && f.offsetHeight) || 194; };
+  // The tokens and the count lie where the frame's own would (Kit.whoRow, Kit.footTop).
   // A present's cut is as wide as this, for a slot of width P: the tall one is narrower.
   const CUT_W = { cube: 0.92, tall: 0.74, flat: 1, mystery: 0.92, sack: 0.9, krampus: 0.92 };
   // Words for the table, escaped, and a name with a hyphen in it never broken at the hyphen.
@@ -131,11 +121,11 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
     const room = tok('--tv-w', 1920) - 2 * tok('--tv-edge-x', 64);
     const font = Paper.token('--font-text');
     const tagW = items.map((it) => Paper.textWidth(label(it), tok('--mg-price', 40), font, 700) + tok('--mg-price-pad', 58));
-    const shape = items.map((it) => MergeCut.look(it).name);
+    const shape = items.map((it) => MergeCut.look(it));
     const lay = (P) => items.map((it, i) => {
-      const sh = MergeCut.get(shape[i]);
-      const w = Math.round(P * CUT_W[shape[i]]);
-      return { name: shape[i], print: MergeCut.look(it).print, w, h: Math.round(w * sh.h / sh.w), slot: Math.max(w, tagW[i]) };
+      const sh = Shapes.get(shape[i].name);
+      const w = Math.round(P * CUT_W[shape[i].form]);
+      return { name: shape[i].name, w, h: Math.round(w * sh.h / sh.w), slot: Math.max(w, tagW[i]) };
     });
     let P = most;
     let row = lay(P);
@@ -151,25 +141,25 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
   // a present that is yours, with a straw sticker, and a present torn in two with two
   // tokens on it and the screen's one stamp. The tokens are the room's own.
   function mgRules(crew, esc) {
-    const html = Kit.rulesCard({
+    const n = crew.length;
+    const t = (p, seed) => (p ? `<p-token class="mg-demo-tok" player="${esc(p.pid)}" on seed="${seed}"></p-token>` : '');
+    const demo = `<div class="mg-demo" aria-hidden="true">
+      <div class="mg-demo-one">${t(crew[0], 9401)}
+        <div class="mg-demo-box"><p-shape name="mg-cube-1" seed="7301" tilt="-1.5"></p-shape><p-sticker class="mg-demo-win" seed="8701">+300</p-sticker></div>
+      </div>
+      <div class="mg-demo-two"><div class="mg-demo-toks">${t(crew[1 % n], 9402)}${t(crew[2 % n], 9403)}</div>
+        <div class="mg-demo-box"><p-shape class="mg-demo-half" name="mg-flat-2" half="left" seed="7302" tilt="1"></p-shape><p-shape class="mg-demo-half" name="mg-flat-2" half="right" seed="7302" tilt="1"></p-shape></div>
+        <p-stamp class="mg-demo-stamp" tilt="-5" seed="88">MERGE CONFLICT</p-stamp>
+      </div>
+    </div>`;
+    return Kit.rulesCard({
       cls: 'mg mg-rules',
       title: 'Merry Merge Conflict',
       corner: Kit.corner(GRABS, 0, `${GRABS} grabs`),
       rules: ['Grab a present on your phone.', 'If anyone else grabs it too, it rips.', 'Switch and bluff until the bell.'],
       seed: 400,
+      propHtml: demo,
     });
-    const n = crew.length;
-    const t = (p, seed) => (p ? `<p-token class="mg-demo-tok" player="${esc(p.pid)}" on seed="${seed}"></p-token>` : '');
-    const demo = `<div class="mg-demo" aria-hidden="true">
-      <div class="mg-demo-one">${t(crew[0], 9401)}
-        <div class="mg-demo-box"><mg-cut name="cube" print="1" seed="7301" tilt="-1.5"></mg-cut><p-sticker class="mg-demo-win" seed="8701">+300</p-sticker></div>
-      </div>
-      <div class="mg-demo-two"><div class="mg-demo-toks">${t(crew[1 % n], 9402)}${t(crew[2 % n], 9403)}</div>
-        <div class="mg-demo-box"><mg-cut class="mg-demo-half" name="flat" print="2" half="left" seed="7302" tilt="1"></mg-cut><mg-cut class="mg-demo-half" name="flat" print="2" half="right" seed="7302" tilt="1"></mg-cut></div>
-        <p-stamp class="mg-demo-stamp" tilt="-5" seed="88">MERGE CONFLICT</p-stamp>
-      </div>
-    </div>`;
-    return html.replace(/<\/div>\s*$/, `${demo}</div>`);
   }
   // The torn present of the rules card lies torn.
   const mgRulesAfter = (root) => {
@@ -193,21 +183,16 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
   // s = { g, plan, items, news, crew, row }. The two stamps lie in the strip's end out of
   // sight, and the reveal's pieces come later into .mg-later and the presents' boxes.
   function mgAsk(s, esc) {
-    const fh = footH();
-    const footTop = tok('--tv-h', 1080) - fh;
-    const n = s.crew.length;
-    const T = tok('--tv-token', 66);
-    const gap = Math.max(6, Math.min(46, (1792 - n * T) / Math.max(1, n - 1)));
+    const footTop = Kit.footTop();
     const floor = tok('--mg-floor', 680);
     const secs = Paper.textWidth('88 s', tok('--tv-seconds', 48), Paper.token('--font-text'), 700);
     const slots = s.items.map((it, i) => {
       const r = s.row[i];
       return `<div class="mg-slot" style="left:${px(r.x)};top:${px(floor - r.h)};width:${px(r.slot)}">
-        <div class="mg-box" style="width:${px(r.w)};height:${px(r.h)}"><mg-cut class="mg-whole" name="${r.name}" print="${r.print}" seed="${7000 + i * 31}" tilt="${it.tilt}"></mg-cut></div>
+        <div class="mg-box" style="width:${px(r.w)};height:${px(r.h)}"><p-shape class="mg-whole" name="${r.name}" seed="${7000 + i * 31}" tilt="${it.tilt}"></p-shape></div>
         <p-tag class="mg-price" seed="${3300 + i * 7}">${esc(label(it))}</p-tag>
       </div>`;
     }).join('');
-    const tokens = s.crew.map((p, i) => `<p-token player="${esc(p.pid)}" seed="${9100 + i * 13}"${p.online ? '' : ' away'}></p-token>`).join('');
     return `<div class="p-scene mg mg-ask" style="--candle-x:50%;--candle-y:46%">
       <p-word class="p-title" seed="41">Merry Merge Conflict</p-word>
       ${Kit.corner(GRABS, s.g, s.plan.final ? 'Final grab' : `Grab ${s.g} of ${GRABS}`)}
@@ -215,7 +200,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
       ${slots}
       <div class="mg-line p-paint" style="top:${px(floor + tok('--mg-line-gap', 88))}"><span class="mg-lt"></span></div>
       <div class="mg-count p-paint" style="top:${px(footTop - 8)};right:${px(tok('--tv-edge-x', 64) + secs + 44)}">Grabbing opens in a moment.</div>
-      <p-cord class="mg-who" seed="900" style="top:${px(footTop + 104)};--f-gap:${gap.toFixed(1)}px">${tokens}</p-cord>
+      ${Kit.whoRow(s.crew, { cls: 'mg-who' })}
       <div class="mg-later"></div>
     </div>`;
   }
@@ -238,7 +223,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
       if (it.k !== 'sack') {
         g.halves[i] = [];
         for (const half of ['left', 'right']) {
-          jobs.push(() => { g.halves[i].push(put(box, `<mg-cut class="mg-half" name="${r.name === 'mystery' ? 'cube' : r.name}" print="${r.print}" half="${half}" seed="${7000 + i * 31}" tilt="${it.tilt}" style="opacity:0.001"></mg-cut>`)); });
+          jobs.push(() => { g.halves[i].push(put(box, `<p-shape class="mg-half" name="${r.name === 'mg-mystery' ? 'mg-cube' : r.name}" half="${half}" seed="${7000 + i * 31}" tilt="${it.tilt}" style="opacity:0.001"></p-shape>`)); });
         }
       }
       if (it.k === 'gift') jobs.push(() => { g.win[i] = sticker(box, `+${fmt(it.v)}`, 8700 + i, false); });
@@ -246,7 +231,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
         const b = s.box;
         jobs.push(() => {
           const w = Math.round(r.w * 0.62);
-          g.content = put(box, `${b.cut} class="mg-content" size="${w}" seed="6401" tilt="-8" style="opacity:0.001;left:${px((r.w - w) / 2)};top:${px(r.h - w * b.h / b.w - r.h * 0.05)}"></${b.cut.startsWith('<p-shape') ? 'p-shape' : 'mg-cut'}>`);
+          g.content = put(box, `${b.cut} class="mg-content" size="${w}" seed="6401" tilt="-8" style="opacity:0.001;left:${px((r.w - w) / 2)};top:${px(r.h - w * b.h / b.w - r.h * 0.05)}"></p-shape>`);
         });
         if (b.v) jobs.push(() => { (b.v > 0 ? g.win : g.loss)[i] = sticker(box, signed(b.v), 8760, b.v < 0); });
       }
@@ -477,7 +462,6 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
     kind: 'round',
     async run(api) {
       const { esc } = api;
-      await mgReady;
       if (api.players().length < 2) {
         api.show(`<div class="p-scene mg mg-few"><p-word class="p-title" seed="41">Merry Merge Conflict</p-word><div class="mg-few-say p-paint">Merry Merge Conflict needs at least two elves. Next round.</div></div>`);
         await api.sleep(3500);
@@ -812,8 +796,9 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
               else text = `${others(r, p.pid)} grabbed the Krampus box too.`;
             }
             if (robbed.has(p.pid)) text += ` The Krampus box took ${robbed.get(p.pid)} from you.`;
-            const head = d ? signed(d) : i === undefined ? 'No grab' : res[i].look === 'rip' ? 'Merge conflict' : 'No points';
-            ch.update(p, { phase: 'result', head, line: text });
+            const head = d ? signed(d) : i === undefined ? 'No grab' : res[i].look === 'rip' ? 'Merge conflict' : 'No points this time.';
+            // Krampus took something: a real loss, red on the phone even when a grab made up for it
+            ch.update(p, { phase: 'result', head, line: text, fail: robbed.has(p.pid) });
           }
           if (cuts) cuts.finish();
           mgSum(root);
