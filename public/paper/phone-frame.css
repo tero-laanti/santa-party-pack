@@ -176,6 +176,8 @@ p.ph-error:empty { min-height: 0; }
 .ph-result { flex: none; display: flex; flex-direction: column; gap: calc(12px * var(--u)); padding: calc(26px * var(--u)) 22px calc(28px * var(--u)); text-align: center; color: var(--ink); }
 .ph-result[tone="loss"] { color: var(--pale); padding-right: 34px; }
 html.loss-birch .ph-result[tone="loss"] { color: var(--ink); }
+/* a miss: a loss that cost no points is a plain birch slip, never red (plan, section 4) */
+.ph-result .ph-kicker { font-size: var(--body); line-height: 1.2; color: var(--ink-soft, var(--ink)); overflow-wrap: break-word; }
 .ph-result .ph-big { font-size: calc(36px * var(--u)); line-height: 1.1; overflow-wrap: break-word; }
 .ph-result .ph-big.short { font-size: calc(72px * var(--u)); line-height: 1; }
 .ph-result .ph-said { font-size: var(--prompt); line-height: 1.25; text-wrap: balance; }

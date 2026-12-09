@@ -546,18 +546,23 @@ function qrCanvas(rows, module) {
   return c;
 }
 
-/* ---------- hats: the colour a player wears, and whether it is striped ---------- */
+/* ---------- hats: the colour a player wears, and whether it is striped ----------
+   A seat is a place in the order players joined, 0 to 15, and tv.js names it by the colour --hat-N
+   (the colours it hands out). eight-striped, the plan's set: the eight hat colours, and seats 8 to 15
+   wear them again with two snow stripes. The old sets (?hats=sixteen, ?hats=sixteen-striped) wear
+   the sixteen colours of before, --hat16-N. */
 const HAT_SETS = ['sixteen-striped', 'sixteen', 'eight-striped'];
 let hatSet = choice('hats', '--hat-set', HAT_SETS);
-const sixteen = () => Array.from({ length: 16 }, (_, i) => token(`--hat-${i + 1}`));
-const hatColours = (set = hatSet) => (set === 'eight-striped' ? Array.from({ length: 8 }, (_, i) => token(`--hat8-${i + 1}`)) : sixteen());
+const seatColours = () => Array.from({ length: 16 }, (_, i) => token(`--hat-${i + 1}`).toLowerCase());
+const hatColours = (set = hatSet) => (set === 'eight-striped' ? Array.from({ length: 8 }, (_, i) => token(`--hat8-${i + 1}`)) : Array.from({ length: 16 }, (_, i) => token(`--hat16-${i + 1}`)));
 // The hat of seat n. Seats count from 0, in the order tv.js hands out its sixteen colours.
 function hatFor(n, set = hatSet) {
   const list = hatColours(set), i = ((n % 16) + 16) % 16;
   return { colour: list[i % list.length], striped: set !== 'sixteen' && i >= 8 };
 }
-// The seat that one of the game's sixteen colours belongs to, or -1.
-const seatOf = (colour) => sixteen().indexOf(String(colour).toLowerCase());
+// The seat that one of the game's sixteen colours belongs to, or -1. A colour of the old sixteen
+// (a game saved before) still finds its seat.
+const seatOf = (colour) => { const c = String(colour).toLowerCase(), i = seatColours().indexOf(c); return i >= 0 ? i : hatColours('sixteen').map((x) => x.toLowerCase()).indexOf(c); };
 
 /* ---------- the players a piece can name with player="..." ----------
    A player here is { pid, name, letters, seat, hat: { colour }, answers }. setPlayers takes the

@@ -32,7 +32,11 @@
 //                                  'loss', and the phone shows the two apart.
 //                                  Without a tone, a title that starts with +N
 //                                  is a win and one with −N a loss (see toneOf);
-//                                  'plain' is neither.
+//                                  'plain' is neither. Red is only for a real
+//                                  loss: a 'loss' that cost no points is a miss,
+//                                  a plain slip ("No points this time."). 'fail'
+//                                  is a loss that is red anyway: a conflict, a
+//                                  bust, Krampus.
 //   api.bauble(player)             the player's bauble as HTML: their colour, with
 //                                  the letters that tell them apart from the others
 //   api.letters(player), api.ink(colour)  those letters, and the colour to write
@@ -109,14 +113,15 @@ function lettersFor(list) {
   return out;
 }
 
-// Sixteen colours a room can tell apart and name: red, blue, yellow, green, orange,
-// purple, pink and turquoise, then brown, grey, lime, sky, magenta, lavender, tan
-// and teal. They differ in lightness as well as hue (which also helps anyone who
-// mixes up red and green), so a bauble's letters are dark on a light colour: see
-// inkOn. Players get them in this order, and the first eight are the furthest apart.
+// The sixteen seats, by colour, in the order players get them (paper/tokens.css,
+// --hat-1 to --hat-16): the plan's eight hat colours, lingonberry, aurora, dandelion,
+// violet, sea buckthorn, ice, heather and birch leaf, and then the same eight again,
+// one step off, so each colour still names its seat. Players 9 to 16 wear their colour
+// with two snow stripes (paper.js hatFor), so no two players share a hat. A bauble's
+// letters are dark on a light colour: see inkOn.
 const COLORS = [
-  '#c33347', '#1981f9', '#ffc709', '#40ae1f', '#ff6c00', '#7b30da', '#ff79c0', '#02b9c1',
-  '#905a01', '#8c8c8c', '#a3f379', '#94cdff', '#a62295', '#b094f6', '#d0af8b', '#047c77',
+  '#ba3230', '#26a694', '#f4d454', '#987cde', '#ea8028', '#68b4ea', '#ea8eb4', '#70ae46',
+  '#ba3231', '#26a695', '#f4d455', '#987cdf', '#ea8029', '#68b4eb', '#ea8eb5', '#70ae47',
 ];
 // The colour of the letters on a player's colour: dark on a light one, light on a dark one.
 function inkOn(color) {
@@ -661,11 +666,17 @@ function toneOf(title) {
   return '';
 }
 function waitView(title, text, tone) {
+  if (tone === 'fail') return { kind: 'wait', title, text, tone: 'loss', fail: true };
   const t = tone === 'win' || tone === 'loss' ? tone : tone === 'plain' ? '' : toneOf(title);
   return t ? { kind: 'wait', title, text, tone: t } : { kind: 'wait', title, text };
 }
+// A loss goes to the phone with what the round has done to that player's score so far
+// (points), so the phone can tell a real loss (red) from a miss (a plain slip).
+const withPoints = (p, view) => (view && view.kind === 'wait' && view.tone === 'loss' && !('points' in view)
+  ? { ...view, points: current ? current.gain[p.pid] || 0 : 0 } : view);
 
 function setView(p, view) {
+  view = withPoints(p, view);
   p.view = view;
   if (p.bot) return;
   // The phone counts down from the time that is left, so it can send unfinished work in time.
@@ -717,7 +728,8 @@ function aboutMe(p) {
   return {
     name: p.name, initial: lettersOf(p), color: p.color, score: p.score,
     // From the scores as they are now, so it's never a scoreboard behind.
-    rank: board.includes(p) && board.some((q) => q.score > 0) ? placeIn(board, p) : '',
+    // A tie goes to the phone in words: 'joint 3rd of 12' ('=3rd' is for the board).
+    rank: board.includes(p) && board.some((q) => q.score > 0) ? inWords(placeIn(board, p)) : '',
     mission: m ? { target: target ? target.name : 'your target', word: m.word, done: m.done } : null,
     host,
   };
@@ -914,7 +926,7 @@ function showBreak(board = true, pop = false, phones = true) {
       kind: 'break',
       title: 'Break',
       score: p.score,
-      rank: scored && list.includes(p) ? placeIn(list, p) : '',
+      rank: scored && list.includes(p) ? inWords(placeIn(list, p)) : '',
       // The host's phone gets Carry on. A stand-in is asked first, by the host's name.
       go: mine,
       away: mine && boss !== p ? boss.name : '',
@@ -1637,9 +1649,11 @@ function cutLines(text, max, size, floor) {
   return { lines: best.lines, size: Math.max(floor, Math.min(size, Math.floor(size * max / best.m))) };
 }
 // What lies on the right of a round's title card and its story.
+// Each is cut in the colours of plan 2.2 (shapes.js): birch for things, straw only for
+// points and winners, red only for a loss.
 const PROPS = {
-  tonttu: 'hat-santa', race: 'gift', sweater: 'sweater', merge: 'presents', memory: 'laptop', chain: 'chimney',
-  candle: 'candle', rooftop: 'roof', elf: 'keyboard', fetch: 'sack', casino: 'gem', wishes: 'krampus', star: 'star',
+  tonttu: 'hat-santa', race: 'sleigh', sweater: 'sweater', merge: 'presents', memory: 'laptop', chain: 'chimney',
+  candle: 'candle', rooftop: 'roof', elf: 'keyboard', fetch: 'sack', casino: 'gem', wishes: 'krampus', star: 'straw-star',
   census: 'tally', derby: 'reindeer-run', letters: 'envelope',
 };
 const propOf = (game) => (Shapes.get(PROPS[game.id]) ? PROPS[game.id] : 'gift');
@@ -1753,7 +1767,7 @@ function boardScene(cls, title, line, rows, o = {}) {
     ${slip}
     ${cols.map((col, ci) => `<div class="sb-col sb-col-${ci}">
       ${o.label && col.some((r) => r.plus) ? `<div class="sb-this p-paint">${esc(o.label)}</div>` : ''}
-      <div class="sb-ranks p-paint">${col.map((r) => `<div class="sb-rank">${esc(r.place)}</div>`).join('')}</div>
+      <div class="sb-ranks p-paint">${col.map((r) => `<div class="sb-rank" data-pid="${esc(r.p.pid)}">${esc(r.place)}</div>`).join('')}</div>
       <p-cord dir="column" seed="${8100 + ci * 31}">${col.map(tag).join('')}</p-cord>
     </div>`).join('')}
     ${o.extra || ''}
@@ -1950,7 +1964,7 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
     // The scores after each big round; the quick ones go straight on.
     if (!ending && game.kind === 'round' && i < list.length - 1) {
       scoreboard('Scores so far');
-      for (const p of active()) setView(p, waitView('Scores so far', `You're ${inWords(p.rank)} with ${p.score} points.`));
+      for (const p of active()) setView(p, waitView('Scores so far', `You're ${inWords(p.rank)} with ${Parts.figure(p.score)} points.`));
       await nap(6000);
     }
     // The break the host asked for: on those scores, or on scores it shows itself.
@@ -2034,9 +2048,10 @@ async function finale() {
   const winners = winnersLine(leaders);
   const shown = awards.slice(-8);
   syncPaper(shown.flatMap((a) => a.winners));
+  // A tag that lies face down has no place beside it yet: the place comes with the tag.
   const rows = list.map((p) => {
     const covered = top > 0 && place(p) <= 3;
-    return { p, rank: placeOnly(p.rank), place: placeOnly(p.rank), total: p.score, final: p.score, plus: 0, lead: false, covered };
+    return { p, rank: placeOnly(p.rank), place: covered ? '' : placeOnly(p.rank), total: p.score, final: p.score, plus: 0, lead: false, covered };
   });
   // The awards wait under the board until the reveal is over (.later), so the tools
   // in tools/replay can tell when the finale has settled.
@@ -2060,6 +2075,8 @@ async function finale() {
       tag.classList.remove('covered', 'line');
       if (p.score === top) tag.setAttribute('paper', 'straw');
       Motion.hop(tag);
+      const rank = document.querySelector(`#scene .sb-rank[data-pid="${CSS.escape(p.pid)}"]`);
+      if (rank) rank.textContent = placeOnly(p.rank);
     }
   };
   for (const n of steps) {
@@ -2100,7 +2117,7 @@ async function finale() {
   // Now the host can leave the board: the host's phone hears it with this view.
   finaleDone = true;
   // The winner's phone goes gold, and so does each phone that shares first place.
-  for (const p of active()) setView(p, waitView('Hyvää joulua', `You came ${inWords(p.rank)} with ${p.score} points.`, p.score > 0 && /^=?1st\b/.test(p.rank) ? 'win' : 'plain'));
+  for (const p of active()) setView(p, waitView('Hyvää joulua', `You came ${inWords(p.rank)} with ${Parts.figure(p.score)} points.`, p.score > 0 && /^=?1st\b/.test(p.rank) ? 'win' : 'plain'));
 }
 
 // The host leaves the final board for the lobby, where a new game can start.

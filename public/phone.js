@@ -510,7 +510,7 @@ function showBars(m) {
   const ranked = !!m.rank;
   if (score.hidden === ranked) { score.hidden = !ranked; shownName = ''; }
   $('#me-points').innerHTML = ranked && paper ? Parts.digits(m.score) : ranked ? String(m.score) : '';
-  $('#me-rank').textContent = (m.rank || '').replace(/^=/, 'joint ');   // the TV writes a tie as =3rd
+  $('#me-rank').textContent = (m.rank || '').replace(/^=/, 'joint ');   // the TV sends a tie as 'joint 3rd'; an older TV wrote =3rd
   const note = $('#me-mission');
   if (note.hidden !== !m.mission) { note.hidden = !m.mission; shownName = ''; }
   if (m.mission) {
@@ -974,12 +974,26 @@ function fitElf(box, most = Number(box && box.dataset.most) || 150) {
 }
 
 // A wait tells you something. A result that is yours has a tone, and lies on your own tag:
-// a win is a straw sticker put down on it with what you got, and the line why under it. A
-// loss gets no sticker, and a torn slip says what happened (lingonberry, or birch with
-// ?loss=birch). Anything else is plain, and your tonttu waits with you.
+// a win is a straw sticker put down on it with what you got, and the line why under it.
+// A loss gets no sticker. Red is only for a real loss: points taken (the TV sends points,
+// what the round did to your score, or a title of −N) or a failure (fail: a conflict, a
+// bust). Then a torn lingonberry slip says what happened (birch with ?loss=birch). A miss,
+// a loss that cost nothing, is a plain birch slip: "No points this time.", what the round
+// said under it, and the round's title small over it. Anything else is plain, and your
+// tonttu waits with you.
+const NO_POINTS = 'No points this time.';
 function waitView(view) {
-  const tone = view.tone === 'win' || view.tone === 'loss' ? view.tone : '';
-  const title = String(view.title || '');
+  let tone = view.tone === 'win' || view.tone === 'loss' ? view.tone : '';
+  let title = String(view.title || '');
+  let text = view.text ? String(view.text) : '';
+  let kicker = '';
+  if (tone === 'loss' && !view.fail && !(Number(view.points) < 0) && !/^\s*[−-]\d/.test(title)) {
+    tone = 'miss';
+    // The title stays, small, when it says more than that there were no points.
+    if (!/^no points\b/i.test(title.trim())) kicker = title;
+    title = NO_POINTS;
+    if (text.trim().toLowerCase().startsWith(NO_POINTS.toLowerCase())) text = text.trim().slice(NO_POINTS.length).trim();
+  }
   if (tone) {
     const len = Array.from(title).length;
     const tag = el('p-tag', { player: 'me', seed: '321', tilt: '-0.6' }, el('span', { class: 'name', 'data-fit': '16', text: me ? me.name : name }));
@@ -990,10 +1004,11 @@ function waitView(view) {
       el('div', { class: 'ph-grow' }),
       el('div', { class: `ph-mine${stick ? ' stuck' : ''}` }, tag, stick),
       tone === 'win'
-        ? (view.text ? paint('p', 'ph-said', view.text) : null)
-        : el('p-sheet', { class: 'ph-result', tone, tilt: '0.7', seed: String(320 + len) },
+        ? (text ? paint('p', 'ph-said', text) : null)
+        : el('p-sheet', { class: `ph-result${tone === 'miss' ? ' ph-miss' : ''}`, tone: tone === 'loss' ? 'loss' : null, tilt: '0.7', seed: String(320 + len) },
+          kicker ? el('p', { class: 'ph-kicker', text: kicker }) : null,
           el('h1', { class: `ph-big${len <= 8 ? ' short' : ''}`, text: title }),
-          view.text ? el('p', { class: 'ph-said', text: view.text }) : null),
+          text ? el('p', { class: 'ph-said', text }) : null),
       el('div', { class: 'ph-grow' })),
     { landed: () => { if (!stick) return; stick.style.opacity = ''; if (paper && moving()) Motion.stick(sticker, 0); } });
     return;

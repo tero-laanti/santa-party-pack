@@ -301,6 +301,8 @@ class PHat extends Piece {
       look: lk,
       shape: this.getAttribute('shape') || (mine ? lk.shape : 'tall'),
       pattern: this.hasAttribute('striped') ? 'stripes' : this.getAttribute('pattern') || (mine ? lk.pattern : h.striped ? 'stripes' : 'plain'),
+      // a player's seat: 9 to 16 wear two snow stripes, and 1 to 8 never do (Doll.hat, plan 2.6)
+      marked: p && !this.hasAttribute('striped') && !this.hasAttribute('pattern') ? !!h.striped : undefined,
       brim: brim === null ? lk.brim : brim === 'down' ? 'down' : 'snow',
       wideStripes: this.hasAttribute('wide'),
       fit: small ? 'small' : 'full',
@@ -785,6 +787,13 @@ function digits(n) {
 }
 // The same with a sign in front, for a sticker: +100 or −40.
 const signed = (n) => (Number(n) < 0 ? '' : '+') + digits(n);
+/* A number in words on the table or a phone, the one way the game writes numbers (voice guide 15):
+   thousands with a narrow no-break space, a real minus sign. figure(4350) is "4 350", figure(-40, true)
+   is "−40" and figure(1200, true) is "+1 200". Plain text: escape it like any other. */
+function figure(n, sign = false) {
+  const v = Math.round(Number(n) || 0), s = String(Math.abs(v)).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+  return (v < 0 ? '\u2212' : sign && v > 0 ? '+' : '') + s;
+}
 
 /* Names that are too long for their place get smaller, down to a floor: <span class="name" data-fit="34">.
    Returns a line for every name that still does not fit at its floor. */
@@ -855,5 +864,5 @@ async function show(table, html, o = {}) {
   return { scene, cut: cutMs, shown, glass: at === null ? null : Math.max(cutMs, at - t0), pieces: stats.pieces - cutBefore, misfits };
 }
 
-return { start, define, request, painted, recut, repaintAll, stats, census, Piece, TONES, esc, digits, signed, fitNames, fitStage, onGlass, show };
+return { start, define, request, painted, recut, repaintAll, stats, census, Piece, TONES, esc, digits, signed, figure, fitNames, fitStage, onGlass, show };
 })();

@@ -40,12 +40,13 @@
 
 :root {
   /* ---------- Still open: one token each ---------- */
-  /* Hats. sixteen: today's sixteen colours, one a player in the order they joined.
-     What else a hat has (stripes, a patch, a brim, its shape) comes from the lobby
-     answers, in doll.js. The old sets are still there for the hats board of the
-     style guide: ?hats=sixteen-striped or ?hats=eight-striped stripe a hat that
-     has no answers behind it from the ninth on. */
-  --hat-set: sixteen;
+  /* Hats. eight-striped: the plan's eight colours (2.2), in the order players join, and
+     players 9 to 16 wear them again with two snow stripes, so no two of sixteen share a
+     hat. What else a hat has (a patch, a brim, its shape) comes from the lobby answers, in
+     doll.js; there a "stripes" answer of players 1 to 8 is one wide snow band. The old sets
+     are still there: ?hats=sixteen (the sixteen colours of before, no stripes) or
+     ?hats=sixteen-striped. */
+  --hat-set: eight-striped;
   /* Motion. mix: landings, stamps and drops in 12 poses a second, slides smooth.
      12 and 24: everything in that many poses a second. smooth: nothing stepped.
      Try with ?motion=mix, ?motion=12, ?motion=24 or ?motion=smooth. */
@@ -113,14 +114,21 @@
   --wall: #0b1020;
 
   /* ---------- hats ---------- */
-  /* today's sixteen, in the order tv.js hands them out */
-  --hat-1: #c33347;  --hat-2: #1981f9;  --hat-3: #ffc709;  --hat-4: #40ae1f;
-  --hat-5: #ff6c00;  --hat-6: #7b30da;  --hat-7: #ff79c0;  --hat-8: #02b9c1;
-  --hat-9: #905a01;  --hat-10: #8c8c8c; --hat-11: #a3f379; --hat-12: #94cdff;
-  --hat-13: #a62295; --hat-14: #b094f6; --hat-15: #d0af8b; --hat-16: #047c77;
-  /* the plan's eight */
+  /* The sixteen seats, in the order tv.js hands them out: the colour names the seat. They are the
+     plan's eight twice, the second eight one step off so that each still names its own seat
+     (players 9 to 16 wear the same colour with two snow stripes). tv.js COLORS lists the same. */
+  --hat-1: #ba3230;  --hat-2: #26a694;  --hat-3: #f4d454;  --hat-4: #987cde;
+  --hat-5: #ea8028;  --hat-6: #68b4ea;  --hat-7: #ea8eb4;  --hat-8: #70ae46;
+  --hat-9: #ba3231;  --hat-10: #26a695; --hat-11: #f4d455; --hat-12: #987cdf;
+  --hat-13: #ea8029; --hat-14: #68b4eb; --hat-15: #ea8eb5; --hat-16: #70ae47;
+  /* the plan's eight: what a hat is cut in (--hat-set: eight-striped) */
   --hat8-1: #ba3230; --hat8-2: #26a694; --hat8-3: #f4d454; --hat8-4: #987cde;
   --hat8-5: #ea8028; --hat8-6: #68b4ea; --hat8-7: #ea8eb4; --hat8-8: #70ae46;
+  /* the sixteen of before, for ?hats=sixteen and ?hats=sixteen-striped */
+  --hat16-1: #c33347;  --hat16-2: #1981f9;  --hat16-3: #ffc709;  --hat16-4: #40ae1f;
+  --hat16-5: #ff6c00;  --hat16-6: #7b30da;  --hat16-7: #ff79c0;  --hat16-8: #02b9c1;
+  --hat16-9: #905a01;  --hat16-10: #8c8c8c; --hat16-11: #a3f379; --hat16-12: #94cdff;
+  --hat16-13: #a62295; --hat16-14: #b094f6; --hat16-15: #d0af8b; --hat16-16: #047c77;
 
   /* ---------- type ---------- */
   --font-text: 'Paper Text', 'Arial Narrow', Arial, sans-serif;
