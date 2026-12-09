@@ -271,10 +271,10 @@ function grJobs(g, api) {
     g.lock = g.tie.querySelector('.gr-lock');
   });
   // a present for everyone, with their hat on it, and the two halves it tears into
-  const hat = (g.P / 92).toFixed(3);
+  // (the sizes are known once the first job has laid the pile out)
   const at = (i) => {
     const s = g.slots[i];
-    return `left:${px(s.x - g.P / 2)};top:${px(s.bottom - g.Ph)};z-index:${20 - s.row};--hat:${hat}`;
+    return `left:${px(s.x - g.P / 2)};top:${px(s.bottom - g.Ph)};z-index:${20 - s.row};--hat:${(g.P / 92).toFixed(3)}`;
   };
   g.crew.forEach((p, i) => jobs.push(() => {
     g.presents.set(p.pid, put(`<gr-shape class="gr-gift" name="gift" seed="${2500 + i * 17}" size="${g.P}" style="${hide}${at(i)}"><p-hat player="${api.esc(p.pid)}" seed="${2505 + i * 17}"></p-hat></gr-shape>`));
