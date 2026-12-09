@@ -18,9 +18,10 @@ html.board.phone body { display: flex; justify-content: center; overflow: hidden
 html.board.phone .p-table { width: 100%; height: 100%; height: 100dvh; max-width: 430px; overflow-x: hidden; overflow-y: auto; }
 
 /* ---------- the guide ---------- */
+/* paper-lint: page. The guide's own captions are read at a desk, not from a sofa. */
 html.guide body { height: auto; }
-.p-table.guide { min-height: 100vh; padding: 30px 48px 90px; box-sizing: border-box; background-size: 1024px 1024px; font: 700 22px/1.4 var(--font-text); }
-.g-title { font-size: 64px; }
+.p-table.guide { --g-edge: clamp(12px, 2.5vw, 48px); min-height: 100vh; padding: 30px var(--g-edge) 90px; box-sizing: border-box; background-size: 1024px 1024px; font: 700 22px/1.4 var(--font-text); }
+.g-title { font-size: min(64px, 13vw); }
 .g-lead { max-width: 47em; margin: 4px 0 24px; }
 .g-switches { display: grid; grid-template-columns: max-content 1fr; gap: 14px 22px; align-items: center; margin-bottom: 46px; }
 .g-what { color: var(--pale-soft); }
@@ -37,8 +38,18 @@ html.guide body { height: auto; }
 .g-phones { display: flex; flex-wrap: wrap; gap: 44px; align-items: flex-start; }
 .g-phones figure { margin: 0; }
 .g-phones figcaption { margin-bottom: 8px; color: var(--pale-soft); }
-.g-phones iframe { display: block; border: 0; }
+.g-phones iframe { display: block; border: 0; max-width: 100vw; }
+/* a window as narrow as a phone: each switch goes under its name, a long one may break, and the phone boards reach both edges */
+@media (max-width: 760px) {
+  .g-switches { grid-template-columns: 1fr; gap: 8px; }
+  .g-what { margin-top: 8px; }
+  .g-opts { gap: 10px; }
+  .g-opts p-sheet { white-space: normal; }
+  .g-phones { margin: 0 calc(-1 * var(--g-edge)); gap: 30px; }
+  .g-phones figcaption { padding-left: var(--g-edge); }
+}
 
+/* paper-lint: tv. From here on, the boards of the TV. */
 /* ---------- board: sheets and words ---------- */
 .s-q, .an-question { position: absolute; left: 50px; top: 138px; width: 1816px; height: 118px; display: flex; align-items: center; padding: 0 46px; font-size: var(--tv-question); line-height: 1; letter-spacing: 0.01em; white-space: nowrap; }
 .s-q .q, .an-question .q { flex: 1 1 auto; }
@@ -52,7 +63,7 @@ html.guide body { height: auto; }
 .s-fold { position: absolute; left: 716px; top: 540px; width: 470px; height: 150px; padding: 14px 24px 0; font-size: 40px; line-height: 1.15; }
 .s-slip { position: absolute; left: 716px; top: 716px; width: 470px; height: 76px; display: grid; place-items: center; font-size: var(--tv-label); line-height: 1; }
 .s-sheets .late-slip { top: 530px; bottom: auto; }
-.s-num { position: absolute; left: 70px; top: 748px; line-height: 0.8; }   /* a line box no taller than the numeral */
+.s-num { position: absolute; left: 70px; top: 748px; line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }   /* a line box no taller than the numeral, which has no tail to make room for */
 .s-round { position: absolute; left: 350px; top: 852px; }
 .s-marks { position: absolute; left: 1010px; top: 830px; width: 850px; display: flex; flex-wrap: wrap; gap: 24px 30px; align-items: center; }
 .s-marks p-sheet { height: 88px; padding: 0 34px; display: grid; place-items: center; }
@@ -90,19 +101,26 @@ html.guide body { height: auto; }
 .sb-ranks { position: absolute; left: 0; top: 204px; width: 88px; }
 .sb-rank { height: var(--tv-tag-h); margin-bottom: 20px; display: flex; align-items: center; justify-content: flex-end; font-size: var(--tv-rank); line-height: 1; white-space: nowrap; box-sizing: border-box; }
 .sb-col > p-cord { position: absolute; left: 106px; top: 204px; gap: 20px; }
-/* eight players or fewer: one cord of taller tags, and room beside it for the slip that lets people join late */
-.sb-one .sb-col-0 { left: 190px; }
+/* eight players or fewer: one cord of taller tags in the middle, and a tall slip beside it for joining late */
+.sb-one .sb-col-0 { left: calc((1920px - 222px - var(--tv-tag-large-w)) / 2); }
 .sb-one .sb-ranks, .sb-one .sb-col > p-cord { top: 178px; }
 .sb-one .sb-col > p-cord { gap: 10px; }
 .sb-one .sb-rank { height: var(--tv-tag-large-h); margin-bottom: 10px; }
-.sb-one .sb-this { top: 126px; left: calc(64px + var(--tv-tag-large-w)); }
+.sb-one .sb-this { top: 146px; left: calc(64px + var(--tv-tag-large-w)); }
 .late-slip { position: absolute; right: 64px; bottom: 60px; width: 590px; height: 247px; font-size: var(--tv-label); line-height: 1; white-space: nowrap; }
 .late-slip p-qr { position: absolute; left: 22px; top: 22px; }
 .late-slip > div, .late-slip > p-word { position: absolute; left: 252px; }
 .late-how { top: 34px; }
 .late-url { top: 82px; }
 .late-lbl { top: 138px; color: var(--ink-soft); }
-.late-slip > p-word { top: 168px; font-size: 62px; --gap: 0.06em; }
+.late-slip > p-word { top: 168px; font-size: 62px; --gap: 0.1em; }
+.late-slip.tall { width: 352px; height: 486px; }
+.late-slip.tall p-qr { left: 74px; top: 28px; }
+.late-slip.tall > div, .late-slip.tall > p-word { left: 30px; }
+.late-slip.tall .late-how { top: 256px; }
+.late-slip.tall .late-url { top: 302px; }
+.late-slip.tall .late-lbl { top: 358px; }
+.late-slip.tall > p-word { top: 388px; }
 
 /* ---------- board: while phones answer ---------- */
 .an-timer { position: absolute; left: 64px; top: 300px; }
@@ -157,6 +175,7 @@ html.guide body { height: auto; }
 .m-stage p-timer { width: 400px; }
 .m-stage p-tag { margin-left: 44px; }
 
+/* paper-lint: phone. From here on, the two phone boards. */
 /* ---------- board: a phone screen. One column, one decision. ---------- */
 .ph {
   position: relative; inset: auto; min-height: 100%;
@@ -167,7 +186,7 @@ html.guide body { height: auto; }
 }
 /* who you are, how you are doing, and the folded note with your mission */
 .ph-head { flex: none; display: flex; align-items: flex-end; gap: 9px; height: calc(var(--ph-header) * var(--u)); padding: 0 0 calc(9px * var(--u)) 1px; box-sizing: border-box; }
-.ph-me-hat { flex: none; --hat: 0.86; margin-bottom: calc(2px * var(--u)); }
+.ph-me-hat { flex: none; --hat: calc(0.86 * var(--u)); margin-bottom: calc(2px * var(--u)); }
 .ph-me { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(27px * var(--u)); line-height: 1.15; padding-bottom: calc(6px * var(--u)); }
 .ph-score { flex: none; margin-right: 5px; text-align: right; line-height: 1.1; white-space: nowrap; }
 .ph-score b { display: block; font-size: calc(27px * var(--u)); }
@@ -175,7 +194,7 @@ html.guide body { height: auto; }
 p-key.ph-mission { width: 70px; min-width: 0; height: var(--ph-second-h); padding: 0 4px 6px 0; font-size: var(--ph-floor); }
 .ph-meta { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(44px * var(--u)); padding: 0 2px; font-size: max(var(--ph-floor), calc(18px * var(--u))); }
 .ph-question { flex: none; padding: calc(17px * var(--u)) 18px calc(19px * var(--u)); font-size: var(--question); line-height: 1.38; margin: 0 -2px; }
-.ph-question p-stamp { float: right; font-size: var(--ph-floor); margin: calc(-9px * var(--u)) -10px 0 4px; }
+.ph-question p-stamp { float: right; font-size: var(--ph-floor); margin: calc(-4px * var(--u)) -4px 0 6px; }   /* clear paper above and beside the stamp */
 .ph-mine { flex: none; display: flex; align-items: center; justify-content: space-between; }
 .ph-slip { width: calc(196px * var(--u)); height: calc(62px * var(--u)); padding: 0 13px; display: flex; flex-direction: column; justify-content: space-around; font-size: var(--ph-floor); line-height: 1; white-space: nowrap; }
 .ph-prompt { flex: none; margin: 0; padding: 0 2px; font-size: var(--prompt); line-height: 1.25; text-wrap: balance; }
@@ -224,7 +243,7 @@ const esc = Parts.esc, dg = Parts.digits;
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 
 /* ---------- the switches ---------- */
-const KEEP = ['flat', 'fallback', 'grain', 'cvd', 'hats', 'motion', 'beat', 'count', 'players', 'who'];
+const KEEP = ['flat', 'fallback', 'grain', 'cvd', 'hats', 'motion', 'beat', 'count', 'loss', 'players', 'who'];
 // This page's address with some switches changed. null takes a switch away.
 function address(changes = {}) {
   const q = new URLSearchParams();
@@ -245,7 +264,7 @@ const QUESTION = 'Have you ever said "it works on my machine"?';
 const HAT_NAMES = { 'sixteen-striped': 'Sixteen colours, striped from the ninth hat on', sixteen: 'Sixteen colours and no stripes', 'eight-striped': 'Eight colours, striped from the ninth hat on' };
 const head = (title, line, himmeli = '') => `<p-word class="p-title" seed="41">${title}</p-word>
   <div class="p-corner">${himmeli}<div class="p-paint">${line}</div></div>`;
-const lateSlip = () => `<p-sheet class="late-slip" seed="130" lift="2.4"><p-qr text="${JOIN}" module="${Paper.num('--qr-module-small', 7)}"></p-qr><div class="late-how">Join on your phone</div><div class="late-url">${HOST}</div><div class="late-lbl">Room code</div><p-word paper="lingon" seed="72">${ROOM}</p-word></p-sheet>`;
+const lateSlip = (tall) => `<p-sheet class="late-slip${tall ? ' tall' : ''}" seed="130" lift="2.4"><p-qr text="${JOIN}" module="${Paper.num('--qr-module-small', 7)}"></p-qr><div class="late-how">Join on your phone</div><div class="late-url">${HOST}</div><div class="late-lbl">Room code</div><p-word paper="lingon" seed="72">${ROOM}</p-word></p-sheet>`;
 const scoreTag = (r, o = {}) => `<p-tag${o.large ? ' class="large"' : ''} player="${r.p.pid}" seed="${8200 + r.p.n * 23}"${o.first ? ' paper="straw"' : ''} data-total="${r.total}" data-final="${r.final}">`
   + `<span class="name" data-fit="40">${esc(r.p.name)}</span><b class="total">${dg(r.total)}</b>`
   + (r.plus ? `<span class="plus"${o.before ? ' style="visibility:hidden"' : ''}><p-sticker${r.plus < 0 ? ' tone="loss"' : ''} seed="${8600 + r.p.n}">${Parts.signed(r.plus)}</p-sticker></span>` : '')
@@ -271,7 +290,7 @@ function sheets() {
   <p-sheet class="s-slip" dull tilt="0.8" seed="61">A slip that is done with</p-sheet>
   ${lateSlip()}
   <p-word class="s-num" paper="straw" size="372" seed="78">7</p-word>
-  <p-word class="s-round" paper="lingon" size="150" seed="77">Census</p-word>
+  <p-word class="s-round" size="150" seed="77">Census</p-word>
   <div class="s-marks"><p-sticker seed="8601">${Parts.signed(100)}</p-sticker><p-sticker seed="8602">${Parts.signed(1250)}</p-sticker><p-sticker tone="loss" seed="8603">${Parts.signed(-40)}</p-sticker><p-sheet seed="62" tilt="-1.2"><p-stamp tilt="-3" seed="90">DOUBLE POINTS</p-stamp></p-sheet></div>
 </div>`;
 }
@@ -313,14 +332,16 @@ function shapes() {
   return `<div class="p-scene sh" style="--candle-x:32%;--candle-y:40%"><div class="sh-grid">${cells.join('')}</div></div>`;
 }
 
-/* stage 'after' is the board as it stands. stage 'before' is the old order with the old totals,
+/* The slip for joining late lies beside one cord, or under the second cord while that has five tags
+   or fewer. With 14 or 15 players there is no room for it, and with 16 the room is full.
+   stage 'after' is the board as it stands. stage 'before' is the old order with the old totals,
    and what the round added waits out of sight on each tag, ready for the beat. */
 function scoreboard(stage = 'after') {
   const before = stage === 'before', rows = FakePlayers.board(stage, count), one = count <= 8;
   const cols = one ? [rows] : [rows.slice(0, 8), rows.slice(8)];
   return `<div class="p-scene sb${one ? ' sb-one' : ''}" style="--candle-x:29%;--candle-y:37%">
   ${head('Scores so far', 'After round 5 of 10', '<p-himmeli units="10" done="5" seed="1"></p-himmeli>')}
-  ${one ? lateSlip() : ''}
+  ${one ? lateSlip(true) : count <= 13 ? lateSlip() : ''}
   ${cols.map((col, ci) => `<div class="sb-col sb-col-${ci}">
     <div class="sb-this p-paint">this round</div>
     <div class="sb-ranks p-paint">${col.map((r) => `<div class="sb-rank">${r.rank}</div>`).join('')}</div>
@@ -547,14 +568,14 @@ function phoneParts() {
   const me = FakePlayers.playing[1], mine = FakePlayers.board('after', count).find((r) => r.p === me);
   return `<div class="p-scene ph pp" style="--candle-x:46%;--candle-y:30%">
   ${phoneHead(me, mine)}
-  <p-sheet class="pp-result" tone="win" tilt="-0.6" seed="21"><span>You were closest.</span><span>${Parts.signed(100)}</span></p-sheet>
-  <p-sheet class="pp-result" tone="plain" dull tilt="0.5" seed="22"><span>Not this time.</span></p-sheet>
-  <p-sheet class="pp-result" tone="loss" tilt="-0.4" seed="23"><span>The elf saw that.</span><span>${Parts.signed(-40)}</span></p-sheet>
+  <p-tag class="pp-won" player="${me.pid}" tilt="-0.5" seed="21"><span class="name">${esc(me.name)}</span><p-sticker seed="8">${Parts.signed(100)}</p-sticker></p-tag>
+  <p class="pp-p p-paint">11 of 16 said yes. You guessed 11.</p>
+  <p-sheet class="pp-result" dull tilt="0.5" seed="22"><span>No points this time.</span></p-sheet>
   <p class="pp-q p-paint">A question is this big.</p>
   <p class="pp-p p-paint">A prompt is this big.</p>
   <p class="p-paint soft">No word is smaller than these.</p>
   <p-cord class="pp-tags" seed="31"><p-tag player="3" seed="73"><span class="name">Wilhelmiina Mäki</span></p-tag><p-tag player="4" seed="74" dimmable off><span class="name">Tero</span></p-tag></p-cord>
-  <div class="pp-row"><p-key tilt="1.1" seed="71" aria-label="One fewer"><i class="p-minus"></i></p-key><p-timer badge seed="50">18 s</p-timer><p-sticker seed="8">${Parts.signed(100)}</p-sticker><p-key tilt="-0.9" seed="73" aria-label="One more"><i class="p-plus"></i></p-key></div>
+  <div class="pp-row"><p-key tilt="1.1" seed="71" aria-label="One fewer"><i class="p-minus"></i></p-key><p-timer badge seed="50">18 s</p-timer><p-sticker tone="loss" seed="9">${Parts.signed(-40)}</p-sticker><p-key tilt="-0.9" seed="73" aria-label="One more"><i class="p-plus"></i></p-key></div>
   <div class="pp-row"><p-key second tilt="-1.2" seed="63">Change answer</p-key><p-key second disabled tilt="0.8" seed="64">Sent</p-key></div>
   <p-key main tilt="-0.4" seed="80" lift="2">Send guess</p-key>
 </div>`;
@@ -572,7 +593,7 @@ const BOARDS = {
   moves: { kind: 'tv', name: 'Moves', about: 'One of each move. Play sweeps the table, drops the board back in and runs them in turn. A click on a move plays that one.', build: moves, play: playMoves,
     wire: () => table.addEventListener('click', (e) => { const cell = e.target.closest('.m-cell'); if (cell) playMove(cell.dataset.move); }) },
   phone: { kind: 'phone', name: 'A phone screen', about: 'The Census guess asks for one decision and has one big key. Play taps the keys.', build: phoneCensus, wire: wirePhone, play: taps },
-  'phone-parts': { kind: 'phone', name: 'Phone pieces', about: 'The header, the three tones of a result, the sizes of words, tags and every kind of key.', build: phoneParts },
+  'phone-parts': { kind: 'phone', name: 'Phone pieces', about: 'The header, a win as a sticker on your own tag, a miss as a plain slip, the sizes of words, tags, the torn slip of points taken away and every kind of key.', build: phoneParts },
 };
 
 /* How long the longest frame was while something ran. A play that begins by laying out a scene says when
@@ -618,6 +639,7 @@ async function showBoard(b) {
 async function showGuide() {
   document.documentElement.classList.add('guide');
   table.className = 'p-table guide';
+  table.dataset.fitMin = '16';   // for tools/fit-check.js: the guide's own captions are read at a desk, so their floor is the phone's. A board opened alone is judged as the screen it is.
   const opt = (label, on, href) => `<a href="${href}"${on ? ' aria-current="true"' : ''}><p-sheet cut="5"${on ? ' paper="straw"' : ''} seed="${Paper.hash(label)}">${label}</p-sheet></a>`;
   const hat = Paper.hats, mode = Motion.mode;
   const switches = [
@@ -626,6 +648,7 @@ async function showGuide() {
     ['Seen with', [opt('Usual sight', !sight, address({ cvd: null })), opt('No green cones', sight === 'deutan', address({ cvd: 'deutan' })), opt('No red cones', sight === 'protan', address({ cvd: 'protan' })), opt('No blue cones', sight === 'tritan', address({ cvd: 'tritan' }))]],
     ['Hats', Paper.HAT_SETS.map((s) => opt(HAT_NAMES[s], hat === s, address({ hats: s })))],
     ['Motion', [opt('12 poses, smooth slides', mode === 'mix', address({ motion: 'mix' })), opt('12 poses', mode === 12, address({ motion: '12' })), opt('24 poses', mode === 24, address({ motion: '24' })), opt('Smooth', mode === 0, address({ motion: 'smooth' }))]],
+    ['Points taken away', [opt('A torn slip', Parts.TONES.loss !== 'lingon', address({ loss: null })), opt('A lingonberry slip', Parts.TONES.loss === 'lingon', address({ loss: 'lingon' }))]],
     ['Players', [8, 12, 16].map((n) => opt(`${n} players`, count === n, address({ players: String(n) })))],
   ];
   const tv = (id, b) => `<section class="g-board"><h2><a href="${address({ board: id })}">${b.name}</a>${b.play ? `<button class="g-play" data-play="${id}">Play</button>` : ''}</h2><p>${b.about}</p>
@@ -648,7 +671,7 @@ async function showGuide() {
   document.documentElement.dataset.ready = '1';
 }
 
-FakePlayers.take(count);
+FakePlayers.take(count, boardName === 'lobby' && count > 8 ? 2 : 0);   // in the lobby, as in the sketch, the last two are still answering
 (BOARDS[boardName] ? showBoard(BOARDS[boardName]) : showGuide());
 </script>
 </body>

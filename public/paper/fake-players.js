@@ -11,7 +11,8 @@
    snow brim.
 
    FakePlayers.take(8), take(12) or take(16) gives that many players and tells
-   the parts about them. Needs: paper.js. */
+   the parts about them. take(12, 2): the last two have joined but not answered
+   yet, so their elves are still plain. Needs: paper.js. */
 const FakePlayers = (() => {
   'use strict';
   const ROWS = [
@@ -55,8 +56,9 @@ const FakePlayers = (() => {
 
   /* The first `count` players, with the letters that tell those players apart. */
   let playing = [];
-  function take(count = 16) {
-    const list = all.slice(0, Math.max(1, Math.min(16, count))).map((p) => ({ ...p }));
+  function take(count = 16, still = 0) {
+    const n = Math.max(1, Math.min(16, count));
+    const list = all.slice(0, n).map((p, i) => ({ ...p, bits: i >= n - still ? '' : p.bits }));
     const letters = lettersFor(list);
     for (const p of list) p.letters = letters.get(p.pid);
     playing = [...Paper.setPlayers(list).values()];
@@ -64,7 +66,7 @@ const FakePlayers = (() => {
   }
 
   /* After round 5 of 10: each player's total, and what the round added. Eeva-Kaarina added
-     nothing, and Åke lost 40: a loss is the only red sticker on the board.
+     nothing, and Åke lost 40: what a round takes away is a torn slip, not a straw sticker.
      Wilhelmiina and Tero are level. Anna-Kaisa M takes the lead from Aino, and Päivi and
      Riitta-Liisa change places across the two cords. */
   const SCORES = {
