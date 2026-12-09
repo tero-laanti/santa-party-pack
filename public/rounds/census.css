@@ -1,32 +1,98 @@
-/* Santa's Census: the phone's two questions (census-phone.js) and the TV scenes
-   (census.js). The line above the guesses, .phone .hint.strong, is in theme.css. */
+/* Santa's Census in paper: the TV scenes (census.js) and the phone's two steps
+   (census-phone.js). Sizes and colours come from public/paper/tokens.css, and the
+   rules card, the ruler and the piles from the round kit (paper/round-kit.css). The
+   few that only the census has are the --cn- tokens below, and census.js reads them
+   with Paper.num. Every class of its own starts with cn-. This file loads before
+   paper.css, so a rule that changes a part names a cn- class, which wins over its
+   element rule. */
 
-/* ---------- Phone ---------- */
-.yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.phone .yn { text-align: center; font-size: 26px; font-weight: 600; padding: 18px; }
-.phone .yn.on { background: var(--gold); box-shadow: 0 0 0 4px var(--snow), 0 5px 0 var(--gold-2); }
-.nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-.nums .n { height: 48px; border: 0; border-radius: 12px; background: rgba(246, 241, 231, 0.14); color: var(--snow); font: 600 20px var(--font-ui); touch-action: manipulation; }
-.nums .n.on { background: var(--gold); color: var(--ink); }
-/* 12 to 16 players on a short phone: two rows of guesses instead of three. */
-@media (max-height: 700px) {
-  .nums.many { grid-template-columns: repeat(9, 1fr); gap: 6px; }
+:root {
+  --cn-of: 56px;           /* "of 16 said yes", in cut birch letters under the true count */
+  --cn-doll-ph: 44px;      /* the widest a doll gets on the phone */
 }
 
-/* ---------- TV ---------- */
-.census { gap: 24px; }
-.census > .tv-sub { max-width: 1600px; }
-.elves { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 1500px; }
-.cel { width: 64px; height: 80px; border-radius: 32px 32px 14px 14px; background: #2c3a55; }
-.cel.on { animation: light-up 0.2s ease-out var(--d) both; }
-@keyframes light-up { to { background: var(--gold); box-shadow: 0 0 26px rgba(242, 182, 50, 0.7); transform: translateY(-6px); } }
-.count { font-size: 50px; animation: pop 0.4s ease-out var(--d) both; }
-.count b { font-size: 110px; color: var(--gold); vertical-align: middle; }
-.ruler { position: relative; width: 1500px; animation: fadein 0.5s var(--d) both; }
-.ruler::before { content: ''; position: absolute; left: 0; right: 0; bottom: 38px; height: 6px; border-radius: 3px; background: var(--snow-2); }
-.ruler .tick { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 30px; line-height: 1.1; color: var(--snow-2); }
-.ruler .tick.truth { color: var(--gold); font-weight: 600; font-size: 34px; }
-.ruler .pin { position: absolute; transform: translateX(-50%); }
-.ruler .pin .bauble { font-size: var(--pin, 50px); }
-.ruler .pin.best .bauble { box-shadow: 0 0 0 5px var(--gold), 0 0 24px var(--gold); }
-.gap { font-size: 38px; animation: fadein 0.5s var(--d) both; }
+/* ---------- TV: every census scene ---------- */
+/* The question, the line under it and the chain stand in one column, so a question on two
+   lines takes the rest down with it. */
+.cn-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
+/* The question lies on a birch strip with a torn end, in ink at 66 px, and the stamp is
+   printed at its end. census.js sets a long one smaller, so it never takes three lines. */
+.cn-q { align-self: stretch; display: flex; align-items: center; gap: 40px; min-height: 118px; padding: 18px 34px 18px 46px; font-size: var(--tv-question); line-height: 1.2; }
+.cn-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }   /* census.js keeps a short quote whole */
+.cn-q p-stamp { flex: none; }
+/* what to do, painted under the question */
+.cn-say { margin: 36px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
+/* the room as a bare chain of nameless dolls, for the hats of the yes votes */
+/* its hats rise into the gap above it, and the head tonttu's note comes to lie over them */
+.cn-chain { flex: none; align-self: center; margin-top: 76px; }
+
+/* ---------- TV: the reveal ---------- */
+/* The pieces of the reveal are cut out of sight while the room answers, and census.js
+   puts each one where it lands. */
+.cn-later { position: absolute; inset: 0; pointer-events: none; }
+.cn-later > * { position: absolute; left: 0; top: 0; }
+/* the true count, the one big straw thing: its line box is no taller than its figures */
+.cn-num { line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }
+.cn-of { font-size: var(--cn-of); }
+/* the head tonttu's line at the end, the room's average: in two lines low over the ruler,
+   or flat in the line that said what to do */
+.cn-note { max-width: 1792px; padding: 12px 28px 14px; font-size: var(--tv-note); line-height: 1.2; white-space: nowrap; }
+.cn-note .cn-nt { display: block; }
+.cn-note.cn-flat .cn-nt { display: inline; }
+/* The ruler, the guesses piled on it (a guess is the player's token, standing on the number
+   guessed) and the toned-down guesses that scored nothing are the round kit's: kit-ruler,
+   kit-piled and kit-off in paper/round-kit.css. */
+/* the true count stuck on its own number of the ruler */
+.cn-truth { height: 50px; padding: 0 14px; }
+.cn-bull { height: 60px; }
+
+/* ---------- TV: Santa's verdict ---------- */
+/* The worst guess at the top, and the best guessers in the middle of the room it leaves. */
+.cn-verdict .cn-body { top: 126px; bottom: var(--tv-edge-y); }
+.cn-vlabel { margin: 40px 0 18px 12px; font-size: var(--tv-note); line-height: 1.15; }
+.cn-vline { margin: 30px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; }
+.cn-best { margin: auto 0; display: flex; flex-direction: column; align-items: flex-start; }
+.cn-best > .cn-vlabel { margin-top: 0; margin-bottom: 26px; }
+/* one twine that wraps as a big tie needs: the twine runs on past each end, so it keeps in */
+.cn-best p-cord { margin-left: 60px; max-width: 1640px; flex-wrap: wrap; gap: 26px 40px; }
+
+/* ---------- Phone: the two steps ---------- */
+/* 1. YES and NO, two birch halves side by side */
+.cn-halves { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: calc(12px * var(--u)); margin-top: calc(4px * var(--u)); }
+/* the hint and the halves sit low, where the thumb is, as the send key does on the guess
+   (the frame sets every p of the table to margin 0, so this names the screen too) */
+.ph-screen.cn-yn > .cn-hint { margin-top: auto; }
+/* the stamp ends the strip, on the right of its last line, 12 px clear of the words */
+.ph-question.cn-strip p-stamp { margin: calc(2px * var(--u)) -4px 0 12px; }
+.cn-halves .ph-btn > p-key { height: max(150px, calc(150px * var(--u))); font-size: max(34px, calc(40px * var(--u))); letter-spacing: 0.04em; }
+.cn-hint { text-align: center; }
+/* 2. The guess. Your answer lies folded shut, beside the key to change it. */
+.cn-mine { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cn-slip { flex: 0 1 auto; min-width: 0; height: calc(62px * var(--u)); padding: 0 13px; display: flex; flex-direction: column; justify-content: space-around; font-size: var(--ph-floor); line-height: 1; white-space: nowrap; }
+.cn-mine .ph-btn { flex: none; width: auto; }
+.cn-mine p-key[second] { padding: 0 14px; }
+/* the question and its nudge in one place, as tall as the taller of them */
+.cn-ask { display: grid; }
+.cn-ask > span { grid-area: 1 / 1; }
+.cn-ask.cn-nudging > span:first-child { visibility: hidden; }
+/* the dolls take the room the rest leaves, and census-phone.js sizes them to it */
+.cn-dolls { position: relative; flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(22px * var(--u)); padding-top: calc(14px * var(--u)); }
+.cn-dolls p-chain { flex: none; }
+/* a tap anywhere on the dolls: census-phone.js works out which doll */
+.cn-pick { position: absolute; inset: 0; z-index: 1; appearance: none; -webkit-appearance: none; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cn-pick:focus { outline: none; }
+/* the minus key, the guess cut from straw with "of 16" under it, and the plus key */
+.cn-guess { flex: none; position: relative; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 12px; height: calc(104px * var(--u)); }
+.cn-guess .ph-btn { flex: none; width: auto; position: relative; z-index: 1; }
+.cn-guess .ph-btn > p-key { width: calc(var(--ph-key) * var(--u)); }   /* square, as a key with no kind is */
+.cn-number { position: absolute; left: 0; right: 0; top: calc(-18px * var(--u)); text-align: center; pointer-events: none; }
+.cn-number p-word { font-size: calc(104px * var(--u)); line-height: 1; --gap: 0.015em; }
+.cn-ofn { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: max(var(--ph-floor), calc(19px * var(--u))); line-height: 1; pointer-events: none; }
+/* a short screen keeps its keys and its dolls, and gives up gaps and some paper round them */
+@media (max-height: 700px) {
+  .cn-dolls { gap: calc(10px * var(--u)); padding-top: calc(4px * var(--u)); }
+  .cn-slip { height: calc(52px * var(--u)); }
+  .cn-guess { height: calc(92px * var(--u)); }
+  .cn-number { top: calc(-14px * var(--u)); }
+  .cn-number p-word { font-size: calc(92px * var(--u)); }
+}
