@@ -564,7 +564,7 @@ class PChain extends Piece {
 /* <p-timer seconds left> The straw strip on the TV. It is cut as one segment a second, so a second
    going by is a piece falling off, and nothing is painted again. Set left to the seconds that remain,
    or let Motion.timer(el) count it down. The last three offcuts stay beside the strip.
-   <p-timer badge>18 s</p-timer> is the small clock on a phone. */
+   <p-timer badge>18 s</p-timer> is the small clock on a phone, a straw disc as time is straw (plan 2.2). */
 class PTimer extends Piece {
   static get observedAttributes() { return ['left']; }
   attributeChangedCallback() { if (this._built && !this._badge) this.cut(); }
@@ -605,7 +605,7 @@ class PTimer extends Piece {
     if (this._badge) {
       const R = RNG(this._seed + 50), r = this._w / 2;
       const disc = Paper.place([Paper.snip(Paper.circlePts(0, 0, r, 20), R, { bite: 200, wob: 0, jit: 0.4 })], r, r, R.sym(10));
-      this.put(Paper.paintPiece([{ polys: disc, paper: 'birch', lift: 1.1, ao: 0.14, aoBlur: 4, seed: this._seed + 1, wave: 0.04 }], this.light()));
+      this.put(Paper.paintPiece([{ polys: disc, paper: 'straw', lift: 1.1, ao: 0.14, aoBlur: 4, seed: this._seed + 1, wave: 0.04 }], this.light()));
       return;
     }
     for (const old of this.querySelectorAll(':scope > .p-reach')) old.remove();
