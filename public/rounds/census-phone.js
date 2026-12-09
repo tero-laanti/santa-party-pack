@@ -23,9 +23,12 @@ VIEWS.census = (view) => {
   let nudge = () => {};
   const say = (text) => nudge(text);
   // A short quote in the question, such as "quick question", stays on one line.
-  const prompt = String(view.prompt || '').replace(/"[^"\n]{1,24}"/g, (quote) => quote.replace(/ /g, '\u00a0'));
+  const prompt = Kit.keep(view.prompt || '');
+  // The stamp comes after the words, at the end of the strip as on the TV: it floats right
+  // on the last line when there is room there, so every line of the question has the
+  // strip's whole width.
   const strip = (cls) => el('p-sheet', { class: `ph-question cn-strip ${cls}`.trim(), torn: true, tilt: '-0.5', seed: '301' },
-    el('p-stamp', { tilt: '-5.5', seed: '88' }, 'ANONYMOUS'), prompt);
+    prompt, el('p-stamp', { tilt: '-5.5', seed: '88' }, 'ANONYMOUS'));
 
   // 1. Yes or no, low on the screen where the thumb is. The half you had picked is straw
   //    when you come back to change it.
@@ -55,7 +58,11 @@ VIEWS.census = (view) => {
     const plus = key(el('i', { class: 'p-plus' }), { kind: '', seed: 73, tilt: -0.9, lift: 1.7, aria: 'One more', onclick: () => step(1) });
     const number = el('div', { class: 'cn-number', 'aria-live': 'polite' }, word);
     const question = `How many of the ${n} of you said yes?`;
-    const ask = el('p', { class: 'ph-prompt p-paint', 'aria-live': 'polite', text: question });
+    // The question and its nudge lie in one place, the question only hidden while the nudge
+    // shows. So the place is as tall as the question at whatever size the phone is, and a
+    // nudge on one line under a question on two doesn't move the dolls.
+    const nudged = el('span');
+    const ask = el('p', { class: 'ph-prompt p-paint cn-ask', 'aria-live': 'polite' }, el('span', { text: question }), nudged);
     const change = key('Change my answer', { seed: 63, tilt: -1.2, onclick: () => { if (!send.disabled) { say(''); answerScreen(); } } });
     // As many hats as the guess, on the first chain and then the second.
     const dress = () => {
@@ -103,7 +110,10 @@ VIEWS.census = (view) => {
       dolls,
       el('div', { class: 'cn-guess' }, minus, number, paint('div', 'cn-ofn', `of ${n}`), plus),
       send);
-    nudge = (text) => { ask.textContent = text || question; ask.classList.toggle('cn-nudge', !!text); };
+    nudge = (text) => {
+      nudged.textContent = text || '';
+      ask.classList.toggle('cn-nudging', !!text);
+    };
     dress();
     paperScreen(root, { after: () => fitDolls() });
     // The dolls take the room the rest leaves: at most 44 px each, in one row or two.

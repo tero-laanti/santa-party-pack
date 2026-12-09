@@ -1,0 +1,46 @@
+/* The round kit's pieces on the TV (round-kit.js): the rules card, the ruler, and the pieces
+   that stand on it. index.html loads this after the other paper sheets, so the kit wins a
+   tie with the frame. A round that changes a kit piece names its own scene in the rule
+   (.cn-rules .kit-lead), and a round that wants other sizes passes them to the kit. */
+
+:root {
+  --kit-ruler-h: 56px;      /* the birch ruler */
+  --kit-ruler-pad: 40px;    /* the ruler beyond its first and last number */
+  --kit-step-max: 150px;    /* the most room one number of the ruler gets */
+  --kit-token-gap: 4px;     /* between two piles side by side on the ruler */
+  --kit-pitch: 88px;        /* one token above another in a pile: the hat of the lower one tucks in behind */
+  --kit-pitch-least: 50px;  /* the closest a pile squeezes before it stands as two columns: the
+                               initials of the lower token still show */
+  --kit-hat: 1;             /* the hats of tokens in a pile, smaller than in the foot */
+}
+
+/* ---------- the rules card (Kit.rulesCard, plan 3.2) ---------- */
+.kit-lead { position: absolute; left: var(--tv-edge-x); top: 206px; font-size: var(--tv-seconds); line-height: 1.15; }
+.kit-steps { position: absolute; left: var(--tv-edge-x); top: 340px; display: flex; align-items: flex-start; gap: 34px; }
+/* a straw numeral beside each tag: the two columns keep the same 100 px rows and 50 px gaps */
+.kit-nums { display: flex; flex-direction: column; gap: 50px; }
+.kit-nums > div { height: 100px; display: flex; align-items: center; }
+.kit-nums p-word { font-size: 84px; }
+.kit-col { display: flex; flex-direction: column; align-items: flex-start; }
+.kit-col p-cord { gap: 50px; }
+.kit-rule { width: auto; height: 100px; gap: 40px; padding: 0 40px 0 64px; font-size: var(--tv-note); }
+.kit-rule p-stamp { flex: none; }
+/* the points: straw stickers stuck on the last tag, over its lower edge */
+.kit-points { display: flex; gap: 30px; margin: -16px 0 0 64px; }
+.kit-points p-sticker { height: 68px; padding: 0 22px; }
+.kit-prop { position: absolute; right: 150px; top: 396px; }
+
+/* ---------- the ruler (Kit.ruler): its marks and numbers printed in ink ---------- */
+.kit-ruler { position: absolute; height: var(--kit-ruler-h); }
+.kit-tick { position: absolute; top: 0; width: 0; height: 100%; }
+.kit-tick::before { content: ''; position: absolute; left: -1.5px; top: 0; width: 3px; height: 10px; background: var(--ink); }
+.kit-tick > span { position: absolute; left: 0; top: 12px; transform: translateX(-50%); font-size: var(--tv-label); line-height: 1.1; color: var(--ink); }
+
+/* ---------- a pile (Kit.pile): tokens standing on their numbers ---------- */
+/* A token in a pile wears a smaller hat, which tucks in behind the token over it. */
+p-token.kit-piled { position: absolute; --hat: var(--kit-hat); }
+
+/* ---------- a piece that counts for nothing this time ---------- */
+/* Toned down: the disc goes dim, as a token does before its player is in, but the letters
+   stay full ink, so a player still finds their own (5:1 on the dimmed birch). */
+p-token.kit-off > .p-dim, p-tag.kit-off > .p-dim { opacity: 1; }

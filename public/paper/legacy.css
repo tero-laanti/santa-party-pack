@@ -127,13 +127,6 @@ body.phone, .sheet, .veil { background-size: 512px 512px; }
 .phone .cas-key.go { background: var(--straw); color: var(--ink); }
 @keyframes cas-glow { to { box-shadow: none; } }   /* a bar that hits turns into a garland, and that is its mark */
 
-/* census.css */
-.nums .n, .ruler::before { border-radius: 0; }
-.cel { background: rgba(var(--light-rgb), 0.16); }   /* an elf who said no, still easy to count on the table */
-.phone .yn.on { box-shadow: none; }
-@keyframes light-up { to { background: var(--straw); transform: translateY(-6px); } }
-.ruler .pin.best .bauble { box-shadow: none; outline: 5px solid var(--straw); }   /* the best guess lies on a straw disc */
-
 /* chain.css */
 .chains .n, .chains .v { border-radius: 0; }
 
