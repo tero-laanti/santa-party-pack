@@ -409,20 +409,6 @@ body.tv { overflow: hidden; background: #050d1c; }
 .pager i { width: 18px; height: 18px; border-radius: 50%; background: rgba(246, 241, 231, 0.3); }
 .pager i.on { background: var(--gold); }
 
-.sweater-big { width: 600px; height: 600px; }
-.tag { padding: 14px 30px; font-size: 46px; font-weight: 600; max-width: 1400px; }
-.rack { --s: 300px; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 16px 20px; width: 100%; justify-items: center; }
-.rack .item { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 0; animation: pop 0.35s ease-out backwards; }
-.rack .pic { position: relative; }
-.rack canvas { display: block; width: var(--s); height: var(--s); }
-.rack .num { position: absolute; top: 0; left: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--night-2); color: var(--snow); font-size: 30px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px var(--snow), 0 5px 0 4px var(--shadow); }
-.rack .slogan { padding: 6px 14px; font-size: 30px; line-height: 1.15; font-weight: 600; text-align: center; max-width: min(100%, var(--card, 410px)); overflow-wrap: anywhere; box-shadow: 0 4px 0 var(--shadow); }
-.rack .by { font-size: 30px; line-height: 1.15; color: var(--snow); text-align: center; background: rgba(11, 29, 58, 0.85); border-radius: 12px; padding: 4px 12px; max-width: min(100%, var(--card, 410px)); overflow-wrap: anywhere; }
-/* Each part of a credit goes onto the next line whole, and only breaks inside if it's wider than the credit. */
-.rack .by .nm { display: inline-block; max-width: 100%; }
-.rack .votes { position: absolute; top: 0; right: 0; min-width: 52px; padding: 6px 12px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 30px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--green-2); }
-.rack .item.win .slogan { background: var(--gold); }
-
 .strip { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
 .strip { --w: 290px; }
 .link { width: var(--w); display: flex; flex-direction: column; align-items: center; gap: 8px; }
