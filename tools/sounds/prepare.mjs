@@ -31,8 +31,8 @@
 //
 // How loud: every take is levelled so its loudest moment, the highest momentary
 // loudness (EBU R128, a 400 ms window), is -14 LUFS (-11 for a stereo cue, see
-// STEREO). A file that lasts a second or more then comes out near -16 LUFS
-// integrated, as paper/sounds/README.md asks. The drum roll (by: 'i') and the lobby
+// STEREO). A file that lasts a second or more then comes out between -16 and -19
+// LUFS integrated (paper/sounds/README.md). The drum roll (by: 'i') and the lobby
 // loop go by their integrated loudness, -16 LUFS. A short hard sound (a knock, a
 // snip) would go over the peak limit long before that: it stops at -1.5 dBTP, after
 // at most `limit` dB of limiting. No file goes over -1 dBTP after the MP3 is made;
