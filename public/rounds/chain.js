@@ -159,9 +159,9 @@ function chLayReplay(scene, entries, size) {
       if (e && e.drawing) PaperDraw.easel(canvas, e.drawing);
     }
   }
-  // the tags, each under the middle of its sheet (or the longest sheet, when words too
-  // long for a square made one longer), inside the edges, and clear of the tag before it
-  const low = Math.max(W, ...[...scene.querySelectorAll('.ch-sheet')].map((s) => s.offsetHeight));
+  // the tags, each under the middle of its sheet (and under its lower edge, when words too
+  // long for a square made it longer), inside the edges, and clear of the tag before it
+  const low = (i) => { const s = scene.querySelector(`.ch-link[data-i="${i}"] > .ch-sheet`); return Math.max(W, s ? s.offsetHeight : W); };
   const tags = [...scene.querySelectorAll('.ch-credit')];
   const lastRight = [-Infinity, -Infinity];
   tags.forEach((tag, i) => {
@@ -174,7 +174,7 @@ function chLayReplay(scene, entries, size) {
     left = Math.max(left, lastRight[row] + 18);
     lastRight[row] = left + w;
     tag.style.left = chPx(left);
-    tag.style.top = chPx(y - 16 + low - 14 + row * (tagH + 10));
+    tag.style.top = chPx(y - 16 + low(i) - 14 + row * (tagH + 10));
   });
 }
 // Link i of a replay comes in: its sheet, then its tag.
@@ -217,9 +217,9 @@ function chVoteScene(page, k, chains, pages, esc) {
 }
 
 // 4. The reveal: the chains that got a vote, most votes first, each with the tag of the
-//    elf who started it and its votes stuck beside the tag. Up to four lie in one column
-//    with their starts; five to eight in two, with their ends alone. More than eight is a
-//    line at the end. The best is straw, and its rosette waits out of sight until the rest
+//    elf who started it and its votes stuck beside the tag, how it started over how it
+//    ended. Up to four lie in one column; five to eight in two, read across, most votes
+//    first. More than eight is a line at the end. The best is straw, and its rosette waits out of sight until the rest
 //    has landed.
 function chRevealScene(chains, api) {
   const { esc } = api;
@@ -234,7 +234,7 @@ function chRevealScene(chains, api) {
     const p = starter ? api.get(starter) : null;
     const straw = chain.win ? ' paper="straw"' : '';
     return `<div class="ch-card${chain.win ? ' ch-win' : ''}">
-      <p-sheet class="ch-chain" torn="left"${straw} tilt="${chTilt(i + 1)}" seed="${5750 + i}">${two ? '' : `<span class="ch-from">${esc(from)}</span>`}<span class="ch-to">${esc(to)}</span></p-sheet>
+      <p-sheet class="ch-chain" torn="left"${straw} tilt="${chTilt(i + 1)}" seed="${5750 + i}"><span class="ch-from">${esc(from)}</span><span class="ch-to">${esc(to)}</span></p-sheet>
       <div class="ch-by"><p-tag class="small"${p ? ` player="${esc(starter)}"` : ''}${straw} seed="${9700 + i * 13}"><span class="name" data-fit="34">${esc(p ? p.name : starter ? 'Someone who left' : 'Santa')}</span></p-tag><p-sticker seed="${8660 + i}">${chVotes(chain.votes)}</p-sticker></div>
       ${chain.win ? `<p-shape class="ch-rosette" name="rosette" size="${two ? 84 : 100}" seed="${7400 + i * 11}" style="opacity:0.001"></p-shape>` : ''}
     </div>`;
@@ -242,7 +242,7 @@ function chRevealScene(chains, api) {
   const tail = rest ? `<div class="ch-more p-paint">${rest} more ${rest === 1 ? 'chain' : 'chains'} got votes too.</div>` : '';
   return `<div class="p-scene ch ch-reveal${two ? ' ch-two' : ''}" style="--candle-x:28%;--candle-y:40%">
     <p-word class="p-title" seed="53">The best whispers</p-word>
-    <div class="ch-cards"${two ? ` style="--ch-rows:${Math.ceil(shown.length / 2)}"` : ''}>${cards}</div>
+    <div class="ch-cards">${cards}</div>
     ${tail}
   </div>`;
 }
@@ -276,13 +276,20 @@ function chFitVote(scene) {
   chShrink(sheets, fits, chTok('--ch-least', 40));
   chShrink(sheets, fits, chTok('--tv-label', 34));
 }
-// The reveal: every card fits on the table, over the line at the end.
+// The reveal: every card fits on the table, over the line at the end. When even the
+// smallest words don't fit, the cards keep only how each chain ended.
 function chFitReveal(scene) {
   const cards = scene.querySelector('.ch-cards');
   const sheets = [...cards.querySelectorAll('.ch-chain')];
   const fits = () => cards.scrollHeight <= cards.clientHeight + 1;
   chShrink(sheets, fits, chTok('--ch-least', 40));
   chShrink(sheets, fits, chTok('--tv-label', 34));
+  if (!fits()) {
+    cards.classList.add('ch-ends');
+    for (const s of sheets) s.style.fontSize = '';
+    chShrink(sheets, fits, chTok('--ch-least', 40));
+    chShrink(sheets, fits, chTok('--tv-label', 34));
+  }
 }
 
 ROUNDS.chain = {

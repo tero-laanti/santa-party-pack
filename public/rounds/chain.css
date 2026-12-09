@@ -70,14 +70,16 @@
 
 /* ---------- TV: the reveal ---------- */
 /* The chains that got a vote, most votes first, in one column, or in two when more than
-   four share the screen (down, then across: chain.js sets --ch-rows). Each is a sheet as
+   four share the screen (read across, as the eye goes). Each is a sheet as
    long as its words, with its starter's tag hanging from its lower edge and the votes
    stuck beside the tag. The best is straw, and its rosette lands on its end. */
 .ch-cards { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 168px; bottom: 104px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 30px 44px; }
-.ch-two .ch-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--ch-rows, 3), auto); grid-auto-flow: column; gap: 22px 44px; }
+.ch-two .ch-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px 44px; }
 .ch-card { position: relative; justify-self: start; width: max-content; max-width: 100%; min-width: min(100%, 960px); display: flex; flex-direction: column; align-items: flex-start; }
 .ch-card > .ch-chain { align-self: stretch; min-height: 96px; padding: 10px 130px 26px 64px; }
 .ch-two .ch-card > .ch-chain { padding-right: 110px; font-size: var(--tv-name-small); }
+.ch-ends .ch-from { display: none; }
+.ch-two .ch-ends { row-gap: 12px; }
 .ch-by { display: flex; align-items: center; gap: 12px; max-width: calc(100% - 60px); margin: -14px 0 0 44px; }
 .ch-by > p-tag, .ch-by > p-sticker { flex: none; }
 .ch-rosette { position: absolute; right: 8px; top: -30px; }
@@ -85,4 +87,4 @@
 
 /* ---------- TV: too few elves, or no votes ---------- */
 /* the head tonttu's note says so where the strip lay */
-.ch-tonttu { position: absolute; left: var(--tv-edge-x); top: 170px; max-width: 1100px; padding: 30px 54px 36px; font-size: var(--tv-question); line-height: 1.2; text-wrap: balance; }
+.ch-tonttu { position: absolute; left: var(--tv-edge-x); top: 170px; width: max-content; max-width: 1100px; padding: 30px 54px 36px; font-size: var(--tv-question); line-height: 1.2; text-wrap: balance; }
