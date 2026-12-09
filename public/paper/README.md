@@ -169,3 +169,65 @@ the rule (`.cn-rules .kit-lead`).
 The classes are `kit-rules`, `kit-lead`, `kit-steps`, `kit-nums`, `kit-col`,
 `kit-rule`, `kit-points`, `kit-prop`, `kit-ruler`, `kit-tick`, `kit-piled` and
 `kit-off`.
+
+## The phone frame
+
+`phone.html` loads the paper files, `paper/draw.js` and the rounds' phone files, then
+`phone.js`. `phone.js` draws the frame: the header (your hat, name, points and place,
+and the Mission note), the host's strip with the Host tab, the host's sheets, the
+veil when something is wrong, and the views every round shares. Its look is
+`phone-frame.css`. A round's own view (`VIEWS[kind]`, see `rounds/rounds.js`) is
+built with the same helpers, which are globals of `phone.js`.
+
+### The shared views
+
+| view `kind` | what the phone shows |
+|-------------|----------------------|
+| `wait` | Your tonttu, the title in cut letters, one line, and what you sent last. With `tone: 'win'` it's your result: your tag with a straw sticker put down on it, holding the title (`+200`), and the line why under it. With `tone: 'loss'` your tag gets no sticker, and a torn slip under it holds the title and the line. It's lingonberry, or birch with `?loss=birch`. |
+| `intro` | The round's name in cut letters and its story. |
+| `break` | Your tag with your points, your place, and for the host the Carry on strip. |
+| `text` | The question on a torn strip, a birch pad to write on, and Send. With `drawing`, the drawing lies on the table as the TV shows it: a cut-paper sweater (`<pd-sweater>`), or ink and cut-outs on a birch sheet for a blank drawing. |
+| `choice` | The question and the answers as birch tags. With `nums` it's a vote: a tap turns a tag straw, and the Send vote strip sends it. Without, the tap sends. |
+| `draw` | The drawing view (Ugly Sweater, Chimney Whispers). |
+
+A choice never scrolls while that can be helped, at 360 by 640 too. Tags stay at
+least 48 px high and their words 16 px. When they don't fit, `fitOptions` tries these
+in turn:
+1. Smaller tags.
+2. A slimmer question and closer gaps, without the line "The numbers match the TV."
+3. Two columns. Short answers (24 letters or fewer) always get them. Longer ones get
+   them only when there are more than eight.
+
+Only a list that still doesn't fit scrolls. A vote among sixteen at 360 by 640 does.
+It then says "Scroll down for N more" under its faded edge. Eight answers of 70
+letters fit at 360 by 640, the host's phone too.
+
+### Helpers for a round's phone view
+
+| helper | what it does |
+|--------|--------------|
+| `paperScreen(root, o)` | Puts a paper screen in `#main`, cuts its pieces and drops them in. `o.after(root)` runs before it is cut (the place to size things). `o.landed(root)` runs once its pieces have landed, for a piece that comes after them. `o.drop: false` skips the drop, for a screen sent again. `o.dock: true` lets the Host tab lie beside the screen's straw strip (below). |
+| `mainKey(label, o)`, `key(label, o)` | A straw strip (`mainKey`) or a birch tag inside a real button. `o.kind: ''` is a square key, which keeps its own square size. `o.paper: 'lingon'` is a key that ends something, with pale words. |
+| `setOff(b, off)`, `setLabel(b, text)` | A key that can't be pressed, and a key's new word. |
+| `statusLine(seed)` | What went wrong under the answers. `line.say(text)` puts pale words on a torn lingonberry slip, as red is for losses and failures. `line.say(text, true)` is calm news in soft paint, such as `Sending…`. `line.say('')` clears it, and it takes no room then. |
+| `ask(question, yes, onYes, o)` | The host is asked before something that can't be taken back. A sheet holds the question on birch, the `yes` key, and Go back. `o.lose: true` makes the yes key lingonberry, for a key that ends something. `o.host: true` means the question goes when the host controls go. Any other question goes with its screen. |
+| `drawingPiece(drawing)` | A drawing to look at, as big as fits in the room the box is given. |
+| `cutTitle(text, cls)`, `paint(tag, cls, text)` | A title in cut letters, and painted words on the table. |
+
+**The docked Host tab.** On the host's phone the Host tab has a row of its own at the
+bottom. A screen whose last element is its straw strip (`.ph-send`, which `mainKey`
+makes) can pass `dock: true`. The Host tab then lies at the left of the strip's row,
+and the screen gets the row back. That only happens while the strip has nothing else
+on it, such as the break the host asked for. The text, choice and break views dock.
+A round's view can do the same.
+
+### The paper drawing
+
+`paper/draw.js` holds `PaperDraw`, the drawing as cut paper, for the TV and the phone.
+- `PaperDraw.piece(drawing, W, o)` cuts a sweater whole for the TV.
+- `PaperDraw.easel(canvas, drawing)` paints the phone's drawing sheet.
+- `<pd-sweater base seed>` is a sweater as wide as CSS makes it. Plain, it's a blank
+  one in wool `base`. With `el.drawing = {...}` set before it goes in the page, it's
+  that drawing.
+
+Both pages load it after `draw.js`, with `paper/shapes.js` before it.

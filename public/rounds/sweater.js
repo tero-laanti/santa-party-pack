@@ -2,7 +2,7 @@
 // its slogan, and the room votes for the ugliest.
 //
 // In paper (plan 5.1). A sweater is cut from its wool, with the ink and the stamps of its
-// drawing on it, the stamps as paper cut-outs. PaperDraw (rounds/sweater-phone.js) cuts
+// drawing on it, the stamps as paper cut-outs. PaperDraw (paper/draw.js) cuts
 // it, here and in the phone's drawing view; <sw-sweater> below is the piece that hangs one
 // in a scene.
 // - While the room knits, a blank sweater cut from birch is pegged on the washing line for
@@ -25,15 +25,6 @@ const BOT_SLOGANS = [
   'Ho ho no', 'Knitted under protest', 'Santa saw your commits', 'All I want is a rollback',
   'Deck the halls with tech debt', 'Made by an elf on a deadline',
 ];
-
-// PaperDraw is not in index.html yet: the round loads it.
-const swReady = typeof PaperDraw !== 'undefined' ? Promise.resolve(true) : new Promise((resolve) => {
-  const s = document.createElement('script');
-  s.src = 'rounds/sweater-phone.js';
-  s.onload = () => resolve(true);
-  s.onerror = () => resolve(false);
-  document.head.append(s);
-});
 
 // The drawings of the round on the table, by the number a sweater's data-i names.
 const SW_DRAWINGS = [];
@@ -542,7 +533,6 @@ ROUNDS.sweater = {
   kind: 'round',
   async run(api) {
     const { esc } = api;
-    await swReady;
     SW_DRAWINGS.length = 0;
 
     // 1. Everyone knits a sweater, and a blank one is pegged on the line for each that comes in.

@@ -14,11 +14,17 @@
 /* ---------- the table ---------- */
 /* When the keyboard is up, phone.js says how tall the part above it is, so the strip stays above it. */
 body.phone.p-table { height: var(--vvh, 100%); }
+/* The page itself never scrolls: a shadow at the last edge (the Host tab's) is cut by the glass,
+   as the table's edge would cut it, instead of making the page 7 px taller. The table keeps its
+   own overflow, so nothing else changes. */
+html:has(> body.phone.p-table) { overflow: hidden; }
+body.phone.p-table { overflow: clip; }
 .ph-paint, .p-paint { color: var(--pale); }
 .ph-soft { color: var(--pale-soft); }
 /* on paper, the quiet words are soft ink */
 p-sheet .ph-soft, p-key .ph-soft { color: var(--ink-soft); }
-.p-table.phone p, .p-table.phone h1, .p-table.phone h2 { margin: 0; }
+/* no margins round words, with no weight of its own: a round's own rule always wins over it */
+:where(.p-table.phone) :where(p, h1, h2, h3) { margin: 0; }
 
 /* A real button around a paper face: the button is for the thumb, the keyboard and the screen
    reader, the paper is what is seen. */
@@ -32,7 +38,8 @@ p-sheet .ph-soft, p-key .ph-soft { color: var(--ink-soft); }
 .ph-btn:disabled { cursor: default; }
 .ph-btn:focus { outline: none; }
 .ph-btn:focus-visible > p-key::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -8px; height: 4px; background: var(--straw-light); }
-.ph-btn > p-key { width: 100%; }
+/* a strip or a tag is as wide as its button; a plain key (kind '') keeps its own square size */
+.ph-btn > p-key[main], .ph-btn > p-key[second] { width: 100%; }
 .ph-btn > p-key[main] { height: calc(var(--ph-button-h) * var(--u)); }
 /* theme.css still styles the old .option and .send buttons: a paper one is laid out by this file */
 .phone .ph-btn.option { display: block; }
@@ -87,10 +94,17 @@ body.ph-hosting main.ph-paper { padding-bottom: calc(14px * var(--u)); }
 .ph-prompt { flex: none; padding: 0 2px; font-size: var(--prompt); line-height: 1.25; text-wrap: balance; }
 .ph-text { flex: none; padding: 0 2px; font-size: var(--body); line-height: 1.35; text-wrap: pretty; }
 .ph-center { text-align: center; }
-.ph-error { flex: none; min-height: 1.3em; padding: 0 2px; font-size: var(--body); line-height: 1.3; color: var(--straw-light); text-align: center; }
-.ph-error:empty { min-height: 0; }
-.ph-error.calm { color: var(--pale-soft); }
 .ph-send { flex: none; margin-top: auto; }
+/* What went wrong (statusLine in phone.js): pale words on a torn lingonberry slip, as red is for
+   losses and failures, and lingonberry words can't be read on the night table. Calm news, such
+   as "Sending…", is soft paint. Nothing takes room while there is nothing to say. */
+.ph-error { flex: none; display: flex; justify-content: center; padding: 0 2px; font-size: var(--body); line-height: 1.3; text-align: center; }
+div.ph-error:not(.on) { display: none; }
+.ph-error .ph-slip { max-width: 100%; padding: 6px 22px 7px 14px; color: var(--pale); }
+.ph-error .ph-calm { color: var(--pale-soft); }
+/* on a sheet the words are the stamp's red ink, which reads on birch */
+p.ph-error { display: block; min-height: 1.3em; color: var(--stamp); }
+p.ph-error:empty { min-height: 0; }
 
 /* cut letters for a title: one word a piece, so a long title can take two lines, and they come out even */
 .ph-cut { flex: none; display: block; font: 900 calc(40px * var(--u))/1.2 var(--font-cut); word-spacing: 0.05em; color: var(--birch); text-align: center; text-wrap: balance; padding: 0 4px; }
@@ -131,7 +145,7 @@ body.ph-hosting main.ph-paper { padding-bottom: calc(14px * var(--u)); }
 .ph-field { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: calc(58px * var(--u)); padding: 0 14px; color: var(--ink); font: 700 max(var(--ph-floor), calc(22px * var(--u))) var(--font-text); }
 .ph-field:focus, .ph-code input:focus { outline: none; }
 .ph-field::placeholder { color: var(--ink-soft); opacity: 1; }
-.ph-joinsheet .ph-error { color: var(--stamp); text-align: left; padding: 0; }
+.ph-joinsheet .ph-error { text-align: left; padding: 0; }
 
 /* ---------- waits and results ---------- */
 .ph-wait { justify-content: center; align-items: stretch; text-align: center; }
@@ -144,13 +158,28 @@ body.ph-hosting main.ph-paper { padding-bottom: calc(14px * var(--u)); }
 .ph-sent.drawn { align-items: center; min-width: 0; }
 .ph-thumb { display: block; width: calc(92px * var(--u)); height: calc(92px * var(--u)); }
 .ph-elfbox p-elf { flex: none; width: 120px; }
-/* a result that is yours: straw for a win, a torn lingonberry slip for a loss */
+/* A result that is yours lies on your own tag (waitView in phone.js). A win is a straw sticker
+   put down over the tag's lower edge, with what you got, and the line why painted under it. A
+   loss gets no sticker, and a torn slip under the tag says what happened. */
+.ph-won { gap: calc(16px * var(--u)); }
+.ph-mine { position: relative; flex: none; }
+.ph-mine.stuck { padding-bottom: calc(40px * var(--u)); }
+.p-table.phone .ph-mine > p-tag { height: calc(70px * var(--u)); padding: 0 18px 0 34px; --hat: 0.86; font-size: max(var(--ph-floor), calc(24px * var(--u))); }
+.p-table.phone .ph-mine > p-tag > .name { margin-left: 12px; }
+.ph-stick { position: absolute; right: 8px; top: calc(44px * var(--u)); max-width: 78%; display: flex; justify-content: flex-end; }
+.p-table.phone .ph-stick > p-sticker { height: calc(62px * var(--u)); padding: 0 20px; font: 700 calc(34px * var(--u))/1 var(--font-text); }
+.p-table.phone .ph-stick > p-sticker.ph-pts { height: calc(74px * var(--u)); padding: 0 24px; font-size: calc(48px * var(--u)); }
+.p-table.phone .ph-stick > p-sticker.ph-wordy { height: auto; min-height: calc(56px * var(--u)); padding: 9px 18px 10px; white-space: normal; text-align: center; font-size: max(var(--ph-floor), calc(24px * var(--u))); line-height: 1.15; }
+.ph-won > .ph-said { flex: none; padding: calc(10px * var(--u)) 4px 0; text-align: center; font-size: var(--prompt); line-height: 1.28; text-wrap: balance; }
+.ph-won.win > .ph-mine.stuck + .ph-said { padding-top: calc(4px * var(--u)); }
+/* the slip of a loss: straw is never on it; lingonberry, or birch with ?loss=birch */
 .ph-result { flex: none; display: flex; flex-direction: column; gap: calc(12px * var(--u)); padding: calc(26px * var(--u)) 22px calc(28px * var(--u)); text-align: center; color: var(--ink); }
 .ph-result[tone="loss"] { color: var(--pale); padding-right: 34px; }
 html.loss-birch .ph-result[tone="loss"] { color: var(--ink); }
 .ph-result .ph-big { font-size: calc(36px * var(--u)); line-height: 1.1; overflow-wrap: break-word; }
 .ph-result .ph-big.short { font-size: calc(72px * var(--u)); line-height: 1; }
 .ph-result .ph-said { font-size: var(--prompt); line-height: 1.25; text-wrap: balance; }
+.ph-won .ph-result .ph-big.short { font-size: calc(56px * var(--u)); }
 
 /* ---------- a round's story ---------- */
 .ph-intro { justify-content: center; gap: calc(18px * var(--u)); }
@@ -180,24 +209,51 @@ html.loss-birch .ph-result[tone="loss"] { color: var(--ink); }
 .ph-chips p-key[second] { min-width: 0; padding: 0 14px; }
 .ph-quote { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 10px 14px 12px; font-size: var(--body); line-height: 1.3; }
 .ph-quote b { font-size: var(--ph-floor); color: var(--ink-soft); }
-.ph-look { flex: 0 1 auto; align-self: center; min-height: 0; display: flex; padding: 8px; }
-.ph-look canvas.look { display: block; width: auto; height: min(30vh, 100vw - 60px); min-height: 110px; aspect-ratio: 1; }
+/* A drawing to write about (drawingPiece in phone.js) takes the room the rest leaves, as big as
+   fits in it, and goes when the keyboard needs the room. A sweater is cut whole, as the TV hangs
+   it; a blank drawing is its ink and cut-outs on a square birch sheet. */
+.ph-looking .ph-pad { flex: none; min-height: 0; height: calc(112px * var(--u)); }
+.ph-look { flex: 1 1 0; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+pd-sweater { display: block; position: relative; z-index: 0; box-sizing: border-box; aspect-ratio: 930 / 757; }
+.ph-look pd-sweater { flex: none; width: min(100cqw - 8px, calc((100cqh - 8px) * 930 / 757), 340px); }
+.ph-look .ph-look-sheet { flex: none; display: block; width: min(100cqw - 8px, 100cqh - 8px, 300px); aspect-ratio: 1; }
+.ph-look .ph-look-sheet > canvas.look { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+@container (max-height: 84px) { .ph-look > * { display: none; } }
 
 /* ---------- choosing ---------- */
+/* The tags take the room there is (fitOptions in phone.js): tight, then compact, then two
+   columns of short answers, and only then a list that scrolls and says how many are below. */
 .ph-options { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: calc(10px * var(--u)); }
-.ph-options.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-/* a vote among many long answers cannot fit a phone at 16 px: the list scrolls, the question and the strip stay.
-   Its lower edge fades, so a tag cut off there says there is more; the last one scrolls clear of the fade. */
+.ph-options.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ph-options.two .ph-btn > p-key { height: 100%; }   /* the two tags of a row are cut the same height */
 .ph-options.scroll { overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 4px 6px var(--ph-fade); }
+/* the lower edge of a list that scrolls fades, so a tag cut off there says there is more; the last one scrolls clear of the fade */
 .ph-options.scroll, .ph-sheet .ph-list {
   --ph-fade: calc(26px * var(--u));
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ph-fade)), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ph-fade)), transparent);
 }
 .ph-options .ph-btn > p-key { display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: auto; min-height: calc(64px * var(--u)); padding: 8px 16px; white-space: normal; text-align: left; font-size: max(var(--ph-floor), calc(21px * var(--u))); line-height: 1.22; overflow-wrap: anywhere; }
-.ph-options.tight .ph-btn > p-key { min-height: var(--ph-second-h); font-size: var(--body); padding: 6px 12px; }
 .phone .ph-options .ph-btn .num { flex: none; min-width: 1.3em; height: auto; padding: 0; background: none; color: var(--ink-soft); font-size: calc(26px * var(--u)); font-weight: 700; text-align: center; }
 .phone .ph-options .ph-btn .label { flex: 1 1 auto; min-width: 0; }
+/* tight: a thumb high, the words at body size */
+.ph-options.tight { gap: calc(7px * var(--u)); }
+.ph-options.tight .ph-btn > p-key { min-height: var(--ph-second-h); padding: 5px 12px; gap: 10px; font-size: var(--body); line-height: 1.18; }
+/* compact: the screen round the tags gives room too */
+.ph-options.compact { gap: 3px; }
+.ph-options.two.compact { gap: 3px 6px; }
+.ph-options.compact .ph-btn > p-key { padding: 4px 10px 4px 8px; gap: 7px; line-height: 1.15; }
+.phone .ph-options.compact .ph-btn .num { min-width: 1.05em; font-size: max(var(--ph-floor), calc(22px * var(--u))); }
+.ph-choose.compact { gap: 4px; }
+.ph-choose.compact .ph-question { padding: calc(7px * var(--u)) 16px calc(8px * var(--u)); margin-bottom: 2px; font-size: max(var(--ph-floor), calc(20px * var(--u))); line-height: 1.25; }
+.ph-choose.compact .ph-question p-timer[badge] { margin-top: calc(-4px * var(--u)); margin-bottom: 0; }
+.ph-choose.compact .ph-text { line-height: 1.22; }
+.phone main.ph-paper:has(> .ph-choose.compact) { padding-bottom: calc(10px * var(--u)); }
+/* the tags carry their numbers: the line that says so goes first */
+.ph-choose.compact .ph-hint { display: none; }
+/* how many tags are still below the edge of a list that scrolls */
+.ph-more { flex: none; margin-top: -4px; text-align: center; font-size: var(--body); line-height: 1.2; color: var(--pale-soft); }
+.ph-more[hidden] { display: none; }
 
 /* ---------- the lobby: your tonttu, cut as you answer ---------- */
 .ph-deck { gap: calc(10px * var(--u)); }
@@ -257,6 +313,24 @@ html.loss-birch .ph-result[tone="loss"] { color: var(--ink); }
 .ph-people .ph-btn > p-tag { width: auto; }
 .ph-people .ph-btn > p-tag > .name { white-space: nowrap; overflow: visible; }
 
+/* The Host tab beside the screen's straw strip (dock in phone.js): the strip of host controls
+   lies over the table at the foot, and the straw strip leaves the tab its room. */
+body.phone { --ph-host-tab: 78px; }
+body.ph-docked .ph-host {
+  position: absolute; left: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px * var(--u) + (var(--ph-button-h) * var(--u) - var(--ph-second-h)) / 2);
+  min-height: 0; padding: 0 0 0 var(--margin);
+}
+body.ph-docked .ph-host .ph-hostinfo { display: none; }
+body.ph-docked #host-me > p-key { width: var(--ph-host-tab); }
+body.ph-docked main.ph-paper .ph-send { width: auto; margin-left: calc(var(--ph-host-tab) + 10px); }
+
+/* A question before something that can't be taken back (ask in phone.js): over the screen, the
+   question on birch, and at the foot the key that does it over Go back. */
+.ph-sheet.ph-ask { z-index: 9; }
+.ph-askcard { font-size: var(--prompt); line-height: 1.3; text-wrap: pretty; }
+/* the key that ends something is lingonberry, with pale words */
+p-key[paper="lingon"] { background: var(--lingon); color: var(--pale); }
+
 /* ---------- your secret mission: a folded note, open while you hold it ---------- */
 .ph-secret { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: var(--margin); pointer-events: none; }
 .ph-secret p-sheet { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(22px * var(--u)) 18px calc(26px * var(--u)); text-align: center; font-size: var(--prompt); line-height: 1.25; }
@@ -290,4 +364,6 @@ html.loss-birch .ph-result[tone="loss"] { color: var(--ink); }
   .ph-screen { gap: 6px; padding-top: 0; }
   .ph-keys { gap: 8px; }
   .ph-meta { min-height: 34px; }
+  /* the title's letters keep clear of the glass's top edge */
+  .ph-screen.ph-join { padding-top: 14px; }
 }

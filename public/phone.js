@@ -149,6 +149,25 @@ function cutTitle(text, cls = '') {
 }
 // Painted words on the table.
 const paint = (tag, cls, text) => el(tag, { class: `${cls} p-paint`, text });
+// What went wrong on a screen, under its answers: pale words on a torn lingonberry slip, as red
+// is for losses and failures and lingonberry words can't be read on the night table. Calm news
+// that is no failure, such as "Sending…", is soft paint on the table. line.say(text, calm).
+function statusLine(seed = 366) {
+  const words = el('span');
+  const slip = el('p-sheet', { class: 'ph-slip', paper: 'lingon', torn: true, tilt: '-0.6', seed: String(seed), hidden: true }, words);
+  const calm = el('span', { class: 'ph-calm p-paint', hidden: true });
+  const line = el('div', { class: 'ph-error', role: 'status' }, slip, calm);
+  line.say = (text, quiet = false) => {
+    const t = String(text || '');
+    line.classList.toggle('on', !!t);
+    calm.hidden = !t || !quiet;
+    slip.hidden = !t || quiet;
+    if (quiet) calm.textContent = t;
+    else if (t && words.textContent !== t) { words.textContent = t; wake(slip); }
+    else if (t) wake(slip);
+  };
+  return line;
+}
 
 // ---------- Screens ----------
 // A round that is not converted yet: its old look, laid flat on the night table.
@@ -160,21 +179,29 @@ function screen(...children) {
 }
 // A paper screen: one root element, cut, fitted and dropped onto the table.
 // o.after(root) runs once it is in the page and before it is cut: the place to size things.
+// o.landed(root) runs once its pieces have landed (at once when nothing moves): the place
+// for a piece that comes after them, such as the sticker on your tag.
+// o.dock: the Host tab may lie beside the screen's straw strip (see dock).
 let screenSeq = 0;
 function paperScreen(root, o = {}) {
   begin('paper');
   const main = $('#main');
   main.replaceChildren(root);
   main.scrollTop = 0;
+  docking = !!o.dock;
+  dock();
   if (paper) Parts.fitNames(root);
   if (o.after) o.after(root);
   const seq = ++screenSeq;
-  if (o.drop !== false && paper && moving()) painted().then(() => { if (seq === screenSeq && root.isConnected) Motion.scene(root, { max: 560 }); });
+  const landed = () => { if (o.landed && seq === screenSeq && root.isConnected) o.landed(root); };
+  if (o.drop !== false && paper && moving()) painted().then(() => (seq === screenSeq && root.isConnected ? Motion.scene(root, { max: 560 }) : null)).then(landed);
+  else if (o.landed) (paper ? painted() : Promise.resolve()).then(landed);
   return root;
 }
 function begin(kind) {
   // A host strip that went away during the last question gives its space back now.
   if (barGone) { barGone = false; $('#hostbar').hidden = true; $('#hostbar').style.visibility = ''; }
+  docking = false;
   shiftedAt = -Infinity;
   const main = $('#main');
   main.classList.toggle('ph-paper', kind === 'paper');
@@ -186,6 +213,17 @@ function begin(kind) {
 // stand-in host, say. The question shouldn't move under your thumb, so a round
 // in the old look scrolls by as much as it moved. When it can't, taps wait a moment.
 let barGone = false; // the host strip is gone but keeps its space until the next screen
+// The Host tab lies beside the screen's straw strip, in its row, when the host's strip has
+// nothing else on it: the screen gets the strip's row back, which a vote of eight long answers
+// needs on a small phone. A screen says it may (paperScreen's o.dock). A strip that went away
+// mid-question stays docked, so nothing moves under a thumb.
+let docking = false;
+function dock() {
+  const strip = $('#hostbar');
+  const send = docking && $('#main > .ph-screen > .ph-send:last-child');
+  const alone = !strip.hidden && $('#host-break').hidden && $('#host-start').hidden && $('#host-back').hidden;
+  document.body.classList.toggle('ph-docked', !!(send && alone));
+}
 let shiftedAt = -Infinity; // when the view last moved by itself
 function steady(change) {
   const main = $('#main');
@@ -264,23 +302,25 @@ function joinScreen(error = '') {
     if (v !== code.value) code.value = v;
     cells.forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('at', document.activeElement === code && i === Math.min(v.length, 3)); });
   };
-  code.addEventListener('input', () => { showCode(); problem.textContent = ''; if (code.value.length === 4 && !who.value) who.focus(); });
+  code.addEventListener('input', () => { showCode(); tell(''); if (code.value.length === 4 && !who.value) who.focus(); });
   code.addEventListener('focus', showCode);
   code.addEventListener('blur', showCode);
   const who = el('input', { class: 'ph-field', maxlength: '16', placeholder: 'Your name', value: name, autocomplete: 'off', enterkeyhint: 'go', 'aria-label': 'Your name' });
   const problem = el('p', { class: 'ph-error', role: 'status', text: error });
+  // The sheet grows by the line, so it is cut again at its new size.
+  const tell = (text) => { if (problem.textContent === text) return; problem.textContent = text; wake(problem.closest('p-sheet')); };
   const go = () => {
     const c = code.value.trim().toUpperCase();
     const n = who.value.trim();
-    if (c.length !== 4) { problem.textContent = 'Enter the four-letter code on the TV.'; return; }
-    if (!n) { problem.textContent = 'Enter a name first.'; return; }
+    if (c.length !== 4) { tell('Enter the four-letter code on the TV.'); return; }
+    if (!n) { tell('Enter a name first.'); return; }
     room = c;
     name = n;
     store.set('name', name);
     connect();
   };
   who.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-  who.addEventListener('input', () => { problem.textContent = ''; });
+  who.addEventListener('input', () => tell(''));
   paperScreen(el('div', { class: 'ph-screen ph-join' },
     cutTitle("Santa's Party Pack"),
     el('p-sheet', { class: 'ph-joinsheet', tilt: '-0.5', seed: '120' },
@@ -452,6 +492,7 @@ function showMe(m) {
   // closes by itself (or you stop being the host), the hold stops too.
   if (skipHold && (!h || h.phase !== 'play' || !h.open || h.step !== holdStep)) stopHold();
   steady(() => showBars(m));
+  if (asking.host && (!h || h.phase !== sheet.phase)) unask();
   if (sheet.kind && (!h || h.phase !== sheet.phase)) closeSheet();
   else if (sheetData(h) !== sheet.data) refreshSheet();
 }
@@ -516,6 +557,7 @@ function showBars(m) {
   // The break the host asked for stays in sight until the break starts.
   $('#host-break').hidden = !(h && h.phase === 'play' && h.breakAsked && shownKind !== 'break');
   document.body.classList.toggle('ph-has-mission', !!m.mission);
+  dock();
   if (!strip.hidden) wake(strip);
 }
 // In the lobby the host's strip has a key to the round picker once your own tonttu is
@@ -653,6 +695,35 @@ function closeSheet() {
   $('#sheet').hidden = true;
   if (me && me.host) refreshSheet(true); else $('#sheet').replaceChildren();
 }
+// A question the host answers before something that can't be taken back: a sheet over the
+// screen with the question on birch, and two keys at the foot, where the thumb is. The key
+// that does it is the straw strip, or a lingonberry one when it ends something (lose: true);
+// Go back puts the sheet away and does nothing. host: the question goes with the host
+// controls. Any question goes when the next screen comes.
+const asking = { yes: null, host: false };
+function ask(question, yes, onYes, o = {}) {
+  const box = $('#ask');
+  asking.yes = onYes;
+  asking.host = !!o.host;
+  const go = mainKey(yes, { seed: 151, paper: o.lose ? 'lingon' : undefined, cls: o.lose ? 'ph-lose' : '', onclick: () => { const f = asking.yes; unask(); if (f) f(); } });
+  box.replaceChildren(
+    el('div', { class: 'ph-grow' }),
+    el('p-sheet', { class: 'ph-card ph-askcard', tilt: '-0.5', seed: '150', role: 'alertdialog', 'aria-label': question }, el('p', { text: question })),
+    el('div', { class: 'ph-grow' }),
+    go,
+    el('div', { class: 'ph-row middle' }, key('Go back', { seed: 152, tilt: 0.7, onclick: unask })));
+  box.hidden = false;
+  wake(box);
+  if (moving()) painted().then(() => { if (!box.hidden) Motion.drop(box.querySelector('p-sheet'), 0, { steps: 3, height: 4, turn: 2 }); });
+}
+function unask() {
+  asking.yes = null;
+  const box = $('#ask');
+  if (box.hidden) return;
+  box.hidden = true;
+  box.replaceChildren();
+}
+
 const sheetHead = (title, close = 'Close', action = closeSheet) => el('div', { class: 'sheet-head' },
   el('h2', { text: title }),
   key(close, { onclick: action, seed: 140, tilt: 0.8 }));
@@ -742,14 +813,13 @@ function hostSheet() {
         el('span', { class: 'ph-txt' }, el('b', { text: 'Break after this round' }), el('small', { text: 'The game waits on the scores until you tap Carry on.' })),
       ], { seed: 133, tilt: 0.4, aria: `Break after this round, ${h.breakAsked ? 'on' : 'off'}`, onclick: () => { askBreak(!h.breakAsked); closeSheet(); } })) : null,
       play && h.agents && h.agents.length ? key('Give mission points', { id: 'host-tonttu', seed: 134, tilt: -0.3, onclick: () => openSheet('tonttu') }) : null,
-      play ? key('End game', { id: 'host-end', seed: 135, tilt: 0.6, onclick: () => { if (confirm('End the game now and show the final scores?')) { send({ t: 'host', action: 'end' }); closeSheet(); } } }) : null,
+      play ? key('End game', { id: 'host-end', seed: 135, tilt: 0.6, onclick: () => ask('End the game now and show the final scores?', 'End game', () => { send({ t: 'host', action: 'end' }); closeSheet(); }, { lose: true, host: true }) }) : null,
       h.phase === 'final' && h.done ? key('Return to lobby', { seed: 136, onclick: () => { send({ t: 'host', action: 'back' }); closeSheet(); } }) : null,
       paint('h3', 'ph-sub', 'Make someone else host'),
-      ...people.map((q, i) => personTag(q, () => {
-        if (!confirm(`Make ${q.name} the host? You'll lose the host controls.`)) return;
+      ...people.map((q, i) => personTag(q, () => ask(`Make ${q.name} the host? You'll lose the host controls.`, 'Make host', () => {
         send({ t: 'host', action: 'handover', pid: q.pid });
         closeSheet();
-      }, String(170 + i))),
+      }, { lose: true, host: true }), String(170 + i))),
       people.length ? null : paint('p', 'ph-sub', 'Nobody else can host yet.')),
   ];
 }
@@ -775,11 +845,10 @@ function tonttuSheet() {
   return [
     sheetHead('Mission points'),
     paint('p', 'ph-sub', 'Who shouted Tonttu? Have them hold Mission to show you the word. Tap their name if their target said it.'),
-    el('div', { class: 'ph-list ph-people' }, ...agents.map((a, i) => personTag(a, () => {
-      if (!confirm(`Give ${a.name} the mission points? Only if their target said the word.`)) return;
+    el('div', { class: 'ph-list ph-people' }, ...agents.map((a, i) => personTag(a, () => ask(`Give ${a.name} the mission points? Only if their target said the word.`, 'Give points', () => {
       send({ t: 'host', action: 'tonttu', pid: a.pid });
       closeSheet();
-    }, String(190 + i))),
+    }, { host: true }), String(190 + i))),
     agents.length ? null : paint('p', 'ph-sub', 'Every mission is done.')),
   ];
 }
@@ -844,6 +913,8 @@ function render(view) {
     if (onUpdate) onUpdate(view);
     return;
   }
+  // A question the host was asked about this screen goes with it.
+  if (!asking.host && (view.kind !== shownKind || (view.id || null) !== shownId)) unask();
   shownId = view.id || null;
   shownKind = view.kind;
   onRetime = null;
@@ -885,20 +956,29 @@ function fitElf(box, most = Number(box && box.dataset.most) || 150) {
   return w;
 }
 
-// A wait tells you something. A result that is yours has a tone: a win is a
-// straw card, a loss a torn lingonberry slip. Anything else is plain, and your
-// tonttu waits with you.
+// A wait tells you something. A result that is yours has a tone, and lies on your own tag:
+// a win is a straw sticker put down on it with what you got, and the line why under it. A
+// loss gets no sticker, and a torn slip says what happened (lingonberry, or birch with
+// ?loss=birch). Anything else is plain, and your tonttu waits with you.
 function waitView(view) {
   const tone = view.tone === 'win' || view.tone === 'loss' ? view.tone : '';
   const title = String(view.title || '');
   if (tone) {
-    const short = Array.from(title).length <= 8;
-    paperScreen(el('div', { class: 'ph-screen ph-wait' },
+    const len = Array.from(title).length;
+    const tag = el('p-tag', { player: 'me', seed: '321', tilt: '-0.6' }, el('span', { class: 'name', 'data-fit': '16', text: me ? me.name : name }));
+    // The sticker is cut with the screen, and put down once your tag has landed.
+    const sticker = tone === 'win' ? el('p-sticker', { class: len <= 6 ? 'ph-pts' : len <= 11 ? '' : 'ph-wordy', seed: String(322 + len), tilt: '-3.4' }, title) : null;
+    const stick = sticker ? el('div', { class: 'ph-stick', style: paper && moving() ? 'opacity:0.001' : null }, sticker) : null;
+    paperScreen(el('div', { class: `ph-screen ph-wait ph-won ${tone}` },
       el('div', { class: 'ph-grow' }),
-      el('p-sheet', { class: 'ph-result', tone, paper: tone === 'win' ? 'straw' : undefined, tilt: tone === 'win' ? '-0.8' : '0.7', seed: String(320 + title.length) },
-        el('h1', { class: `ph-big${short ? ' short' : ''}`, text: title }),
-        view.text ? el('p', { class: 'ph-said', text: view.text }) : null),
-      el('div', { class: 'ph-grow' })));
+      el('div', { class: `ph-mine${stick ? ' stuck' : ''}` }, tag, stick),
+      tone === 'win'
+        ? (view.text ? paint('p', 'ph-said', view.text) : null)
+        : el('p-sheet', { class: 'ph-result', tone, tilt: '0.7', seed: String(320 + len) },
+          el('h1', { class: `ph-big${len <= 8 ? ' short' : ''}`, text: title }),
+          view.text ? el('p', { class: 'ph-said', text: view.text }) : null),
+      el('div', { class: 'ph-grow' })),
+    { landed: () => { if (!stick) return; stick.style.opacity = ''; if (paper && moving()) Motion.stick(sticker, 0); } });
     return;
   }
   // A plain wait: your tonttu waits with you, and what you sent lies beside it.
@@ -935,12 +1015,9 @@ function breakView(view) {
     go = mainKey('Carry on', { seed: 340 });
     const ready = (ms) => { setOff(go, true, false); setTimeout(() => { if (go.isConnected) setOff(go, false); }, ms); };
     if (Date.now() - breakAt < 1000) ready(1000 - (Date.now() - breakAt));
-    go.addEventListener('click', () => {
-      // A stand-in has the controls while the host's phone is away.
-      if (view.away && !confirm(`Carry on without ${view.away}?`)) return;
-      send({ t: 'host', action: 'carryon' });
-      ready(2000);
-    });
+    const carryOn = () => { send({ t: 'host', action: 'carryon' }); ready(2000); };
+    // A stand-in has the controls while the host's phone is away, and is asked first.
+    go.addEventListener('click', () => { if (view.away) ask(`Carry on without ${view.away}?`, 'Carry on', carryOn); else carryOn(); });
   }
   // Your tag with your points on it, and your place under it.
   const total = el('b', { class: 'total' });
@@ -954,7 +1031,7 @@ function breakView(view) {
     view.rank ? paint('p', 'ph-rank', view.rank) : null,
     ...(view.text || []).map((t) => paint('p', 'ph-text ph-center', t)),
     el('div', { class: 'ph-grow' }),
-    go), { drop: !again });
+    go), { drop: !again, dock: true });
 }
 
 function textView(view) {
@@ -964,7 +1041,7 @@ function textView(view) {
     ? el('input', { maxlength: String(max), placeholder: view.placeholder || '', enterkeyhint: 'send', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Your word' })
     : el('textarea', { maxlength: String(max), placeholder: view.placeholder || '', enterkeyhint: 'send', rows: '3', 'aria-label': 'Your answer' });
   const count = el('span', { class: 'ph-left', text: `${max} left` });
-  const problem = el('p', { class: 'ph-error', role: 'status' });
+  const problem = statusLine(366);
   const button = mainKey('Send', { seed: 360 });
   const badge = clockBadge(view);
   const saved = drafts.get(view.id);
@@ -972,14 +1049,14 @@ function textView(view) {
   const changed = () => {
     if (view.word && /\s/.test(box.value)) box.value = box.value.replace(/\s+/g, '');
     count.textContent = `${Math.max(0, max - box.value.length)} left`;
-    problem.textContent = '';
+    problem.say('');
     drafts.set(view.id, box.value);
   };
   count.textContent = `${Math.max(0, max - box.value.length)} left`;
   box.addEventListener('input', changed);
   const submit = (quiet) => {
     const value = box.value.replace(/\s+/g, ' ').trim();
-    if (!value) { if (!quiet) problem.textContent = !view.word ? 'Write something first.' : view.chips && view.chips.length ? 'Type a word, or tap one below.' : 'Type a word first.'; return; }
+    if (!value) { if (!quiet) problem.say(!view.word ? 'Write something first.' : view.chips && view.chips.length ? 'Type a word, or tap one below.' : 'Type a word first.'); return; }
     if (button.disabled) return;
     setOff(button, true, false);
     setLabel(button, 'Sending…');
@@ -995,11 +1072,11 @@ function textView(view) {
   // A message to answer, shown above the question (Large Elf Model's caller).
   if (view.quote) parts.push(el('p-sheet', { class: 'ph-quote', tilt: '0.5', seed: '361' }, el('b', { text: view.quote.from || '' }), el('p', { text: view.quote.text || '' })));
   parts.push(el('p-sheet', { class: `ph-question${long > 70 || view.drawing ? ' longer' : long > 44 ? ' long' : ''}`, torn: true, tilt: '-0.5', seed: '362' }, badge, view.prompt));
-  let look = null;
-  if (view.drawing) {
-    look = el('canvas', { class: 'look', 'aria-label': 'The drawing to write about' });
-    parts.push(el('p-sheet', { class: 'ph-look', tilt: '0.6', seed: '363' }, look));
-  }
+  // The drawing to write about lies on the table as the TV shows it: a sweater cut from its
+  // wool with the drawing on it, or ink and cut-outs on a birch sheet. It takes the room the
+  // rest leaves, and goes when the keyboard needs that room.
+  const look = view.drawing ? drawingPiece(view.drawing) : null;
+  if (look) parts.push(look);
   parts.push(el('p-sheet', { class: `ph-pad${view.word ? ' word' : ''}`, tilt: '0.3', seed: '364' }, box, count));
   // Quick picks send at once, for anyone who would rather not type.
   if (view.chips && view.chips.length) {
@@ -1008,9 +1085,33 @@ function textView(view) {
   if (view.idea) {
     parts.push(el('div', { class: 'ph-row middle' }, key("Use Santa's idea", { seed: 368, tilt: 0.7, onclick: () => { box.value = view.idea.slice(0, max); changed(); } })));
   }
-  paperScreen(el('div', { class: 'ph-screen ph-write' }, ...parts, problem, el('div', { class: 'ph-grow' }), button));
-  if (look) requestAnimationFrame(() => Draw.render(look, view.drawing));
+  paperScreen(el('div', { class: `ph-screen ph-write${look ? ' ph-looking' : ''}` }, ...parts, problem, look ? null : el('div', { class: 'ph-grow' }), button), { dock: true });
+  if (look && look.paint) requestAnimationFrame(look.paint);
   countdown(view, tickBadge(badge), () => submit(true));
+}
+
+// A drawing someone sent, to look at: a box that takes the room it is given, with the drawing
+// as big as fits in it. A sweater is cut whole, as the TV hangs it (<pd-sweater>, paper/draw.js).
+// A blank drawing is its ink and cut-outs on a birch sheet (PaperDraw.easel). Without the paper
+// drawing, it is the flat picture of draw.js.
+function drawingPiece(drawing) {
+  const box = el('div', { class: 'ph-look', role: 'img', 'aria-label': 'The drawing to write about' });
+  if (paper && typeof PaperDraw !== 'undefined' && drawing.tpl !== 'blank') {
+    const sweater = el('pd-sweater', { seed: '363' });
+    sweater.drawing = drawing;
+    box.append(sweater);
+    return box;
+  }
+  const canvas = el('canvas', { class: 'look' });
+  box.append(el('p-sheet', { class: 'ph-look-sheet', tilt: '0.6', seed: '363' }, canvas));
+  let repaint = null;
+  box.paint = () => {
+    if (!canvas.isConnected || !canvas.clientWidth) return;
+    if (repaint) { repaint(); return; }
+    repaint = paper && typeof PaperDraw !== 'undefined' ? PaperDraw.easel(canvas, drawing) : (Draw.render(canvas, drawing), () => Draw.render(canvas, drawing));
+  };
+  if (window.ResizeObserver) new ResizeObserver(() => box.paint()).observe(canvas);
+  return box;
 }
 
 // If the TV has not confirmed an answer after a few seconds, let it be sent again.
@@ -1028,7 +1129,7 @@ function unstick(id, button, label) {
 // sent anyway when the time runs out. Any other choice is quick: the tap sends.
 function choiceView(view) {
   const vote = Array.isArray(view.nums);
-  const status = el('p', { class: 'ph-error', role: 'status' });
+  const status = statusLine(386);
   const badge = clockBadge(view);
   let retry = null;
   let pick = null;
@@ -1038,7 +1139,7 @@ function choiceView(view) {
     const want = i === which ? 'straw' : 'birch';
     if ((b.face.getAttribute('paper') || 'birch') !== want) b.face.setAttribute('paper', want);
   });
-  const say = (text, calm) => { status.textContent = text; status.classList.toggle('calm', !!calm); };
+  const say = (text, calm) => status.say(text, calm);
   const go = (index) => {
     // Show at once that the answer is on its way, and let it be tapped again if it gets lost.
     lock(true, index);
@@ -1079,34 +1180,64 @@ function choiceView(view) {
     sendKey.addEventListener('click', () => { if (pick === null) { say('Tap one first.'); return; } go(pick); });
   }
   const options = el('div', { class: 'ph-options' }, ...buttons);
+  // A list that has to scroll says how many tags are still below its edge.
+  const more = el('p', { class: 'ph-more p-paint', 'aria-hidden': 'true', hidden: true });
+  options.showMore = () => {
+    if (!options.classList.contains('scroll')) { more.hidden = true; return; }
+    more.hidden = false;
+    const edge = options.getBoundingClientRect().bottom - 12;
+    const below = buttons.filter((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2 > edge; }).length;
+    if (below) more.textContent = `Scroll down for ${below} more`;
+    more.style.visibility = below ? '' : 'hidden';
+  };
+  options.addEventListener('scroll', options.showMore, { passive: true });
   paperScreen(el('div', { class: 'ph-screen ph-choose' },
     el('p-sheet', { class: `ph-question${String(view.prompt).length > 70 ? ' longer' : String(view.prompt).length > 44 ? ' long' : ''}`, torn: true, tilt: '-0.5', seed: '381' }, badge, view.prompt),
     view.note ? paint('p', 'ph-text', String(view.note)) : null,
-    view.nums ? paint('p', 'ph-text ph-soft', 'The numbers match the TV.') : null,
+    view.nums ? paint('p', 'ph-text ph-soft ph-hint', 'The numbers match the TV.') : null,
     options,
+    more,
     status,
     sendKey ? el('div', { class: 'ph-grow' }) : null,
-    sendKey), { after: (root) => fitOptions(root, options, view) });
+    sendKey), { after: (root) => fitOptions(root, options, view), dock: true });
   countdown(view, tickBadge(badge), vote ? () => { if (pick !== null && !buttons[0].disabled) go(pick); } : null);
 }
-// The tags take the room there is: smaller first, then two columns of short
-// answers, and only then a list that scrolls.
+// The tags take the room there is, and nothing scrolls while that can be helped. First the
+// tags get smaller (still a thumb high, the words at 16 px or more), then the screen round
+// them gives room (a slimmer question, closer gaps, no line about the numbers, which the tags
+// carry anyway), then short answers go into two columns. Only a list that still doesn't fit,
+// such as a vote among sixteen, scrolls, and says how many are below its edge.
 function fitOptions(root, options, view) {
   options.refit = () => {
-    options.classList.remove('tight', 'two', 'scroll');
+    options.classList.remove('tight', 'compact', 'two', 'scroll');
+    root.classList.remove('compact');
     options.removeAttribute('data-fit-ok');
     fitOptions(root, options, view);
   };
-  const fits = () => root.scrollHeight <= root.clientHeight + 1;
-  if (fits()) return;
+  // Measured by the boxes, not the pieces: a piece's shadow reaches past it, and that is no overflow.
+  const fits = () => {
+    const keys = [...options.children];
+    const low = Math.max(...keys.map((b) => b.getBoundingClientRect().bottom));
+    const last = root.lastElementChild;
+    return low <= options.getBoundingClientRect().bottom + 1 && (!last || last.getBoundingClientRect().bottom <= root.getBoundingClientRect().bottom + 1);
+  };
+  const done = () => { if (options.showMore) options.showMore(); };
+  if (fits()) return done();
   options.classList.add('tight');
-  if (fits()) return;
-  if (view.options.length >= 6 && view.options.every((o) => String(o).length <= 18)) {
+  if (fits()) return done();
+  options.classList.add('compact');
+  root.classList.add('compact');
+  if (fits()) return done();
+  // Two columns: short answers always, longer ones only if that saves a list of many from scrolling.
+  const short = view.options.length >= 4 && view.options.every((o) => Array.from(String(o)).length <= 24);
+  if (short || view.options.length > 8) {
     options.classList.add('two');
-    if (fits()) return;
+    if (fits()) return done();
+    if (!short) options.classList.remove('two');
   }
   options.classList.add('scroll');
-  options.setAttribute('data-fit-ok', 'scroll'); // a vote among many long answers can't fit a phone at 16 px
+  options.setAttribute('data-fit-ok', 'scroll'); // more answers than a phone holds at 16 px: it scrolls, and says so
+  done();
 }
 
 // ---------- The drawing ----------
@@ -1119,33 +1250,9 @@ function fitOptions(root, options, view) {
 // sweater cut from it. So every key is at least a thumb wide and nothing scrolls.
 // How drawing works is as it always was: the tools, the stamps, undo, the second tap that
 // Done asks for, the timings, and the drawing that goes to the TV (draw.js says what it is).
-// The paper drawing (PaperDraw, rounds/sweater-phone.js), the shapes its stamps are cut
-// from (paper/shapes.js) and this view's look (rounds/sweater.css, under "Phone") are not
-// in phone.html yet: they load here, as the page opens.
-const drawKit = (() => {
-  const load = (node, where) => new Promise((resolve) => {
-    node.addEventListener('load', () => resolve(true));
-    node.addEventListener('error', () => resolve(false));
-    if (where) where.before(node); else document.head.append(node);
-  });
-  // the look goes with the other rounds' looks, before the paper frame's own
-  const look = load(el('link', { rel: 'stylesheet', href: 'rounds/sweater.css' }), document.querySelector('link[href^="paper/"]'));
-  const script = (src) => load(el('script', { src }));
-  const code = !paper ? Promise.resolve(false)
-    : (typeof Shapes === 'undefined' ? script('paper/shapes.js') : Promise.resolve(true))
-      .then((ok) => (ok && typeof PaperDraw === 'undefined' ? script('rounds/sweater-phone.js') : ok));
-  const kit = { ready: false };
-  kit.loaded = Promise.all([look, code]).then(() => { kit.ready = true; });
-  return kit;
-})();
-
+// The paper drawing is PaperDraw (paper/draw.js), its stamps are cut from paper/shapes.js,
+// and this view's look is in rounds/sweater.css, under "Phone".
 function drawView(view) {
-  // A page that was only just opened waits the moment its look takes to load.
-  if (!drawKit.ready) {
-    const id = view.id;
-    drawKit.loaded.then(() => { if (shownId === id && shownKind === 'draw') drawView(view); });
-    return;
-  }
   const blank = view.template === 'blank';
   const drawing = { tpl: blank ? 'blank' : 'sweater', base: 0, ops: [] };
   const saved = drafts.get(view.id);
@@ -1192,7 +1299,7 @@ function drawView(view) {
   };
   const pens = Draw.COLORS.map((c, i) => key(el('p-sheet', { class: 'dw-swatch', paper: c, cut: '2', lift: '1.1', seed: String(440 + i) }),
     { kind: '', cls: 'dw-pen', seed: 430 + i, aria: `Pen colour ${i + 1}` }));
-  // a wool's key holds a blank sweater cut from it (pd-sweater, in sweater-phone.js)
+  // a wool's key holds a blank sweater cut from it (pd-sweater, in paper/draw.js)
   const cutWool = typeof customElements !== 'undefined' && customElements.get('pd-sweater');
   const wool = blank ? [] : Draw.WOOL.map((c, i) => key(cutWool ? el('pd-sweater', { base: String(i), seed: String(456 + i) })
     : shapes ? el('p-shape', { name: 'sweater', paper: woolPaper[i], seed: String(456 + i) }) : el('i', { class: 'dw-wool-flat', style: `background:${c}` }),

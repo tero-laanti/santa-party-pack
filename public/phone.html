@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="rounds/stopwatch.css">
 <link rel="stylesheet" href="rounds/lem.css">
 <link rel="stylesheet" href="rounds/census.css">
+<link rel="stylesheet" href="rounds/sweater.css">
 <link rel="stylesheet" href="rounds/merge.css">
 <link rel="stylesheet" href="rounds/rooftop.css">
 <link rel="stylesheet" href="rounds/casino.css">
@@ -40,6 +41,8 @@
 </div>
 <p-sheet class="ph-note" id="host-note" paper="spruce" tilt="-0.4" seed="97" role="status" hidden></p-sheet>
 <div class="ph-sheet" id="sheet" hidden></div>
+<!-- A question before something that can't be taken back (ask in phone.js). -->
+<div class="ph-sheet ph-ask" id="ask" hidden></div>
 <div class="ph-secret" id="secret" hidden></div>
 <div class="ph-veil" id="veil" hidden>
   <p-sheet torn tilt="-0.6" seed="410" id="veil-slip">
@@ -52,11 +55,13 @@
 <div class="p-candle"></div>
 <script src="paper/paper.js"></script>
 <script src="paper/doll.js"></script>
+<script src="paper/shapes.js"></script>
 <script src="paper/parts.js"></script>
 <script src="paper/motion.js"></script>
 <script src="paper/round-kit.js"></script>
 <script src="stamps.js"></script>
 <script src="draw.js"></script>
+<script src="paper/draw.js"></script>
 <script src="rounds/rounds.js"></script>
 <script src="rounds/lobby-phone.js"></script>
 <script src="rounds/tonttu-phone.js"></script>
