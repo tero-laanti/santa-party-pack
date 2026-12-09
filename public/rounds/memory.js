@@ -584,8 +584,9 @@ const ML = (() => {
     const p = picture();
     moon(p, s.moon, 1310, 92, 50);
     // Two snowy hills, the far one first. The sky is the table.
-    p.cut([['birch', hill(560, 12, 0.3)]], { lift: 1, tilt: 0 });
-    p.cut([['birch', hill(700, 12, 2.1)]], { lift: 1.6, tilt: 0 });
+    // Spruces at the edge of the forest behind, and the snow of the garden.
+    for (const [x, w] of [[30, 120], [690, 110], [1150, 130], [1270, 110]]) p.shape('spruce', x, 600 - w * 1.04, w, { paper: 'spruce', tilt: 0 });
+    p.cut([['birch', hill(606, 7, 2.1)]], { lift: 1.6, tilt: 0 });
 
     // The house: a wooden cottage with birch corners, a dark roof under snow, and its number.
     p.cut([[WOOD, rect(520, 168, 40, 90)], ['snow', rect(514, 160, 52, 12), { lift: 1 }]], { tilt: 0 });

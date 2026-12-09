@@ -10,7 +10,8 @@
   --ml-brown: #8a5a2b;     /* a brown cat, the teddy bears */
   --ml-reveal: 0.9;        /* the picture in the reveal, against its size while it was shown */
   --ml-who-pitch: 140px;   /* one row of tokens under the answers, hats and all */
-  --ml-dim: 0.62;          /* how far the reveal tones down everything but the answer */
+  --ml-dim: 0.62;
+  --ml-tag-w: 820px;       /* a tag of the memory dump */          /* how far the reveal tones down everything but the answer */
 }
 
 /* ---------- TV: a picture ---------- */
@@ -67,9 +68,12 @@ ml-cut { display: block; position: absolute; z-index: 0; box-sizing: border-box;
 .ml-trick { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 
 /* ---------- TV: the memory dump ---------- */
+/* Tags wider than the scoreboard's: a 16-letter name and "9 of 9" on one tag. */
 .ml-heap { position: absolute; left: var(--tv-edge-x); top: 160px; display: flex; gap: 40px; }
 .ml-heap p-cord { gap: 14px; }
-.ml-dump.two .ml-heap p-cord { gap: 6px; }
-/* the head tonttu's note: who remembered the most */
-.ml-verdict { position: absolute; left: 900px; right: var(--tv-edge-x); top: 300px; padding: 30px 44px 34px; font-size: var(--tv-question); line-height: 1.2; text-wrap: balance; }
-.ml-dump.two .ml-verdict { left: 1384px; top: 340px; padding: 24px 32px 28px; font-size: var(--tv-note); }
+.ml-heap p-tag { width: var(--ml-tag-w); }
+.ml-dump.two .ml-heap { top: 150px; }
+.ml-dump.two .ml-heap p-cord { gap: 4px; }
+/* the head tonttu's note: who remembered the most. On the right of one cord, under two. */
+.ml-verdict { position: absolute; left: 980px; right: var(--tv-edge-x); top: 300px; padding: 30px 44px 34px; font-size: var(--tv-question); line-height: 1.2; text-wrap: balance; }
+.ml-dump.two .ml-verdict { left: var(--tv-edge-x); right: auto; max-width: 1792px; top: 900px; padding: 16px 32px 18px; font-size: var(--tv-note); }
