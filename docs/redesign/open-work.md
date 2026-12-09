@@ -26,13 +26,13 @@
 - **Fonts decided.** DIN Alternate Bold and Superclarendon where the TV laptop has them. Otherwise D-DIN Bold and Besley, which ship with the game. Apple's fonts are never copied into the game.
 - **The host's name on the TV** is dropped.
 - **Sound, recorded.** 23 CC0 Freesound files you picked, plus your two Suno tracks: the jingle and the lobby loop. They are levelled, given 2–3 takes where they repeat, and wired into the TV. Listen at `/sound-check.html`. Merged into paperitonttu.
+- **Phase 2, the paper frame.** The TV lobby, title, intro and rules cards, timer, scoreboards, finale and awards; the phone header, host sheets, join, answers and results; the practice page. Rounds not yet converted play inside it on flat paper. Merged into paperitonttu.
 - **The tonttu.** Seven questions, three answers each, cut 2,187 different tonttus. Hat colour comes from join order, and there are no lobby points. The hoodie has its hood down. Review boards at `/tonttus.html`. Merged into paperitonttu; the game doesn't use it yet.
 
 ## Waiting on you
 
 - **Host settings.** The proposal is [host-settings.md](host-settings.md): how replays run, relaxed timers, your own LEM callers, Census questions, Tonttu words and more. It needs your yes before it's built.
 - **Sound levels by ear.** Play `/sound-check.html` on the real TV and say what's too loud or too quiet.
-- **Phase 2: start now on Opus, or wait for Fable** (back 13 December at 22:00).
 - **The open Paperitonttu decisions**, as the build reaches them. These are in section 10 of [paperitonttu-plan.md](paperitonttu-plan.md):
   - the new rounds
   - 12 poses a second
