@@ -95,6 +95,15 @@
   --shade-rgb: 26, 18, 44;          /* where an edge or a fold turns away from it */
   --candle-rgb: 255, 204, 140;      /* the warm light itself */
   --dark-rgb: 6, 8, 40;             /* the corners the candle does not reach */
+  /* How the dark falls away. It is centred a little to the right of the candle, it leaves the
+     first part of the way to the far corner clear, and it is this dark at that corner.
+     The numbers are measured from the sketches: a phone is lit almost evenly. */
+  --candle-shift: 15.6%;            /* of the width: 300 px on the TV */
+  --candle-clear: 40%;
+  --candle-dark: 0.21;
+  --ph-candle-shift: 10%;
+  --ph-candle-clear: 54%;
+  --ph-candle-dark: 0.1;
 
   /* a face that has not answered yet, and the wall around a phone on a laptop */
   --dim: rgba(40, 48, 90, 0.45);

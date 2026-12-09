@@ -44,13 +44,16 @@
 .p-table.phone > .p-scene { overflow: hidden; overflow: clip; }
 
 /* Candlelight is the only gradient: warm near the candle, falling away to the corners.
+   The dark is centred a little to the right of the candle, and a phone gets far less of it:
+   tokens.css has the numbers, which are those of the sketches.
    Put <div class="p-candle"></div> last in the table. A scene says where the candle is with
    --candle-x and --candle-y on its own element, and Parts.show hands them to the table. */
 .p-candle, .p-candle::before { position: absolute; inset: 0; pointer-events: none; }
 .p-candle {
   z-index: 40;
-  background: radial-gradient(circle at var(--candle-x, 30%) var(--candle-y, 38%), rgba(var(--dark-rgb), 0) 22%, rgba(var(--dark-rgb), 0.34) 78%);
+  background: radial-gradient(circle at calc(var(--candle-x, 30%) + var(--candle-shift)) var(--candle-y, 38%), rgba(var(--dark-rgb), 0) var(--candle-clear), rgba(var(--dark-rgb), var(--candle-dark)) 100%);
 }
+.p-table.phone { --candle-shift: var(--ph-candle-shift); --candle-clear: var(--ph-candle-clear); --candle-dark: var(--ph-candle-dark); }
 .p-candle::before {
   content: '';
   background: radial-gradient(circle at var(--candle-x, 30%) var(--candle-y, 38%), rgba(var(--candle-rgb), 0.11), rgba(var(--candle-rgb), 0.05) 28%, rgba(var(--candle-rgb), 0) 70%);
