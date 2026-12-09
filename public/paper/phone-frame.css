@@ -163,10 +163,10 @@ p.ph-error:empty { min-height: 0; }
    loss gets no sticker, and a torn slip under the tag says what happened. */
 .ph-won { gap: calc(16px * var(--u)); }
 .ph-mine { position: relative; flex: none; }
-.ph-mine.stuck { padding-bottom: calc(40px * var(--u)); }
+.ph-mine.stuck { padding-bottom: calc(52px * var(--u)); }
 .p-table.phone .ph-mine > p-tag { height: calc(70px * var(--u)); padding: 0 18px 0 34px; --hat: 0.86; font-size: max(var(--ph-floor), calc(24px * var(--u))); }
 .p-table.phone .ph-mine > p-tag > .name { margin-left: 12px; }
-.ph-stick { position: absolute; right: 8px; top: calc(44px * var(--u)); max-width: 78%; display: flex; justify-content: flex-end; }
+.ph-stick { position: absolute; right: 8px; top: calc(56px * var(--u)); max-width: 78%;   /* below the name line, on the tag's bottom edge */ display: flex; justify-content: flex-end; }
 .p-table.phone .ph-stick > p-sticker { height: calc(62px * var(--u)); padding: 0 20px; font: 700 calc(34px * var(--u))/1 var(--font-text); }
 .p-table.phone .ph-stick > p-sticker.ph-pts { height: calc(74px * var(--u)); padding: 0 24px; font-size: calc(48px * var(--u)); }
 .p-table.phone .ph-stick > p-sticker.ph-wordy { height: auto; min-height: calc(56px * var(--u)); padding: 9px 18px 10px; white-space: normal; text-align: center; font-size: max(var(--ph-floor), calc(24px * var(--u))); line-height: 1.15; }
