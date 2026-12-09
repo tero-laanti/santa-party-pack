@@ -16,7 +16,7 @@
   --tt-tag-h: 76px;
   --tt-overhang: 100px;    /* a done mission's sticker, past the end of its note */
   --tt-name: 48px;         /* names in the debrief */
-  --tt-gap: 40px;          /* between the columns of the debrief */
+  --tt-gap: 30px;          /* between the columns of the debrief */
   --tt-twine: 52px;        /* the twine runs on past the first tag's hole: it keeps inside the edge */
   --tt-big: 132px;         /* "The missions are live", in cut letters */
 }
@@ -46,14 +46,14 @@
    folded note. The heads are painted over them, each over the start of its column. */
 .tt-heads { position: absolute; left: calc(var(--tv-edge-x) + var(--tt-twine)); top: 150px; display: grid; grid-template-columns: calc(var(--tt-tag-w) + var(--tt-gap)) calc(var(--tt-tag-w) + var(--tt-gap)) auto; font-size: var(--tv-label); line-height: 1.1; color: var(--pale-soft); }
 .tt-heads > span { padding-left: 46px; }
-.tt-heads > span:last-child { padding-left: 34px; }
+.tt-heads > span:last-child { padding-left: 26px; }
 .tt-rows { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 210px; display: flex; flex-direction: column; gap: 22px; }
 .tt-row { display: flex; align-items: center; gap: var(--tt-gap); }
 .tt-pair { flex: none; gap: var(--tt-gap); margin-left: var(--tt-twine); }
 .tt-tag { width: var(--tt-tag-w); height: var(--tt-tag-h); padding: 0 24px 0 46px; --hat: 1.02; font-size: var(--tt-name); }
 .tt-gone { color: var(--ink-soft); }
 /* the word on its note, as long as the word; a done mission's sticker lies across its end */
-.tt-word { position: relative; flex: 0 1 auto; min-width: 0; display: flex; align-items: center; height: var(--tt-tag-h); padding: 0 34px; font-size: var(--tv-note); line-height: 1; white-space: nowrap;
+.tt-word { position: relative; flex: 0 1 auto; min-width: 0; display: flex; align-items: center; height: var(--tt-tag-h); padding: 0 26px; font-size: var(--tv-note); line-height: 1; white-space: nowrap;
   max-width: calc(var(--tv-w) - 2 * var(--tv-edge-x) - var(--tt-twine) - 2 * var(--tt-tag-w) - 2 * var(--tt-gap) - var(--tt-overhang)); }
 /* a long word on a narrow note is set smaller (data-fit), never cut */
 .tt-wt { flex: 1 1 auto; min-width: 0; overflow: hidden; padding: 0.06em 0 0; }
