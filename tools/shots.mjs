@@ -224,6 +224,9 @@ function inTv() {
     if (!again) S.arriving = S.coming();
     return { text, fit: S.fit('tv'), h: S.tv().h, left: S.left() };
   };
+  // The driver says so when a scene has its picture. whole: every piece was in.
+  // moving: it was taken while the scene moved. The NPCs wait for this, see inTvHold.
+  S.shot = (h, whole, moving) => { S.pic = { h, whole: !!whole, moving: !!moving, at: performance.now() }; return 'ok'; };
   // The driver asks, the game moves on, and only then does the driver's next call
   // arrive: a skip sent on old news would end the wait of a scene that has no
   // picture yet. (When a question closes, the game waits 700 ms and then shows the
@@ -253,24 +256,66 @@ function inTv() {
 }
 
 // The TV page: the NPCs wait until the test phone has answered, so its answer is
-// always the first one in, whatever the pictures of its screen took.
-function inTvHold(holdMs, quickMs) {
+// always the first one in, whatever the pictures of its screen took. They also wait
+// until the scene on the TV has its picture. Their answers close the question, and
+// the scene that was up while it was open would be gone before its picture: with a
+// question that goes to NPCs only, that took a quarter of a second.
+//   holdMs:  the longest an answer waits
+//   quickMs: how long an NPC still thinks when it is let go
+//   liveMs:  the longest the NPCs of a live view wait. A live view runs on the clock.
+function inTvHold(holdMs, quickMs, liveMs) {
   if (typeof botAnswer !== 'function' || typeof pending === 'undefined') return false; // eslint-disable-line no-undef
+  const S = window.__shots;
   const answer = botAnswer; // eslint-disable-line no-undef
   const timer = window.setTimeout;
   const held = [];
   const waiting = (job) => job.expect.some((q) => !q.bot && q.online && !job.answers.has(q.pid));
+  // Has the scene that is on the TV now got its picture, with every piece in? For a
+  // scene that never stands still: has one been taken since this NPC began to wait?
+  let scene; // what is on the TV now, read once a turn
+  const shown = (since) => {
+    if (!S || !S.tv) return true;
+    const pic = S.pic;
+    if (!pic || !pic.whole) return false;
+    if (pic.moving && pic.at > since) return true;
+    if (scene === undefined) scene = S.tv().h;
+    return pic.h === scene;
+  };
+  // An NPC thinks for one to five seconds before it answers. Here it has waited
+  // already, so its answer goes in at once, and in the order asked.
+  let passing = false;
+  const quick = (fn) => {
+    window.setTimeout = (f, ms, ...rest) => timer(f, Math.min(Number(ms) || 0, quickMs), ...rest);
+    passing = true;
+    try { fn(); } finally { passing = false; window.setTimeout = timer; }
+  };
   botAnswer = (job, p, view) => { held.push({ job, p, view, at: performance.now() }); }; // eslint-disable-line no-undef, no-global-assign
+  // A live view (the grab of Merge Conflict) starts its NPCs itself, and each of them
+  // acts at a moment of its own. They wait for the picture too and then act together,
+  // so the scene is the same one in every run. What they will do is worked out when
+  // the game asks, so the random numbers are drawn in the game's own order.
+  const live = typeof botLive === 'function' ? botLive : null; // eslint-disable-line no-undef
+  const heldLive = [];
+  if (live) {
+    botLive = (id, p, view, kind) => { // eslint-disable-line no-undef, no-global-assign
+      if (passing) live(id, p, view, kind);
+      else heldLive.push({ id, p, view, events: kind.live(view, p) || [], at: performance.now() });
+    };
+  }
   setInterval(() => {
+    scene = undefined;
     for (let i = 0; i < held.length;) {
       const h = held[i];
       if (h.job.done) { held.splice(i, 1); continue; }
-      if (waiting(h.job) && performance.now() - h.at < holdMs) { i++; continue; }
+      if ((waiting(h.job) || !shown(h.at)) && performance.now() - h.at < holdMs) { i++; continue; }
       held.splice(i, 1);
-      // An NPC thinks for one to five seconds before it answers. Here it has waited for
-      // the test phone already, so its answer goes in at once, and in the order asked.
-      window.setTimeout = (fn, ms, ...rest) => timer(fn, Math.min(Number(ms) || 0, quickMs), ...rest);
-      try { answer(h.job, h.p, h.view); } finally { window.setTimeout = timer; }
+      quick(() => answer(h.job, h.p, h.view));
+    }
+    for (let i = 0; i < heldLive.length;) {
+      const h = heldLive[i];
+      if (!shown(h.at) && performance.now() - h.at < liveMs) { i++; continue; }
+      heldLive.splice(i, 1);
+      quick(() => live(h.id, h.p, h.view, { live: () => h.events }));
     }
   }, 40);
   return true;
@@ -749,7 +794,7 @@ async function playGame(o, players) {
         if (typeof BOT_NAMES !== 'undefined' && Array.isArray(BOT_NAMES)) { BOT_NAMES.splice(0, BOT_NAMES.length, ...names.slice(1)); return names; } return [names[0]]; })()`);
       if (names.length < 2) run.notes.push({ page: 'tv', kind: 'names', text: 'The test players kept their own names: BOT_NAMES is not there to change.' });
     }
-    const held = await tv.ev(`(${inTvHold})(20000, 200)`);
+    const held = await tv.ev(`(${inTvHold})(20000, 200, 6000)`);
     run.hooks = { ...hooks, held };
     if (!hooks.pending || !hooks.naps) run.notes.push({ page: 'tv', kind: 'speed', text: 'tv.js does not show its waits (pending, naps), so nothing is skipped and the game plays at its own speed.' });
     const room = await tv.ev('Practice.state().room');
@@ -768,19 +813,25 @@ async function playGame(o, players) {
 
     // ---- pictures ----
     const label = (n, round) => `${String(n).padStart(4, '0')}-${slug(round)}.jpg`;
-    let tvShot = null; let tvShotAt = 0;
+    let tvShot = null; let tvShotAt = 0; let tvShotMoving = false;
     let tvLeft = 0; // the pieces that were still on their way in the last picture
     async function shootTv(round, extra = {}) {
       // A first frame starts any animation that waits for one. Then they get time to finish.
       await tv.jpeg(null, { quality: 5 }).catch(() => {});
       let look = null;
       // When the scene is replaced while it settles, the new one gets its time too.
+      // A second picture that finds another scene in its place is that scene's first.
+      let second = !!extra.staged;
       for (let pass = 0; pass < (extra.moving ? 1 : 3); pass++) {
         const was = await tv.ev('__shots.tv().h');
+        if (second && was !== tvShot) second = false;
         await tv.ev('__shots.settle(1600)', true);
-        look = await tv.ev(`__shots.look(${!!extra.staged})`);
+        look = await tv.ev(`__shots.look(${second})`);
         if (look.h === was) break;
+        second = false;
       }
+      const flags = { ...extra };
+      if (extra.staged && !second) delete flags.staged;
       const n = ++taken.tv;
       const name = label(n, round);
       const pic = await picture(tv, out, 'tv', name, look.fit, o.marks);
@@ -789,9 +840,11 @@ async function playGame(o, players) {
         await tv.jpeg(path.join(out, 'sofa', name), { quality: 80, clip: { x: 0, y: 0, width: 1920, height: 1080, scale: 0.375 } });
         pic.sofa = `sofa/${name}`;
       }
-      entries.push({ n, device: 'tv', round, t: secs(), text: look.text, ...pic, ...extra });
-      tvShot = look.h; tvShotAt = Date.now();
-      tvLeft = extra.staged ? 0 : look.left;
+      entries.push({ n, device: 'tv', round, t: secs(), text: look.text, ...pic, ...flags });
+      tvShot = look.h; tvShotAt = Date.now(); tvShotMoving = !!extra.moving;
+      tvLeft = second ? 0 : look.left;
+      // The NPCs have waited for this picture with their answers (see inTvHold).
+      await tv.ev(`__shots.shot(${JSON.stringify(look.h)}, ${tvLeft === 0 || !!extra.moving}, ${!!extra.moving})`);
     }
     const seenGeo = new Set(); const seenFit = new Set();
     // A phone screen gets its pictures when its layout is new, or fit-check finds something new on it.
@@ -926,8 +979,9 @@ async function playGame(o, players) {
       if (s.ask !== askId) { askId = s.ask; askAt = Date.now(); }
       // While a question is open, the hand answers only when the TV's scene has its
       // picture, with every piece in: its answer closes the question, and the scene
-      // with it. A TV that never stands still holds the hand for eight seconds at most.
-      const may = !s.ask || s.live !== 0 || (s.h === tvShot && !(tvLeft > 0)) || Date.now() - askAt > 8000;
+      // with it. A TV that never stands still gets its picture as it moves, and the
+      // hand goes on after that one, or after eight seconds at most.
+      const may = !s.ask || (s.h === tvShot && !(tvLeft > 0)) || (tvShotMoving && tvShotAt > askAt) || Date.now() - askAt > 8000;
       const shot = await phoneTick(name, may);
       if (o.hostScreens && !hostDone && s.phase === 'play' && !s.ask && !s.live) { hostDone = true; await hostScreens('play'); }
       if (s.ask && Date.now() - askAt > 34000) {
@@ -953,6 +1007,7 @@ async function playGame(o, players) {
           } else if (tvLeft > 0) {
             run.notes.push({ page: 'tv', kind: 'arriving', text: `Pieces were still on their way after 25 seconds in ${name}, so the scene went on without a last picture.`, round: roundNow, t: secs() });
             tvLeft = 0;
+            await tv.ev(`__shots.shot(${JSON.stringify(tvShot)}, true, false)`);
           }
           const did = await tv.ev(`__shots.skip(${JSON.stringify(tvShot)}, ${still}, ${still && hold})`);
           if (did in run.skips) run.skips[did]++;
