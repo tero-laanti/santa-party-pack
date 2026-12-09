@@ -1,256 +1,107 @@
-/* Merry Merge Conflict: presents under the tree, on the TV and on the phones. */
+/* Merry Merge Conflict in paper: the TV scenes (merge.js) and the phone's grab
+   (merge-phone.js). Sizes and colours come from public/paper/tokens.css, and the rules
+   card and the piles of tokens from the round kit (paper/round-kit.css). The few that
+   only this round has are the --mg- tokens below, and merge.js reads them with
+   Paper.num. Every class of its own starts with mg-. This file loads before paper.css,
+   so a rule that changes a part names an mg- class, which wins over its element rule. */
 
-/* ---------- Present colours: --c the paper, --r the ribbon ---------- */
-.merge-c0 { --c: #d62839; --r: #f2b632; }
-.merge-c1 { --c: #1f9d55; --r: #f6f1e7; }
-.merge-c2 { --c: #f2b632; --r: #d62839; }
-.merge-c3 { --c: #3a86ff; --r: #f6f1e7; }
-.merge-c4 { --c: #f6f1e7; --r: #d62839; }
-.merge-c5 { --c: #2ec4b6; --r: #d62839; }
-.merge-c6 { --c: #c9184a; --r: #f2b632; }
-.merge-c7 { --c: #f3722c; --r: #f6f1e7; }
-.merge-c8 { --c: #6ec6ff; --r: #1f9d55; }
-.merge-c9 { --c: #90be6d; --r: #d62839; }
-.merge-c10 { --c: #9b5de5; --r: #f6f1e7; }
-.merge-mystery { --c: #4b2a7b; --r: #f2b632; }
-.merge-sack { --c: #a8743f; --r: #6b4423; }
-.merge-krampus { --c: #1f1b26; --r: #d62839; }
-
-/* ---------- A present, drawn in CSS. It scales with --w. ---------- */
-.merge-gift { position: relative; display: flex; flex-direction: column; align-items: center; width: var(--w, 160px); rotate: var(--tilt, 0deg); }
-.merge-box { position: relative; flex: none; width: var(--w, 160px); height: calc(var(--w, 160px) * 1.02); }
-.merge-body, .merge-lid, .merge-bow { position: absolute; display: block; }
-.merge-body {
-  left: 7%; right: 7%; bottom: 0; height: 66%;
-  border-radius: calc(var(--w, 160px) * 0.05);
-  background: linear-gradient(90deg, transparent 42%, var(--r) 42% 58%, transparent 58%), var(--c);
-  box-shadow: inset 0 calc(var(--w, 160px) * -0.05) 0 rgba(0, 0, 0, 0.16), 0 max(3px, calc(var(--w, 160px) * 0.035)) 0 var(--shadow);
-}
-.merge-lid {
-  z-index: 1; left: 0; right: 0; top: 18%; height: 18%;
-  border-radius: calc(var(--w, 160px) * 0.05);
-  background: linear-gradient(90deg, transparent 42%, var(--r) 42% 58%, transparent 58%), var(--c);
-  box-shadow: inset 0 calc(var(--w, 160px) * -0.04) 0 rgba(0, 0, 0, 0.22), 0 max(2px, calc(var(--w, 160px) * 0.025)) 0 rgba(0, 0, 0, 0.2);
-}
-.merge-bow { z-index: 2; left: 29%; width: 42%; top: 0; height: 20%; }
-.merge-bow::before, .merge-bow::after {
-  content: ''; position: absolute; bottom: -8%; width: 52%; height: 100%;
-  border: calc(var(--w, 160px) * 0.045) solid var(--r); border-radius: 50%;
-}
-.merge-bow::before { left: 0; transform: rotate(-22deg); }
-.merge-bow::after { right: 0; transform: rotate(22deg); }
-.merge-icon {
-  position: absolute; z-index: 2; left: 0; right: 0; bottom: 14%;
-  text-align: center; font: 700 calc(var(--w, 160px) * 0.36) / 1 var(--font-ui);
-  color: var(--gold); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+:root {
+  --mg-present: 200px;     /* the widest a present's slot gets: fewer presents are no bigger */
+  --mg-gap: 34px;          /* the least room between two slots */
+  --mg-floor: 680px;       /* the presents stand on this line, their price tags under it */
+  --mg-sink: 0.62;         /* the lowest token of a pile lies this much of a token over its present's top */
+  --mg-price: 40px;        /* the words on a price tag */
+  --mg-price-pad: 58px;    /* a price tag beyond its words: the hole end and the other end */
+  --mg-line-gap: 92px;     /* from the presents' line to the reveal's line, and to the note */
+  --mg-line-least: 38px;   /* a long reveal line is set smaller, down to this, to stay on two lines */
+  --mg-news: 52px;         /* what is new, on the strip */
+  --mg-news-least: 40px;
+  --mg-tags-gap: 192px;    /* from the presents' line to the first row of name tags */
+  --mg-tags-pitch: 84px;   /* one row of name tags to the next */
 }
 
-/* The specials: a ? box, a sack with a rope, and a dark box with horns. */
-.merge-mystery .merge-body, .merge-krampus .merge-body { background: var(--c); }
-.merge-sack .merge-lid { display: none; }
-.merge-sack .merge-body { left: 9%; right: 9%; height: 80%; border-radius: 40% 40% 24% 24% / 46% 46% 22% 22%; background: var(--c); }
-.merge-sack .merge-bow { left: 33%; width: 34%; top: 17%; height: 8%; border-radius: 8px; background: var(--r); }
-.merge-sack .merge-bow::before, .merge-sack .merge-bow::after { display: none; }
-.merge-krampus .merge-lid::before, .merge-krampus .merge-lid::after {
-  content: ''; position: absolute; top: -90%; width: 14%; height: 95%;
-  background: #e6dfd0; clip-path: polygon(0 100%, 100% 100%, 55% 0);
-}
-.merge-krampus .merge-lid::before { left: 6%; transform: rotate(-14deg); }
-.merge-krampus .merge-lid::after { right: 6%; transform: rotate(14deg); }
+/* A cut-out of this round (merge-phone.js) is a piece like any other. */
+mg-cut { display: block; position: relative; z-index: 0; box-sizing: border-box; }
 
-/* Name tags and results under the presents. */
-.merge-tag {
-  position: relative; z-index: 1; margin-top: 12px; padding: 2px 14px;
-  border-radius: 8px; background: var(--snow); color: var(--ink);
-  font: 600 max(30px, calc(var(--w, 160px) * 0.2)) / 1.2 var(--font-ui);
-  white-space: nowrap; box-shadow: 0 4px 0 var(--shadow);
-}
-.merge-final .merge-tag { background: var(--gold); }
-.merge-mark {
-  margin-top: 10px; padding: 2px 10px; border-radius: 999px;
-  background: rgba(246, 241, 231, 0.18); color: var(--snow);
-  font: 600 30px / 1.2 var(--font-ui); white-space: nowrap;
-}
-.merge-win .merge-mark { background: var(--green); }
-.merge-rip .merge-mark { background: var(--red); }
-.merge-push .merge-mark { background: var(--gold); color: var(--ink); }
-.merge-now .merge-mark { animation: merge-pop 0.3s 0.3s ease-out backwards; }
+/* ---------- TV: the rules card ---------- */
+.mg-rules .kit-steps { top: 300px; }
+/* on the right, a present that is yours and one that tore */
+.mg-demo { position: absolute; right: 100px; top: 360px; width: 700px; height: 470px; }
+.mg-demo-one, .mg-demo-two { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; }
+.mg-demo-one { left: 0; width: 280px; }
+.mg-demo-two { left: 340px; width: 360px; }
+.mg-demo-toks { display: flex; gap: 10px; }
+.mg-demo-box { position: relative; margin-top: -14px; }
+.mg-demo-one .mg-demo-box { width: 210px; }
+.mg-demo-one .mg-demo-box > mg-cut { width: 100%; }
+.mg-demo-two .mg-demo-box { width: 270px; aspect-ratio: 120 / 80; }
+.mg-demo-two .mg-demo-box > mg-cut { position: absolute; left: 0; top: 0; width: 100%; }
+.mg-demo-win { position: absolute; left: 0; right: 0; bottom: 16%; width: max-content; margin: 0 auto; }
+.mg-demo-stamp { margin-top: 40px; }
 
-/* The baubles of whoever grabbed it, piled on top. */
-.merge-pile {
-  position: absolute; z-index: 3; left: -8%; right: -8%; bottom: 100%;
-  display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 4px; padding-bottom: 4px;
-}
-.merge-pile .bauble { font-size: max(34px, calc(var(--w, 160px) * 0.28)); }
-.merge-now .merge-pile .bauble { animation: merge-drop 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
-.merge-now .merge-pile .bauble:nth-child(2) { animation-delay: 0.07s; }
-.merge-now .merge-pile .bauble:nth-child(3) { animation-delay: 0.14s; }
-.merge-now .merge-pile .bauble:nth-child(4) { animation-delay: 0.21s; }
-.merge-now .merge-pile .bauble:nth-child(n+5) { animation-delay: 0.28s; }
+/* ---------- TV: the final grab ---------- */
+.mg-final-body { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; padding-bottom: 40px; }
+.mg-final-word { font-size: 200px; }
+.mg-final-say { font-size: var(--tv-question); line-height: 1.15; }
 
-/* Grabbed alone: the lid and bow fly off, and it glows. */
-.merge-win .merge-pile { bottom: 60%; }
-.merge-win .merge-body { box-shadow: 0 0 0 5px var(--gold), 0 0 44px rgba(242, 182, 50, 0.85), 0 6px 0 var(--shadow); }
-.merge-win .merge-lid, .merge-win .merge-bow { opacity: 0; transform: translate(40%, -130%) rotate(28deg); }
-.merge-win.merge-now .merge-lid, .merge-win.merge-now .merge-bow { animation: merge-off 0.6s 0.25s ease-in both; }
+/* ---------- TV: a grab ---------- */
+/* What is new lies on a torn birch strip across the top, as a Census question does. */
+.mg-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
+.mg-strip { align-self: stretch; display: flex; align-items: center; gap: 40px; min-height: 108px; padding: 14px 34px 14px 46px; font-size: var(--mg-news); line-height: 1.2; }
+.mg-st { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+/* The end of the strip keeps room for the stamp of a conflict or a force push, lying in one
+   place, out of sight until one of them comes down. */
+.mg-stamps { flex: none; display: grid; justify-items: end; align-items: center; min-width: 420px; }
+.mg-stamps > p-stamp { grid-area: 1 / 1; }
 
-/* Two or more: it shakes, cracks and loses its lid. */
-.merge-rip .merge-body, .merge-rip .merge-lid, .merge-rip .merge-bow { filter: saturate(0.7) brightness(0.85); }
-.merge-rip .merge-lid { transform: translate(-10%, -40%) rotate(-16deg); }
-.merge-rip .merge-bow { transform: translate(30%, -70%) rotate(30deg); }
-.merge-rip .merge-body::after, .merge-demo-two .merge-body::after {
-  content: ''; position: absolute; top: -4%; bottom: -2%; left: 38%; width: 24%;
-  background: var(--night);
-  clip-path: polygon(30% 0, 70% 0, 45% 20%, 80% 38%, 42% 58%, 76% 78%, 52% 100%, 22% 100%, 46% 78%, 10% 58%, 50% 38%, 14% 20%);
-}
-.merge-rip.merge-now .merge-box, .merge-push.merge-now .merge-box { animation: merge-shake 0.2s ease-in-out 3; }
-.merge-rip.merge-now .merge-lid, .merge-rip.merge-now .merge-bow { animation: merge-knock 0.4s 0.4s ease-out backwards; }
-.merge-rip.merge-now .merge-body::after { transform-origin: top; animation: merge-crack 0.3s 0.45s ease-out backwards; }
-.merge-stamp {
-  position: absolute; z-index: 5; left: 50%; top: calc(var(--w, 160px) * 0.5);
-  transform: translate(-50%, -50%) rotate(-12deg);
-  padding: 6px 14px; border: 5px solid var(--red); border-radius: 10px;
-  background: rgba(246, 241, 231, 0.95); color: var(--red);
-  font: 700 max(30px, calc(var(--w, 160px) * 0.17)) / 1.02 var(--font-ui);
-  letter-spacing: 1px; text-align: center; white-space: nowrap;
-  box-shadow: 0 6px 0 var(--shadow);
-  animation: merge-slam 0.35s 0.45s cubic-bezier(0.2, 1.4, 0.5, 1) backwards;
-}
-.merge-push .merge-stamp { border-color: var(--gold-2); background: var(--gold); color: var(--ink); }
-.merge-push .merge-body { box-shadow: 0 0 0 5px var(--red), 0 0 44px rgba(214, 40, 57, 0.8), 0 6px 0 var(--shadow); }
+/* The presents stand on --mg-floor, each with its price tag under it. merge.js places them. */
+.mg-slot { position: absolute; display: flex; flex-direction: column; align-items: center; }
+.mg-box { position: relative; flex: none; }
+.mg-box > mg-cut { position: absolute; left: 0; top: 0; width: 100%; }
+.mg-price { width: auto; height: 58px; margin-top: 12px; padding: 0 18px 0 40px; font-size: var(--mg-price); }
+/* a sticker lies across the lower part of its present; what the ? box held lies in front of it */
+.mg-box > p-sticker { position: absolute; left: 0; right: 0; bottom: 10%; width: max-content; margin: 0 auto; z-index: 2; }
+.mg-box > .mg-content { position: absolute; z-index: 1; }
+/* nobody grabbed it, or the sack stayed shut: toned down */
+.mg-none .mg-whole, .mg-none .mg-price { opacity: 0.42; }
 
-/* Nobody wanted it, the sack had no quorum, or the ? box was a dud: grey and sad. */
-.merge-none :is(.merge-body, .merge-lid, .merge-bow, .merge-icon),
-.merge-shut :is(.merge-body, .merge-lid, .merge-bow, .merge-icon),
-.merge-dud :is(.merge-body, .merge-lid, .merge-bow, .merge-icon) { filter: grayscale(0.85) brightness(0.6); }
-.merge-none .merge-box { transform: translateY(4%) scaleY(0.95); transform-origin: bottom; }
-.merge-none.merge-now .merge-box { animation: merge-slump 0.7s ease-out backwards; }
-.merge-none .merge-tag { opacity: 0.7; }
+/* What just happened, painted under the presents. */
+.mg-line { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); font-size: var(--tv-note); line-height: 1.15; text-align: center; }
+.mg-lt { display: block; text-wrap: balance; }
+/* who has grabbed, where the frame's foot says who is in: its words and its row of tokens */
+.mg-count { position: absolute; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
+.mg-who { position: absolute; left: 0; right: 0; justify-content: center; gap: var(--f-gap, 46px); }
+.mg-who p-token { --hat: 1.22; }
 
-/* The last one waits for its drumroll. */
-.merge-drum .merge-box { animation: merge-wobble 0.16s ease-in-out infinite alternate; }
-/* The presents arrive one after another. */
-.merge-in { animation: merge-rise 0.5s ease-out backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+/* The pieces of the reveal, cut out of sight while the room grabs. merge.js puts each one
+   where it lands. */
+.mg-later { position: absolute; inset: 0; pointer-events: none; }
+.mg-later > * { position: absolute; left: 0; top: 0; }
+/* the head tonttu's note, what the conflicts have cost, where the line was */
+.mg-note { padding: 12px 30px 14px; font-size: var(--tv-note); line-height: 1.2; white-space: nowrap; }
+/* who scored: a name tag with the points stuck beside it */
+.mg-later > p-tag.mg-res { position: absolute; }
+.mg-more { font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
 
-/* ---------- The TV scene ---------- */
-.merge, .merge-big, .merge-rules { --merge-plus: #5fd38d; --merge-minus: #ff7a7a; }
-.merge { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
-.merge-head { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-.merge-num { font: 600 44px / 1.1 var(--font-ui); color: var(--gold); }
-.merge-final .merge-num { font-size: 56px; text-shadow: 0 5px 0 var(--shadow); }
-.merge-news { max-width: 1700px; font-size: 36px; line-height: 1.25; color: var(--snow); }
-.merge-news b { color: var(--gold); }
-.merge-yard { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
-.merge-tree { position: absolute; z-index: 0; left: 50%; bottom: 60px; height: min(96%, 520px); width: auto; aspect-ratio: 600 / 560; transform: translateX(-50%); }
-.merge-star { animation: merge-twinkle 1.6s ease-in-out infinite alternate; }
-.merge-gifts { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; gap: var(--gap, 24px); }
-.merge-foot { flex: none; min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-.merge-crew { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.merge-crew .bauble { font-size: 58px; opacity: 0.28; transition: opacity 0.2s, transform 0.2s; }
-.merge-crew .bauble.merge-on { opacity: 1; transform: translateY(-8px); }
-.merge-count { font-size: 36px; color: var(--snow); }
-.merge-count b { font-size: 48px; color: var(--gold); }
-.merge-line { max-width: 1700px; padding: 14px 32px; font-size: 38px; line-height: 1.3; text-align: center; animation: merge-pop 0.3s ease-out backwards; }
-.merge-line .bauble { font-size: 46px; vertical-align: -0.2em; margin-right: 6px; }
-.merge-git { margin-right: 0.5em; font: 700 0.8em ui-monospace, Menlo, Consolas, monospace; color: var(--red); white-space: nowrap; }
-.merge-plus { color: var(--merge-plus, #5fd38d); }
-.merge-minus { color: var(--merge-minus, #ff7a7a); }
-.merge-line .merge-plus { color: var(--green); }
-.merge-line .merge-minus { color: var(--red); }
+/* ---------- TV: the end ---------- */
+.mg-end-body { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 190px; bottom: var(--tv-edge-y); display: flex; flex-direction: column; align-items: flex-start; gap: 44px; }
+.mg-best { margin-left: 50px; gap: 26px; }
+.mg-total { margin-left: 8px; font-size: var(--tv-question); line-height: 1.15; }
+.mg-endnote { padding: 18px 40px 20px; font-size: var(--tv-note); line-height: 1.2; }
 
-/* Who scored in this grab. */
-.merge-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 14px; }
-.merge-chip {
-  display: inline-flex; align-items: center; gap: 10px; padding: 5px 18px 5px 8px;
-  border-radius: 999px; background: var(--snow); color: var(--ink);
-  font: 600 30px / 1.2 var(--font-ui); box-shadow: 0 5px 0 var(--shadow);
-  animation: merge-pop 0.3s ease-out backwards;
-}
-.merge-chip .bauble { font-size: 40px; }
-/* Five chips of this width fit in a row, so nine or ten chips stay in two rows. */
-.merge-who { min-width: 0; max-width: 192px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
-.merge-few .merge-who { max-width: 270px; }
-.merge-chip > b { color: var(--green); }
-.merge-chip.merge-neg > b { color: var(--red); }
-.merge-chip.merge-more { padding: 5px 20px; color: var(--ink-2); }
+/* too few to play */
+.mg-few-say { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 440px; text-align: center; font-size: var(--tv-question); line-height: 1.15; }
 
-/* The final grab's title, and the end of the round. */
-.merge-bonus { font: 600 72px / 1.1 var(--font-ui); color: var(--snow); animation: merge-pop 0.4s 0.2s ease-out backwards; }
-.merge-best { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 24px; max-width: 1700px; }
-.merge-best .merge-chip { font-size: 46px; padding: 10px 28px 10px 12px; }
-.merge-best .merge-chip .bauble { font-size: 70px; }
-.merge-best .merge-who { max-width: 520px; }
-.merge-total { font-size: 48px; color: var(--snow); }
-.merge-total b { font-size: 64px; color: var(--merge-minus); }
-
-/* The rules, with a little demo that loops. */
-.merge-rules .card.rules { gap: 16px; padding: 34px 48px; font-size: 40px; }
-.merge-demo { display: flex; align-items: flex-end; justify-content: center; gap: 140px; padding-top: 70px; }
-.merge-demo > div { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.merge-demo .merge-gift { --w: 110px; }
-.merge-demo-say { font-size: 36px; color: var(--snow); }
-.merge-demo .merge-pile .bauble { animation: merge-demo-drop 4s ease-out infinite; }
-.merge-demo .merge-pile .bauble + .bauble { animation-delay: 0.12s; }
-.merge-demo-one .merge-lid, .merge-demo-one .merge-bow { animation: merge-demo-off 4s ease-in infinite; }
-.merge-demo-one .merge-body { animation: merge-demo-glow 4s infinite; }
-.merge-demo-two .merge-box { animation: merge-demo-shake 4s ease-in-out infinite; }
-.merge-demo-two .merge-body::after { animation: merge-demo-crack 4s infinite; }
-
-@keyframes merge-rise { from { transform: translateY(80px); opacity: 0; } }
-@keyframes merge-pop { from { transform: scale(0.6); opacity: 0; } }
-@keyframes merge-drop { from { transform: translateY(-180px); opacity: 0; } }
-@keyframes merge-off { from { transform: none; opacity: 1; } to { transform: translate(40%, -130%) rotate(28deg); opacity: 0; } }
-@keyframes merge-knock { from { transform: none; } }
-@keyframes merge-crack { from { transform: scaleY(0); } }
-@keyframes merge-shake { 25% { transform: translateX(-10px) rotate(-3deg); } 75% { transform: translateX(10px) rotate(3deg); } }
-@keyframes merge-slam { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.6); opacity: 0; } }
-@keyframes merge-slump { from { transform: none; } }
-@keyframes merge-wobble { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
-@keyframes merge-twinkle { to { opacity: 0.45; } }
-@keyframes merge-demo-drop { 0%, 6% { transform: translateY(-140px); opacity: 0; } 22%, 92% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
-@keyframes merge-demo-off { 0%, 34% { transform: none; opacity: 1; } 48%, 90% { transform: translate(40%, -130%) rotate(28deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
-@keyframes merge-demo-glow {
-  0%, 38%, 96%, 100% { box-shadow: 0 6px 0 var(--shadow); }
-  48%, 90% { box-shadow: 0 0 0 5px var(--gold), 0 0 40px rgba(242, 182, 50, 0.85), 0 6px 0 var(--shadow); }
-}
-@keyframes merge-demo-shake {
-  0%, 34% { transform: none; }
-  38% { transform: translateX(-10px) rotate(-4deg); }
-  42% { transform: translateX(10px) rotate(4deg); }
-  46% { transform: translateX(-8px) rotate(-3deg); }
-  50%, 100% { transform: none; }
-}
-@keyframes merge-demo-crack { 0%, 48% { opacity: 0; } 54%, 92% { opacity: 1; } 100% { opacity: 0; } }
-
-/* ---------- The phone: big picture buttons ---------- */
-.phone .merge-ph-peek {
-  padding: 10px 14px; border-radius: 14px; background: var(--gold); color: var(--ink);
-  font-size: 17px; font-weight: 600; text-align: center; box-shadow: 0 4px 0 var(--gold-2);
-}
-.phone .merge-ph-rule { text-align: center; color: var(--snow-2); font-size: 15px; line-height: 1.35; }
-.phone .merge-ph-res {
-  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 14px;
-  border-radius: 16px; background: var(--snow); color: var(--ink); text-align: center;
-  box-shadow: 0 5px 0 var(--shadow); overflow-wrap: anywhere;
-}
-.phone .merge-ph-res b { font-size: 30px; line-height: 1.1; color: var(--ink-2); }
-.phone .merge-ph-res.merge-ph-up { background: var(--gold); box-shadow: 0 5px 0 var(--gold-2); }
-.phone .merge-ph-res.merge-ph-up b { color: var(--ink); }
-.phone .merge-ph-res.merge-ph-down { background: var(--ink); color: var(--snow); box-shadow: inset 0 0 0 3px var(--red), 0 5px 0 var(--shadow); }
-.phone .merge-ph-res.merge-ph-down b { color: #ff8f8f; }
-.phone .merge-ph-res span { font-size: 16px; line-height: 1.35; }
-.phone .merge-ph-grid { display: grid; gap: 10px; }
-.phone .merge-ph-tile {
-  --w: 56px; position: relative; min-width: 0; min-height: 104px;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px;
-  padding: 12px 4px 8px; border: 0; border-radius: 16px;
-  background: rgba(246, 241, 231, 0.1); color: var(--snow);
-  font: 600 19px var(--font-ui); touch-action: manipulation; cursor: pointer;
-}
-.phone .merge-ph-tile:active { transform: translateY(2px); }
-.phone .merge-ph-tile.merge-ph-mine { background: rgba(242, 182, 50, 0.28); box-shadow: 0 0 0 4px var(--gold); }
-.phone .merge-ph-tile:disabled { opacity: 0.5; cursor: default; }
-.phone .merge-ph-tile.merge-ph-mine:disabled { opacity: 1; }
-.phone .merge-ph-tile > .bauble { position: absolute; z-index: 4; top: 6px; right: 6px; font-size: 30px; }
-.phone .merge-ph-val { white-space: nowrap; }
-.phone .merge-ph-status { min-height: 22px; text-align: center; color: var(--snow); font-size: 16px; line-height: 1.35; }
+/* ---------- Phone: the grab ---------- */
+/* paper-lint: phone */
+/* the presents, each on a birch key with its price under it, as many rows as they need */
+.mg-grid { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); gap: calc(10px * var(--u)); padding: calc(4px * var(--u)) 2px; }
+.mg-grid > .ph-btn { min-width: 0; min-height: 0; height: 100%; }
+.mg-grid > .ph-btn > p-key { width: 100%; height: 100%; min-height: 48px; grid-template-rows: minmax(0, 1fr) auto; row-gap: 2px; padding: 6px 4px 8px; }
+.mg-grid mg-cut { align-self: end; }
+.mg-plab { font-size: max(var(--ph-floor), calc(20px * var(--u))); line-height: 1.1; }
+.mg-peek { flex: none; padding: 10px 16px 12px; font-size: var(--body); line-height: 1.3; }
+.mg-rule { text-wrap: balance; }
+.mg-status { text-align: center; min-height: 2.7em; }
+/* the bell in place of the clock, once it has rung */
+.ph-meta mg-cut.mg-bell { flex: none; width: calc(40px * var(--u)); }
