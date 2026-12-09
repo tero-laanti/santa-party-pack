@@ -10,8 +10,16 @@
   --ml-brown: #8a5a2b;     /* a brown cat, the teddy bears */
   --ml-reveal: 0.9;        /* the picture in the reveal, against its size while it was shown */
   --ml-who-pitch: 140px;   /* one row of tokens under the answers, hats and all */
-  --ml-dim: 0.62;
-  --ml-tag-w: 820px;       /* a tag of the memory dump */          /* how far the reveal tones down everything but the answer */
+  --ml-dim: 0.48;          /* how bright the reveal leaves everything but the answer */
+  --ml-tag-w: 820px;       /* a tag of the memory dump */
+  /* The craft papers of the pictures: the colours a question asks about, kept apart from the
+     players' hat colours, which are for hats on the table only. */
+  --ml-green: #5f8c46;
+  --ml-blue: #4f83b3;
+  --ml-purple: #7a5ea6;
+  --ml-yellow: #e3c14e;
+  --ml-orange: #d0702e;
+  --ml-pink: #d4889f;
 }
 
 /* ---------- TV: a picture ---------- */
@@ -61,17 +69,17 @@ ml-cut { display: block; position: absolute; z-index: 0; box-sizing: border-box;
 /* The picture again on the right, a little smaller, its answer lit. */
 .ml-slot { position: absolute; left: 747px; top: 300px; width: 1232px; height: 704px; transform: scale(var(--ml-reveal)); transform-origin: 0 0; pointer-events: none; }
 .ml-over { position: absolute; inset: 0; }
-.ml-dim { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ml-dim path { fill: var(--night); opacity: var(--ml-dim); }
+/* everything but the answer, toned down piece by piece: the table between them stays the table */
+.ml-pic.ml-lit > .ml-off { filter: brightness(var(--ml-dim)) saturate(0.7); }
 .ml-mark { position: absolute; height: 56px; padding: 0 16px; font-size: 42px; }
-/* a question about something that was never there: the slip with the stamp, in the middle */
-.ml-trick { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+/* a question about something that was never there: the slip with the stamp */
+.ml-trick { position: absolute; transform: translate(-50%, -50%); }   /* memory.js sets where: clear of what the question was about */
 
 /* ---------- TV: the memory dump ---------- */
 /* Tags wider than the scoreboard's: a 16-letter name and "9 of 9" on one tag. */
 .ml-heap { position: absolute; left: var(--tv-edge-x); top: 160px; display: flex; gap: 40px; }
 .ml-heap p-cord { gap: 14px; }
-.ml-heap p-tag { width: var(--ml-tag-w); }
+.ml-heap p-tag, .ml-heap p-tag.large { width: var(--ml-tag-w); }
 .ml-dump.two .ml-heap { top: 150px; }
 .ml-dump.two .ml-heap p-cord { gap: 4px; }
 /* the head tonttu's note: who remembered the most. On the right of one cord, under two. */
