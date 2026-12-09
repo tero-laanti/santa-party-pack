@@ -147,7 +147,9 @@ function cutTitle(text, cls = '') {
   if (!t) return null;
   const words = t.split(/\s+/);
   const longest = Math.max(...words.map((w) => Array.from(w).length));
-  if (t.length > 26 || longest > 16) return el('h1', { class: `ph-title p-paint ${cls}`.trim(), text: t });
+  // A word of wide letters (sixteen W's) is measured: cut at 30 px it must fit a 360 px phone.
+  const wide = paper && Paper.textWidth && words.some((w) => Paper.textWidth(w, 30, Paper.token('--font-cut'), 900) > 312);
+  if (t.length > 26 || longest > 16 || wide) return el('h1', { class: `ph-title p-paint ${cls}`.trim(), text: t });
   const size = longest > 12 ? 'small' : longest > 10 ? 'mid' : '';
   const h = el('h1', { class: `ph-cut ${cls} ${size}`.replace(/\s+/g, ' ').trim(), 'aria-label': t });
   words.forEach((w, i) => { if (i) h.append(' '); h.append(el('p-word', { seed: 600 + i * 7 + t.length }, w)); });
