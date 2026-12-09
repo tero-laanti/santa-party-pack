@@ -7,19 +7,23 @@
    Tero and Timo share a first letter, as Aino and Anna-Kaisa M do, and
    Pirkko-Liisa and Päivi, so each of them shows two letters.
 
-   The six digits cut each elf: trousers, star, buttons, beard, bobble hat,
-   snow brim.
+   The seven figures are what each player answered in the lobby, one a question
+   (doll.js): hat pattern, brim, hat shape, front, chest, face, outfit. Between
+   them they give every answer, and every pair of parts that has to fit together:
+   a scarf under a beard or a moustache, glasses under a brim pulled down, a
+   hoodie with buttons, a belt and a cut, and a nightcap with stripes or a patch.
+   Pirkko-Liisa and Päivi gave the same answers: the hash collision in the lobby.
 
    FakePlayers.take(8), take(12) or take(16) gives that many players and tells
    the parts about them. take(12, 2): the last two have joined but not answered
-   yet, so their elves are still plain. Needs: paper.js. */
+   yet, so their tonttus are still plain. Needs: paper.js. */
 const FakePlayers = (() => {
   'use strict';
   const ROWS = [
-    ['Aino', '000001'], ['Anna-Kaisa M', '010010'], ['Wilhelmiina Mäki', '001000'], ['Tero', '111100'],
-    ['Timo', '100111'], ['Pirkko-Liisa', '011010'], ['Vilhelmiinaliisa', '110011'], ['Päivi', '011001'],
-    ['Riitta-Liisa', '000011'], ['Yrjö', '011001'], ['Eeva-Kaarina', '010001'], ['Marja-Terttu', '000110'],
-    ['Åke', '111011'], ['Kristiina', '001010'], ['Sebastian', '101101'], ['Olli', '100000'],
+    ['Aino', '1100010'], ['Anna-Kaisa M', '0012101'], ['Wilhelmiina Mäki', '2121210'], ['Tero', '0212021'],
+    ['Timo', '1001102'], ['Pirkko-Liisa', '2220212'], ['Vilhelmiinaliisa', '1122010'], ['Päivi', '2220212'],
+    ['Riitta-Liisa', '2002220'], ['Yrjö', '0101002'], ['Eeva-Kaarina', '1200110'], ['Marja-Terttu', '2111022'],
+    ['Åke', '1010201'], ['Kristiina', '0021110'], ['Sebastian', '1212201'], ['Olli', '2000002'],
   ];
 
   /* The letters on each player's token. One letter, unless two players share it: then a name
@@ -51,14 +55,14 @@ const FakePlayers = (() => {
     return out;
   }
 
-  // Each player as the game would hand it over: an id, a name, a seat and the six digits.
-  const all = ROWS.map(([name, bits], i) => ({ pid: String(i + 1), n: i + 1, seat: i, name, bits }));
+  // Each player as the game would hand it over: an id, a name, a seat and the answers.
+  const all = ROWS.map(([name, answers], i) => ({ pid: String(i + 1), n: i + 1, seat: i, name, answers }));
 
   /* The first `count` players, with the letters that tell those players apart. */
   let playing = [];
   function take(count = 16, still = 0) {
     const n = Math.max(1, Math.min(16, count));
-    const list = all.slice(0, n).map((p, i) => ({ ...p, bits: i >= n - still ? '' : p.bits }));
+    const list = all.slice(0, n).map((p, i) => ({ ...p, answers: i >= n - still ? null : p.answers }));
     const letters = lettersFor(list);
     for (const p of list) p.letters = letters.get(p.pid);
     playing = [...Paper.setPlayers(list).values()];
