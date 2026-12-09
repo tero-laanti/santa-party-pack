@@ -1,0 +1,24 @@
+/* Chimney Whispers: the replay of a chain and the list of chains on the TV. */
+
+.strip { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+.strip { --w: 290px; }
+.link { width: var(--w); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.link.new { animation: pop 0.35s ease-out; }
+.link canvas { width: var(--w); height: var(--w); }
+.link .say { width: 100%; padding: 20px; font-size: 38px; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.credit { font-size: 30px; line-height: 1.15; color: var(--snow); }
+.arrow { font-size: 60px; color: var(--gold); }
+.chains { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 12px 22px; width: 100%; }
+.chains .card { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px 20px; font-size: 36px; font-weight: 500; text-align: left; animation: pop 0.35s ease-out backwards; }
+.chains .n, .chains .v { flex: none; min-width: 48px; height: 48px; padding: 0 12px; border-radius: 999px; color: var(--snow); font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.chains .n { background: var(--night-2); }
+.chains .v { margin-left: auto; background: var(--green); }
+.chains .card.win { background: var(--gold); }
+.chains .ends { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chains .ends > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.chains .ends > span:first-child { font-size: 30px; color: var(--ink-2); }
+/* Thirteen or more: both lines at the floor of 30 px, so the start is told from the end by its weight and colour. */
+.chains.many { gap: 10px 22px; }
+.chains.many .card { padding: 5px 16px; font-size: 30px; line-height: 1.14; }
+.chains.many .ends > span:first-child { font-weight: 400; }
+.chains.many .ends > span:last-child { font-weight: 600; }
