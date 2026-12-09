@@ -147,10 +147,10 @@
     // During a break the host asked for, Skip carries on, as on the host's phone.
     setText($('#now'), s.paused ? 'Break' : s.round || (s.phase === 'final' ? 'Final scores' : 'Mission debrief'));
     setText($('#skip .pr-lab'), s.paused ? 'Carry on' : 'Skip');
-    // The final board stays until Back to lobby, as on the host's phone.
+    // The final board stays until Return to lobby, as on the host's phone.
     show($('#skip'), s.phase !== 'final');
     show($('#end'), s.phase !== 'final');
-    // Back to lobby once the winners and the awards are up, and pressable a second later.
+    // Return to lobby once the winners and the awards are up, and pressable a second later.
     const back = s.phase === 'final' && !!s.done;
     if (back && $('#back').hidden) {
       setOff($('#back'), true);

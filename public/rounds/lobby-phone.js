@@ -48,6 +48,8 @@ VIEWS.deck = (view) => {
 
 // The question to show, or -1 when your tonttu is done.
 const nextQuestion = () => (deck.change >= 0 ? deck.change : deckAnswers.findIndex((x) => x === null));
+// Your tonttu is done, and you aren't changing it. The host's strip offers the rounds then.
+const deckDone = () => !!deckAnswers && nextQuestion() < 0;
 
 function deckScreen() {
   const i = nextQuestion();
@@ -55,6 +57,7 @@ function deckScreen() {
   const root = el('div', { class: `ph-screen ph-deck${i < 0 ? ' done' : ''}` }, box, ...(i < 0 ? doneParts() : questionParts(i)));
   paperScreen(root, { after: () => fitElf(box, 150) });
   if (i < 0) showRadar(false);
+  showStart();
 }
 
 // One question: where it is in the seven, the question on a torn strip, and three keys.
@@ -105,6 +108,7 @@ function nextOne() {
   // a snip that would now lie on the question falls off the table
   deck.snips = deck.snips.filter((s) => { if (s.isConnected && !(s.land > box.clientHeight - 2)) return true; s.remove(); return false; });
   if (i < 0) showRadar(false);
+  showStart();
   // The new pieces drop in one step apart: the question first, then its keys.
   if (paper && moving()) {
     painted().then(() => {
@@ -160,7 +164,7 @@ function doneParts() {
     el('p-sheet', { class: 'ph-done', tilt: '-0.6', seed: '760' },
       el('p', { text: 'Your tonttu is on the TV.' }),
       el('p', { class: 'ph-radar', role: 'status' })),
-    paint('p', 'ph-text ph-center', host ? 'Tap Start below when everyone is in.' : 'The host starts the game when everyone is in.'),
+    paint('p', 'ph-text ph-center', host ? 'Pick the rounds below when everyone is in.' : 'The host starts the game when everyone is in.'),
     el('div', { class: 'ph-row middle' }, key('Change my answers', { seed: 770, tilt: 0.8, onclick: () => { deck.change = 0; nextOne(); } })),
   ];
 }

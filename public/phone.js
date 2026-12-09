@@ -134,13 +134,18 @@ function setLabel(b, text) {
   const lab = b.querySelector('.ph-lab');
   if (lab && lab.textContent !== text) { lab.textContent = text; if (b.face && !b.face.hasAttribute('main')) wake(b.face); }
 }
-// Cut letters for a title, one word a piece, so a long one can take two lines.
-// A title too long to cut is painted.
+// Cut letters for a title, one word a piece, so a long one can take two lines, and the
+// lines come out even. A long word is cut smaller. A title too long even for that is painted.
 function cutTitle(text, cls = '') {
   const t = String(text || '').trim();
   if (!t) return null;
-  if (t.length > 26 || t.split(/\s+/).some((w) => w.length > 13)) return el('h1', { class: `ph-title p-paint ${cls}`.trim(), text: t });
-  return el('h1', { class: `ph-cut ${cls}`.trim(), 'aria-label': t }, ...t.split(/\s+/).map((w, i) => el('p-word', { seed: 600 + i * 7 + t.length }, w)));
+  const words = t.split(/\s+/);
+  const longest = Math.max(...words.map((w) => Array.from(w).length));
+  if (t.length > 26 || longest > 16) return el('h1', { class: `ph-title p-paint ${cls}`.trim(), text: t });
+  const size = longest > 12 ? 'small' : longest > 10 ? 'mid' : '';
+  const h = el('h1', { class: `ph-cut ${cls} ${size}`.replace(/\s+/g, ' ').trim(), 'aria-label': t });
+  words.forEach((w, i) => { if (i) h.append(' '); h.append(el('p-word', { seed: 600 + i * 7 + t.length }, w)); });
+  return h;
 }
 // Painted words on the table.
 const paint = (tag, cls, text) => el(tag, { class: `${cls} p-paint`, text });
@@ -331,9 +336,12 @@ const tellAnswers = () => { if (deckAnswers) send({ t: 'orn', answers: deckAnswe
 
 // An answer is kept until the TV confirms it, and sent again whenever the TV
 // may have missed it (it was away, or it shows the same question again).
-function answer(id, value) {
+// said, if given, is what the wait after it shows you sent: { label, text },
+// such as { label: 'Your answer', text: 'A bucket' }.
+function answer(id, value, said) {
   outbox = { id, value };
   send({ t: 'answer', id, value });
+  if (said) lastSent = { label: String(said.label || ''), text: String(said.text || '') };
 }
 function resend() { if (outbox) send({ t: 'answer', id: outbox.id, value: outbox.value }); }
 
@@ -485,7 +493,7 @@ function showBars(m) {
   if (h) {
     const lobby = h.phase === 'lobby';
     if (!skipping) $('#host-count').textContent = lobby ? `${h.players} in the room` : '';
-    $('#host-start').hidden = !lobby;
+    showStart();
     const skip = $('#host-skip');
     if (skip && !skipHold) setLabel(skip, h.open ? 'Hold to skip' : 'Skip this step');
     const showBack = h.phase === 'final' && !!h.done;
@@ -496,26 +504,32 @@ function showBars(m) {
     }
     back.hidden = !showBack;
   }
-  // The break the host asked for stays in sight until the round ends.
-  $('#host-break').hidden = !(h && h.phase === 'play' && h.breakAsked);
+  // The break the host asked for stays in sight until the break starts.
+  $('#host-break').hidden = !(h && h.phase === 'play' && h.breakAsked && shownKind !== 'break');
+  document.body.classList.toggle('ph-has-mission', !!m.mission);
   if (!strip.hidden) wake(strip);
 }
-// A name that is too long for the header gets smaller, then takes two lines.
+// In the lobby the host's strip has a key to the round picker once your own tonttu is
+// done. Before that the Host tab has it, and the questions have the screen to themselves.
+function showStart() {
+  const h = me && me.host;
+  const b = $('#host-start');
+  const on = !!(h && h.phase === 'lobby' && shownKind === 'deck' && typeof deckDone === 'function' && deckDone());
+  if (b.hidden !== !on) { b.hidden = !on; if (on) wake(b); }
+}
+// A name that is too long for the header gets smaller, down to 16 px, and only a name
+// that is still too long at 16 px takes two lines.
 function fitMyName() {
   const box = $('#me-name');
   box.classList.remove('two');
   box.style.fontSize = '';
   if (!paper || $('#bar').hidden) return;
-  box.setAttribute('data-fit', '18');
+  box.setAttribute('data-fit', '16');
   const misfit = Parts.fitNames($('#bar'));
   box.removeAttribute('data-fit');
   if (!misfit.length) return;
   box.classList.add('two');
-  for (const px of [20, 18, 16]) {
-    box.style.fontSize = `${px}px`;
-    const lines = Math.round(box.scrollHeight / (px * 1.08));
-    if (box.scrollWidth <= box.clientWidth + 0.5 && lines <= 2) break;
-  }
+  box.style.fontSize = '16px';
 }
 addEventListener('resize', () => { if (!$('#bar').hidden) fitMyName(); });
 
@@ -582,7 +596,8 @@ $('#host-me').addEventListener('click', () => { if (me && me.host) openSheet('ho
 // when it's on, and the strip at the bottom shows it until the round ends.
 const askBreak = (on) => send({ t: 'host', action: 'break', on });
 
-// A note over the header when the host changes. Tap it to put it away.
+// A note from the head tonttu when the host changes: spruce, over your name and points,
+// never over the Mission note. Tap it to put it away.
 let noteTimer = null;
 function hostNote(text) {
   const box = $('#host-note');
@@ -590,7 +605,7 @@ function hostNote(text) {
   box.hidden = false;
   wake(box);
   clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => { box.hidden = true; }, 12000);
+  noteTimer = setTimeout(() => { box.hidden = true; }, 8000);
 }
 $('#host-note').addEventListener('click', () => { $('#host-note').hidden = true; });
 
@@ -660,17 +675,20 @@ function roundsSheet() {
   }
   const keep = () => { store.set('rounds', JSON.stringify([...picked])); store.set('rounds-pack', pack); refreshSheet(true); };
   const total = h.games.filter((g) => picked.has(g.id)).reduce((sum, g) => sum + roundMins(g), 0);
+  // A round that is in has a straw tick. The straw strip at the foot is the one that starts.
   const rows = h.games.map((g, i) => el('div', { class: 'ph-pick' },
     key([
-      el('span', { class: 'ph-tick', 'aria-hidden': 'true' }),
+      el('span', { class: `ph-tick${picked.has(g.id) ? ' on' : ''}`, 'aria-hidden': 'true' }),
       el('span', { class: 'ph-txt' }, el('b', { text: g.name }), el('small', { text: g.blurb })),
       el('span', { class: 'ph-mins', text: `${halfMins(g)} min` }),
-    ], { paper: picked.has(g.id) ? 'straw' : undefined, seed: 150 + i * 3, tilt: [-0.5, 0.4, -0.2][i % 3], aria: `${g.name}, ${picked.has(g.id) ? 'in' : 'out'}`,
+    ], { seed: 150 + i * 3, tilt: [-0.5, 0.4, -0.2][i % 3], aria: `${g.name}, ${picked.has(g.id) ? 'in' : 'out'}`,
       onclick: () => { if (picked.has(g.id)) picked.delete(g.id); else picked.add(g.id); keep(); } }),
     key('i', { cls: 'ph-about', seed: 151 + i * 3, tilt: 1, aria: `About ${g.name}`, onclick: () => { about = g.id; sheet.kind = 'about'; refreshSheet(true); wake($('#sheet')); } })));
   const mins = Math.round(total);
   const start = mainKey('Start', { seed: 148, onclick: () => { if (!picked.size) return; send({ t: 'start', games: [...picked] }); closeSheet(); } });
-  setOff(start, !picked.size);
+  // With no round ticked there is nothing to start: the strip keeps its place but isn't laid down.
+  setOff(start, !picked.size, false);
+  if (!picked.size) start.style.visibility = 'hidden';
   return [
     sheetHead('Pick the rounds'),
     h.resume ? key(`Continue the game (${h.resume} ${h.resume === 1 ? 'round' : 'rounds'} left)`, { seed: 147, paper: 'straw', onclick: () => { send({ t: 'continue' }); closeSheet(); } }) : null,
@@ -708,22 +726,22 @@ function hostSheet() {
     sheetHead("You're the host"),
     paint('p', 'ph-sub', 'You start the game and give out the mission points. If a step gets stuck, skip it.'),
     el('div', { class: 'ph-list' },
-      h.phase === 'lobby' ? key(h.resume ? 'Continue or start' : 'Pick rounds and start', { paper: 'straw', seed: 132, onclick: () => openSheet('rounds') }) : null,
+      h.phase === 'lobby' ? key(h.resume ? 'Continue or start' : 'Pick rounds', { paper: 'straw', seed: 132, onclick: () => openSheet('rounds') }) : null,
       play ? skipKey() : null,
       play && h.canBreak ? el('div', { class: 'ph-pick' }, key([
-        el('span', { class: 'ph-tick', 'aria-hidden': 'true' }),
+        el('span', { class: `ph-tick${h.breakAsked ? ' on' : ''}`, 'aria-hidden': 'true' }),
         el('span', { class: 'ph-txt' }, el('b', { text: 'Break after this round' }), el('small', { text: 'The game waits on the scores until you tap Carry on.' })),
-      ], { paper: h.breakAsked ? 'straw' : undefined, seed: 133, tilt: 0.4, onclick: () => { askBreak(!h.breakAsked); closeSheet(); } })) : null,
-      play && h.agents && h.agents.length ? key('Tonttu!', { id: 'host-tonttu', seed: 134, tilt: -0.3, onclick: () => openSheet('tonttu') }) : null,
+      ], { seed: 133, tilt: 0.4, aria: `Break after this round, ${h.breakAsked ? 'on' : 'off'}`, onclick: () => { askBreak(!h.breakAsked); closeSheet(); } })) : null,
+      play && h.agents && h.agents.length ? key('Give mission points', { id: 'host-tonttu', seed: 134, tilt: -0.3, onclick: () => openSheet('tonttu') }) : null,
       play ? key('End game', { id: 'host-end', seed: 135, tilt: 0.6, onclick: () => { if (confirm('End the game now and show the final scores?')) { send({ t: 'host', action: 'end' }); closeSheet(); } } }) : null,
-      h.phase === 'final' && h.done ? key('Back to lobby', { seed: 136, onclick: () => { send({ t: 'host', action: 'back' }); closeSheet(); } }) : null,
+      h.phase === 'final' && h.done ? key('Return to lobby', { seed: 136, onclick: () => { send({ t: 'host', action: 'back' }); closeSheet(); } }) : null,
       paint('h3', 'ph-sub', 'Make someone else host'),
       ...people.map((q, i) => personTag(q, () => {
         if (!confirm(`Make ${q.name} the host? You'll lose the host controls.`)) return;
         send({ t: 'host', action: 'handover', pid: q.pid });
         closeSheet();
       }, String(170 + i))),
-      people.length ? null : paint('p', 'ph-sub', 'Nobody else has joined yet.')),
+      people.length ? null : paint('p', 'ph-sub', 'Nobody else can host yet.')),
   ];
 }
 
@@ -746,7 +764,7 @@ function tonttuSheet() {
   const agents = (h && h.agents) || [];
   knowPlayers([...(h && h.people) || [], ...agents]);
   return [
-    sheetHead('Tonttu!'),
+    sheetHead('Mission points'),
     paint('p', 'ph-sub', 'Who shouted Tonttu? Have them hold Mission to show you the word. Tap their name if their target said it.'),
     el('div', { class: 'ph-list ph-people' }, ...agents.map((a, i) => personTag(a, () => {
       if (!confirm(`Give ${a.name} the mission points? Only if their target said the word.`)) return;
@@ -770,7 +788,8 @@ function holdToShow(node, onShow, onHide) {
 holdToShow($('#me-mission'), () => {
   const m = me && me.mission;
   if (!m) return;
-  const note = el('p-sheet', { fold: '0.5', tilt: '-0.8', seed: '250' },
+  // The note is lifted off the table, over the screen: nothing under it fades.
+  const note = el('p-sheet', { fold: '0.5', tilt: '-0.8', seed: '250', lift: '3' },
     el('p', { class: 'ph-soft', text: m.done ? 'Mission complete' : 'Your secret mission' }),
     m.done ? el('p', { text: `${m.target} said "${m.word}".` }) : el('p', { text: `Get ${m.target} to say` }),
     m.done ? null : el('p', { class: 'ph-word', text: m.word }));
@@ -823,8 +842,14 @@ function render(view) {
   clearInterval(viewTimer);
   viewTimer = null;
   if (view.kind !== 'deck') deckAnswers = null;
-  // What you sent stays on the waits after it, until a result or the next question.
+  // What you sent lies on the wait that comes after it, and on that wait again when the TV
+  // sends it again. Anything else ends it: a result, another wait, the next question.
   if (view.kind !== 'wait' || view.tone === 'win' || view.tone === 'loss') lastSent = null;
+  else if (lastSent) {
+    const sig = `${view.title}\n${view.text}`;
+    if (lastSent.wait === undefined) lastSent.wait = sig;
+    else if (lastSent.wait !== sig) lastSent = null;
+  }
   if (view.kind === 'wait') waitView(view);
   else if (view.kind === 'text') textView(view);
   else if (view.kind === 'choice') choiceView(view);
@@ -868,19 +893,23 @@ function waitView(view) {
     return;
   }
   // A plain wait: your tonttu waits with you, and what you sent lies beside it.
+  // A drawing you sent lies there small.
+  const thumb = lastSent && lastSent.drawing ? el('canvas', { class: 'ph-thumb', 'aria-label': 'Your drawing' }) : null;
   paperScreen(el('div', { class: 'ph-screen ph-wait' },
     el('div', { class: 'ph-elfbox', 'data-most': '132' }, paper ? myElf() : null),
     el('div', { class: 'ph-words' },
       cutTitle(title),
       view.text ? paint('p', 'ph-text', view.text) : null,
-      lastSent ? el('p-sheet', { class: 'ph-sent', dull: true, tilt: '0.6', seed: '330' }, el('span', { class: 'ph-soft', text: lastSent.label }), el('span', { text: lastSent.text })) : null)),
+      lastSent ? el('p-sheet', { class: `ph-sent${thumb ? ' drawn' : ''}`, dull: true, tilt: '0.6', seed: '330' },
+        el('span', { class: 'ph-soft', text: lastSent.label }), thumb || el('span', { text: lastSent.text })) : null)),
   { after: (root) => fitElf(root.querySelector('.ph-elfbox')) });
+  if (thumb) { const drawing = lastSent.drawing; requestAnimationFrame(() => { if (thumb.isConnected) Draw.render(thumb, drawing); }); }
 }
 
 // A round's story, the same text the TV shows before the rules.
 function introView(view) {
   paperScreen(el('div', { class: 'ph-screen ph-intro' },
-    cutTitle(view.title),
+    cutTitle(view.title, 'left'),
     el('div', { class: 'ph-story p-paint' }, ...(view.text || []).map((t) => el('p', { text: t })))));
 }
 
@@ -891,6 +920,7 @@ function introView(view) {
 let breakAt = 0; // when this break first showed
 function breakView(view) {
   if (!$('#main .ph-break')) breakAt = Date.now();
+  $('#host-break').hidden = true; // the break that was asked for is here
   let go = null;
   if (view.go) {
     go = mainKey('Carry on', { seed: 340 });
@@ -1024,14 +1054,19 @@ function choiceView(view) {
     cls: 'option', seed: 390 + index, tilt: [-0.6, 0.5, -0.3, 0.7, -0.5][index % 5],
     onclick: () => {
       if (!vote) { go(index); return; }
+      const first = pick === null;
       pick = index;
       buttons.forEach((b, i) => { if ((i === index) !== (b.face.getAttribute('paper') === 'straw')) b.face.setAttribute('paper', i === index ? 'straw' : 'birch'); });
       setOff(sendKey, false);
+      // The strip that sends the vote is laid down with the first pick.
+      if (first) { sendKey.style.visibility = ''; if (paper && moving()) Motion.drop(sendKey.face, 0, { steps: 3 }); }
       say('');
     },
   }));
   if (sendKey) {
-    setOff(sendKey, true);
+    // Until a tag is picked the strip keeps its place, but isn't there.
+    setOff(sendKey, true, false);
+    sendKey.style.visibility = 'hidden';
     sendKey.addEventListener('click', () => { if (pick === null) { say('Tap one first.'); return; } go(pick); });
   }
   const options = el('div', { class: 'ph-options' }, ...buttons);
@@ -1185,6 +1220,7 @@ function drawView(view) {
     button.disabled = true;
     button.textContent = 'Sending…';
     answer(view.id, drawing);
+    lastSent = { label: 'Your drawing', drawing: { tpl: drawing.tpl, base: drawing.base, ops: drawing.ops.slice() } };
     unstick(view.id, button, 'Send again');
   };
   button.addEventListener('click', () => {
