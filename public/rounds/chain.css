@@ -1,24 +1,88 @@
-/* Chimney Whispers: the replay of a chain and the list of chains on the TV. */
+/* Chimney Whispers in paper: the TV scenes (chain.js). The phones use the frame's own
+   text, draw and choice screens (the drawing view is in sweater.css), so the round has no
+   phone file. Sizes and colours come from public/paper/tokens.css. The few that only this
+   round has are the --ch- tokens below, and chain.js reads them with Paper.num. Every class
+   of its own starts with ch-. This file loads before paper.css, so a rule that changes a
+   part names a ch- class, which wins over its element rule. */
 
-.strip { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
-.strip { --w: 290px; }
-.link { width: var(--w); display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.link.new { animation: pop 0.35s ease-out; }
-.link canvas { width: var(--w); height: var(--w); }
-.link .say { width: 100%; padding: 20px; font-size: 38px; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
-.credit { font-size: 30px; line-height: 1.15; color: var(--snow); }
-.arrow { font-size: 60px; color: var(--gold); }
-.chains { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 12px 22px; width: 100%; }
-.chains .card { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px 20px; font-size: 36px; font-weight: 500; text-align: left; animation: pop 0.35s ease-out backwards; }
-.chains .n, .chains .v { flex: none; min-width: 48px; height: 48px; padding: 0 12px; border-radius: 999px; color: var(--snow); font-weight: 600; display: flex; align-items: center; justify-content: center; }
-.chains .n { background: var(--night-2); }
-.chains .v { margin-left: auto; background: var(--green); }
-.chains .card.win { background: var(--gold); }
-.chains .ends { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.chains .ends > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-.chains .ends > span:first-child { font-size: 30px; color: var(--ink-2); }
-/* Thirteen or more: both lines at the floor of 30 px, so the start is told from the end by its weight and colour. */
-.chains.many { gap: 10px 22px; }
-.chains.many .card { padding: 5px 16px; font-size: 30px; line-height: 1.14; }
-.chains.many .ends > span:first-child { font-weight: 400; }
-.chains.many .ends > span:last-child { font-weight: 600; }
+:root {
+  --ch-sheet: 480px;       /* one link of the replay, three to a chain */
+  --ch-sheet-four: 400px;  /* four to a chain */
+  --ch-sheet-five: 335px;  /* five to a chain */
+  --ch-pad: 34px;          /* the words on a link keep this far from its edges */
+  --ch-say: 60px;          /* the words on a link, three to a chain */
+  --ch-say-five: 48px;     /* four or five to a chain */
+  --ch-end: 52px;          /* how a chain ended, on the vote and the reveal */
+  --ch-num: 96px;          /* the number beside a chain, as on the phones */
+  --ch-least: 40px;        /* the smallest the players' words get, unless the room is short */
+  --ch-floor: 812px;       /* nothing lies lower while the phones answer: the foot is under it */
+}
+
+/* ---------- TV: the strip, as the Census has it ---------- */
+.ch-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
+.ch-strip { align-self: stretch; display: flex; align-items: center; gap: 40px; min-height: 118px; padding: 18px 34px 18px 46px; font-size: var(--tv-question); line-height: 1.2; }
+.ch-st { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+.ch-strip p-stamp { flex: none; }
+
+/* ---------- TV: the twine, and the pegs that hold a sheet on it ---------- */
+/* A sheet hangs from a stop 8 px high that the twine runs through, its top edge a little
+   above the twine, and two wooden pegs hold it there. */
+.ch-end { flex: none; width: 16px; height: 8px; }
+.ch-peg { position: absolute; top: -22px; width: 16px; height: 50px; background: var(--twine); }
+.ch-peg-l { left: 22%; }
+.ch-peg-r { right: 22%; }
+
+/* ---------- TV: a step, while the phones write or draw ---------- */
+/* One length of twine, or two from nine answers on, with a blank sheet pegged on for each
+   answer in: a square for a drawing, a slip for words. */
+.ch-lines { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 440px; display: flex; flex-direction: column; gap: 150px; }
+.ch-hang { justify-content: center; gap: 46px; }
+.ch-spot { position: relative; flex: none; width: 130px; height: 8px; }
+.ch-drawing .ch-spot { width: 112px; }
+.ch-blank { position: absolute; left: 0; top: -16px; width: 130px; height: 84px; padding: 34px 22px 0; display: flex; flex-direction: column; gap: 12px; }
+.ch-blank.ch-square { width: 112px; height: 112px; padding: 0; }
+.ch-ink { display: block; height: 5px; width: 86%; background: var(--ink-soft); opacity: 0.5; }
+.ch-ink.ch-short { width: 58%; }
+
+/* ---------- TV: the replay of a chain ---------- */
+/* The twine across the room (chain.js sets where), a square sheet for each link, and the
+   tags under them (chain.js puts each one under its sheet). */
+.ch-run { position: absolute; left: 0; right: 0; justify-content: center; }
+.ch-link { position: relative; flex: none; width: var(--ch-w); height: 8px; }
+.ch-sheet { position: absolute; left: 0; top: -16px; width: var(--ch-w); height: var(--ch-w); display: flex; align-items: center; justify-content: center; padding: var(--ch-pad); font-size: var(--ch-say); line-height: 1.15; text-align: center; }
+.ch-five .ch-sheet { font-size: var(--ch-say-five); }
+.ch-say { display: block; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+/* a drawing: ink and cut-outs on the sheet, inside a margin, as on the phone */
+.ch-pic { position: absolute; left: 16px; top: 16px; width: calc(100% - 32px); height: calc(100% - 32px); }
+.ch-tags { position: absolute; inset: 0; pointer-events: none; }
+.ch-credit { position: absolute; left: 0; top: 0; }
+
+/* ---------- TV: the vote ---------- */
+/* The question on a slimmer strip, and four chains under it, each a torn sheet with its
+   number beside it: how it started, small, over how it ended. */
+.ch-ask { min-height: 0; padding: 14px 34px 14px 46px; font-size: var(--ch-end); }
+.ch-list { align-self: stretch; display: flex; flex-direction: column; gap: 12px; margin-top: 26px; }
+.ch-row { display: flex; align-items: center; gap: 16px; }
+.ch-num { flex: none; min-width: 104px; text-align: right; font-size: var(--ch-num); }
+.ch-chain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; min-height: 92px; padding: 10px 34px 12px 64px; font-size: var(--ch-end); line-height: 1.15; }
+.ch-from { display: block; font-size: max(var(--tv-label), 0.77em); color: var(--ink-soft); overflow-wrap: anywhere; }
+.ch-to { display: block; overflow-wrap: anywhere; text-wrap: pretty; }
+
+/* ---------- TV: the reveal ---------- */
+/* The chains that got a vote, most votes first, in one column, or in two when more than
+   four share the screen (down, then across: chain.js sets --ch-rows). Each is a sheet as
+   long as its words, with its starter's tag hanging from its lower edge and the votes
+   stuck beside the tag. The best is straw, and its rosette lands on its end. */
+.ch-cards { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 168px; bottom: 104px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 30px 44px; }
+.ch-two .ch-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--ch-rows, 3), auto); grid-auto-flow: column; gap: 22px 44px; }
+.ch-card { position: relative; justify-self: start; width: max-content; max-width: 100%; min-width: min(100%, 960px); display: flex; flex-direction: column; align-items: flex-start; }
+.ch-card > .ch-chain { align-self: stretch; min-height: 96px; padding: 10px 130px 26px 64px; }
+.ch-two .ch-card > .ch-chain { padding-right: 110px; font-size: var(--tv-name-small); }
+.ch-by { display: flex; align-items: center; gap: 12px; max-width: calc(100% - 60px); margin: -14px 0 0 44px; }
+.ch-by > p-tag, .ch-by > p-sticker { flex: none; }
+.ch-rosette { position: absolute; right: 8px; top: -30px; }
+.ch-more { position: absolute; left: var(--tv-edge-x); bottom: var(--tv-edge-y); font-size: var(--tv-note); line-height: 1.15; }
+
+/* ---------- TV: too few elves, or no votes ---------- */
+/* the head tonttu's note says so where the strip lay */
+.ch-tonttu { position: absolute; left: var(--tv-edge-x); top: 170px; max-width: 1100px; padding: 30px 54px 36px; font-size: var(--tv-question); line-height: 1.2; text-wrap: balance; }

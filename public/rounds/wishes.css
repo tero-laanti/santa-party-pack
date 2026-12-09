@@ -1,0 +1,79 @@
+/* Secret Santa from Hell in paper: the TV scenes (wishes.js). The phones use the frame's
+   own text and choice screens, so the round has no phone file. Sizes and colours come
+   from public/paper/tokens.css. The few that only this round has are the --ws- tokens
+   below, and wishes.js reads them with Paper.num. Every class of its own starts with ws-.
+   This file loads before paper.css, so a rule that changes a part names a ws- class,
+   which wins over its element rule. */
+
+:root {
+  --ws-wish-w: 600px;      /* the wish slip that the catches are pinned to */
+  --ws-wish: 60px;         /* the wish on its slip */
+  --ws-note: 52px;         /* a catch on its torn note */
+  --ws-least: 40px;        /* the smallest a wish or a catch gets, unless the room is short */
+  --ws-pin: 62px;          /* the pin through a note, with its number */
+  --ws-overlap: 66px;      /* how far a note lies over the edge of its wish slip */
+  --ws-floor: 812px;       /* nothing lies lower while the phones answer: the foot is under it */
+}
+
+/* ---------- TV: the strip and what lies under it, as the Census has them ---------- */
+.ws-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
+.ws-strip { align-self: stretch; display: flex; align-items: center; gap: 40px; min-height: 118px; padding: 18px 34px 18px 46px; font-size: var(--tv-question); line-height: 1.2; }
+.ws-st { flex: 1 1 auto; min-width: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.ws-strip p-stamp { flex: none; }
+.ws-say { margin: 34px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; }
+.ws-label { margin: 30px 0 0 12px; font-size: var(--tv-note); line-height: 1.15; }
+/* the elves Santa picked, on one twine that wraps */
+.ws-picked { flex-wrap: wrap; gap: 16px 28px; max-width: 100%; margin: 16px 0 0 12px; }
+
+/* ---------- TV: the pile, where a piece lands for each answer in ---------- */
+.ws-pile { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 44px; margin-top: 44px; }
+/* a folded wish slip, and a torn catch note: blank but for a few lines of writing */
+.ws-fold { width: 170px; height: 118px; padding: 24px 26px 0; display: flex; flex-direction: column; gap: 14px; }
+.ws-scrap { width: 146px; height: 84px; padding: 20px 30px 0 20px; display: flex; flex-direction: column; gap: 14px; }
+.ws-scraps { margin-top: 36px; gap: 22px 40px; }
+.ws-ink { display: block; height: 5px; background: var(--ink-soft); opacity: 0.5; }
+
+/* ---------- TV: a wish and its catches ---------- */
+/* The wish slip on the left, as tall as its catches, its wisher's tag hanging under it.
+   The catches lie on the right, each a torn note whose left end lies over the slip's
+   right edge, held there by a pin that carries the note's number. */
+.ws-board { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 170px; display: grid; grid-template-columns: var(--ws-wish-w) minmax(0, 1fr); align-items: stretch; }
+.ws-wish { grid-area: 1 / 1; display: flex; align-items: center; min-height: 220px; padding: 34px calc(var(--ws-overlap) + 30px) 34px 44px; font-size: var(--ws-wish); line-height: 1.2; }
+.ws-wt { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.ws-who { grid-area: 2 / 1; justify-self: start; margin: -16px 0 0 34px; }
+.ws-notes { grid-area: 1 / 2; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 16px; margin-left: calc(-1 * var(--ws-overlap)); padding: 16px 0; }
+.ws-row { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.ws-note { align-self: stretch; display: flex; align-items: center; min-height: 96px; padding: 12px 54px 12px calc(var(--ws-pin) + 44px); font-size: var(--ws-note); line-height: 1.15; }
+.ws-nt { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+/* the pin, over the slip's edge, with the number in ink */
+ws-pin { display: grid; place-items: center; position: absolute; left: calc(var(--ws-overlap) / 2 - var(--ws-pin) / 2); top: calc(50% - var(--ws-pin) / 2); z-index: 1; box-sizing: border-box; width: var(--ws-pin); height: var(--ws-pin); padding-top: 3px; font: 700 var(--tv-initial)/1 var(--font-text); color: var(--ink); background: var(--snow); }
+ws-pin.p-painted { background: none; }
+ws-pin.ws-plain { --ws-pin: 34px; }
+/* what lies under the catches: which page of them is on the table, or how many more there are */
+.ws-pager { grid-area: 2 / 2; justify-self: end; margin-top: 12px; font-size: var(--tv-label); line-height: 1.15; }
+
+/* the example under the strip, while the catches are written: the same, smaller */
+.ws-eg { align-self: stretch; margin-top: 26px; }
+.ws-eg .ws-label { margin: 0 0 14px 12px; }
+.ws-eg .ws-board { position: relative; left: auto; right: auto; top: auto; width: 1300px; margin-left: 12px; --ws-wish-w: 470px; --ws-overlap: 54px; --ws-pin: 50px; }
+.ws-eg .ws-wish { min-height: 130px; padding-top: 22px; padding-bottom: 22px; font-size: var(--tv-note); }
+.ws-eg .ws-notes { padding: 12px 0; }
+.ws-eg .ws-note { min-height: 80px; font-size: var(--tv-note); }
+.ws-eg ws-pin { font-size: var(--tv-label); }
+
+/* ---------- TV: the reveal ---------- */
+/* Under each catch hangs its writer's tag, with the votes stuck beside it and the wisher's
+   pick on a birch sticker. The best catch is straw, and its rosette lands on its end. */
+.ws-shown .ws-notes { justify-content: flex-start; gap: 14px; }
+.ws-by { display: flex; align-items: center; gap: 12px; max-width: calc(100% - var(--ws-pin) - 44px); margin: -16px 0 0 calc(var(--ws-pin) + 30px); }
+.ws-by > p-tag { flex: none; }
+.ws-by > p-sticker { flex: none; }
+.ws-pick { background: var(--birch); }
+.ws-rosette { position: absolute; right: 12px; top: -28px; }
+/* six to eight catches: two columns of notes, down, then across */
+.ws-two .ws-notes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row; align-content: start; gap: 14px 34px; }
+.ws-two .ws-note { padding-right: 40px; }
+
+/* ---------- TV: too few wishes ---------- */
+/* the head tonttu's note says so where the strip lay */
+.ws-tonttu { position: absolute; left: var(--tv-edge-x); top: 170px; max-width: 1100px; padding: 30px 54px 36px; font-size: var(--tv-question); line-height: 1.2; text-wrap: balance; }
