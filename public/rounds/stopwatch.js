@@ -377,20 +377,8 @@ function swTakeOver(root, kept, board) {
 }
 
 // A name too wide for its tag even at 40 px goes on two lines at 34 px, as on the
-// scoreboard (tv.js, twoLines: copied here, since a round can't call it).
-function swTwoLines(root) {
-  const range = document.createRange();
-  for (const el of root.querySelectorAll('p-tag > .name[data-fit]')) {
-    range.selectNodeContents(el);
-    if (range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5) continue;
-    el.classList.add('two');
-    const chars = [...el.textContent.trim()];
-    if (chars.length > 1 && !chars.some((ch) => /\s/.test(ch))) {
-      const cut = Math.ceil(chars.length / 2);
-      el.innerHTML = `<span class="half">${Parts.esc(chars.slice(0, cut).join(''))}</span><span class="half">${Parts.esc(chars.slice(cut).join(''))}</span>`;
-    }
-  }
-}
+// scoreboard (Parts.twoLines).
+const swTwoLines = (root) => Parts.twoLines(root, 'p-tag > .name[data-fit]');
 
 // Nobody sent a time: the head tonttu's one line, beside the round's own piece.
 function swNone(M, mode) {

@@ -24,7 +24,7 @@
 /* the SENT stamp, printed on the message once the reply has gone */
 .lem-sent { position: absolute; right: 30px; bottom: 2px; }   /* the last line is short in every message: the stamp lands in the corner after it */
 /* A shape printed in ink, flat in the paper, at the size of the words around it: the horses. */
-.lem-print { display: inline-block; height: 1.05em; width: auto; margin: 0 0.04em; vertical-align: -0.16em; fill: var(--ink); }
+.lem-print { display: inline-block; height: 1.05em; width: auto; margin: 0 0.04em; vertical-align: -0.16em; color: var(--ink); fill: var(--ink); }
 
 /* Santa's reply: his hat, then the words as scraps glued down one after another. lem.js
    sets the size: the longer the reply, the smaller. Each scrap sits a little up or down. */

@@ -792,6 +792,23 @@ function digits(n) {
 }
 // The same with a sign in front, for a sticker: +100 or −40.
 const signed = (n) => (Number(n) < 0 ? '' : '+') + digits(n);
+/* A name too wide for its place even at its smallest size (no space to break at, such as sixteen
+   W's) goes onto two lines: the element gets the class two, and a name with no space is cut in half,
+   the first half ending in a hyphen (tv-frame.css), so it reads as one name on two lines and not as
+   two names. sel: the elements to look at (the names on the scoreboard's tags and the finale's steps). */
+function twoLines(root, sel = 'p-tag > .name[data-fit], .fn-who > .nw[data-fit]') {
+  const range = document.createRange();
+  for (const el of root.querySelectorAll(sel)) {
+    range.selectNodeContents(el);
+    if (range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5) continue;
+    el.classList.add('two');
+    const chars = [...el.textContent.trim()];
+    if (chars.length > 1 && !chars.some((ch) => /\s/.test(ch))) {
+      const cut = Math.ceil(chars.length / 2);
+      el.innerHTML = `<span class="half">${esc(chars.slice(0, cut).join(''))}</span><span class="half">${esc(chars.slice(cut).join(''))}</span>`;
+    }
+  }
+}
 /* A number in words on the table or a phone, the one way the game writes numbers (voice guide 15):
    thousands with a narrow no-break space, a real minus sign. figure(4350) is "4 350", figure(-40, true)
    is "−40" and figure(1200, true) is "+1 200". Plain text: escape it like any other. */
@@ -869,5 +886,5 @@ async function show(table, html, o = {}) {
   return { scene, cut: cutMs, shown, glass: at === null ? null : Math.max(cutMs, at - t0), pieces: stats.pieces - cutBefore, misfits };
 }
 
-return { start, define, request, painted, recut, repaintAll, stats, census, Piece, TONES, esc, digits, signed, figure, fitNames, fitStage, onGlass, show };
+return { start, define, request, painted, recut, repaintAll, stats, census, Piece, TONES, esc, digits, signed, figure, twoLines, fitNames, fitStage, onGlass, show };
 })();

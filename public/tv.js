@@ -1794,23 +1794,9 @@ function fitForBeat(root) {
     el.innerHTML = Parts.digits(Number(t.dataset.total));
   }
 }
-// A name that is too wide for its place even at 34 px (no space to break at, such as
-// sixteen W's) goes onto two lines: on a tag, or on a step of the finale. A name with
-// no space is cut in half, and the first half ends in a hyphen, so that it reads as one
-// name on two lines and not as two names.
-function twoLines(root) {
-  const range = document.createRange();
-  for (const el of root.querySelectorAll('p-tag > .name[data-fit], .fn-who > .nw[data-fit]')) {
-    range.selectNodeContents(el);
-    if (range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5) continue;
-    el.classList.add('two');
-    const chars = [...el.textContent.trim()];
-    if (chars.length > 1 && !chars.some((ch) => /\s/.test(ch))) {
-      const cut = Math.ceil(chars.length / 2);
-      el.innerHTML = `<span class="half">${esc(chars.slice(0, cut).join(''))}</span><span class="half">${esc(chars.slice(cut).join(''))}</span>`;
-    }
-  }
-}
+// A name that is too wide for its place even at 34 px goes onto two lines: on a tag, or
+// on a step of the finale (Parts.twoLines).
+const twoLines = (root) => Parts.twoLines(root);
 // Everyone on the board, in two cords above eight, with shared places for ties.
 // Each player's place also goes to their phone. The board first hangs as it did after
 // the board before (on a pack's first board: everyone at 0, in the order they came),
