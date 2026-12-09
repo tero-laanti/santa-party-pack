@@ -55,6 +55,9 @@
   /* Scoreboard. together: the stickers land on both cords at once. plan: one
      cord after the other, as the plan first had it. Try with ?beat=plan. */
   --score-beat: together;
+  /* Points taken away. birch: a plain slip with a torn end, because the plan gives right
+     and wrong no colours. lingon: a lingonberry slip. Try with ?loss=lingon. */
+  --loss-paper: birch;
   /* Scoreboard. on: the totals count up after the stickers. off: they change at once.
      Try with ?count=off. */
   --score-count: on;

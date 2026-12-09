@@ -675,7 +675,8 @@ const seatOf = (colour) => sixteen().indexOf(String(colour).toLowerCase());
    cut: { trousers, star, buttons, beard } }. setPlayers takes the game's own
    players too: { pid, name, color, letters }. The seat, and with it the hat,
    comes from seat, or from color, or from the place in the list. bits, six
-   digits, cuts the doll: trousers, star, buttons, beard, bobble hat, snow brim. */
+   digits, cuts the doll: trousers, star, buttons, beard, bobble hat, snow brim.
+   A player with no bits has joined but not answered: the elf stays plain (cut is null). */
 const players = new Map();
 let playerList = [];
 function asPlayer(p, n) {
@@ -687,7 +688,7 @@ function asPlayer(p, n) {
     ...p, pid: String(p.pid ?? p.id ?? n), name, seat,
     letters: p.letters || name.slice(0, 1).toUpperCase(),
     hat: { ...hatFor(seat), bobble: on(4), brim: on(5), ...(p.hat || {}) },
-    cut: p.cut || { trousers: on(0), star: on(1), buttons: on(2), beard: on(3) },
+    cut: p.cut !== undefined ? p.cut : bits.length ? { trousers: on(0), star: on(1), buttons: on(2), beard: on(3) } : null,
   };
 }
 function setPlayers(list) {
