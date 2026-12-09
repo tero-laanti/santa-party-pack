@@ -1,0 +1,25 @@
+/* Undercover Tonttu: the mission card on the phone (tonttu-phone.js) and the
+   debrief on the TV (tonttu.js). The base of the card, .secret-card, is in
+   theme.css with the phone's Mission chip, which shows the same card. */
+
+/* ---------- Phone ---------- */
+.secret-card.hold { min-height: 200px; justify-content: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; cursor: pointer; }
+.secret-card .eye { font-size: 64px; }
+
+/* ---------- TV ---------- */
+/* A column is as wide as its fullest row. One column, for up to eight missions, is
+   860 px at least and has room for every name whole. Two columns share the screen:
+   their rows are a little tighter, and each column is 700 px at least, so one with
+   short rows leaves the other room for long names. */
+.debrief { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, max-content)); gap: 12px 24px; }
+.debrief .line { display: flex; align-items: center; gap: 12px; padding: 8px 20px; font-size: 30px; animation: pop 0.35s ease-out both; min-width: 860px; }
+.debrief[style*="--cols:2"] .line { gap: 10px; padding: 8px 16px; min-width: 700px; }
+.debrief .bauble { font-size: 42px; }
+.debrief .who { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+/* The word is never cut. In a full row the long names give way to it. */
+.debrief .who.long { flex: 0 1 auto; min-width: 0; }
+.debrief .to { color: var(--ink-2); }
+.debrief .word { flex: 1 0 auto; text-align: right; color: var(--night-2); font-weight: 600; white-space: nowrap; overflow-wrap: normal; }
+.debrief .mark { flex: none; width: 40px; text-align: center; font-weight: 700; color: var(--ink-2); }
+.debrief .won { background: var(--gold); }
+.debrief .won .mark { color: var(--green-2); }

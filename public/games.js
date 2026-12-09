@@ -7,7 +7,7 @@
 'use strict';
 
 const GAMES = [
-  MORE.tonttu,
+  ROUNDS.tonttu,
   MORE.race,
   ROUNDS.sweater,
   ROUNDS.merge,
