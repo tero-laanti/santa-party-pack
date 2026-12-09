@@ -102,6 +102,11 @@ function cnCorner(units, done, line, esc) {
   return `<div class="p-corner"><p-himmeli units="${units}" done="${done}" seed="1" style="width:${Math.min(460, units * 46)}px"></p-himmeli><div class="p-paint">${esc(line)}</div></div>`;
 }
 
+// A short quote in a question, such as "quick question", stays on one line.
+function cnKeep(text) {
+  return String(text).replace(/"[^"\n]{1,24}"/g, (quote) => quote.replace(/ /g, '\u00a0'));
+}
+
 // A question on its strip takes two lines at most. Longer ones are set smaller, down to 40 px.
 function cnFitStrip(strip) {
   const text = strip && strip.querySelector('.cn-qt');
@@ -114,16 +119,24 @@ function cnFitStrip(strip) {
   }
 }
 
-// Tokens piled on a ruler. Each item wants the x of its number, o.x(v). A pile is at most
-// o.rows high, and a taller one stands as columns side by side, the fuller ones first.
-// Piles that would touch are pushed apart as little as they can be, the columns o.w
-// apart, and the outermost column centres are o.lo and o.hi. Each item gets x and row.
-// Returns the piles: { v, list, cols, rows, mid }.
+// Tokens piled on a ruler. Each item wants the x of its number, o.x(v). A pile stands as one
+// column on its number, its tokens o.pitch apart, or closer, down to o.least, when the room
+// over the ruler is short: o.room(v) px from the lowest token to the highest. So a pile keeps
+// to its number as long as it can. One that still doesn't fit stands as columns side by side,
+// the fuller ones first, and piles that would then touch are pushed apart as little as they
+// can be: columns o.w apart, the outermost column centres o.lo and o.hi. Each item gets x,
+// row and lift, how far it stands over the lowest row. Returns the piles:
+// { v, list, cols, rows, pitch, mid, top }, top being the lift of the highest token.
 function cnPile(items, o) {
   const byV = new Map();
   for (const it of items) { if (!byV.has(it.v)) byV.set(it.v, []); byV.get(it.v).push(it); }
-  const rows = Math.max(1, o.rows);
-  const piles = [...byV.keys()].sort((a, b) => a - b).map((v) => ({ v, list: byV.get(v), cols: Math.ceil(byV.get(v).length / rows), want: o.x(v) }));
+  const piles = [...byV.keys()].sort((a, b) => a - b).map((v) => {
+    const list = byV.get(v);
+    const room = Math.max(0, o.room(v));
+    const cols = Math.ceil(list.length / (1 + Math.floor(room / o.least)));
+    const rows = Math.ceil(list.length / cols);
+    return { v, list, cols, rows, pitch: rows > 1 ? Math.min(o.pitch, room / (rows - 1)) : o.pitch, want: o.x(v) };
+  });
   // More columns than the ruler holds (a very big room): they stand closer.
   const room = o.hi - o.lo + o.w;
   const w = Math.min(o.w, room / Math.max(1, piles.reduce((s, p) => s + p.cols, 0)));
@@ -148,9 +161,9 @@ function cnPile(items, o) {
       let k = 0;
       for (let j = 0; j < p.cols; j++) {
         const high = per + (j < extra ? 1 : 0);
-        for (let r = 0; r < high; r++) { const it = p.list[k++]; it.x = x + w * (j + 0.5); it.row = r; }
+        for (let r = 0; r < high; r++) { const it = p.list[k++]; it.x = x + w * (j + 0.5); it.row = r; it.lift = r * p.pitch; }
       }
-      p.rows = per + (extra ? 1 : 0);
+      p.top = (p.rows - 1) * p.pitch;
       p.mid = x + p.w / 2;
       x += p.w;
     }
@@ -160,19 +173,22 @@ function cnPile(items, o) {
 
 // ---------- The scenes ----------
 
-// The rules card (plan 3.2): what to do on tags threaded on one twine, a straw numeral
-// beside each, and the points on straw stickers. Red stays for losses: there is none here.
+// The rules card (plan 3.2): three birch tags threaded on one twine, a straw numeral beside
+// each and one short sentence on each. The points are straw stickers, stuck on the last tag.
+// The one stamp of the screen says the answers are anonymous.
 function cnRules(count, esc) {
+  const nums = [1, 2, 3].map((k) => `<div><p-word paper="straw" seed="${80 + k}">${k}</p-word></div>`).join('');
   return `<div class="p-scene cn cn-rules" style="--candle-x:30%;--candle-y:40%">
     <p-word class="p-title" seed="41">Santa's Census</p-word>
     ${cnCorner(count, 0, `${count} questions`, esc)}
     <div class="cn-lead p-paint">Santa is counting office sins.</div>
     <div class="cn-steps">
-      <div class="cn-nums"><div><p-word paper="straw" seed="81">1</p-word></div><div><p-word paper="straw" seed="82">2</p-word></div></div>
+      <div class="cn-nums">${nums}</div>
       <div class="cn-col">
         <p-cord dir="column" seed="8100">
           <p-tag class="cn-rule" seed="8201"><span>Answer in secret.</span><p-stamp tilt="-4" seed="88">ANONYMOUS</p-stamp></p-tag>
           <p-tag class="cn-rule" seed="8202"><span>Then guess how many said yes.</span></p-tag>
+          <p-tag class="cn-rule" seed="8203"><span>Points for a close guess.</span></p-tag>
         </p-cord>
         <div class="cn-points"><p-sticker seed="8601">Spot on +100</p-sticker><p-sticker seed="8602">One off +50</p-sticker><p-sticker seed="8603">Two off +20</p-sticker></div>
       </div>
@@ -191,7 +207,7 @@ function cnAsk(s, esc) {
     <p-word class="p-title" seed="41">Santa's Census</p-word>
     ${cnCorner(s.of, s.i + 1, `Question ${s.i + 1} of ${s.of}`, esc)}
     <div class="cn-body">
-      <p-sheet class="cn-q" torn tilt="-0.32" seed="${301 + s.i}"><span class="cn-qt">${esc(s.q)}</span><p-stamp tilt="-5.5" seed="88">ANONYMOUS</p-stamp></p-sheet>
+      <p-sheet class="cn-q" torn tilt="-0.32" seed="${301 + s.i}"><span class="cn-qt">${esc(cnKeep(s.q))}</span><p-stamp tilt="-5.5" seed="88">ANONYMOUS</p-stamp></p-sheet>
       <div class="cn-say p-paint">Answer on your phone, then guess how many of the ${s.n} of you said yes.</div>
       <p-chain class="cn-chain" count="${Math.max(1, s.n)}" seed="0" tilt="0.25" style="width:${Math.floor(Math.max(1, s.n) * doll)}px"></p-chain>
     </div>
@@ -231,6 +247,9 @@ function cnLaterJobs(root, s, api) {
     const tops = [];
     for (let k = 0; k < s.n; k++) { const h = chain.hat(k); if (h) { h.style.opacity = '0.001'; if (h.style.top) tops.push(parseFloat(h.style.top)); } }
     g.hatTop = body.offsetTop + chain.offsetTop + (tops.length ? Math.min(...tops) : -0.45 * chain.offsetWidth / Math.max(1, s.n));
+    g.chainTop = body.offsetTop + chain.offsetTop;
+    g.chainLeft = body.offsetLeft + chain.offsetLeft;
+    g.dollW = chain.offsetWidth / Math.max(1, s.n);
     g.row0 = g.B - g.RH - 6 - g.T;
   });
   // two hats of the chain a frame
@@ -275,7 +294,7 @@ function cnLaterJobs(root, s, api) {
   jobs.push(() => { g.truth = put(`<p-sticker class="cn-truth" seed="612" style="opacity:0.001;left:${px(g.x(0))};top:${px(g.B - g.RH + 3)}">${s.n}</p-sticker>`); });
   jobs.push(() => { g.bull = put(`<p-sticker class="cn-bull" seed="613" style="opacity:0.001;left:${px(g.x(s.n / 2))};top:${px(g.row0 - g.pitch)}">Bullseye!</p-sticker>`); });
   jobs.push(() => {
-    g.note = put(`<p-sheet class="cn-note" paper="spruce" tilt="0.5" seed="2210" style="opacity:0.001;left:${px(g.ex)};top:${px(g.sayMid - 42)}"><span class="cn-nt">The room guessed ${(s.n / 2).toFixed(1)} on average. It was ${s.n}.</span></p-sheet>`);
+    g.note = put(`<p-sheet class="cn-note" paper="spruce" tilt="0.5" seed="2210" style="opacity:0.001;left:${px(g.ex)};top:${px(g.sayMid - 42)}"><span class="cn-nt">The room guessed</span> <span class="cn-nt">${(s.n / 2).toFixed(1)} on average.</span></p-sheet>`);
   });
   return jobs;
 }
@@ -294,35 +313,79 @@ function cnReveal(root, d) {
   // the true count on its own number of the ruler
   if (g.truth.textContent !== String(d.yes)) { g.truth.textContent = String(d.yes); Parts.request(g.truth); }
   g.truth.style.left = px(g.x(d.yes) - g.truth.offsetWidth / 2);
-  // the room's guesses pile up on their numbers, as high as the room under the chain allows
-  const bull = d.closest === 0;
-  const bullH = bull ? g.bull.offsetHeight + 8 : 0;
-  const rows = Math.max(1, Math.floor((g.row0 - g.hatUp - (g.chainBottom + 14) - bullH) / g.pitch) + 1);
+  // The room's guesses pile up on their numbers, as high as the room under the chain allows.
+  // Whatever else stands over the ruler takes its share of that room from the piles under
+  // it: the straw sticker of a bullseye, over the pile that hit, and the head tonttu's note.
   const items = d.pins.map((pin) => ({ v: pin.guess, d: pin.d, el: g.tokens.get(pin.pid) })).filter((it) => it.el);
-  const piles = cnPile(items, { x: g.x, rows, w: g.T + Paper.num('--cn-token-gap', 4), lo: g.rl + g.T / 2, hi: g.rl + g.rw - g.T / 2 });
-  const rowTop = (r) => g.row0 - r * g.pitch;
+  const space = g.row0 - g.hatUp - (g.chainBottom + 14);
+  const reach = (x, a, b) => x + g.T / 2 > a && x - g.T / 2 < b;   // a token at x reaches into a..b
+  const lay = (over) => cnPile(items, {
+    x: g.x, w: g.T + Paper.num('--cn-token-gap', 4), lo: g.rl + g.T / 2, hi: g.rl + g.rw - g.T / 2,
+    pitch: g.pitch, least: Paper.num('--cn-pitch-least', 50),
+    room: (v) => space - over.reduce((sum, k) => sum + (reach(g.x(v), k.a, k.b) ? k.h : 0), 0),
+  });
+  const columns = (list) => list.reduce((sum, p) => sum + p.cols, 0);
+  const bull = d.closest === 0;
+  const over = [];
+  if (bull) {
+    const sw = g.bull.offsetWidth;
+    const cx = Math.max(g.rl + sw / 2, Math.min(g.rl + g.rw - sw / 2, g.x(d.yes)));
+    over.push({ a: cx - sw / 2, b: cx + sw / 2, h: g.bull.offsetHeight + 8 });
+  }
+  let piles = lay(over);
+  // The head tonttu's note, the room's average, comes last, low over the ruler as on the
+  // sketch. It rests just over the tokens under it, so it goes where it can lie lowest, and
+  // of those places the one furthest right, as long as no pile under it has to stand as two
+  // columns to make room. Failing that, it takes the line that said what to do, on the
+  // right, where the chain's hats come last.
+  if (d.avg !== null) {
+    const [, avg] = g.note.querySelectorAll('.cn-nt');
+    avg.textContent = `${d.avg.toFixed(1)} on average.`;
+    g.note.classList.remove('cn-flat');
+    const nw = g.note.offsetWidth;
+    const nh = g.note.offsetHeight;
+    const base = columns(piles);
+    let at = null;
+    for (let a = g.rl + g.rw - nw; a >= g.rl - 0.5; a -= 12) {
+      const b = a + nw;
+      if (over.some((k) => k.a < b + 40 && k.b > a - 40)) continue;   // the bullseye's sticker is there, or too near
+      if (columns(lay(over.concat({ a, b, h: nh + 14 }))) > base) continue;
+      const tops = items.filter((it) => reach(it.x, a, b)).map((it) => g.row0 - it.lift - g.hatUp - 12);
+      const bottom = Math.min(g.B - g.RH - 16, ...tops);
+      if (!at || bottom > at.bottom + 0.5) at = { a, bottom };
+    }
+    if (at) {
+      piles = lay(over.concat({ a: at.a, b: at.a + nw, h: nh + 14 }));
+      at = { left: at.a, top: at.bottom - nh };
+    }
+    if (!at) {
+      piles = lay(over);
+      g.note.classList.add('cn-flat');
+      const fw = g.note.offsetWidth;
+      const fh = g.note.offsetHeight;
+      const a = g.right - fw;
+      const first = Math.max(0, Math.floor((a - g.chainLeft) / g.dollW));   // the first doll under it
+      const limit = first < d.yes ? g.hatTop : g.chainTop;
+      at = { left: a, top: Math.max(g.stripBottom + 8, Math.min(g.sayMid - fh / 2, limit - 14 - fh)) };
+    }
+    Parts.request(g.note);
+    g.note.style.left = px(at.left);
+    g.note.style.top = px(at.top);
+  }
   for (const it of items) {
     it.el.style.left = px(it.x - g.T / 2);
-    it.el.style.top = px(rowTop(it.row));
+    it.el.style.top = px(g.row0 - it.lift);
     it.el.style.zIndex = String(it.row + 1);   // a token lies over the hat of the one under it
+    it.el.classList.toggle('cn-off', it.d > 2);   // no points: toned down a little
   }
   const high = Math.max(0, ...piles.map((p) => p.rows));
-  // A bullseye: a straw sticker over the pile that hit, above every token under it.
   const hit = bull ? piles.find((p) => p.v === d.yes) : null;
   if (hit) {
     const sw = g.bull.offsetWidth;
-    const cx = Math.max(g.rl + sw / 2, Math.min(g.rl + g.rw - sw / 2, hit.mid));
-    const under = items.filter((it) => Math.abs(it.x - cx) < sw / 2 + g.T / 2);
-    const top = Math.max(0, ...under.map((it) => it.row));
-    g.bull.style.left = px(cx - sw / 2);
-    g.bull.style.top = px(rowTop(top) - g.hatUp - 6 - g.bull.offsetHeight);
-  }
-  if (d.avg !== null) {
-    g.note.querySelector('.cn-nt').textContent = `The room guessed ${d.avg.toFixed(1)} on average. It was ${d.yes}.`;
-    Parts.request(g.note);
-    // where the line about what to do was, and clear of the hats under it and the strip over it
-    const h = g.note.offsetHeight;
-    g.note.style.top = px(Math.max(g.stripBottom + 8, Math.min(g.sayMid - h / 2, g.hatTop - 14 - h)));
+    const at = Math.max(g.rl + sw / 2, Math.min(g.rl + g.rw - sw / 2, hit.mid));
+    const top = Math.max(0, ...items.filter((it) => reach(it.x, at - sw / 2, at + sw / 2)).map((it) => it.lift));
+    g.bull.style.left = px(at - sw / 2);
+    g.bull.style.top = px(g.row0 - top - g.hatUp - 6 - g.bull.offsetHeight);
   }
   const land = Motion.STEPS.land;
   return {
@@ -348,7 +411,8 @@ function cnReveal(root, d) {
   };
 }
 
-// Santa's verdict: the room's worst guess on its strip, and the best guessers on straw tags.
+// Santa's verdict: the room's worst guess on its strip, with the screen's stamp, and the
+// best guessers on straw tags, threaded on one twine that wraps as a big tie needs.
 function cnVerdict(o, api) {
   const { esc } = api;
   const size = o.best.length === 1 ? 'large' : o.best.length > 4 ? 'small' : '';
@@ -358,11 +422,11 @@ function cnVerdict(o, api) {
     ${cnCorner(o.count, o.count, `After ${o.count} questions`, esc)}
     <div class="cn-body">
       <div class="cn-vlabel p-paint">The room's worst guess</div>
-      <p-sheet class="cn-q" torn tilt="0.28" seed="331"><span class="cn-qt">${esc(o.worst.q)}</span></p-sheet>
+      <p-sheet class="cn-q" torn tilt="0.28" seed="331"><span class="cn-qt">${esc(cnKeep(o.worst.q))}</span><p-stamp tilt="-6" seed="89">WAY OFF</p-stamp></p-sheet>
       <div class="cn-vline p-paint">You guessed ${o.worst.avg.toFixed(1)} on average. It was ${o.worst.yes} of ${o.worst.of}.</div>
-      ${o.best.length ? `<div class="cn-best${o.best.length > 1 ? ' many' : ''}">
+      ${o.best.length ? `<div class="cn-best">
+        <div class="cn-vlabel p-paint">Best guesser${o.best.length > 1 ? 's' : ''}, with ${o.top} points</div>
         <p-cord seed="8150">${tags}</p-cord>
-        <div class="cn-bline p-paint">read the room best, with ${o.top} points.</div>
       </div>` : ''}
     </div>
   </div>`;
@@ -428,19 +492,18 @@ ROUNDS.census = {
       const notes = [];
       for (const g of pins) {
         const pts = [100, 50, 20][g.d] || 0;
-        if (pts) {
-          api.score(g.pid, pts);
-          earned.set(g.pid, (earned.get(g.pid) || 0) + pts);
-        }
-        notes.push([g.pid, pts ? `+${pts}` : 'No points', `${yes} of ${n} said yes. You guessed ${g.guess}.`]);
+        if (pts) earned.set(g.pid, (earned.get(g.pid) || 0) + pts);
+        notes.push([g.pid, pts, pts ? `+${pts}` : 'No points', `${yes} of ${n} said yes. You guessed ${g.guess}.`]);
       }
-      // The phones hear the result as the count lands on the TV, or at once if
-      // the host skips ahead, and never after the next question has started.
+      // The points and the phones' results arrive as the count lands on the TV, so a
+      // phone's score can't tell the count first. At once if the host skips ahead, and
+      // never after the next question has started.
       let told = false;
       const tell = () => {
         if (told) return;
         told = true;
-        for (const [pid, title, text] of notes) {
+        for (const [pid, pts, title, text] of notes) {
+          if (pts) api.score(pid, pts);
           const p = api.get(pid);
           if (p) api.view(p, api.wait(title, text));
         }

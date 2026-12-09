@@ -11,6 +11,8 @@
   --cn-step-max: 150px;    /* the most room one number of the ruler gets */
   --cn-token-gap: 4px;     /* between two piles side by side on the ruler */
   --cn-pitch: 88px;        /* one token above another: the hat of the lower one tucks in behind */
+  --cn-pitch-least: 50px;  /* the closest a pile squeezes, before it stands as two columns: the
+                              initials of the lower token still show */
   --cn-hat: 1;             /* the hats of the tokens on the ruler, smaller than in the foot */
   --cn-of: 56px;           /* "of 16 said yes", in cut birch letters under the true count */
   --cn-doll-ph: 44px;      /* the widest a doll gets on the phone */
@@ -23,7 +25,7 @@
 /* The question lies on a birch strip with a torn end, in ink at 66 px, and the stamp is
    printed at its end. census.js sets a long one smaller, so it never takes three lines. */
 .cn-q { align-self: stretch; display: flex; align-items: center; gap: 40px; min-height: 118px; padding: 18px 34px 18px 46px; font-size: var(--tv-question); line-height: 1.2; }
-.cn-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+.cn-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }   /* census.js keeps a short quote whole */
 .cn-q p-stamp { flex: none; }
 /* what to do, painted under the question */
 .cn-say { margin: 36px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
@@ -32,18 +34,19 @@
 .cn-chain { flex: none; align-self: center; margin-top: 76px; }
 
 /* ---------- TV: the rules card ---------- */
-.cn-lead { position: absolute; left: var(--tv-edge-x); top: 180px; font-size: var(--tv-seconds); line-height: 1.15; }
-.cn-steps { position: absolute; left: var(--tv-edge-x); top: 292px; display: flex; align-items: flex-start; gap: 34px; }
-.cn-nums { display: flex; flex-direction: column; gap: 30px; }
+.cn-lead { position: absolute; left: var(--tv-edge-x); top: 206px; font-size: var(--tv-seconds); line-height: 1.15; }
+.cn-steps { position: absolute; left: var(--tv-edge-x); top: 340px; display: flex; align-items: flex-start; gap: 34px; }
+.cn-nums { display: flex; flex-direction: column; gap: 50px; }
 .cn-nums > div { height: 100px; display: flex; align-items: center; }
 .cn-nums p-word { font-size: 84px; }
-.cn-col { display: flex; flex-direction: column; align-items: flex-start; gap: 60px; }
-.cn-col p-cord { gap: 30px; }
+.cn-col { display: flex; flex-direction: column; align-items: flex-start; }
+.cn-col p-cord { gap: 50px; }
 .cn-rule { width: auto; height: 100px; gap: 40px; padding: 0 40px 0 64px; font-size: var(--tv-note); }
 .cn-rule p-stamp { flex: none; }
-.cn-points { display: flex; gap: 34px; }
+/* the points: straw stickers stuck on the last tag, over its lower edge */
+.cn-points { display: flex; gap: 30px; margin: -16px 0 0 64px; }
 .cn-points p-sticker { height: 68px; padding: 0 22px; }
-.cn-prop { position: absolute; right: 150px; top: 330px; }
+.cn-prop { position: absolute; right: 150px; top: 396px; }
 
 /* ---------- TV: the reveal ---------- */
 /* The pieces of the reveal are cut out of sight while the room answers, and census.js
@@ -53,34 +56,44 @@
 /* the true count, the one big straw thing: its line box is no taller than its figures */
 .cn-num { line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }
 .cn-of { font-size: var(--cn-of); }
-/* the head tonttu's line at the end */
+/* the head tonttu's line at the end, the room's average: in two lines low over the ruler,
+   or flat in the line that said what to do */
 .cn-note { max-width: 1792px; padding: 12px 28px 14px; font-size: var(--tv-note); line-height: 1.2; white-space: nowrap; }
+.cn-note .cn-nt { display: block; }
+.cn-note.cn-flat .cn-nt { display: inline; }
 /* the ruler: a birch strip with its marks and numbers printed in ink */
 .cn-ruler { height: var(--cn-ruler-h); }
 .cn-tick { position: absolute; top: 0; width: 0; height: 100%; }
 .cn-tick::before { content: ''; position: absolute; left: -1.5px; top: 0; width: 3px; height: 10px; background: var(--ink); }
 .cn-tick > span { position: absolute; left: 0; top: 12px; transform: translateX(-50%); font-size: var(--tv-label); line-height: 1.1; color: var(--ink); }
-/* a guess: the player's token, with a smaller hat, standing on the number guessed */
+/* a guess: the player's token, with a smaller hat, standing on the number guessed. A guess
+   that scored nothing is toned down a little, as the plan's rows without points are. */
 .cn-later p-token { --hat: var(--cn-hat); }
+.cn-later p-token.cn-off > .p-dim { opacity: 1; }
+.cn-later p-token.cn-off .p-initials { opacity: 0.82; }
 /* the true count stuck on its own number of the ruler */
 .cn-truth { height: 50px; padding: 0 14px; }
 .cn-bull { height: 60px; }
 
 /* ---------- TV: Santa's verdict ---------- */
-.cn-verdict .cn-body { top: 126px; }
+/* The worst guess at the top, and the best guessers in the middle of the room it leaves. */
+.cn-verdict .cn-body { top: 126px; bottom: var(--tv-edge-y); }
 .cn-vlabel { margin: 40px 0 18px 12px; font-size: var(--tv-note); line-height: 1.15; }
 .cn-vline { margin: 30px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; }
-/* the best guessers on straw tags, and the end of the sentence beside them */
-.cn-best { margin: 60px 0 0 12px; display: flex; align-items: center; gap: 34px; }
-.cn-best.many { flex-direction: column; align-items: flex-start; gap: 26px; }
-.cn-best p-cord { flex: none; gap: 20px 30px; }
-.cn-best.many p-cord { flex-wrap: wrap; max-width: 1792px; }
-.cn-bline { font-size: var(--tv-seconds); line-height: 1.2; }
+.cn-best { margin: auto 0; display: flex; flex-direction: column; align-items: flex-start; }
+.cn-best > .cn-vlabel { margin-top: 0; margin-bottom: 26px; }
+/* one twine that wraps as a big tie needs: the twine runs on past each end, so it keeps in */
+.cn-best p-cord { margin-left: 60px; max-width: 1640px; flex-wrap: wrap; gap: 26px 40px; }
 
 /* ---------- Phone: the two steps ---------- */
 /* 1. YES and NO, two birch halves side by side */
 .cn-halves { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: calc(12px * var(--u)); margin-top: calc(4px * var(--u)); }
-.cn-halves .ph-btn > p-key { height: calc(150px * var(--u)); font-size: calc(40px * var(--u)); letter-spacing: 0.04em; }
+/* the hint and the halves sit low, where the thumb is, as the send key does on the guess
+   (the frame sets every p of the table to margin 0, so this names the screen too) */
+.ph-screen.cn-yn > .cn-hint { margin-top: auto; }
+/* the stamp sits a little higher, clear of the line under it, which still runs on under it */
+.ph-question.cn-strip p-stamp { margin-top: calc(-9px * var(--u)); margin-bottom: calc(5px * var(--u)); }
+.cn-halves .ph-btn > p-key { height: max(150px, calc(150px * var(--u))); font-size: max(34px, calc(40px * var(--u))); letter-spacing: 0.04em; }
 .cn-hint { text-align: center; }
 /* 2. The guess. Your answer lies folded shut, beside the key to change it. */
 .cn-mine { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -100,7 +113,11 @@
 .cn-number { position: absolute; left: 0; right: 0; top: calc(-18px * var(--u)); text-align: center; pointer-events: none; }
 .cn-number p-word { font-size: calc(104px * var(--u)); line-height: 1; --gap: 0.015em; }
 .cn-ofn { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: max(var(--ph-floor), calc(19px * var(--u))); line-height: 1; pointer-events: none; }
+/* a short screen keeps its keys and its dolls, and gives up gaps and some paper round them */
 @media (max-height: 700px) {
-  .cn-dolls { gap: calc(14px * var(--u)); padding-top: calc(8px * var(--u)); }
-  .cn-halves .ph-btn > p-key { height: calc(130px * var(--u)); }
+  .cn-dolls { gap: calc(10px * var(--u)); padding-top: calc(4px * var(--u)); }
+  .cn-slip { height: calc(52px * var(--u)); }
+  .cn-guess { height: calc(92px * var(--u)); }
+  .cn-number { top: calc(-14px * var(--u)); }
+  .cn-number p-word { font-size: calc(92px * var(--u)); }
 }

@@ -17,13 +17,18 @@ VIEWS.census = (view) => {
   // Kept from step to step, so the clock goes on ticking and the send key keeps its state.
   const badge = clockBadge(view);
   const meta = el('div', { class: 'ph-meta' }, paint('span', '', view.at && view.of ? `Question ${view.at} of ${view.of}` : ''), badge);
-  const problem = el('p', { class: 'ph-error', role: 'status' });
   const send = mainKey('Send guess', { seed: 80, onclick: () => submit(false) });
-  const say = (text) => { problem.textContent = text; };
-  const strip = (cls) => el('p-sheet', { class: `ph-question ${cls}`.trim(), torn: true, tilt: '-0.5', seed: '301' },
-    el('p-stamp', { tilt: '-5.5', seed: '88' }, 'ANONYMOUS'), view.prompt);
+  // What the thumb is nudged to do takes the place of the question it answers, so nothing
+  // on the screen moves. Only the guess has one: the answer is always in by then.
+  let nudge = () => {};
+  const say = (text) => nudge(text);
+  // A short quote in the question, such as "quick question", stays on one line.
+  const prompt = String(view.prompt || '').replace(/"[^"\n]{1,24}"/g, (quote) => quote.replace(/ /g, '\u00a0'));
+  const strip = (cls) => el('p-sheet', { class: `ph-question cn-strip ${cls}`.trim(), torn: true, tilt: '-0.5', seed: '301' },
+    el('p-stamp', { tilt: '-5.5', seed: '88' }, 'ANONYMOUS'), prompt);
 
-  // 1. Yes or no. The half you had picked is straw when you come back to change it.
+  // 1. Yes or no, low on the screen where the thumb is. The half you had picked is straw
+  //    when you come back to change it.
   const answerScreen = () => {
     const half = (label, value, seed, tilt) => key(label, {
       seed, tilt, paper: yes === value ? 'straw' : undefined,
@@ -32,9 +37,9 @@ VIEWS.census = (view) => {
     paperScreen(el('div', { class: 'ph-screen cn-yn' },
       meta,
       strip(length > 70 ? 'longer' : length > 44 ? 'long' : ''),
-      el('div', { class: 'cn-halves', role: 'group', 'aria-label': 'Your answer' }, half('YES', true, 310, -0.8), half('NO', false, 311, 0.6)),
       paint('p', 'ph-text cn-hint', 'Nobody sees your answer, only the count.'),
-      problem));
+      el('div', { class: 'cn-halves', role: 'group', 'aria-label': 'Your answer' }, half('YES', true, 310, -0.8), half('NO', false, 311, 0.6))));
+    nudge = () => {};
   };
 
   // 2. The guess.
@@ -49,6 +54,8 @@ VIEWS.census = (view) => {
     const minus = key(el('i', { class: 'p-minus' }), { kind: '', seed: 71, tilt: 1.1, lift: 1.7, aria: 'One fewer', onclick: () => step(-1) });
     const plus = key(el('i', { class: 'p-plus' }), { kind: '', seed: 73, tilt: -0.9, lift: 1.7, aria: 'One more', onclick: () => step(1) });
     const number = el('div', { class: 'cn-number', 'aria-live': 'polite' }, word);
+    const question = `How many of the ${n} of you said yes?`;
+    const ask = el('p', { class: 'ph-prompt p-paint', 'aria-live': 'polite', text: question });
     const change = key('Change my answer', { seed: 63, tilt: -1.2, onclick: () => { if (!send.disabled) { say(''); answerScreen(); } } });
     // As many hats as the guess, on the first chain and then the second.
     const dress = () => {
@@ -92,11 +99,11 @@ VIEWS.census = (view) => {
         el('p-sheet', { class: 'cn-slip', fold: '0.5', dull: true, tilt: '0.5', seed: '60', lift: '1.1' },
           el('span', { text: 'Your answer is in.' }), el('span', { class: 'ph-soft', text: 'Nobody sees it.' })),
         change),
-      paint('p', 'ph-prompt', `How many of the ${n} of you said yes?`),
+      ask,
       dolls,
       el('div', { class: 'cn-guess' }, minus, number, paint('div', 'cn-ofn', `of ${n}`), plus),
-      problem,
       send);
+    nudge = (text) => { ask.textContent = text || question; ask.classList.toggle('cn-nudge', !!text); };
     dress();
     paperScreen(root, { after: () => fitDolls() });
     // The dolls take the room the rest leaves: at most 44 px each, in one row or two.
