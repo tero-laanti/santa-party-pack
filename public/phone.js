@@ -294,6 +294,7 @@ function joinScreen(error = '') {
   showCode();
 }
 
+let openedAt = 0; // when the last connection opened
 function connect() {
   joined = true;
   if (!seenView) veil('Joining', `Room ${room}`);
@@ -305,6 +306,7 @@ function connect() {
   heard = Date.now();
   sock.onopen = () => {
     opened = true;
+    openedAt = Date.now();
     failures = 0;
     send({ t: 'hello' });
     if (deckAnswers) tellAnswers();
@@ -363,7 +365,14 @@ function onMessage(m) {
       tellAnswers();
       return;
     }
-    if (!seenView) { veil('Waiting for the TV', `No game is open with the code ${room} right now.`, true); return; }
+    if (!seenView) {
+      // Just after joining, the TV can be a moment behind (it may be opening the room too),
+      // so it gets two seconds before the phone says there's no game.
+      tvOffTimer = setTimeout(() => {
+        if (!tvOn && !seenView) veil('Waiting for the TV', `No game is open with the code ${room} right now.`, true);
+      }, Math.max(0, openedAt + 2000 - Date.now()));
+      return;
+    }
     // Mid-game this is nearly always a blip of the TV's connection.
     veil('The TV lost its connection', "Hold on, it's coming back.");
     tvOffTimer = setTimeout(() => {
