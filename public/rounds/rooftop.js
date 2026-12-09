@@ -709,11 +709,11 @@
     }
 
     // The end of a ride: what happened in cut letters, and what each player banked on a tag
-    // with a straw sticker, the most first, in columns of six.
+    // with a straw sticker, the most first, in columns of eight.
     function rtEnd(o) {
       const cols = [];
       o.tally.forEach((x, i) => {
-        const c = Math.floor(i / 6);
+        const c = Math.floor(i / 8);
         (cols[c] = cols[c] || []).push(`<p-tag class="small" player="${esc(x.p.pid)}" seed="${8300 + i * 23}"><span class="name" data-fit="34">${esc(x.p.name)}</span><p-sticker seed="${8601 + i}">+${x.n}</p-sticker></p-tag>`);
       });
       return `<div class="p-scene rt rt-end" style="--candle-x:30%;--candle-y:40%">
@@ -1061,9 +1061,9 @@
       seed: 500,
     });
     const prop = `<div class="rt-team">
-      <rt-shape class="rt-deer" name="deer" size="150" seed="5301" tilt="-2"></rt-shape>
-      <rt-shape class="rt-deer rt-deer2" name="deer" size="150" seed="5312" tilt="1.5"></rt-shape>
-      <rt-shape class="rt-sleigh" name="sleigh" size="460" seed="5101" tilt="-0.4"></rt-shape>
+      <rt-shape class="rt-deer" name="deer" seed="5301" tilt="-2"></rt-shape>
+      <rt-shape class="rt-deer rt-deer2" name="deer" seed="5312" tilt="1.5"></rt-shape>
+      <rt-shape class="rt-sleigh" name="sleigh" seed="5101" tilt="-0.4"></rt-shape>
     </div>`;
     return card.replace(/<\/div>\s*$/, `${prop}</div>`);
   }

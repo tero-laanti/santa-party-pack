@@ -10,11 +10,11 @@
   --rt-sleigh-x: 250px;     /* the sleigh's prow */
   --rt-sleigh-w: 830px;     /* room on its seats for 16 riders in two rows */
   --rt-sleigh-bottom: 830px;
-  --rt-seat-row: 40px;      /* the back row of riders sits this much higher than the front */
+  --rt-seat-row: 54px;      /* the back row of riders sits this much higher than the front */
   --rt-bank-x: 1116px;      /* the first place in the snowbank */
   --rt-slot: 82px;          /* one fallen rider beside the next */
   --rt-bank-row: 72px;      /* the second row of the snowbank, higher */
-  --rt-card-label: 50px;    /* the words of an option, on its card */
+  --rt-card-label: 46px;    /* the words of an option, on its card */
 }
 
 /* the round's own pieces are pieces as the library's are */
@@ -27,12 +27,12 @@ rt-shape, rt-twine { display: block; position: relative; z-index: 0; box-sizing:
 .rt-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
 .rt-sym { flex: none; }
 /* the two options, each a birch card, and between them the roof's pile */
-.rt-pair { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 274px; height: 206px; display: flex; align-items: stretch; gap: 22px; }
+.rt-pair { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 272px; height: 190px; display: flex; align-items: stretch; gap: 22px; }
 .rt-slot { flex: 1 1 0; min-width: 0; display: grid; }
 .rt-slot > .rt-card { grid-area: 1 / 1; }
 .rt-card { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12px 36px 14px; font-size: var(--rt-card-label); line-height: 1.1; }
 .rt-label { text-wrap: balance; }
-.rt-val { font-size: 60px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rt-val { font-size: 56px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* the option that lost: its ink goes soft, and the straw card lies over the one that won */
 .rt-card.rt-quiet { color: var(--ink-soft); }
 .rt-gold { z-index: 1; }
@@ -42,7 +42,7 @@ rt-shape, rt-twine { display: block; position: relative; z-index: 0; box-sizing:
 .rt-box { width: 72px; }
 .rt-box.box-b { width: 60px; }
 /* what to do, painted under the cards, and then what happened in its place */
-.rt-say { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 490px; font-size: var(--tv-note); line-height: 1.15; text-align: center; text-wrap: balance; }
+.rt-say { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 472px; font-size: var(--tv-note); line-height: 1.15; text-align: center; text-wrap: balance; }
 
 /* ---------- TV: the roofs, the sleigh and the snowbank ---------- */
 .rt-ground { position: absolute; inset: 0; pointer-events: none; }
@@ -72,11 +72,11 @@ rt-shape, rt-twine { display: block; position: relative; z-index: 0; box-sizing:
 .rt-fact { position: absolute; left: var(--tv-edge-x); top: 902px; max-width: 1792px; padding: 12px 30px 14px; font-size: var(--tv-note); line-height: 1.2; text-wrap: pretty; }
 
 /* ---------- TV: the rules card's prop, the sleigh and its reindeer ---------- */
-.rt-team { position: absolute; right: var(--tv-edge-x); top: 820px; width: 600px; height: 170px; }
+.rt-team { position: absolute; right: var(--tv-edge-x); top: 790px; width: 700px; height: 210px; }
 .rt-team > * { position: absolute; }
-.rt-team .rt-deer { left: 0; top: 0; width: 130px; }
-.rt-team .rt-deer2 { left: 84px; top: 36px; }
-.rt-team .rt-sleigh { left: 220px; top: 70px; width: 380px; }
+.rt-team .rt-deer { left: 0; top: 10px; width: 140px; }
+.rt-team .rt-deer2 { left: 90px; top: 50px; }
+.rt-team .rt-sleigh { left: 230px; top: 92px; width: 470px; }
 
 /* ---------- TV: boarding, the end of a ride ---------- */
 .rt-mid { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 150px; display: flex; flex-direction: column; align-items: flex-start; }
@@ -84,7 +84,10 @@ rt-shape, rt-twine { display: block; position: relative; z-index: 0; box-sizing:
 .rt-double { margin: 26px 0 0 8px; }
 .rt-label2 { margin: 40px 0 0 8px; font-size: var(--tv-note); line-height: 1.15; }
 .rt-tally { display: flex; align-items: flex-start; gap: 40px; margin: 20px 0 0 30px; }
-.rt-tally p-cord { width: 540px; align-items: flex-start; gap: 16px; }
+.rt-tally p-cord { width: 740px; align-items: flex-start; gap: 12px; }
+/* a tag as wide as a scoreboard's, so a long name is set smaller rather than running on */
+.rt-tally p-tag.small { width: var(--tv-tag-w); }
+.rt-tally p-tag.small > .name { flex: 1 1 auto; min-width: 0; overflow: hidden; }
 
 /* ---------- TV: the awards ---------- */
 .rt-list { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 150px; display: flex; flex-direction: column; gap: 40px; }
