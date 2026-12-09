@@ -13,11 +13,12 @@
   --gr-ground: 826px;       /* where the sleigh's runners stand: clear of a 250 px foot too */
   --gr-sleigh-w: 920px;
   --gr-num: 240px;          /* how many presents are on the sleigh, in cut straw */
-  --gr-slip-h: 332px;       /* the packing slip: its heading and the last 5 presents loaded */
-  --gr-slip-lines: 5;
+  --gr-slip-h: 332px;       /* the packing slip: its heading, with its stamp beside it, and the last 4 presents loaded */
+  --gr-slip-lines: 4;
   --gr-slip-text: 38px;
   --gr-lock: 84px;          /* the padlock tied to the sleigh */
-  --gr-prop: 440px;         /* the sleigh on the rules card and on the release notes */
+  --gr-prop: 440px;         /* the sleigh on the release notes */
+  --gr-rules-prop: 560px;   /* the sleigh on the rules card */
   --gr-notes-lock: 230px;   /* the padlock on the release notes of a race with a mutex */
   --gr-ph-gift: 230px;      /* the widest your present gets on the phone */
 }
@@ -49,11 +50,12 @@ gr-stamp.p-painted { color: transparent; }
 .gr-later > .gr-count { left: var(--gr-right); top: var(--gr-roof); display: flex; align-items: flex-end; gap: 28px; }
 .gr-num { font-size: var(--gr-num); line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }
 .gr-of { font-size: var(--tv-question); margin-bottom: 8px; }
-/* the packing slip: the last presents loaded and who loaded them, with room for its stamp */
+/* the packing slip: the last presents loaded and who loaded them. Its stamp lands on the
+   heading's row, so it never covers a name, however long. */
 .gr-later > .gr-slip { left: var(--gr-right); right: var(--tv-edge-x); top: calc(var(--gr-ground) - var(--gr-slip-h)); height: var(--gr-slip-h); padding: 18px 36px 22px; font-size: var(--gr-slip-text); line-height: 1.2; }
-.gr-head { margin-bottom: 6px; padding-bottom: 8px; border-bottom: 3px solid var(--ink-soft); }
+.gr-head { display: flex; align-items: center; height: 88px; margin-bottom: 6px; border-bottom: 3px solid var(--ink-soft); }
 .gr-lines > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; height: 48px; white-space: nowrap; }
-.gr-slip > .gr-stamp { position: absolute; right: 34px; top: 84px; }
+.gr-slip > .gr-stamp { position: absolute; right: 30px; top: 62px; translate: 0 -50%; }
 /* the head tonttu's note when the mutex comes, lying where the news is */
 .gr-later > .gr-note { left: var(--tv-edge-x); top: calc(var(--gr-news-top) - 14px); max-width: calc(var(--tv-w) - 2 * var(--tv-edge-x)); padding: 12px 30px 14px; font-size: var(--tv-note); line-height: 1.2; }
 /* the padlock on its twine: the knot at the tip of the sleigh, the lock hanging off the front */
@@ -81,12 +83,14 @@ gr-stamp.p-painted { color: transparent; }
 .gr-box > .gr-half { position: absolute; left: 0; top: 0; width: 100%; }
 /* the padlock hangs on the front of your present while the mutex holds you back */
 .gr-box > .gr-lock { position: absolute; left: 30%; top: 30%; width: 40%; }
+/* The rules below name .gr-tap too: this file loads before paper.css, whose phone rules
+   for p-sticker, p-stamp and the main key are as specific as a rule with one class. */
 /* the number of the present you loaded, a straw sticker on its corner */
-.gr-box > .gr-n { position: absolute; right: -10px; bottom: -12px; }
-/* the stamp on a torn present */
-.gr-box > .gr-stamp { position: absolute; left: 50%; top: 16%; translate: -50% 0; font-size: max(var(--ph-floor), calc(24px * var(--u))); }
+.gr-tap .gr-box > p-sticker.gr-n { position: absolute; right: -12px; bottom: -14px; height: calc(46px * var(--u)); padding: 0 calc(14px * var(--u)); font-size: max(20px, calc(26px * var(--u))); }
+/* the stamp on a torn present: across both halves, low, where the tear is narrowest */
+.gr-tap .gr-box > p-stamp.gr-stamp { position: absolute; left: 50%; top: 50%; translate: -50% 0; font-size: max(20px, calc(28px * var(--u))); }
 /* what is going on, low where the thumb is, two lines tall so the present doesn't move */
 .gr-say { min-height: 2.5em; text-align: center; }
 /* COMMIT: the one big straw strip, taller than a send key. A thumb held on it does nothing else. */
 .gr-commit { -webkit-touch-callout: none; touch-action: none; -webkit-user-select: none; user-select: none; }
-.gr-commit > p-key { height: max(96px, calc(118px * var(--u))); font-size: max(var(--ph-floor), calc(38px * var(--u))); letter-spacing: 0.06em; }
+.gr-tap .gr-commit > p-key[main] { height: max(96px, calc(118px * var(--u))); font-size: max(var(--ph-floor), calc(38px * var(--u))); letter-spacing: 0.06em; }

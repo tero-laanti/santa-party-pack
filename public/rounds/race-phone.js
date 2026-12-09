@@ -140,7 +140,7 @@ VIEWS.tap = (view) => {
     gift.style.opacity = on ? '0.001' : '';
     (on ? a : gift).append(hat);
     stamp.style.opacity = on ? '' : '0.001';
-    if (on) go(() => { if (shows.torn && a.isConnected) { Motion.tear(a, b, { apart: a.offsetWidth * 0.3, turn: 7 }); Motion.stamp(stamp, 2); } });
+    if (on) go(() => { if (shows.torn && a.isConnected) { Motion.tear(a, b, { apart: a.offsetWidth * 0.14, turn: 7 }); Motion.stamp(stamp, 2); } });
   };
   const lock = (on) => {
     if (on === shows.lock) return;

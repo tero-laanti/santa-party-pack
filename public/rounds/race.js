@@ -174,7 +174,7 @@ function grScene(target, seconds) {
     stamp: 'NO TALKING',
     points: ['Shipped +200', 'With a lock +100', 'Best try +10 a present'],
   }).replace(/<(\/?)p-stamp\b/g, '<$1gr-stamp');
-  const race = `<gr-shape class="kit-prop gr-prop" name="sleigh" seed="2402" size="${Paper.num('--gr-prop', 440)}"></gr-shape>
+  const race = `<gr-shape class="kit-prop gr-prop" name="sleigh" seed="2402" size="${Paper.num('--gr-rules-prop', 560)}"></gr-shape>
     <div class="gr-news p-paint" style="opacity:0.001"></div>
     <div class="gr-later"></div>`;
   return card.replace(/<\/div>\s*$/, `${race}\n  </div>`);
@@ -253,7 +253,7 @@ function grJobs(g, api) {
   // the packing slip, with the two stamps it can get
   jobs.push(() => {
     g.slip = put(`<p-sheet class="gr-slip" seed="2412" tilt="0.4" style="${hide}">
-      <div class="gr-head">Release 24.12 packing slip</div><div class="gr-lines"></div>
+      <div class="gr-head">v24.12 packing slip</div><div class="gr-lines"></div>
       <p-stamp class="gr-stamp" seed="2413" tilt="-7" style="${hide}">CONFLICT</p-stamp>
       <gr-stamp class="gr-stamp" seed="2414" tilt="-5" style="${hide}">SHIPPED</gr-stamp>
     </p-sheet>`);
@@ -321,25 +321,35 @@ function grStage(root, crew, api) {
     const line = text || (g.noted ? '' : idle);
     if (news.textContent !== line) news.textContent = line;
   };
+  // The rules are swept off and the race drops in the frame after the one the race starts
+  // in, which also cuts the timer, a strip of 90 pieces. Whatever the race does next makes
+  // sure this has happened first.
+  let begun = false;
+  const begin = () => {
+    if (begun || !here()) return;
+    begun = true;
+    const rules = root.querySelector('.gr-rules');
+    if (rules) Motion.sweep(rules);
+    news.style.opacity = '';
+    Motion.appear(news, 3);
+    Kit.bring(g.sleigh, 3);
+    Kit.bring(g.num, 5);
+    Kit.bring(g.of, 6);
+    Kit.bring(g.slip, 7);
+  };
   return {
-    // The rules are swept off, and the race drops in.
+    // The race starts: the corner and the line say so at once, and the pieces move a frame later.
     start(attempt) {
       ahead.finish();
       if (!here()) return;
-      const rules = root.querySelector('.gr-rules');
-      if (rules) Motion.sweep(rules);
       corner.textContent = `Attempt ${attempt}`;
       say('');
-      news.style.opacity = '';
-      Motion.appear(news, 3);
-      Kit.bring(g.sleigh, 3);
-      Kit.bring(g.num, 5);
-      Kit.bring(g.of, 6);
-      Kit.bring(g.slip, 7);
+      requestAnimationFrame(() => requestAnimationFrame(begin));
     },
     // A new attempt: the load and the stamp are cleared off the sleigh and the slip.
     attempt(n, line) {
       if (!here()) return;
+      begin();
       for (const pid of g.presents.keys()) home(pid);
       g.on = [];
       hidden(g.conflictStamp);
@@ -351,6 +361,7 @@ function grStage(root, crew, api) {
     // The mutex: a paper padlock is tied to the sleigh, and the head tonttu says why.
     lock() {
       if (!here()) return;
+      begin();
       g.noted = true;
       say('');
       Kit.bring(g.note, 0);
@@ -361,6 +372,7 @@ function grStage(root, crew, api) {
     // Present k (from 1) lands on its place, and the slip and the count say so.
     commit(pid, k, who, line) {
       if (!here()) return;
+      begin();
       const el = g.presents.get(pid);
       const s = g.slots[k - 1];
       if (el && s) {
@@ -375,13 +387,14 @@ function grStage(root, crew, api) {
       const row = document.createElement('div');
       row.append(Object.assign(document.createElement('b'), { textContent: `#${k}` }), Object.assign(document.createElement('span'), { textContent: who }));
       g.lines.append(row);
-      while (g.lines.children.length > Paper.num('--gr-slip-lines', 5)) g.lines.firstElementChild.remove();
+      while (g.lines.children.length > Paper.num('--gr-slip-lines', 4)) g.lines.firstElementChild.remove();
       say(line);
     },
     // Two taps together: the present both tapped for tears in two, the rest of the load
     // falls off the sleigh, and the slip is stamped CONFLICT.
     conflict(pid, line, attempt) {
       if (!here()) return;
+      begin();
       say(line);
       const torn = g.on.find((o) => o.pid === pid);
       const el = g.presents.get(pid);
@@ -389,10 +402,11 @@ function grStage(root, crew, api) {
       if (torn && el && halves) {
         const [a, b] = halves;
         Motion.stopAll(el);
+        // the load in front of it falls off, so a torn present further back drops onto the bed
         for (const half of halves) {
           half.style.left = el.style.left;
-          half.style.top = el.style.top;
-          half.style.zIndex = el.style.zIndex;
+          half.style.top = px(g.bedY - g.Ph);
+          half.style.zIndex = '20';
           half.style.opacity = '';
         }
         const hat = el.querySelector(':scope > p-hat');
@@ -410,7 +424,8 @@ function grStage(root, crew, api) {
         const lo = g.ex + g.P * 0.6 - o.s.x;
         const hi = g.right - 60 - g.P * 0.6 - o.s.x;
         const dx = Math.max(lo, Math.min(hi, R.sym(1) * 320));
-        const dy = g.ground - g.P * 0.5 - R.range(0, 40) - (o.s.bottom - g.Ph / 2);
+        // however it turns, a present that fell stays above the ground (and clear of a 250 px foot)
+        const dy = g.ground - Math.hypot(g.P, g.Ph) / 2 - R.range(0, 30) - (o.s.bottom - g.Ph / 2);
         const turn = (R() < 0.5 ? -1 : 1) * R.range(25, 100);
         pe.style.zIndex = '30';
         Motion.fall(pe, `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`);
@@ -424,6 +439,7 @@ function grStage(root, crew, api) {
     // The end: SHIPPED on the slip, or only the line, when the load didn't get there.
     end(shipped, line) {
       if (!here()) return;
+      begin();
       say(line);
       if (!shipped) return;
       hidden(g.conflictStamp);
