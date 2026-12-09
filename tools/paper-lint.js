@@ -57,6 +57,7 @@ const CONVERTED = [
   'public/index.html',
   'public/rounds/lobby.*',
   'public/rounds/census*',
+  'public/rounds/race*',
 ];
 // =============================================================================
 

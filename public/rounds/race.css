@@ -1,38 +1,92 @@
-/* Gift Race Condition: the phone's button (race-phone.js) and the TV scenes (race.js). */
+/* Gift Race Condition in paper: the TV scenes (race.js) and the phone's one screen
+   (race-phone.js). Sizes and colours come from public/paper/tokens.css, and the rules
+   card from the round kit (paper/round-kit.css). The few that only the race has are the
+   --gr- tokens below, and race.js and race-phone.js read them with Paper.num. Every class
+   of its own starts with gr-, and so do its two parts, <gr-shape> and <gr-stamp>
+   (race.js). This file loads before paper.css, so a rule that changes a part names a
+   gr- class, which wins over its element rule. */
 
-/* ---------- Phone ---------- */
-.commit { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
-.commit { align-self: center; width: min(78vw, 320px); aspect-ratio: 1; border-radius: 50%; border: 0; font: 600 40px var(--font-ui); color: var(--snow); background: #5b6478; box-shadow: 0 10px 0 #343b4a; }
-.commit.ready { background: var(--green); box-shadow: 0 10px 0 var(--green-2); }
-.commit.ready:active { transform: translateY(8px); box-shadow: 0 2px 0 var(--green-2); }
-.commit.done { background: var(--gold); color: var(--ink); box-shadow: 0 10px 0 var(--gold-2); }
-.commit.locked { background: #3a4a6a; font-size: 70px; }
-.commit.conflict { background: var(--red); box-shadow: 0 10px 0 var(--red-2); font-size: 32px; animation: shake 0.4s; }
-@keyframes shake { 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+:root {
+  --gr-right: 1110px;       /* the left edge of the right column: the count and the packing slip */
+  --gr-news-top: 140px;     /* the line of news, across the top under the title */
+  --gr-roof: 280px;         /* the highest a hat on the pile of presents reaches */
+  --gr-ground: 826px;       /* where the sleigh's runners stand: clear of a 250 px foot too */
+  --gr-sleigh-w: 920px;
+  --gr-num: 240px;          /* how many presents are on the sleigh, in cut straw */
+  --gr-slip-h: 332px;       /* the packing slip: its heading and the last 5 presents loaded */
+  --gr-slip-lines: 5;
+  --gr-slip-text: 38px;
+  --gr-lock: 84px;          /* the padlock tied to the sleigh */
+  --gr-prop: 440px;         /* the sleigh on the rules card and on the release notes */
+  --gr-notes-lock: 230px;   /* the padlock on the release notes of a race with a mutex */
+  --gr-ph-gift: 230px;      /* the widest your present gets on the phone */
+}
 
+/* ---------- both: the round's own parts ---------- */
+/* what paper.css gives every part */
+gr-shape, gr-stamp { display: block; position: relative; z-index: 0; box-sizing: border-box; }
+gr-shape { width: 120px; }
+gr-shape:not(.p-painted) { background: var(--birch); }
+/* The hat of whoever loaded a present stands on its lid, where the bow would be. On a torn
+   present it stays on the left half. --hat comes from the present's size. */
+.gr-gift > p-hat, .gr-half > p-hat { position: absolute; left: calc(50% - 23px * var(--hat)); top: calc(-51px * var(--hat)); }
+.gr-half > p-hat { left: calc(25% - 23px * var(--hat)); }
+
+/* paper-lint: tv */
 /* ---------- TV ---------- */
-.race { flex: 1; display: flex; flex-direction: column; gap: 20px; }
-.race-head b { color: var(--gold); }
-.badge { display: inline-block; margin-left: 16px; padding: 4px 18px; border-radius: 999px; background: var(--snow); color: var(--ink); font-size: 30px; font-weight: 600; }
-.race-main { flex: 1; display: flex; align-items: flex-end; gap: 60px; }
-.sleigh { position: relative; width: 640px; flex: none; display: flex; flex-direction: column; align-items: center; }
-.sleigh svg { width: 640px; height: 229px; display: block; }
-.sleigh .load { width: 470px; margin-bottom: -46px; margin-right: 60px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 6px; min-height: 80px; }
-.present { --c: var(--red); position: relative; width: 72px; height: 72px; border-radius: 8px; background: var(--c); color: var(--snow); font-size: 32px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: inset -6px -6px 0 rgba(0, 0, 0, 0.18); }
-.present::before { content: ''; position: absolute; left: 30px; top: 0; bottom: 0; width: 12px; background: rgba(246, 241, 231, 0.7); }
-.present span { position: relative; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
-.present.new { animation: drop 0.35s ease-in both; }
-@keyframes drop { from { transform: translateY(-260px); opacity: 0.3; } }
-.sleigh.tipped .load { transform-origin: 100% 100%; animation: tip 1.3s ease-in forwards; }
-@keyframes tip { 30% { transform: rotate(-8deg); } to { transform: rotate(75deg) translate(120px, 260px); opacity: 0; } }
-.sleigh.shipped { animation: fly 2.6s ease-in 0.4s forwards; }
-@keyframes fly { to { transform: translate(1300px, -640px) rotate(-14deg); } }
-.race-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 22px; padding-bottom: 20px; }
-.counter { font-size: 70px; font-weight: 600; color: var(--snow-2); }
-.counter b { font-size: 200px; line-height: 0.9; color: var(--gold); }
-.news { min-height: 100px; font-size: 38px; line-height: 1.25; }
-.news b { color: var(--gold); }
-.terminal { margin: 0; padding: 18px 24px; border-radius: 14px; background: #02060f; color: #7ee787; font: 30px/1.35 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.notes { padding: 40px 60px; display: flex; flex-direction: column; gap: 14px; font-size: 40px; text-align: left; font-family: ui-monospace, Menlo, Consolas, monospace; }
-.notes h3 { margin: 0 0 10px; font: 700 54px var(--font-ui); color: var(--green-2); }
-.notes .plus { font-family: var(--font-ui); }
+/* a stamp printed in ink, as p-stamp is printed in red */
+gr-stamp { display: inline-block; padding: 0.375em 0.55em; font: 700 var(--tv-stamp)/1 var(--font-text); letter-spacing: 0.09em; color: var(--ink); white-space: nowrap; }
+gr-stamp.p-painted { color: transparent; }
+.kit-rule gr-stamp { flex: none; }
+
+/* the line of news across the top: who tapped together, who the room waits for, the end */
+.gr-news { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: var(--gr-news-top); font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
+/* The pieces of the race are cut out of sight while the rules are read, and race.js puts
+   each one where it lands: the sleigh, the presents and their halves, the padlock. */
+.gr-later { position: absolute; inset: 0; pointer-events: none; }
+.gr-later > * { position: absolute; left: 0; top: 0; }
+/* how many presents are on the sleigh, of how many: its line box no taller than its figures */
+.gr-later > .gr-count { left: var(--gr-right); top: var(--gr-roof); display: flex; align-items: flex-end; gap: 28px; }
+.gr-num { font-size: var(--gr-num); line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }
+.gr-of { font-size: var(--tv-question); margin-bottom: 8px; }
+/* the packing slip: the last presents loaded and who loaded them, with room for its stamp */
+.gr-later > .gr-slip { left: var(--gr-right); right: var(--tv-edge-x); top: calc(var(--gr-ground) - var(--gr-slip-h)); height: var(--gr-slip-h); padding: 18px 36px 22px; font-size: var(--gr-slip-text); line-height: 1.2; }
+.gr-head { margin-bottom: 6px; padding-bottom: 8px; border-bottom: 3px solid var(--ink-soft); }
+.gr-lines > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; height: 48px; white-space: nowrap; }
+.gr-slip > .gr-stamp { position: absolute; right: 34px; top: 84px; }
+/* the head tonttu's note when the mutex comes, lying where the news is */
+.gr-later > .gr-note { left: var(--tv-edge-x); top: calc(var(--gr-news-top) - 14px); max-width: calc(var(--tv-w) - 2 * var(--tv-edge-x)); padding: 12px 30px 14px; font-size: var(--tv-note); line-height: 1.2; }
+/* the padlock on its twine: the knot at the tip of the sleigh, the lock hanging off the front */
+.gr-tie { align-items: flex-start; gap: 22px; }
+.gr-knot { display: block; width: 12px; height: 12px; }
+.gr-tie > .gr-lock { margin-left: 24px; }
+
+/* too few to race */
+.gr-few-say { position: absolute; left: var(--tv-edge-x); top: 206px; font-size: var(--tv-question); line-height: 1.2; }
+
+/* the release notes: a birch sheet with its stamp and the points stuck on it, and a prop */
+.gr-doc { position: absolute; left: 150px; top: 168px; width: 1080px; padding: 40px 64px 48px; font-size: var(--tv-note); line-height: 1.25; }
+.gr-doc > div + div { margin-top: 10px; }
+.gr-doc > .gr-doc-head { margin-bottom: 18px; font-size: 56px; }
+.gr-doc > .gr-stamp { position: absolute; right: 54px; top: 48px; }
+.gr-doc > .gr-plus { margin-top: 30px; height: 72px; padding: 0 26px; font-size: var(--tv-seconds); }
+.gr-notes-prop { position: absolute; right: 170px; top: 380px; }
+
+/* paper-lint: phone */
+/* ---------- Phone ---------- */
+/* your present over the key, as big as the room the words and the key leave (race-phone.js sizes it) */
+.gr-pic { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.gr-box { position: relative; flex: none; width: 200px; }
+.gr-box > .gr-gift { width: 100%; }
+.gr-box > .gr-half { position: absolute; left: 0; top: 0; width: 100%; }
+/* the padlock hangs on the front of your present while the mutex holds you back */
+.gr-box > .gr-lock { position: absolute; left: 30%; top: 30%; width: 40%; }
+/* the number of the present you loaded, a straw sticker on its corner */
+.gr-box > .gr-n { position: absolute; right: -10px; bottom: -12px; }
+/* the stamp on a torn present */
+.gr-box > .gr-stamp { position: absolute; left: 50%; top: 16%; translate: -50% 0; font-size: max(var(--ph-floor), calc(24px * var(--u))); }
+/* what is going on, low where the thumb is, two lines tall so the present doesn't move */
+.gr-say { min-height: 2.5em; text-align: center; }
+/* COMMIT: the one big straw strip, taller than a send key. A thumb held on it does nothing else. */
+.gr-commit { -webkit-touch-callout: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+.gr-commit > p-key { height: max(96px, calc(118px * var(--u))); font-size: max(var(--ph-floor), calc(38px * var(--u))); letter-spacing: 0.06em; }
