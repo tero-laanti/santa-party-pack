@@ -7,6 +7,26 @@
 // jump off before the reveal and keep the sack. Fallen elves keep guessing from
 // the snowbank for one present a roof. Three rides of up to five roofs; ride 3
 // is Christmas Eve and pays double. Banked presents turn into points at once.
+//
+// In paper (plan 5.1), built as Santa's Census is (census.js explains how):
+// - The rules card is the round kit's, with the sleigh and its reindeer as the prop.
+// - A roof: the question on a torn birch strip, with one of six paper symbols that says
+//   what is compared (a calendar leaf for when, tally marks for how many, a ruler for how
+//   long or big, a running reindeer for how fast, a weight for how heavy, a thermometer for
+//   how cold or how far north). Under it the two options, each a birch card with its words
+//   at full size, and between them the roof's pile, a stack of paper presents with a straw
+//   sticker. Low on the table, cut-paper roofs: on the left two paper reindeer pull the
+//   sleigh on twine with the riders' tokens in it, and on the right the fallen lie in the
+//   snowbank, on a roof stamped /dev/null.
+// - The reveal is laid on the same scene. The numbers roll up on the cards, and the right
+//   one gets a straw card laid over it. Riders who jumped float down to the snowbank under
+//   a paper parachute, riders who dozed slide down lying on their side, and riders who were
+//   wrong fall, and their hats are knocked off. The pile flies into the sleigh, and the
+//   sacks get a straw sticker. The fact comes last, as the head tonttu's note.
+// - The end of a ride hangs what everyone banked on tags, and the awards are rosettes.
+// Everything stays above y 832 (--rt-floor) while the phones answer, so the foot is clear.
+// Every sound plays where it always has. The round's own shapes are in rooftop-phone.js,
+// which the TV loads too. The look is rooftop.css. Every class of its own starts with rt-.
 'use strict';
 (() => {
   const RIDES = 3;
@@ -19,200 +39,209 @@
   // ---------- The pairs ----------
   // q: the question. hi: true when the bigger number wins (bigger, faster, more),
   // false when the smaller one does (older, came first, smaller, colder).
-  // A side: icon, label (five words at most), n (the number), and how to show it:
+  // A side: label (five words at most), n (the number), and how to show it:
   // dp (decimals), unit, pre ('about '), div (1e6 shows millions), year (no
   // thousands separator), hm (n is minutes, shown as "2 h 14 min").
   // d: 1 easy, 2 medium, 3 hard or surprising (the later roofs get the harder ones).
   // tags: pairs sharing a tag never come up in the same game.
   // from: where the numbers start rolling (years start just below the older one).
+  // The symbol on the strip comes from the question (SYMBOLS below).
   const PAIRS = [
     // source: https://en.wikipedia.org/wiki/The_Twelve_Days_of_Christmas_(song) (364 items by the twelfth day)
     { id: 'twelve', d: 2, q: 'Which is more?', hi: true, from: 300,
-      a: { icon: '🎁', label: 'Twelve Days of Christmas gifts', n: 364, unit: ' gifts' },
-      b: { icon: '📅', label: 'Days in 2026', n: 365, unit: ' days' },
+      a: { label: 'Twelve Days of Christmas gifts', n: 364, unit: ' gifts' },
+      b: { label: 'Days in 2026', n: 365, unit: ' days' },
       fact: 'Every gift in the song, repeats and all, adds up to 364, one short of a year.' },
     // source: https://en.wikipedia.org/wiki/Silent_Night (first performed 24 December 1818, Oberndorf)
     // source: https://en.wikipedia.org/wiki/Jingle_Bells (published 16 September 1857)
     { id: 'silent', d: 1, q: 'Which is older?', hi: false,
-      a: { icon: '🕯️', label: 'Silent Night (first sung)', n: 1818, year: true },
-      b: { icon: '🔔', label: 'Jingle Bells (first published)', n: 1857, year: true },
+      a: { label: 'Silent Night (first sung)', n: 1818, year: true },
+      b: { label: 'Jingle Bells (first published)', n: 1857, year: true },
       fact: 'Silent Night was first sung on Christmas Eve 1818 in Oberndorf, Austria. Jingle Bells was published in 1857.' },
     // source: https://www.britannica.com/topic/A-Visit-from-St-Nicholas (Troy Sentinel, 23 December 1823)
     // source: https://www.history.com/this-day-in-history/december-19/a-christmas-carol-is-published (19 December 1843)
     { id: 'visit', d: 2, q: 'Which came first?', hi: false,
-      a: { icon: '📜', label: "'Twas the Night Before Christmas", n: 1823, year: true },
-      b: { icon: '👻', label: "Dickens' A Christmas Carol", n: 1843, year: true },
+      a: { label: "'Twas the Night Before Christmas", n: 1823, year: true },
+      b: { label: "Dickens' A Christmas Carol", n: 1843, year: true },
       fact: 'The poem, A Visit from St. Nicholas, first appeared in a New York newspaper in 1823, 20 years before Scrooge.' },
     // source: https://www.vam.ac.uk/articles/the-first-christmas-card (Henry Cole, 1843)
     // source: https://en.wikipedia.org/wiki/Penny_Black (issued 1 May 1840)
     { id: 'card', d: 3, q: 'Which came first?', hi: false,
-      a: { icon: '💌', label: 'The first Christmas card', n: 1843, year: true },
-      b: { icon: '✉️', label: 'The first postage stamp', n: 1840, year: true },
+      a: { label: 'The first Christmas card', n: 1843, year: true },
+      b: { label: 'The first postage stamp', n: 1840, year: true },
       fact: "The Penny Black stamp came out in May 1840. Henry Cole's first Christmas cards followed in 1843." },
     // source: https://www.guinnessworldrecords.com/world-records/720033-first-electric-christmas-tree-lights (22 December 1882)
     // source: https://group.mercedes-benz.com/company/tradition/company-history/1885-1886.html (patent filed 29 January 1886)
     { id: 'lights', d: 3, q: 'Which came first?', hi: false,
-      a: { icon: '💡', label: 'Electric Christmas tree lights', n: 1882, year: true },
-      b: { icon: '🚗', label: "Benz's motor car patent", n: 1886, year: true },
+      a: { label: 'Electric Christmas tree lights', n: 1882, year: true },
+      b: { label: "Benz's motor car patent", n: 1886, year: true },
       fact: 'Edward H. Johnson, a colleague of Edison, lit his tree with 80 electric bulbs in 1882. Benz filed his patent in 1886.' },
     // source: https://www.npr.org/2014/12/19/371647099/norads-santa-tracker-began-with-a-typo-and-a-good-sport (1955)
     // source: https://www.nasa.gov/history/sputnik/index.html (4 October 1957)
     { id: 'norad', d: 2, q: 'Which started first?', hi: false,
-      a: { icon: '🎅', label: 'Air defence tracking Santa', n: 1955, year: true },
-      b: { icon: '🛰️', label: 'Sputnik, the first satellite', n: 1957, year: true },
+      a: { label: 'Air defence tracking Santa', n: 1955, year: true },
+      b: { label: 'Sputnik, the first satellite', n: 1957, year: true },
       fact: 'In 1955 children trying to phone Santa reached a US air defence hotline instead. The colonel on duty played along.' },
     // source: https://airandspace.si.edu/stories/editorial/tom-staffords-jingle-bells-and-wally-schirras-harmonica (16 December 1965)
     // source: https://www.nasa.gov/mission_pages/apollo/apollo11.html (20 July 1969)
     { id: 'space', d: 2, q: 'Which happened first?', hi: false, tags: ['moon'],
-      a: { icon: '🎶', label: 'Jingle Bells played in space', n: 1965, year: true },
-      b: { icon: '🌕', label: 'The first Moon landing', n: 1969, year: true },
+      a: { label: 'Jingle Bells played in space', n: 1965, year: true },
+      b: { label: 'The first Moon landing', n: 1969, year: true },
       fact: 'In December 1965 the Gemini 6 crew played Jingle Bells on a tiny harmonica and a handful of sleigh bells.' },
     // source: https://www.nasa.gov/mission_pages/apollo/apollo11.html (20 July 1969, 20:17 UTC)
     // source: https://en.wikipedia.org/wiki/Unix_time (seconds since 1 January 1970 00:00 UTC)
     // 1969-07-20T20:17:40Z is Unix time -14,182,940.
     { id: 'unix', d: 2, q: 'Which came first?', hi: false, tags: ['moon'],
-      a: { icon: '🌕', label: 'The first Moon landing', n: 1969, year: true },
-      b: { icon: '⏱️', label: 'Unix time zero', n: 1970, year: true },
+      a: { label: 'The first Moon landing', n: 1969, year: true },
+      b: { label: 'Unix time zero', n: 1970, year: true },
       fact: "Unix time starts on 1 January 1970. The Moon landing's timestamp is about −14.2 million." },
     // source: https://yle.fi/a/3-9045772 (first GSM call, 1 July 1991)
     // source: https://www.history.com/this-day-in-history/december-3/first-sms-text-message-sent (3 December 1992)
     { id: 'gsm', d: 2, q: 'Which came first?', hi: false,
-      a: { icon: '📞', label: 'First GSM call (Finland)', n: 1991, year: true },
-      b: { icon: '💬', label: 'The first text message', n: 1992, year: true },
+      a: { label: 'First GSM call (Finland)', n: 1991, year: true },
+      b: { label: 'The first text message', n: 1992, year: true },
       fact: 'The first GSM call was made in Finland in July 1991. The first text message, in December 1992, said Merry Christmas.' },
     // source: https://en.wikipedia.org/wiki/Jarkko_Oikarinen (IRC, University of Oulu, August 1988)
     // source: https://www.w3.org/History/1989/proposal.html (March 1989)
     { id: 'irc', d: 3, q: 'Which is older?', hi: false,
-      a: { icon: '💻', label: 'IRC, written in Oulu', n: 1988, year: true },
-      b: { icon: '🌐', label: 'The proposal for the web', n: 1989, year: true },
+      a: { label: 'IRC, written in Oulu', n: 1988, year: true },
+      b: { label: 'The proposal for the web', n: 1989, year: true },
       fact: 'Jarkko Oikarinen wrote IRC at the University of Oulu in August 1988. The web was proposed at CERN in March 1989.' },
     // source: https://en.wikipedia.org/wiki/All_I_Want_for_Christmas_Is_You (released October 1994)
     // source: https://developers.redhat.com/blog/2019/07/23/the-browser-wars-and-the-birth-of-javascript (1995)
     { id: 'mariah', d: 3, q: 'Which is older?', hi: false,
-      a: { icon: '🎤', label: 'All I Want for Christmas', n: 1994, year: true },
-      b: { icon: '⌨️', label: 'JavaScript', n: 1995, year: true },
+      a: { label: 'All I Want for Christmas', n: 1994, year: true },
+      b: { label: 'JavaScript', n: 1995, year: true },
       fact: "Mariah Carey's All I Want for Christmas Is You came out in October 1994. JavaScript first shipped in 1995." },
     // source: https://en.wikipedia.org/wiki/Love_Actually (2003)
     // source: https://github.blog/open-source/git/git-turns-20-a-qa-with-linus-torvalds/ (first commit 7 April 2005)
     { id: 'git', d: 2, q: 'Which is older?', hi: false, tags: ['love'],
-      a: { icon: '💘', label: 'Love Actually (the film)', n: 2003, year: true },
-      b: { icon: '🌿', label: "Git's first commit", n: 2005, year: true },
+      a: { label: 'Love Actually (the film)', n: 2003, year: true },
+      b: { label: "Git's first commit", n: 2005, year: true },
       fact: "Love Actually came out in 2003. Git's very first commit is dated 7 April 2005." },
     // source: https://en.wikipedia.org/wiki/Rovaniemi (8,016.75 km²)
     // source: https://luxembourg.public.lu/en/society-and-culture/territoire-et-climat/territoire.html (2,586 km²)
     { id: 'luxembourg', d: 2, q: 'Which is smaller?', hi: false, tags: ['rovaniemi'],
-      a: { icon: '🦌', label: 'Rovaniemi (the municipality)', n: 8017, unit: ' km²' },
-      b: { icon: '🏰', label: 'Luxembourg (the whole country)', n: 2586, unit: ' km²' },
+      a: { label: 'Rovaniemi (the municipality)', n: 8017, unit: ' km²' },
+      b: { label: 'Luxembourg (the whole country)', n: 2586, unit: ' km²' },
       fact: 'Rovaniemi covers about 8\u202f017 km², more than three times the area of Luxembourg.' },
     // source: https://en.wikipedia.org/wiki/Rovaniemi (66°30′N)
     // source: https://en.wikipedia.org/wiki/Nuuk (64°10′53″N)
     { id: 'nuuk', d: 3, q: 'Which is further north?', hi: true, from: 60, tags: ['rovaniemi'],
-      a: { icon: '🎅', label: 'Rovaniemi', n: 66.5, dp: 1, unit: '°N' },
-      b: { icon: '🧊', label: 'Nuuk, capital of Greenland', n: 64.2, dp: 1, unit: '°N' },
+      a: { label: 'Rovaniemi', n: 66.5, dp: 1, unit: '°N' },
+      b: { label: 'Nuuk, capital of Greenland', n: 64.2, dp: 1, unit: '°N' },
       fact: 'Rovaniemi, right by the Arctic Circle, is about 250 km further north than Nuuk.' },
     // source: https://en.wikipedia.org/wiki/Kemijoki (550 km)
     // source: https://www.britannica.com/place/River-Thames (346 km)
     { id: 'kemijoki', d: 2, q: 'Which is longer?', hi: true,
-      a: { icon: '🏞️', label: 'Kemijoki, through Rovaniemi', n: 550, unit: ' km' },
-      b: { icon: '🌉', label: 'River Thames, through London', n: 346, unit: ' km' },
+      a: { label: 'Kemijoki, through Rovaniemi', n: 550, unit: ' km' },
+      b: { label: 'River Thames, through London', n: 346, unit: ' km' },
       fact: "The Kemijoki, Finland's longest river, runs 550 km to the sea at Kemi. The Thames manages 346 km." },
     // source: https://animaldiversity.org/accounts/Rangifer_tarandus/ (speeds of 80 km/h)
     // source: https://www.britannica.com/story/how-fast-is-the-worlds-fastest-human (44.72 km/h, Berlin 2009)
     { id: 'bolt', d: 1, q: 'Which is faster?', hi: true,
-      a: { icon: '🦌', label: 'A reindeer at full speed', n: 80, unit: ' km/h', pre: 'up to ' },
-      b: { icon: '🏃', label: 'Usain Bolt at full speed', n: 44.7, dp: 1, unit: ' km/h' },
+      a: { label: 'A reindeer at full speed', n: 80, unit: ' km/h', pre: 'up to ' },
+      b: { label: 'Usain Bolt at full speed', n: 44.7, dp: 1, unit: ' km/h' },
       fact: "Reindeer can reach 80 km/h. The fastest stretch of Bolt's 2009 world record averaged 44.7 km/h." },
     // source: https://en.wikipedia.org/wiki/Speed_skiing_world_records (Simon Billy, 255.500 km/h, 2023)
     // source: https://en.wikipedia.org/wiki/VR_Class_Sm3 (220 km/h)
     { id: 'ski', d: 3, q: 'Which is faster?', hi: true,
-      a: { icon: '⛷️', label: 'The skiing speed record', n: 255.5, dp: 1, unit: ' km/h' },
-      b: { icon: '🚄', label: 'A Pendolino at top speed', n: 220, unit: ' km/h' },
+      a: { label: 'The skiing speed record', n: 255.5, dp: 1, unit: ' km/h' },
+      b: { label: 'A Pendolino at top speed', n: 220, unit: ' km/h' },
       fact: "Simon Billy skied at 255.5 km/h in France in 2023. Finland's Pendolino trains top out at 220 km/h." },
     // source: https://www.guinnessworldrecords.com/world-records/tallest-snowman/ (37.21 m, Bethel, Maine, 2008)
     // source: https://en.wikipedia.org/wiki/Helsinki_Olympic_Stadium (tower 72.71 m)
     { id: 'snow', d: 2, q: 'Which is taller?', hi: true,
-      a: { icon: '⛄', label: 'The tallest snowwoman ever', n: 37.21, dp: 2, unit: ' m' },
-      b: { icon: '🏟️', label: 'Helsinki Olympic Stadium tower', n: 72.71, dp: 2, unit: ' m' },
+      a: { label: 'The tallest snowwoman ever', n: 37.21, dp: 2, unit: ' m' },
+      b: { label: 'Helsinki Olympic Stadium tower', n: 72.71, dp: 2, unit: ' m' },
       fact: 'Olympia the snowwoman, built in Maine in 2008, stood 37.21 m tall, about half as high as the stadium tower.' },
     // source: https://www.guinnessworldrecords.com/world-records/largest-gingerbread-man (651 kg, Oslo, 2009)
     // source: https://www.guinnessworldrecords.com/world-records/68427-largest-christmas-pudding (3.28 tonnes, Aughton, 1992)
     { id: 'pudding', d: 2, q: 'Which is heavier?', hi: true,
-      a: { icon: '🍪', label: 'Biggest gingerbread man ever', n: 651, unit: ' kg' },
-      b: { icon: '🍮', label: 'Biggest Christmas pudding ever', n: 3280, unit: ' kg' },
+      a: { label: 'Biggest gingerbread man ever', n: 651, unit: ' kg' },
+      b: { label: 'Biggest Christmas pudding ever', n: 3280, unit: ' kg' },
       fact: 'The record pudding, made in Aughton, England, in 1992, weighed 3.28 tonnes. The gingerbread man weighed 651 kg.' },
     // source: https://www.guinnessworldrecords.com/world-records/best-selling-single (50 million; Candle in the Wind 1997: 33 million)
     { id: 'crosby', d: 3, q: 'Which sold more?', hi: true,
-      a: { icon: '🎙️', label: 'White Christmas (Bing Crosby)', n: 50e6, div: 1e6, unit: ' million', pre: 'about ' },
-      b: { icon: '🌹', label: 'Candle in the Wind 1997', n: 33e6, div: 1e6, unit: ' million', pre: 'about ' },
+      a: { label: 'White Christmas (Bing Crosby)', n: 50e6, div: 1e6, unit: ' million', pre: 'about ' },
+      b: { label: 'Candle in the Wind 1997', n: 33e6, div: 1e6, unit: ' million', pre: 'about ' },
       fact: 'Guinness lists White Christmas as the best-selling single of all time, at an estimated 50 million copies.' },
     // source: https://en.ilmatieteenlaitos.fi/weather-records (-51.5 °C, Kittilä Pokka, 28 January 1999)
     // source: https://www.britannica.com/science/mercury-chemical-element (melting point -38.83 °C)
     { id: 'mercury', d: 3, q: 'Which is colder?', hi: false,
-      a: { icon: '🥶', label: "Finland's record low", n: -51.5, dp: 1, unit: ' °C' },
-      b: { icon: '🌡️', label: 'Freezing point of mercury', n: -38.8, dp: 1, unit: ' °C' },
+      a: { label: "Finland's record low", n: -51.5, dp: 1, unit: ' °C' },
+      b: { label: 'Freezing point of mercury', n: -38.8, dp: 1, unit: ' °C' },
       fact: 'Kittilä hit −51.5 °C in January 1999, cold enough to freeze a mercury thermometer.' },
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Alko 2024: 520,000 l strong, 274,000 l mild)
     { id: 'glogi', d: 2, q: 'Which sold more at Alko in 2024?', hi: true,
-      a: { icon: '🔥', label: 'Strong glögi', n: 520000, unit: ' litres' },
-      b: { icon: '🍷', label: 'Mild glögi', n: 274000, unit: ' litres' },
+      a: { label: 'Strong glögi', n: 520000, unit: ' litres' },
+      b: { label: 'Mild glögi', n: 274000, unit: ' litres' },
       fact: 'Alko sold 520\u202f000 litres of strong glögi in 2024, nearly twice as much as the mild kind.' },
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Posti: 7 million parcels before Christmas 2024; about 10 million cards)
     { id: 'post', d: 3, q: 'Which is more?', hi: true,
-      a: { icon: '📦', label: 'Parcels Posti delivers before Christmas', n: 7e6, div: 1e6, unit: ' million' },
-      b: { icon: '💌', label: 'Christmas cards Finns send', n: 10e6, div: 1e6, unit: ' million', pre: 'about ' },
+      a: { label: 'Parcels Posti delivers before Christmas', n: 7e6, div: 1e6, unit: ' million' },
+      b: { label: 'Christmas cards Finns send', n: 10e6, div: 1e6, unit: ' million', pre: 'about ' },
       fact: 'Finns still send about 10 million Christmas cards. Posti delivered 7 million parcels in the weeks before Christmas.' },
     // source: https://en.wikipedia.org/wiki/List_of_lakes_of_Finland (187,888 lakes over 500 m², SYKE)
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (about 1.4 million real trees a year)
     { id: 'lakes', d: 2, q: 'Which is more?', hi: true,
-      a: { icon: '💧', label: 'Finnish lakes over 500 m²', n: 187888 },
-      b: { icon: '🎄', label: 'Real Christmas trees, each year', n: 1.4e6, div: 1e6, dp: 1, unit: ' million', pre: 'about ' },
+      a: { label: 'Finnish lakes over 500 m²', n: 187888 },
+      b: { label: 'Real Christmas trees, each year', n: 1.4e6, div: 1e6, dp: 1, unit: ' million', pre: 'about ' },
       fact: 'Finland has 187\u202f888 lakes bigger than 500 m². Finns set up about 1.4 million real Christmas trees every year.' },
     // source: https://www.luke.fi/en/statistics/number-of-livestock/number-of-pigs-1-april-2025-and-number-of-sheep-and-goats-1-may-2025-provisional (971,589 pigs)
     // source: https://paliskunnat.fi/py/wp-content/uploads/2026/07/Porotalouden-tilastokatsaus-2024-2025.pdf (179,509 live reindeer, end of 2024-2025)
     { id: 'pigs', d: 2, q: 'Which are there more of in Finland?', hi: true,
-      a: { icon: '🐷', label: 'Pigs (April 2025)', n: 971589 },
-      b: { icon: '🦌', label: 'Reindeer (spring 2025)', n: 179509 },
+      a: { label: 'Pigs (April 2025)', n: 971589 },
+      b: { label: 'Reindeer (spring 2025)', n: 179509 },
       fact: 'Finland had 971\u202f589 pigs in April 2025, more than five times its 179\u202f509 reindeer.' },
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Tapani: 132,649)
     // source: https://citypopulation.de/en/finland/admin/lappi/698__rovaniemi/ (Statistics Finland, end of 2024: 65,722)
     { id: 'tapani', d: 3, q: 'Which is more?', hi: true, tags: ['rovaniemi'],
-      a: { icon: '🙋', label: 'People named Tapani', n: 132649 },
-      b: { icon: '🏘️', label: 'People in Rovaniemi (2024)', n: 65722 },
+      a: { label: 'People named Tapani', n: 132649 },
+      b: { label: 'People in Rovaniemi (2024)', n: 65722 },
       fact: 'There are 132\u202f649 Finns called Tapani, about twice the population of Rovaniemi. Their name day is 26 December.' },
     // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Luke: nearly 2.5 million hyacinths, 1.2 million poinsettias)
     { id: 'flowers', d: 2, q: 'Which did Finland grow more of?', hi: true,
-      a: { icon: '🌸', label: 'Christmas hyacinths', n: 2.5e6, div: 1e6, dp: 1, unit: ' million', pre: 'nearly ' },
-      b: { icon: '🌺', label: 'Poinsettias', n: 1.2e6, div: 1e6, dp: 1, unit: ' million' },
+      a: { label: 'Christmas hyacinths', n: 2.5e6, div: 1e6, dp: 1, unit: ' million', pre: 'nearly ' },
+      b: { label: 'Poinsettias', n: 1.2e6, div: 1e6, dp: 1, unit: ' million' },
       fact: 'Finnish growers raised nearly 2.5 million hyacinths for Christmas, about twice as many as poinsettias.' },
     // source: https://www.rfc-editor.org/rfc/rfc791 (32-bit addresses: 2^32 = 4,294,967,296)
     // source: https://news.un.org/en/story/2024/07/1151971 (nearly 8.2 billion people in mid-2024)
     { id: 'ipv4', d: 2, q: 'Which is more?', hi: true,
-      a: { icon: '🌐', label: 'IPv4 addresses', n: 4294967296, div: 1e9, dp: 1, unit: ' billion' },
-      b: { icon: '🌍', label: 'People on Earth', n: 8.2e9, div: 1e9, dp: 1, unit: ' billion', pre: 'about ' },
+      a: { label: 'IPv4 addresses', n: 4294967296, div: 1e9, dp: 1, unit: ' billion' },
+      b: { label: 'People on Earth', n: 8.2e9, div: 1e9, dp: 1, unit: ' billion', pre: 'about ' },
       fact: "IPv4 has 2³² addresses, about 4.3 billion. That's not even one each." },
     // source: https://www.boxofficemojo.com/title/tt0099785/ (Home Alone, $476.7 million worldwide)
     // source: https://www.boxofficemojo.com/title/tt0095016/ (Die Hard, $143.7 million worldwide)
     { id: 'homealone', d: 1, q: 'Which took more at the box office?', hi: true,
-      a: { icon: '🏠', label: 'Home Alone (1990)', n: 476.7e6, div: 1e6, dp: 1, unit: ' million', pre: '$' },
-      b: { icon: '💥', label: 'Die Hard (1988)', n: 143.7e6, div: 1e6, dp: 1, unit: ' million', pre: '$' },
+      a: { label: 'Home Alone (1990)', n: 476.7e6, div: 1e6, dp: 1, unit: ' million', pre: '$' },
+      b: { label: 'Die Hard (1988)', n: 143.7e6, div: 1e6, dp: 1, unit: ' million', pre: '$' },
       fact: 'Home Alone took $476.7 million worldwide, over three times as much as Die Hard. Both are Christmas films.' },
     // source: https://en.wikipedia.org/wiki/Love_Actually (Box Office Mojo and AllMovie: 2 h 15 min)
     // source: https://en.wikipedia.org/wiki/Elf_(film) (AllMovie and Box Office Mojo: 1 h 37 min)
     { id: 'elf', d: 1, q: 'Which is longer?', hi: true, tags: ['love', 'elf'],
-      a: { icon: '💘', label: 'Love Actually (the film)', n: 135, hm: true },
-      b: { icon: '🧝', label: 'Elf (the film)', n: 97, hm: true },
+      a: { label: 'Love Actually (the film)', n: 135, hm: true },
+      b: { label: 'Elf (the film)', n: 97, hm: true },
       fact: 'Love Actually runs 2 h 15 min. Elf wraps up almost 40 minutes sooner.' },
     // source: https://www.timeanddate.com/sun/finland/rovaniemi?month=12&year=2026 (21 Dec 2026: day length 2:14:36)
     // source: https://en.wikipedia.org/wiki/Elf_(film) (1 h 37 min)
     { id: 'daylight', d: 3, q: 'Which is shorter?', hi: false, tags: ['elf', 'rovaniemi'],
-      a: { icon: '☀️', label: 'Daylight in Rovaniemi, 21 December', n: 134, hm: true },
-      b: { icon: '🧝', label: 'Elf (the film)', n: 97, hm: true },
+      a: { label: 'Daylight in Rovaniemi, 21 December', n: 134, hm: true },
+      b: { label: 'Elf (the film)', n: 97, hm: true },
       fact: 'On 21 December the sun is up in Rovaniemi for 2 h 14 min: time enough for Elf and a coffee.' },
   ];
   for (const x of PAIRS) x.win = (x.a.n > x.b.n) === x.hi ? 0 : 1;
 
+  // What a question compares, as one of six paper symbols on its strip (and on the phone).
+  // The first that matches: 'Which came first?' is a calendar leaf, 'Which sold more?' tally marks.
+  const SYMBOLS = [
+    [/\bolder\b|\bfirst\b/i, 'calendar'], [/faster/i, 'deer'], [/heavier/i, 'weight'], [/colder|north/i, 'thermometer'],
+    [/longer|taller|shorter|smaller/i, 'ruler'], [/more/i, 'tally'],
+  ];
+  const symbolOf = (q) => (SYMBOLS.find(([re]) => re.test(q)) || [null, 'tally'])[1];
+
   // ---------- Numbers ----------
-  const group = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  const group = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   function num(x, dp, year) {
     const [whole, part] = Math.abs(x).toFixed(dp).split('.');
     const sign = x < 0 && Number(Math.abs(x).toFixed(dp)) !== 0 ? '−' : '';
@@ -245,14 +274,81 @@
   // points(total after) − points(total before).
   const points = (presents) => 10 * Math.round(4 * Math.sqrt(Math.max(0, presents)));
 
-  // ---------- Pictures ----------
-  const SLEIGH = `
-    <svg class="rt-sleigh-art" viewBox="0 0 600 150" aria-hidden="true">
-      <path class="rt-runner" d="M12 134H500Q560 134 574 100"/>
-      <path class="rt-strut" d="M112 112V134M456 112V134"/>
-      <path class="rt-body" d="M24 14H96V50H452Q512 50 532 84L548 112H70Q24 112 24 76Z"/>
-      <path class="rt-trim" d="M104 64H500"/>
-    </svg>`;
+  // ---------- Paper ----------
+  // The round's own shapes (RtShapes, <rt-shape>) live in rooftop-phone.js, which the
+  // phone loads. The TV loads it here, once.
+  const rtReady = typeof RtShapes !== 'undefined' ? Promise.resolve(true) : new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = 'rounds/rooftop-phone.js';
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.head.append(s);
+  });
+
+  // <rt-twine pts> The twine the reindeer pull the sleigh by: a length through the points
+  // "x,y x,y ...", given in the element's own box, with a knot at each end.
+  if (typeof Parts !== 'undefined' && !customElements.get('rt-twine')) {
+    customElements.define('rt-twine', class extends Parts.Piece {
+      paint() {
+        for (const old of this.querySelectorAll(':scope > .p-twine')) { old.remove(); old.width = 0; old.height = 0; }
+        const pts = (this.getAttribute('pts') || '').trim().split(/\s+/).map((p) => p.split(',').map(Number)).filter((p) => p.length === 2);
+        if (pts.length < 2) return;
+        const R = Paper.RNG(this._seed + 8100);
+        const P = Paper.wire(pts, R, 3, 6);
+        const bb = Paper.bbox([P]);
+        const s = Paper.surface(bb.x0 - 18, bb.y0 - 18, bb.x1 + 18, bb.y1 + 18, Paper.env.scale);
+        Paper.twine(s, P, { seed: this._seed + 8400, light: this.light(), w: 4 });
+        const last = pts[pts.length - 1];
+        Paper.knot(s, pts[0][0], pts[0][1], R, 0.9);
+        Paper.knot(s, last[0], last[1], R, 0.9);
+        s.c.className = 'p-twine';
+        this.prepend(s.c);
+      }
+    });
+  }
+
+  const px = (v) => `${Math.round(v * 10) / 10}px`;
+  const tok = (name, or) => Paper.num(name, or);
+
+  // Where everything lies on the table, from the --rt- tokens (rooftop.css), in stage px.
+  function geo() {
+    const g = {
+      W: tok('--tv-w', 1920), ex: tok('--tv-edge-x', 64), T: tok('--tv-token', 66),
+      roofTop: tok('--rt-roof-top', 762), floor: tok('--rt-floor', 832),
+      sx: tok('--rt-sleigh-x', 320), sw: tok('--rt-sleigh-w', 760), sb: tok('--rt-sleigh-bottom', 812),
+      bx: tok('--rt-bank-x', 1100), slot: tok('--rt-slot', 84), brow: tok('--rt-bank-row', 70),
+      seatRow: tok('--rt-seat-row', 50), note: tok('--rt-note-top', 866),
+    };
+    const u = g.sw / 300;                 // the sleigh's shape is 300 by 66 units
+    g.st = g.sb - 66 * u;                 // its top, the high back
+    g.rim = g.st + 16 * u;                // the top edge of its body: the riders sit in it
+    g.seatLo = g.sx + 82 * u;             // where the seats begin, behind the prow
+    g.seatHi = g.sx + 290 * u;            // and end, at the back
+    g.prow = [g.sx + 22 * u, g.st + 9 * u];
+    g.perRow = Math.max(1, Math.floor((g.W - g.ex - g.bx - g.slot / 2 + 2) / g.slot));
+    return g;
+  }
+
+  // The seats on the sleigh: one row up to seven riders, two from eight on, the back row
+  // higher and first in the page, so the front row lies over it. Returns [x, y] for each.
+  function seatsOf(g, n) {
+    const rows = n > 7 ? 2 : 1;
+    const front = rows === 2 ? Math.floor(n / 2) : n;
+    const back = n - front;
+    const row = (count, r) => {
+      const step = Math.min(96, (g.seatHi - g.seatLo) / Math.max(1, count));
+      const mid = (g.seatLo + g.seatHi) / 2 + (r ? step / 2 : 0);
+      return Array.from({ length: count }, (_, i) => [mid + (i - (count - 1) / 2) * step - g.T / 2, g.rim + 16 - g.T - r * g.seatRow]);
+    };
+    const backRow = row(back, 1).map((xy) => Object.assign(xy, { back: true }));
+    return backRow.concat(row(front, 0));
+  }
+  // A place in the snowbank: rows of g.perRow on the bank's roof, the second row above and
+  // half a place over, so no hat of the row in front hides the initials behind.
+  const slotOf = (g, i) => {
+    const row = Math.floor(i / g.perRow);
+    return [g.bx + (i % g.perRow) * g.slot + (row % 2 ? g.slot / 2 : 0), g.roofTop + 8 - g.T - row * g.brow];
+  };
 
   // ---------- The phone view: two things to pick from, and for riders a way off ----------
   // A phone sends { pick: 0|1 }, or { jump: true } (riders with presents in the sack only).
@@ -286,34 +382,32 @@
     pairs: PAIRS,
     async run(api) {
       const { esc } = api;
-      const timers = new Set();
+      const beats = Kit.beats();
       let stopRoll = () => {};
+      await rtReady;
       try {
-        await play(api, esc, timers, (fn) => { stopRoll = fn; });
+        await play(api, esc, beats, (fn) => { stopRoll = fn; });
       } finally {
         stopRoll();
-        for (const t of timers) clearTimeout(t);
-        timers.clear();
+        beats.flush();
       }
     },
   };
 
-  async function play(api, esc, timers, onRoll) {
-    const later = (ms, fn) => {
-      const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
-      timers.add(t);
-    };
-    const flush = () => { for (const t of timers) clearTimeout(t); timers.clear(); };
+  async function play(api, esc, beats, onRoll) {
+    const { later, flush } = beats;
 
-    // pid -> { pid, where: 'sleigh'|'bank'|'gone', how, sack, banked, best, roofs, snow, ride, news }
+    // pid -> { pid, where: 'sleigh'|'bank'|'gone', how, sack, banked, best, roofs, snow, ride, news, seq }
     //   how: why a player is in the snowbank (fell, jumped, dozed, late); banked: presents
     //   banked in the round; best: the biggest sack banked in one go; roofs: roofs
     //   survived on the sleigh; snow: right guesses from the snowbank; ride: banked this ride.
+    //   seq: when they came to the snowbank this ride, which keeps their place in it.
     const S = new Map();
+    let seq = 0;
     const st = (p) => {
       let s = S.get(p.pid);
       if (!s) {
-        s = { pid: p.pid, where: 'bank', how: 'late', sack: 0, banked: 0, best: 0, roofs: 0, snow: 0, ride: 0,
+        s = { pid: p.pid, where: 'bank', how: 'late', sack: 0, banked: 0, best: 0, roofs: 0, snow: 0, ride: 0, seq: seq++,
           news: "You'll join the next ride. Until then, guess from the snowbank." };
         S.set(p.pid, s);
       }
@@ -330,18 +424,16 @@
       const gain = points(s.banked) - before;
       if (gain > 0) api.score(pid, gain);
     };
-    const names = (list) => (list.length <= 3 ? esc(api.andList(list.map((p) => p.name))) : `${list.length} riders`);
+    const bySeq = (a, b) => st(a).seq - st(b).seq;
 
     // ---------- Rules ----------
-    api.show(`
-      <div class="center-col rt-rules">
-        <div class="card rules llm-rules">
-          <div>Guess right to stay aboard and share the presents.</div>
-          <div>A wrong guess loses your sack, unless you <b>jump off</b> first.</div>
-          <div class="llm-chips"><span class="llm-chip">Only one right <b>takes a third</b></span><span class="llm-chip">Last ride <b>pays double</b></span></div>
-        </div>
-      </div>`);
+    api.show(rtRules());
     api.sound('slideLong');
+    // While the card is up and still, the shapes of the roofs to come are traced, one a step,
+    // so no roof waits for them and no move of the card does either.
+    const warm = [['sleigh', geo().sw], ['deer', 136], ['box', 72], ['box-b', 60], ['chute', 120], ['chute', 54],
+      ...['calendar', 'tally', 'ruler', 'deer', 'weight', 'thermometer'].map((n) => [n, symbolSize(n)])];
+    warm.forEach((one, i) => later(2400 + i * 150, () => RtShapes.warm([one])));
     await api.sleep(12000);
 
     // A new pair for each roof: easy ones first, harder ones as the pile grows.
@@ -367,16 +459,9 @@
       const here = new Set(crew.map((p) => p.pid));
       for (const s of S.values()) if (!here.has(s.pid)) { s.where = 'gone'; s.sack = 0; }
       for (const p of crew) Object.assign(st(p), { where: 'sleigh', how: null, sack: 0, ride: 0, news: '' });
-      api.show(`
-        <div class="rt rt-board ${eve ? 'rt-eve' : ''}">
-          <div class="rt-mid">
-            <div class="tv-title display">${label}</div>
-            <div class="tv-sub">${eve ? 'The last ride. Every present counts double.' : `All aboard, with up to ${ROOFS} roofs to go.`}</div>
-          </div>
-          ${ground(api, crew.map((p, i) => ({ p, cls: 'rt-go-board', d: 0.15 + i * 0.08 })), '🎁 empty sacks', [])}
-        </div>`);
+      api.show(rtBoard({ ride, eve, label, crew }));
       api.sound('go');
-      for (const p of crew) api.view(p, api.wait(label, eve ? 'All aboard. Presents count double tonight.' : 'All aboard. Your sack is empty.'));
+      for (const p of crew) api.view(p, api.wait(label, eve ? 'All aboard. The piles are double tonight.' : 'All aboard. Your sack is empty.'));
       await api.sleep(3000);
 
       let delivered = [];
@@ -393,7 +478,7 @@
         // Newcomers, and anyone back after a long drop, wait in the snowbank until the next ride.
         for (const p of list) {
           const s = st(p);
-          if (s.where === 'gone') Object.assign(s, { where: 'bank', how: 'late', sack: 0, news: 'Welcome back. Guess from the snowbank until the next ride.' });
+          if (s.where === 'gone') Object.assign(s, { where: 'bank', how: 'late', sack: 0, seq: seq++, news: 'Welcome back. Guess from the snowbank until the next ride.' });
         }
         const riders = list.filter((p) => st(p).where === 'sleigh');
         if (!riders.length) break;
@@ -402,17 +487,18 @@
         const more = Math.ceil(pile / Math.max(riders.length, LONE_PART));
         const sack = st(riders[0]).sack;
         const pair = pickPair(k);
-        const bankers = list.filter((p) => st(p).where !== 'sleigh');
-        const head = { ride, k, eve, label, pile, riders: riders.length };
+        const bankers = list.filter((p) => st(p).where !== 'sleigh').sort(bySeq);
+        const head = { ride, k, eve, label, pile, mult, sack, riders, bankers, pair };
 
         // ---------- The question ----------
-        api.show(roofScene(api, esc, pair, head, 'rt-ask', `
-            <div class="rt-line">${sack > 0
-              ? `Pick one, or <b>jump off</b> with ${plural(sack, 'present')}.`
-              : 'Pick one. Nobody can jump with an empty sack.'}</div>
-            <div class="rt-line">In the snowbank, a right guess is worth ${plural(mult, 'present')}.</div>`,
-          ground(api, riders.map((p) => ({ p })), sack > 0 ? `🎁 ${sack} each` : '🎁 empty sacks',
-            bankers.map((p) => ({ p, cls: bankClass(st(p)), badge: badgeOf(st(p)) })))));
+        const root = api.show(rtRoof(head), {
+          after: (scene) => {
+            Kit.fitStrip(scene.querySelector('.rt-q'), '.rt-qt');
+            for (const card of scene.querySelectorAll('.rt-card')) Kit.fitStrip(card, '.rt-label', { lines: 2, least: 40, leading: 1.1 });
+            Kit.fitStrip(scene.querySelector('.rt-say'), 'span', { lines: 1, least: 36, leading: 1.15 });
+          },
+        });
+        const ahead = root ? Kit.ahead(root, rtLaterJobs(root, head)) : null;
         api.sound('pop');
         const got = await api.ask(list, (p) => {
           const s = st(p);
@@ -420,7 +506,8 @@
           return {
             kind: 'pair',
             prompt: pair.q,
-            items: [pair.a, pair.b].map((x) => ({ icon: x.icon, label: x.label })),
+            sym: symbolOf(pair.q),
+            items: [pair.a, pair.b].map((x) => ({ label: x.label })),
             role: rider ? 'rider' : 'bank',
             sack: rider ? s.sack : 0,
             riders: riders.length,
@@ -428,7 +515,9 @@
             per: mult,
             news: s.news || '',
             ride,
+            rides: RIDES,
             roof: k,
+            roofs: ROOFS,
             eve,
           };
         }, { seconds: ASK_S });
@@ -455,7 +544,7 @@
           const s = st(p);
           const n = s.sack;
           bank(p.pid, n, true);
-          Object.assign(s, { where: 'bank', how: 'jumped', sack: 0,
+          Object.assign(s, { where: 'bank', how: 'jumped', sack: 0, seq: seq++,
             news: `You jumped off and banked ${plural(n, 'present')}. Keep guessing from the snowbank.` });
           notes.set(p.pid, ['Safe landing', `You banked ${plural(n, 'present')}. Now guess from the snowbank.`, 'win']);
         }
@@ -463,7 +552,7 @@
           const s = st(p);
           const n = s.sack;
           bank(p.pid, n, true);
-          Object.assign(s, { where: 'bank', how: 'dozed', sack: 0,
+          Object.assign(s, { where: 'bank', how: 'dozed', sack: 0, seq: seq++,
             news: n > 0 ? `You dozed off and slid down with ${plural(n, 'present')}, all safe. Keep guessing from the snowbank.`
               : 'You dozed off and slid off the sleigh. Keep guessing from the snowbank.' });
           notes.set(p.pid, ['Dozed off', n > 0 ? `You slid off and banked ${plural(n, 'present')}.` : 'You slid off the sleigh. Guess from the snowbank next.', n > 0 ? 'plain' : 'loss']);
@@ -471,7 +560,7 @@
         for (const p of out.wrong) {
           const s = st(p);
           const n = s.sack;
-          Object.assign(s, { where: 'bank', how: 'fell', sack: 0,
+          Object.assign(s, { where: 'bank', how: 'fell', sack: 0, seq: seq++,
             news: 'Splash. Keep guessing from the snowbank.' });
           notes.set(p.pid, ['Splash', n > 0 ? `Wrong. Your ${plural(n, 'present')} vanished into the snowbank.` : 'Wrong. Into the snowbank you go.', 'loss']);
         }
@@ -504,61 +593,56 @@
             notes.set(p.pid, [`+${plural(mult, 'present')}`, 'Right guess from the snowbank.']);
           } else {
             s.news = '';
-            notes.set(p.pid, ['Not this time', 'Still in the snowbank.', 'loss']);
+            // A wrong guess from the snowbank costs nothing: a plain slip, not the torn red one of a loss.
+            notes.set(p.pid, ['Not this time', 'Still in the snowbank.', 'plain']);
           }
         }
         if (last) delivered = out.right;
 
         // ---------- The reveal ----------
         let line;
-        const lone = alone ? esc(out.right[0].name) : '';
+        const lone = alone ? out.right[0].name : '';
         if (out.right.length && last) {
           const n = st(out.right[0]).sack;
-          line = alone ? `${lone} delivers Christmas alone with a third of the pile and banks <b>${plural(n, 'present')}</b>.`
-            : `${out.right.length} riders deliver Christmas and bank <b>${plural(n, 'present')} each</b>.`;
+          line = alone ? `${lone} delivers Christmas alone and banks ${plural(n, 'present')}.`
+            : `${out.right.length} riders deliver Christmas and bank ${plural(n, 'present')} each.`;
         } else if (out.right.length) {
-          line = solo ? `${lone} rides on alone and takes a third of the pile, <b>${plural(share, 'present')}</b>.`
-            : alone ? `${lone} alone was right and takes a third of the pile, <b>${plural(share, 'present')}</b>.`
-              : `${out.right.length} riders were right and take <b>${plural(share, 'present')} each</b>.`;
+          line = solo ? `${lone} rides on alone and takes a third of the pile, ${plural(share, 'present')}.`
+            : alone ? `${lone} alone was right and takes a third of the pile, ${plural(share, 'present')}.`
+              : `${out.right.length} riders were right and take ${plural(share, 'present')} each.`;
         } else line = 'Nobody on the sleigh got it right.';
+        // names while there are three at most in all, so the line stays one line
+        const gone = out.wrong.length + out.jumped.length + out.dozed.length;
+        const whoLeft = (list, first) => (gone <= 3 ? api.andList(list.map((p) => p.name)) : first ? `${list.length} ${list.length === 1 ? 'rider' : 'riders'}` : `${list.length}`);
         const fates = [];
-        if (out.wrong.length) fates.push(`${names(out.wrong)} went splash`);
-        if (out.jumped.length) fates.push(`${names(out.jumped)} jumped`);
-        if (out.dozed.length) fates.push(`${names(out.dozed)} dozed off`);
-        if (fates.length) line += ` ${api.andList(fates)}.`;
+        if (out.wrong.length) fates.push(`${whoLeft(out.wrong, !fates.length)} went splash`);
+        if (out.jumped.length) fates.push(`${whoLeft(out.jumped, !fates.length)} jumped`);
+        if (out.dozed.length) fates.push(`${whoLeft(out.dozed, !fates.length)} dozed off`);
+        // what became of the rest, on a line of its own under the roofs
+        const fateLine = fates.length ? `${api.andList(fates)}.` : '';
 
-        // The riders keep their seats from the question; each one goes its own way.
-        const fallAt = ROLL_MS / 1000 + 0.7;
-        const way = new Map([
-          ...out.right.map((p) => [p.pid, { cls: 'rt-go-stay' }]),
-          ...out.wrong.map((p) => [p.pid, { cls: 'rt-go-fall' }]),
-          ...out.jumped.map((p) => [p.pid, { cls: 'rt-go-jump', badge: '🪂' }]),
-          ...out.dozed.map((p) => [p.pid, { cls: 'rt-go-doze', badge: '💤' }]),
-        ]);
-        const seats = riders.map((p) => ({ p, ...way.get(p.pid) }));
-        const stayers = bankers.map((p) => (lucky.has(p.pid)
-          ? { p, cls: `${bankClass(st(p))} rt-got`, badge: `+${mult}` }
-          : { p, cls: bankClass(st(p)), badge: badgeOf(st(p)) }));
-        const arrivals = [
-          ...out.jumped.map((p) => ({ p, cls: 'rt-arrive', badge: '🪂', d: 1.5 })),
-          ...out.dozed.map((p) => ({ p, cls: 'rt-arrive', badge: '💤', d: 1.7 })),
-          ...out.wrong.map((p) => ({ p, cls: 'rt-arrive rt-down', d: fallAt + 0.9 })),
-        ];
-        const newSack = !out.right.length ? 'nobody aboard'
-          : last ? `🎁 ${st(out.right[0]).sack} each, delivered` : `🎁 ${st(out.right[0]).sack} each`;
-        api.show(roofScene(api, esc, pair, { ...head, burst: out.right.length > 0 }, 'rt-show', `
-            <div class="rt-line rt-result">${line}</div>
-            <div class="rt-fact">${esc(pair.fact)}</div>`,
-          ground(api, seats, sack > 0 ? `🎁 ${sack} each` : '🎁 empty sacks', [...stayers, ...arrivals], newSack)));
+        const newSack = !out.right.length ? null
+          : `${plural(st(out.right[0]).sack, 'present')} ${alone ? 'in the sack' : 'in each sack'}`;
+        // Anything not cut yet is cut now, while nothing moves, and the reveal is laid out.
+        if (ahead) ahead.finish();
+        const shown2 = rtReveal(root, { out, lucky, line, fate: fateLine, newSack, win: pair.win });
         api.sound('drumroll');
-        const stop = roll(api, pair);
+        const stop = roll(root, pair);
         onRoll(stop);
         if (out.jumped.length) later(300, () => api.sound('whoosh'));
-        later(ROLL_MS + 200, () => api.sound('reveal'));
+        later(300, () => shown2.jump());
+        later(600, () => shown2.doze());
+        later(ROLL_MS + 200, () => { api.sound('reveal'); shown2.answer(); });
+        later(ROLL_MS + 300, () => shown2.line());
+        later(ROLL_MS + 400, () => shown2.stay());
+        later(ROLL_MS + 600, () => shown2.fact());
+        later(ROLL_MS + 700, () => shown2.fall());
         // Everyone aboard falls off at once: the sleigh crashes. The trombone is for that alone.
         const wipeout = out.wrong.length >= 2 && out.wrong.length === riders.length;
         if (out.wrong.length) later(ROLL_MS + 800, () => api.sound(wipeout ? 'fail' : 'spill'));
+        later(ROLL_MS + 1000, () => shown2.burst());
         if (out.right.length) later(ROLL_MS + 1200, () => api.sound('win'));
+        later(ROLL_MS + 1400, () => shown2.sack());
         let told = false;
         const tell = () => {
           if (told) return;
@@ -582,17 +666,9 @@
       const n = delivered.length ? st(delivered[0]).sack : 0;
       const title = delivered.length ? 'Christmas delivered' : 'Empty sleigh';
       const sub = delivered.length
-        ? `${delivered.length <= 3 ? esc(api.andList(delivered.map((p) => p.name))) : `${delivered.length} elves`} banked ${plural(n, 'present')}${delivered.length > 1 ? ' each' : ''}.`
-        : `Everyone is in the snowbank. ${ride < RIDES ? 'Back on the sleigh for the next ride.' : 'That was the last ride.'}`;
-      api.show(`
-        <div class="rt rt-end">
-          <div class="rt-mid">
-            <div class="tv-title display">${title}</div>
-            <div class="tv-sub">${sub}</div>
-            ${tally.length ? `<div class="rt-tally ${tally.length > 10 ? 'rt-many' : ''}"><span class="rt-tally-h">Banked this ride</span>${tally.map((p) => `
-              <span class="rt-chip">${api.bauble(p)}<span class="rt-chip-name">${esc(p.name)}</span><b>+${st(p).ride}</b></span>`).join('')}</div>` : ''}
-          </div>
-        </div>`);
+        ? `${delivered.length <= 3 ? api.andList(delivered.map((p) => p.name)) : `${delivered.length} elves`} banked ${plural(n, 'present')}${delivered.length > 1 ? ' each' : ''}.`
+        : `Nobody made it over all ${ROOFS} roofs. ${ride < RIDES ? 'Back on the sleigh for the next ride.' : 'That was the last ride.'}`;
+      api.show(rtEnd({ ride, title, sub, won: delivered.length > 0, tally: tally.map((p) => ({ p, n: st(p).ride })) }));
       api.sound('start');
       for (const p of everyone) {
         const s = st(p);
@@ -605,130 +681,400 @@
     const people = [...S.values()].map((s) => ({ s, p: api.get(s.pid) })).filter((x) => x.p);
     const award = (what, key, unit) => {
       const top = Math.max(0, ...people.map((x) => x.s[key]));
-      const who = top > 0 ? people.filter((x) => x.s[key] === top) : [];
-      // The tally goes under the title, so tied names have the width to show
-      // in full, two to a line.
-      return `
-        <div class="card rt-award">
-          <span class="rt-aw-what">${what}${top > 0 ? `<span class="rt-aw-n">${unit(top)}</span>` : ''}</span>
-          <span class="rt-aw-who">${who.length
-            ? who.slice(0, 3).map((x) => `<span class="rt-aw-one">${api.bauble(x.p)}<span class="rt-aw-name">${esc(x.p.name)}</span></span>`).join('')
-              + (who.length > 3 ? `<span class="rt-aw-more">+${who.length - 3}</span>` : '')
-            : '<span class="rt-aw-none">Nobody</span>'}</span>
-        </div>`;
+      const who = top > 0 ? people.filter((x) => x.s[key] === top).map((x) => x.p) : [];
+      return { what, n: top > 0 ? unit(top) : '', who };
     };
-    api.show(`
-      <div class="center-col rt-final">
-        <div class="tv-title display">Rooftop awards</div>
-        <div class="rt-awards">
-          ${award('Biggest sack', 'best', (n) => plural(n, 'present'))}
-          ${award('Last elf standing', 'roofs', (n) => `${plural(n, 'roof')} survived`)}
-          ${award('Best snowbank guesser', 'snow', (n) => plural(n, 'right guess', 'right guesses'))}
-        </div>
-        <div class="tv-sub rt-rate">The more presents you bank, the less each extra one is worth.</div>
-      </div>`);
+    api.show(rtAwards([
+      award('Biggest sack', 'best', (n) => plural(n, 'present')),
+      award('Last elf standing', 'roofs', (n) => `${plural(n, 'roof')} survived`),
+      award('Best snowbank guesser', 'snow', (n) => plural(n, 'right guess', 'right guesses')),
+    ]));
     api.sound('win');
     for (const { s, p } of people) {
       api.view(p, api.wait('Rooftop Run', s.banked ? `You banked ${plural(s.banked, 'present')}, worth ${points(s.banked)} points.` : 'You banked nothing this round.', s.banked ? 'win' : 'loss'));
     }
     await api.sleep(8000);
-  }
 
-  // ---------- Scenes ----------
-  function bankClass(s) { return s.how === 'fell' ? 'rt-down' : s.how === 'late' ? 'rt-late' : ''; }
-  function badgeOf(s) { return s.how === 'jumped' ? '🪂' : s.how === 'dozed' ? '💤' : ''; }
+    // ---------- The scenes ----------
+    // Each scene is drawn here, inside play, where st() knows everyone's state.
 
-  // A baubled player on the sleigh or in the snowbank. --d: when its animation starts.
-  function seat(api, x) {
-    return `<span class="rt-seat ${x.cls || ''}" style="--d:${(x.d || 0).toFixed(2)}s">${api.bauble(x.p)}${x.badge ? `<span class="rt-badge">${x.badge}</span>` : ''}</span>`;
-  }
-
-  // The sleigh (riders, with the sack written on its side) and the snowbank.
-  // newSack: what the sack says after the reveal.
-  function ground(api, riders, sackText, fallen, newSack) {
-    const n = riders.length;
-    const size = n <= 6 ? 'rt-n1' : n <= 8 ? 'rt-n2' : 'rt-n3';
-    const sack = newSack === undefined
-      ? `<span>${api.esc(sackText)}</span>`
-      : `<span class="rt-sack-old">${api.esc(sackText)}</span><span class="rt-sack-new">${api.esc(newSack)}</span>`;
-    return `
-      <div class="rt-ground">
-        <div class="rt-sleigh ${size}">
-          ${SLEIGH}
-          <div class="rt-riders">${riders.map((x) => seat(api, x)).join('')}</div>
-          <div class="rt-sack">${sack}</div>
-          <div class="rt-deer">🦌</div>
+    // Boarding: the ride in cut letters and what it is, and everyone in the sleigh with an
+    // empty sack. On Christmas Eve a straw sticker says it pays double.
+    function rtBoard(o) {
+      const line = o.eve ? 'The last ride. Every pile is twice as big.' : `All aboard, with up to ${ROOFS} roofs to go.`;
+      return `<div class="p-scene rt rt-board${o.eve ? ' rt-eve' : ''}" style="--candle-x:30%;--candle-y:40%">
+        <p-word class="p-title" seed="41">Rooftop Run</p-word>
+        ${Kit.corner(RIDES, o.ride - 1, o.eve ? 'The last ride' : `${RIDES} rides`)}
+        <div class="rt-mid">
+          <p-word class="rt-big" seed="${60 + o.ride}">${esc(o.label)}</p-word>
+          <div class="rt-sub p-paint">${esc(line)}</div>
+          ${o.eve ? '<p-sticker class="rt-double" seed="5630" tilt="-3">Double piles</p-sticker>' : ''}
         </div>
-        <div class="rt-bank ${fallen.length > 14 ? 'rt-full' : ''}">
-          <div class="rt-hill"></div>
-          <div class="rt-dev">/dev/null</div>
-          <div class="rt-fallen">${fallen.map((x) => seat(api, x)).join('')}</div>
-        </div>
+        ${rtGround({ riders: o.crew, bankers: [], sack: 0 })}
       </div>`;
-  }
+    }
 
-  // A roof: where we are, the pile, the question, the two cards, a line or two, the sleigh.
-  // phase: 'rt-ask' (numbers hidden) or 'rt-show' (numbers roll, the winner glows).
-  function roofScene(api, esc, pair, head, phase, say, groundHtml) {
-    const reveal = phase === 'rt-show';
-    const card = (side, i) => `
-        <div class="card rt-item ${reveal ? (i === pair.win ? 'rt-win' : 'rt-lose') : ''}">
-          <div class="rt-icon">${side.icon}</div>
-          <div class="rt-label">${esc(side.label)}</div>
-          <div class="rt-val" ${reveal ? `id="rt-n${i}"` : ''}>${reveal ? esc(shown(side, rollFrom(pair))) : '?'}</div>
-        </div>`;
-    const flyers = reveal && head.burst
-      ? `<div class="rt-flyers">${Array.from({ length: 6 }, (_, i) => `<span style="--i:${i};--fx:${-1230 + i * 26}px;--fy:${700 + (i % 3) * 22}px">🎁</span>`).join('')}</div>`
-      : '';
-    return `
-      <div class="rt rt-roof ${phase} ${head.eve ? 'rt-eve' : ''}" style="--roll:${ROLL_MS / 1000}s">
-        <div class="rt-head">
-          <div class="rt-where">${head.label}, roof ${head.k} of ${ROOFS}<span class="rt-aboard">${plural(head.riders, 'rider')} aboard</span></div>
-          <div class="rt-pile ${reveal ? (head.burst ? 'rt-burst' : 'rt-flat') : ''}">🎁 <b>${head.pile}</b> ${head.pile === 1 ? 'present' : 'presents'} to share, a third if only one is right</div>
-        </div>
-        <div class="rt-q display">${esc(pair.q)}</div>
-        <div class="rt-pair">
-          ${card(pair.a, 0)}
-          <div class="rt-or">or</div>
-          ${card(pair.b, 1)}
-        </div>
-        <div class="rt-say">${say}</div>
-        ${groundHtml}
-        ${flyers}
-      </div>`;
-  }
-
-  // The two numbers roll up like counters, at the same speed, so the smaller one
-  // stops first. Returns a function that stops the roll and shows the final numbers.
-  function roll(api, pair) {
-    const from = rollFrom(pair);
-    const sides = [pair.a, pair.b];
-    const span = Math.max(...sides.map((x) => Math.abs(x.n - from))) || 1;
-    const spots = sides.map((_, i) => document.querySelector(`#rt-n${i}`));
-    const start = api.now();
-    // Returns true once both numbers have arrived.
-    const paint = (end) => {
-      const t = api.now() - start;
-      let done = true;
-      sides.forEach((side, i) => {
-        const spot = spots[i];
-        if (!spot) return;
-        const own = Math.max(1, (ROLL_MS * Math.abs(side.n - from)) / span);
-        const x = end ? 1 : Math.min(1, t / own);
-        if (x < 1) done = false;
-        const eased = 1 - (1 - x) ** 3;
-        spot.textContent = x >= 1 ? shown(side, side.n) : shown(side, from + (side.n - from) * eased);
+    // The end of a ride: what happened in cut letters, and what each player banked on a tag
+    // with a straw sticker, the most first, in columns of eight.
+    function rtEnd(o) {
+      const cols = [];
+      const most = o.tally.length ? o.tally[0].n : 0;   // the most banked: cut from straw
+      o.tally.forEach((x, i) => {
+        const c = Math.floor(i / 8);
+        (cols[c] = cols[c] || []).push(`<p-tag class="small" player="${esc(x.p.pid)}"${x.n === most ? ' paper="straw"' : ''} seed="${8300 + i * 23}"><span class="name" data-fit="34">${esc(x.p.name)}</span><p-sticker seed="${8601 + i}">+${x.n}</p-sticker></p-tag>`);
       });
-      return done;
-    };
-    const timer = setInterval(() => { if (paint(false)) clearInterval(timer); }, 50);
-    paint(false);
-    let stopped = false;
-    return () => {
-      if (stopped) return;
-      stopped = true;
-      clearInterval(timer);
-      paint(true);
-    };
+      return `<div class="p-scene rt rt-end" style="--candle-x:30%;--candle-y:40%">
+        <p-word class="p-title" seed="41">Rooftop Run</p-word>
+        ${Kit.corner(RIDES, o.ride, o.ride === RIDES ? 'Christmas Eve is over' : `Ride ${o.ride} of ${RIDES} is over`)}
+        <div class="rt-mid">
+          <p-word class="rt-big"${o.won ? ' paper="straw"' : ''} seed="${70 + o.ride}">${esc(o.title)}</p-word>
+          <div class="rt-sub p-paint">${esc(o.sub)}</div>
+          ${cols.length ? `<div class="rt-label2 p-paint">Banked this ride</div>
+          <div class="rt-tally">${cols.map((c, k) => `<p-cord dir="column" seed="${8150 + k}">${c.join('')}</p-cord>`).join('')}</div>` : ''}
+        </div>
+      </div>`;
+    }
+
+    // The awards: a straw rosette for each, what it is for on a birch strip, how many on a
+    // straw sticker, and the winners on straw tags (three at most, and how many more).
+    function rtAwards(list) {
+      const rows = list.map((a, i) => {
+        const tags = a.who.slice(0, 3).map((p, k) => `<p-tag class="small" player="${esc(p.pid)}" paper="straw" seed="${8400 + i * 31 + k * 7}"><span class="name" data-fit="34">${esc(p.name)}</span></p-tag>`).join('');
+        const more = a.who.length > 3 ? `<span class="rt-more p-paint">and ${a.who.length - 3} more</span>` : '';
+        return `<div class="rt-award">
+          <rt-shape class="rt-rosette" name="rosette" size="92" seed="${5900 + i}"${a.who.length ? '' : ' style="visibility:hidden"'}></rt-shape>
+          <div class="rt-aw">
+            <div class="rt-aw-head"><p-sheet class="rt-what" seed="${5910 + i}" tilt="${i % 2 ? 0.5 : -0.4}">${esc(a.what)}</p-sheet>${a.n ? `<p-sticker seed="${5920 + i}" tilt="-2">${esc(a.n)}</p-sticker>` : ''}</div>
+            <div class="rt-aw-who">${a.who.length ? `<p-cord seed="${8160 + i}">${tags}</p-cord>${more}` : '<span class="rt-none p-paint">Nobody this time</span>'}</div>
+          </div>
+        </div>`;
+      }).join('');
+      return `<div class="p-scene rt rt-awards" style="--candle-x:30%;--candle-y:40%">
+        <p-word class="p-title" seed="41">Rooftop Run</p-word>
+        ${Kit.corner(RIDES, RIDES, 'Rooftop awards')}
+        <div class="rt-list">${rows}</div>
+        <div class="rt-rate p-paint">Big sacks pay a little less per present.</div>
+      </div>`;
+    }
+
+    // The ground of a roof: the roofs, the reindeer on their twine, the sleigh with its
+    // riders and what is in their sacks, and the snowbank with the fallen. o: { riders,
+    // bankers, sack (presents in each sack), seed }.
+    function rtGround(o) {
+      const g = geo();
+      const u = g.sw / 300;
+      const roofs = [
+        [20, 340, g.roofTop + 36], [300, 830, g.roofTop + 22], [g.bx - 30, g.W - g.bx + 50, g.roofTop],
+      ].map(([x, w, top], i) => `<rt-shape class="rt-roof" name="roof" seed="${5200 + i * 7}" style="left:${px(x)};top:${px(top - 26)}" w="${w}" h="${g.floor - top + 26}">${i === 2
+        ? '<span class="rt-bankname">Snowbank</span><p-stamp class="rt-null" tilt="-3" seed="90">/dev/null</p-stamp>' : ''}</rt-shape>`).join('');
+      // two reindeer, staggered, and the twine from the prow to their shoulders
+      const deer = [[g.ex, g.sb - 140], [g.ex + 78, g.sb - 108]];
+      const dk = 136 / 124;
+      const twine = `${px(g.prow[0])},${px(g.prow[1])} ${deer.slice().reverse().map(([x, y]) => `${px(x + 50 * dk)},${px(y + 46 * dk)}`).join(' ')}`.replace(/px/g, '');
+      const herd = deer.map(([x, y], i) => `<rt-shape class="rt-deer" name="deer" size="136" seed="${5300 + i * 11}" tilt="${i ? 1.5 : -2}" style="left:${px(x)};top:${px(y)}"></rt-shape>`).join('');
+      const sackText = o.sack > 0 ? `${plural(o.sack, 'present')} in each sack` : 'Empty sacks';
+      const seats = seatsOf(g, o.riders.length);
+      const riders = o.riders.map((p, i) => {
+        const [x, y] = seats[i];
+        return `<span class="rt-who rt-rider" data-pid="${api.esc(p.pid)}" style="left:${px(x)};top:${px(y)};z-index:${seats[i].back ? 4 : 3}"><p-token player="${api.esc(p.pid)}" on seed="${9100 + i * 13}"></p-token></span>`;
+      });
+      const bankers = o.bankers.map((p, i) => {
+        const s = st(p);
+        const [x, y] = slotOf(g, i);
+        const lies = s.how === 'fell' || s.how === 'late';
+        const chute = s.how === 'jumped' ? `<rt-shape class="rt-chute down" name="chute" seed="${5400 + i}"></rt-shape>` : '';
+        return `<span class="rt-who rt-banked rt-${s.how}" data-pid="${api.esc(p.pid)}" style="left:${px(x)};top:${px(y)};z-index:${5 - Math.floor(i / g.perRow)}">${chute}<p-token player="${api.esc(p.pid)}"${lies ? '' : ' on'} seed="${9300 + i * 13}"></p-token></span>`;
+      });
+      // riders' back row, then the sleigh's body, so the front row sits in it
+      const back = riders.filter((_, i) => seats[i].back).join('');
+      const front = riders.filter((_, i) => !seats[i].back).join('');
+      return `<div class="rt-ground">
+        ${roofs}
+        <rt-twine class="rt-twine" seed="5350" pts="${twine}"></rt-twine>
+        ${herd}
+        ${back}
+        <rt-shape class="rt-sleigh" name="sleigh" tilt="-0.4" seed="5100" style="left:${px(g.sx)};top:${px(g.st)};width:${px(g.sw)}"><span class="rt-sack" style="left:${px(84 * u)};width:${px(206 * u)};top:${px(17 * u)};height:${px(22 * u)}"><span class="rt-sack-was">${sackText}</span></span></rt-shape>
+        ${front}
+        ${bankers.join('')}
+      </div>`;
+    }
+
+    // The roof's pile, a stack of paper presents, one more box for each roof, and a straw
+    // sticker with how many there are to share.
+    function rtPile(k, pileN) {
+      const rows = [[1], [2], [2, 1], [3, 1], [3, 2]][Math.min(ROOFS, k) - 1] || [3, 2];
+      let i = 0;
+      const boxes = rows.map((count, r) => {
+        const kinds = Array.from({ length: count }, (_, j) => ((i + j + r) % 2 ? 'box-b' : 'box'));
+        const row = kinds.map((name) => `<rt-shape class="rt-box ${name}" name="${name}" seed="${5500 + (i++) * 7}" tilt="${((i * 37) % 7) - 3}"></rt-shape>`).join('');
+        return `<div class="rt-boxrow">${row}</div>`;
+      }).reverse().join('');
+      return `<div class="rt-pile"><div class="rt-boxes">${boxes}</div><p-sticker class="rt-share" seed="5600" tilt="-2">${pileN} to share</p-sticker></div>`;
+    }
+
+    // One roof while the phones answer (the reveal comes later, on the same scene): the
+    // question on its strip with its symbol, the two cards and the pile between them, what
+    // to do, and the ground.
+    function rtRoof(h) {
+      const sym = symbolOf(h.pair.q);
+      const card = (side, i) => `<div class="rt-slot rt-slot${i}"><p-sheet class="rt-card" seed="${5700 + i}" tilt="${i ? 0.4 : -0.35}">
+          <span class="rt-label">${esc(side.label)}</span><span class="rt-val">?</span></p-sheet></div>`;
+      // one line, so the riders' hats have the room under it
+      const say = `${h.sack > 0 ? `Pick one, or jump off with ${plural(h.sack, 'present')}.` : 'Pick one. Nobody can jump with an empty sack.'}${h.bankers.length ? ` Snowbank guesses win ${plural(h.mult, 'present')}.` : ''}`;
+      return `<div class="p-scene rt rt-roof${h.eve ? ' rt-eve' : ''}" style="--candle-x:24%;--candle-y:40%">
+        <p-word class="p-title" seed="41">${h.eve ? 'Christmas Eve' : 'Rooftop Run'}</p-word>
+        ${Kit.corner(ROOFS, h.k, h.eve ? `Roof ${h.k} of ${ROOFS}` : `Ride ${h.ride} of ${RIDES}, roof ${h.k} of ${ROOFS}`)}
+        <div class="rt-body">
+          <p-sheet class="rt-q" torn tilt="-0.3" seed="${5800 + h.k}"><rt-shape class="rt-sym" name="${sym}" size="${symbolSize(sym)}" seed="5810"></rt-shape><span class="rt-qt">${esc(h.pair.q)}</span></p-sheet>
+        </div>
+        <div class="rt-pair">${card(h.pair.a, 0)}${rtPile(h.k, h.pile)}${card(h.pair.b, 1)}</div>
+        <div class="rt-say p-paint"><span>${esc(say)}</span></div>
+        ${rtGround({ riders: h.riders, bankers: h.bankers, sack: h.sack })}
+        <div class="rt-later"></div>
+      </div>`;
+    }
+
+    // The pieces of a roof's reveal, cut while the room answers, each out of sight where it
+    // will be: the straw card of the right answer, the fact on the head tonttu's note, a
+    // parachute over every rider who has a sack to jump with, and a sticker for each
+    // snowbank guess that may be right.
+    function rtLaterJobs(root, h) {
+      const jobs = [];
+      const box = root.querySelector('.rt-later');
+      jobs.push(() => {
+        const slot = root.querySelector(`.rt-slot${h.pair.win}`);
+        const was = slot.querySelector('.rt-card');
+        const side = h.pair.win ? h.pair.b : h.pair.a;
+        slot.insertAdjacentHTML('beforeend', `<p-sheet class="rt-card rt-gold" paper="straw" seed="${5700 + h.pair.win}" tilt="${h.pair.win ? 0.4 : -0.35}" style="opacity:0.001;font-size:${was.style.fontSize || ''}">
+          <span class="rt-label">${esc(side.label)}</span><span class="rt-val">${esc(shown(side, side.n))}</span></p-sheet>`);
+      });
+      jobs.push(() => {
+        box.insertAdjacentHTML('beforeend', `<p-sheet class="rt-fact" paper="spruce" tilt="0.4" seed="${2230 + h.k}" style="opacity:0.001"><span class="rt-ft">${esc(h.pair.fact)}</span></p-sheet>`);
+        Kit.fitStrip(box.lastElementChild, '.rt-ft', { lines: 2, least: 36 });
+      });
+      if (h.sack > 0) {
+        for (const who of root.querySelectorAll('.rt-rider')) {
+          jobs.push(() => who.insertAdjacentHTML('afterbegin', `<rt-shape class="rt-chute up" name="chute" seed="${5450 + jobs.length}" style="opacity:0.001"></rt-shape>`));
+        }
+      }
+      for (const who of root.querySelectorAll('.rt-banked')) {
+        jobs.push(() => who.insertAdjacentHTML('beforeend', `<p-sticker class="rt-plus" seed="${5650 + jobs.length}" tilt="-4" style="opacity:0.001">+${h.mult}</p-sticker>`));
+      }
+      return jobs;
+    }
+
+    // The reveal of one roof, laid on its own scene. Returns the beats, each called at its
+    // moment: jump(), doze(), answer(), line(), stay(), fact(), fall(), burst(), sack().
+    function rtReveal(root, d) {
+      const none = { jump() {}, doze() {}, answer() {}, line() {}, stay() {}, fact() {}, fall() {}, burst() {}, sack() {} };
+      if (!root || !root.isConnected) return none;
+      const here = () => root.isConnected;
+      const g = geo();
+      const who = new Map([...root.querySelectorAll('.rt-who')].map((el) => [el.dataset.pid, el]));
+      const box = root.querySelector('.rt-later');
+      // where each rider who leaves the sleigh lands: after the ones already in the snowbank
+      let free = root.querySelectorAll('.rt-banked').length;
+      const landing = new Map();
+      for (const p of [...d.out.jumped, ...d.out.dozed, ...d.out.wrong]) landing.set(p.pid, slotOf(g, free++));
+      // chutes for no one who stays aboard
+      const jumpers = new Set(d.out.jumped.map((p) => p.pid));
+      for (const el of root.querySelectorAll('.rt-rider')) {
+        const c = el.querySelector('.rt-chute.up');
+        if (c && !jumpers.has(el.dataset.pid)) c.remove();
+      }
+      for (const el of root.querySelectorAll('.rt-banked')) {
+        const s = el.querySelector('.rt-plus');
+        if (s && !d.lucky.has(el.dataset.pid)) s.remove();
+      }
+      // the line that said what to do gives way to what happened, set to fit its two lines
+      const say = root.querySelector('.rt-say');
+      box.insertAdjacentHTML('beforeend', `<div class="rt-say rt-res p-paint" style="opacity:0"><span>${esc(d.line)}</span></div>`);
+      const res = box.lastElementChild;
+      Kit.fitStrip(res, 'span', { lines: 1, least: 36, leading: 1.15 });
+      let fate = null;
+      if (d.fate) {
+        box.insertAdjacentHTML('beforeend', `<div class="rt-fate p-paint" style="opacity:0"><span>${esc(d.fate)}</span></div>`);
+        fate = box.lastElementChild;
+        Kit.fitStrip(fate, 'span', { lines: 1, least: 34, leading: 1.15 });
+      }
+      // the sacks after the reveal, on a straw sticker over the old words on the sleigh
+      const sackBox = root.querySelector('.rt-sack');
+      let sticker = null;
+      if (d.newSack) {
+        sackBox.insertAdjacentHTML('beforeend', `<p-sticker class="rt-sack-new" seed="5620" tilt="-1.5" style="opacity:0.001">${esc(d.newSack)}</p-sticker>`);
+        sticker = sackBox.lastElementChild;
+      }
+      // A rider goes from the seat to the snowbank: the place it lands is where it rests, and
+      // the move shows it coming from the seat. cls: how it lies there.
+      const leave = (p, cls, steps, then) => {
+        const el = who.get(p.pid);
+        const to = landing.get(p.pid);
+        if (!el || !to) return Promise.resolve();
+        const dx = parseFloat(el.style.left) - to[0];
+        const dy = parseFloat(el.style.top) - to[1];
+        el.classList.remove('rt-rider');
+        el.classList.add('rt-banked', cls);
+        el.style.left = px(to[0]);
+        el.style.top = px(to[1]);
+        el.style.zIndex = '6';
+        return Motion.from(el, dx, dy, steps, { lift: 6 }).then(() => { if (then && here()) then(el); });
+      };
+      return {
+        // Riders who jumped float down under their parachutes, and fold them up on landing.
+        jump() {
+          if (!here()) return;
+          for (const p of d.out.jumped) {
+            const c = who.get(p.pid) && who.get(p.pid).querySelector('.rt-chute');
+            if (c) c.style.opacity = '';
+            leave(p, 'rt-jumped', 14, (el) => { const ch = el.querySelector('.rt-chute'); if (ch) { ch.classList.remove('up'); ch.classList.add('down'); } });
+          }
+        },
+        // Riders who dozed off slide down, lying on their side.
+        doze() { if (here()) for (const p of d.out.dozed) leave(p, 'rt-dozed', 12); },
+        // The right answer: its straw card is laid over it. The other card goes quiet.
+        answer() {
+          if (!here()) return;
+          Motion.vanish(say);
+          Kit.bring(root.querySelector('.rt-gold'), 0, 'stick');
+          const other = root.querySelector(`.rt-slot${1 - d.win} .rt-card`);
+          if (other) other.classList.add('rt-quiet');
+        },
+        line() {
+          if (!here()) return;
+          res.style.opacity = '';
+          if (fate) { fate.style.opacity = ''; Motion.appear(fate, 3); }
+        },
+        // Riders who were right hop in their seats. Right guesses from the snowbank get a sticker.
+        stay() {
+          if (!here()) return;
+          for (const p of d.out.right) { const el = who.get(p.pid); if (el) Motion.hop(el.querySelector('p-token')); }
+          for (const pid of d.lucky) { const el = who.get(pid); if (el) Kit.bring(el.querySelector('.rt-plus'), 0, 'stick'); }
+        },
+        fact() { if (here()) Kit.bring(box.querySelector('.rt-fact'), 0); },
+        // Riders who were wrong fall, and their hats are knocked off.
+        fall() {
+          if (!here()) return;
+          for (const p of d.out.wrong) {
+            const el = who.get(p.pid);
+            const t = el && el.querySelector('p-token');
+            leave(p, 'rt-fell', 9, () => { if (t) t.removeAttribute('on'); });
+          }
+        },
+        // The pile goes into the sacks: each present flies to the sleigh. With nobody right it stays.
+        burst() {
+          if (!here() || !d.newSack) return;
+          const share = root.querySelector('.rt-share');
+          if (share) Motion.vanish(share, 4);
+          const zoom = root.getBoundingClientRect().width / root.offsetWidth || 1;
+          const sl = root.querySelector('.rt-sleigh').getBoundingClientRect();
+          const tx = sl.left + sl.width * 0.55;
+          const ty = sl.top + sl.height * 0.3;
+          [...root.querySelectorAll('.rt-box')].forEach((b, i) => {
+            const r = b.getBoundingClientRect();
+            fly(b, (tx - (r.left + r.width / 2)) / zoom, (ty - (r.top + r.height / 2)) / zoom, i);
+          });
+        },
+        // What is in each sack now, on a straw sticker. With nobody left aboard, the words say so.
+        sack() {
+          if (!here()) return;
+          // the riders still aboard close up, on seats for as many as they are now
+          const seats = seatsOf(g, d.out.right.length);
+          d.out.right.forEach((p, i) => {
+            const el = who.get(p.pid);
+            if (!el) return;
+            const [x, y] = seats[i];
+            const dx = parseFloat(el.style.left) - x;
+            const dy = parseFloat(el.style.top) - y;
+            if (Math.abs(dx) + Math.abs(dy) < 1) return;
+            el.style.left = px(x);
+            el.style.top = px(y);
+            el.style.zIndex = seats[i].back ? '4' : '3';
+            Motion.from(el, dx, dy, 6);
+          });
+          const was = root.querySelector('.rt-sack-was');
+          if (sticker) { if (was) Motion.vanish(was); Kit.bring(sticker, 0, 'stick'); return; }
+          if (was) was.textContent = 'Nobody aboard';
+        },
+      };
+    }
+
+    // The two numbers roll up like counters on the cards, at the same speed, so the smaller
+    // one stops first, 12 times a second. Returns a function that stops the roll and shows
+    // the final numbers.
+    function roll(root, pair) {
+      const from = rollFrom(pair);
+      const sides = [pair.a, pair.b];
+      const span = Math.max(...sides.map((x) => Math.abs(x.n - from))) || 1;
+      const spots = sides.map((_, i) => (root && root.isConnected ? root.querySelector(`.rt-slot${i} .rt-card:not(.rt-gold) .rt-val`) : null));
+      const start = api.now();
+      // Returns true once both numbers have arrived.
+      const paint = (end) => {
+        const t = api.now() - start;
+        let done = true;
+        sides.forEach((side, i) => {
+          const spot = spots[i];
+          if (!spot) return;
+          const own = Math.max(1, (ROLL_MS * Math.abs(side.n - from)) / span);
+          const x = end ? 1 : Math.min(1, t / own);
+          if (x < 1) done = false;
+          const eased = 1 - (1 - x) ** 3;
+          const text = x >= 1 ? shown(side, side.n) : shown(side, from + (side.n - from) * eased);
+          if (spot.textContent !== text) spot.textContent = text;
+        });
+        return done;
+      };
+      const timer = setInterval(() => { if (paint(false)) clearInterval(timer); }, Motion.STEP);
+      paint(false);
+      let stopped = false;
+      return () => {
+        if (stopped) return;
+        stopped = true;
+        clearInterval(timer);
+        paint(true);
+      };
+    }
   }
+
+  // A piece flies to dx, dy away in a short arc and is gone: a present going into the sacks.
+  function fly(el, dx, dy, lead) {
+    if (!el || !el.isConnected) return;
+    el.style.opacity = '0';
+    if (Motion.still()) return;
+    const base = el.rest ? el.rest() : '';
+    const rest = base && base !== 'none' ? `${base} ` : '';
+    Motion.play(el, Motion.frames(7, (p) => ({
+      transform: `translate(${(dx * p).toFixed(1)}px, ${(dy * p - 90 * Math.sin(Math.PI * p)).toFixed(1)}px) ${rest}rotate(${(-25 * p).toFixed(1)}deg) scale(${(1 - 0.35 * p).toFixed(3)})`,
+      opacity: p < 1 ? 1 : 0,
+    }), lead, false));
+  }
+
+  // A symbol is about as tall as the strip's words, whatever its shape.
+  function symbolSize(name) {
+    const sh = typeof RtShapes !== 'undefined' && RtShapes && RtShapes.get(name);
+    return sh ? Math.round(Math.min(112, 84 * sh.w / sh.h)) : 84;
+  }
+
+  // ---------- Scenes that need no one's state ----------
+
+  // The rules card (plan 3.2, Kit.rulesCard): three tags on one twine, the points on straw
+  // stickers, the screen's one stamp, and the sleigh and its reindeer on the right.
+  function rtRules() {
+    const card = Kit.rulesCard({
+      cls: 'rt rt-rules',
+      title: 'Rooftop Run',
+      corner: Kit.corner(RIDES, 0, `${RIDES} rides`),
+      lead: "Santa is load testing the sleigh, and you're the load.",
+      rules: ['Guess right to stay aboard and share the presents.', 'A wrong guess drops you in the snow, sack and all.', "Jump off while you're ahead to keep your sack."],
+      stamp: 'LOAD TEST',
+      points: ['A lone survivor takes a third', 'The last ride has double piles'],
+      seed: 500,
+    });
+    const prop = `<div class="rt-team">
+      <rt-shape class="rt-deer" name="deer" seed="5301" tilt="-2"></rt-shape>
+      <rt-shape class="rt-deer rt-deer2" name="deer" seed="5312" tilt="1.5"></rt-shape>
+      <rt-shape class="rt-sleigh" name="sleigh" seed="5101" tilt="-0.4"></rt-shape>
+    </div>`;
+    return card.replace(/<\/div>\s*$/, `${prop}</div>`);
+  }
+
 })();

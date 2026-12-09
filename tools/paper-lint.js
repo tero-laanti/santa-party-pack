@@ -64,6 +64,7 @@ const CONVERTED = [
   'public/rounds/stopwatch*',
   'public/rounds/merge*',
   'public/rounds/lem*',
+  'public/rounds/rooftop*',
 ];
 // =============================================================================
 
