@@ -2,13 +2,13 @@
 // sweater is a piece cut from paper in its wool colour, the pens are ink on it, and the
 // stamps are paper cut-outs (the shapes of paper/shapes.js) glued on. A blank drawing is
 // ink and cut-outs on the birch sheet it lies on.
-// The phone's drawing view paints its easel with PaperDraw.easel, and the TV's sweaters
-// are cut with PaperDraw.piece. The drawing is the data draw.js describes, unchanged:
+// The phone's drawing view paints its easel with PaperDraw.easel, a drawing to write about
+// (the text view) is a <pd-sweater> or an easel on a sheet, and the TV's sweaters are cut
+// with PaperDraw.piece. The drawing is the data draw.js describes, unchanged:
 //   { tpl: 'sweater' | 'blank', base: <wool>, ops: [{t:'s', c, w, p}, {t:'i', id, x, y, s, r}] }
-// in units of 0 to 1000. Neither page lists this file yet: rounds/sweater.js loads it on
-// the TV, and the drawing view in phone.js loads it on the phone, with paper/shapes.js.
-// Needs paper.js and draw.js. A stamp with no shape (a picture added to stamps.js later)
-// is drawn from its picture, as draw.js draws it.
+// in units of 0 to 1000. Both pages list this file after draw.js. It needs paper.js,
+// shapes.js, parts.js, stamps.js and draw.js. A stamp with no shape (a picture added to
+// stamps.js later) is drawn from its picture, as draw.js draws it.
 'use strict';
 
 const PaperDraw = (() => {
@@ -287,11 +287,17 @@ const PaperDraw = (() => {
   return { BOX, WOOL, piece, prepare, warm, clear, easel };
 })();
 
-// <pd-sweater base seed> A blank sweater cut from wool number base, as wide as CSS makes it:
-// the wool keys of the drawing view. Its height follows its width.
+// <pd-sweater base seed> A sweater cut whole, as wide as CSS makes it; its height follows its
+// width (give it aspect-ratio: 930 / 757). Plain, it is a blank sweater cut from wool number
+// base: the wool keys of the drawing view. Give it a drawing (el.drawing = { tpl, base, ops },
+// before it is in the page) and it is that sweater with its drawing on it: the sweater a phone
+// writes a slogan for.
 if (typeof Parts !== 'undefined' && typeof customElements !== 'undefined' && !customElements.get('pd-sweater')) {
   customElements.define('pd-sweater', class extends Parts.Piece {
     build() { this.tiltFrom(1); }
-    paint() { this.put(PaperDraw.piece({ tpl: 'sweater', base: Number(this.getAttribute('base')) || 0, ops: [] }, this._w, { seed: this._seed, once: true })); }
+    paint() {
+      const drawing = this.drawing && Array.isArray(this.drawing.ops) ? this.drawing : { tpl: 'sweater', base: Number(this.getAttribute('base')) || 0, ops: [] };
+      this.put(PaperDraw.piece(drawing, this._w, { seed: this._seed, once: true }));
+    }
   });
 }
