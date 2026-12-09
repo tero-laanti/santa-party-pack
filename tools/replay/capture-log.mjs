@@ -300,9 +300,16 @@ try {
     if (s.ask !== askId) { askId = s.ask; askAt = Date.now(); }
     if (s.ask && Date.now() - askAt > 34000) { log('stuck ask, skipping', s.ask); await ev(tv, 'skip(); "ok"'); askAt = Date.now(); continue; }
     // Waits and reveals: fast-forward once the scene has been captured and has settled.
+    // The last look and the skip are one step in the page. When a question closes, the
+    // game waits 700 ms before it shows the answer: a skip sent on the news of that gap
+    // used to arrive after the answer was up now and then, and the answer was gone
+    // before its picture. So a skip needs a wait that is on, and for a scene that
+    // stood still, the same scene as in the picture.
     if (!s.ask && s.live === 0 && s.phase === 'play' && ((s.quiet >= 900 && s.h === lastTv) || Date.now() - lastSkip > 7000)) {
+      const still = s.quiet >= 900 && s.h === lastTv;
       if (s.h !== lastTv) { lastTv = s.h; await shot(tv, 'tv', round, await ev(tv, tvText)); }
-      await ev(tv, 'skip(); "ok"');
+      const sceneNow = "__hash(document.querySelector('#scene').innerHTML + (document.querySelector('#banner').hidden ? '' : document.querySelector('#banner').innerHTML))";
+      await ev(tv, `(!pending && !liveRoutes.size && naps.size && (${!still} || ${sceneNow} === ${JSON.stringify(s.h)}) ? (skip(), 'skipped') : 'nothing')`);
       lastSkip = Date.now();
     }
   }
