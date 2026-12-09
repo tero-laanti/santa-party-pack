@@ -1321,14 +1321,14 @@ function closestPair(list) {
 // What the note beside the join sheet says under its first line, as HTML. A name
 // goes onto the next line whole.
 function lobbyNews(list) {
-  if (list.filter(finished).length < 2) return 'Two people who answer alike cut out the same elf.';
+  if (list.filter(finished).length < 2) return 'Two people who answer alike cut out the same tonttu.';
   const names = (g) => andList(g.map((p) => `<span class="nw">${esc(p.name)}</span>`));
   const groups = twinGroups(list);
   if (groups.length) {
-    return groups.slice(0, 2).map((g, i) => `${i ? 'So did ' : ''}${names(g)}${i ? '.' : ' cut out the same elf.'}`).join(' ');
+    return groups.slice(0, 2).map((g, i) => `${i ? 'So did ' : ''}${names(g)}${i ? '.' : ' cut out the same tonttu.'}`).join(' ');
   }
   const near = closestPair(list);
-  return `No two elves match yet. ${names([near.a, near.b])} are ${near.d} ${near.d === 1 ? 'answer' : 'answers'} apart.`;
+  return `No two people have the same tonttu yet. ${names([near.a, near.b])} are ${near.d} ${near.d === 1 ? 'answer' : 'answers'} apart.`;
 }
 // Who has the same elf as you, or the nearest one, for your phone.
 function radar(p, list) {
@@ -1447,7 +1447,7 @@ function refreshLobby() {
   // The note: how to play, the news of the elves, and until the sound is on, how to turn it on.
   const note = root.querySelector('.lb-note');
   const hint = !Sound.on && !Sound.muted ? '<p class="lb-hint">Click anywhere on this screen to turn the sound on.</p>' : '';
-  const news = `<p>Answer seven questions on your phone to cut out your elf.</p><p>${lobbyNews(list)}</p>${hint}`;
+  const news = `<p>Answer seven questions on your phone to cut out your tonttu.</p><p>${lobbyNews(list)}</p>${hint}`;
   if (news !== L.news) {
     const first = L.news === null;
     L.news = news;

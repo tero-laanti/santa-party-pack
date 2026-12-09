@@ -47,7 +47,7 @@ async function ornamentCheck(api) {
     <p-word class="p-title" seed="41">Hash collision check</p-word>
     <div class="ck-cards">
       <p-sheet class="ck-card" seed="801" tilt="-0.8">
-        <h3>The office elf</h3>
+        <h3>The office tonttu</h3>
         <div class="soft">What most of you answered</div>
         <div class="ck-elves"><p-elf answers="${Doll.code(consensus)}" hat colour="straw" seed="5"></p-elf></div>
         <div class="ck-rows">${rows}</div>
@@ -79,7 +79,7 @@ async function ornamentCheck(api) {
   for (const p of api.players()) {
     const twin = twins.includes(p) && groups.length;
     const flake = flakes.includes(p);
-    if (twin) api.view(p, api.wait('Hash collision', 'Your elf has a twin.', 'plain'));
+    if (twin) api.view(p, api.wait('Hash collision', 'Your tonttu has a twin.', 'plain'));
     else if (flake) api.view(p, api.wait('Snowflake Server', 'Your answers were the rarest in the room.', 'plain'));
     else api.view(p, api.wait('Hash collision check', 'Look at the TV.', 'plain'));
   }
