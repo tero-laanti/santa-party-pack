@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every tonttu</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="paper/tokens.css">
+<link rel="stylesheet" href="paper/paper.css">
+<style>
+/* The tonttu of every player, for the owner to look at: seven lobby questions, three answers each,
+   2187 tonttus. With no board in the address it lists the boards. ?board=looks is one board alone at
+   its real size, which is what tools/tonttu-shots.mjs opens. The game does not load this page.
+   Boards: looks, clashes, chain, faces, twins, all (TV, 1920 wide), phone (?step=0, 3 or 7) and phones. */
+html, body { margin: 0; background: var(--wall); }
+html.board.tv body { overflow: hidden; }
+html.board.tall body { overflow: auto; }
+html.board.phone body { display: flex; justify-content: center; overflow: hidden; height: 100%; }
+html.board.phone { height: 100%; }
+html.board.phone .p-table { width: 100%; height: 100vh; height: 100dvh; max-width: 430px; overflow: hidden; }
+.p-table.tv.tall { height: auto; }
+
+/* ---------- the list of boards ---------- */
+/* paper-lint: page. The list and the captions of the review are read at a desk, not from a sofa. */
+.p-table.list { min-height: 100vh; padding: 40px 64px 90px; box-sizing: border-box; background-size: 1024px 1024px; font: 700 24px/1.4 var(--font-text); }
+.ls-lead { max-width: 46em; margin: 10px 0 34px; }
+.ls-boards { display: grid; grid-template-columns: max-content 1fr; gap: 18px 26px; align-items: center; }
+.ls-boards a { color: inherit; text-decoration: none; }
+.ls-boards p-sheet { padding: 8px 16px; font-size: 24px; white-space: nowrap; }
+/* what the review says about a tonttu: small words under it */
+.cap { font-size: 24px; line-height: 1.2; text-align: center; white-space: nowrap; }
+.cap.soft { color: var(--pale-soft); }
+p-sheet.pick { display: inline-block; padding: 3px 12px 4px; font-size: 24px; line-height: 1.2; white-space: nowrap; }
+
+/* paper-lint: tv. From here on, the boards. */
+/* ---------- board: the 21 looks ---------- */
+.lk-lead { position: absolute; left: var(--tv-edge-x); top: 118px; width: 1790px; font-size: var(--tv-label); line-height: 1.3; }
+.lk-rows { position: absolute; left: 0; top: 214px; width: 1920px; }
+.lk-row { position: relative; height: 350px; }
+.lk-row + .lk-row::before { content: ''; position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 0; height: 2px; background: var(--pale-soft); opacity: 0.16; }
+.lk-q { position: absolute; left: var(--tv-edge-x); top: 22px; width: 330px; font-size: var(--tv-label); line-height: 1.25; }
+.lk-q b { display: block; color: var(--straw); font-size: 44px; line-height: 1.1; }
+.lk-a { position: absolute; top: 18px; width: 500px; }
+.lk-a > .an { font-size: var(--tv-label); line-height: 1.2; white-space: nowrap; }
+.lk-a > .an.long { font-size: var(--tv-label); }
+.lk-dolls { position: absolute; left: 0; top: 116px; display: flex; gap: 30px; align-items: flex-start; }
+.lk-doll { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 150px; }
+.lk-doll p-elf { width: 130px; }
+
+/* ---------- board: when two parts meet ---------- */
+.cl-lead { position: absolute; left: var(--tv-edge-x); top: 118px; width: 1790px; font-size: var(--tv-label); line-height: 1.3; }
+.cl-grid { position: absolute; left: var(--tv-edge-x); top: 210px; width: 1792px; display: grid; grid-template-columns: repeat(4, 448px); grid-auto-rows: 330px; }
+.cl-case { position: relative; }
+.cl-case > .what { position: absolute; left: 0; top: 0; width: 430px; font-size: var(--tv-label); line-height: 1.15; }
+.cl-dolls { position: absolute; left: 0; top: 112px; display: flex; align-items: flex-start; gap: 0; }
+.cl-dolls p-elf { width: 104px; }
+.cl-dolls .sign { width: 34px; padding-top: 70px; text-align: center; font-size: var(--tv-label); color: var(--pale-soft); }
+
+/* ---------- board: the lobby chain ---------- */
+.ch-count { position: absolute; right: var(--tv-edge-x); top: 30px; font-size: var(--tv-note); line-height: 1.15; }
+.ch-note { position: absolute; left: 96px; top: 200px; width: 860px; height: 186px; padding: 34px 34px 0; font-size: 40px; line-height: 50px; }
+.ch-note p { margin: 0; }
+.ch-seed { position: absolute; left: 1010px; top: 236px; width: 820px; font-size: var(--tv-label); line-height: 1.3; }
+.ch-chain { position: absolute; }
+.ch-rows { position: absolute; left: 0; width: 1920px; }
+.ch-rows p-cord { position: absolute; left: 0; width: 1920px; height: 62px; }
+.ch-rows p-tag.small { position: absolute; top: 0; height: 62px; }
+
+/* ---------- board: small faces ---------- */
+.fc-title { position: absolute; left: var(--tv-edge-x); font-size: var(--tv-label); line-height: 1.2; }
+.fc-row { position: absolute; left: 96px; }
+.fc-row p-cord { gap: 40px; }
+.fc-tags { position: absolute; left: 0; width: 1920px; }
+.fc-tags p-cord { position: absolute; left: 96px; right: 96px; flex-wrap: wrap; gap: 30px 30px; }
+
+/* ---------- board: the same tonttu twice ---------- */
+.tw-pair { position: absolute; left: 110px; top: 330px; display: flex; gap: 70px; }
+.tw-one { display: flex; flex-direction: column; align-items: center; gap: 40px; width: 380px; }
+.tw-one p-elf { width: 280px; }
+.tw-one p-tag { width: auto; padding-right: 34px; }
+.tw-note { position: absolute; left: 1060px; top: 250px; width: 760px; height: 290px; padding: 40px 38px 0; font-size: 44px; line-height: 56px; }
+.tw-note p { margin: 0 0 26px; }
+.tw-slip { position: absolute; left: 1150px; top: 610px; width: 540px; height: 116px; display: grid; place-items: center; }
+.tw-slip p-stamp { font-size: 50px; }
+.tw-codes { position: absolute; left: 1064px; top: 800px; width: 760px; font-size: var(--tv-label); line-height: 1.3; }
+
+/* ---------- board: all of them ---------- */
+.al-lead { position: absolute; left: var(--tv-edge-x); top: 118px; width: 1790px; font-size: var(--tv-label); line-height: 1.3; }
+.al-grid { position: absolute; left: 0; top: 0; }
+.al-grid canvas { position: absolute; pointer-events: none; }
+.al-report { position: absolute; left: var(--tv-edge-x); width: 1790px; font-size: var(--tv-label); line-height: 1.3; white-space: pre-wrap; }
+
+/* ---------- board: three phones side by side ---------- */
+.ps-row { position: absolute; left: 0; right: 0; top: 150px; display: flex; justify-content: center; gap: 80px; }
+.ps-row figure { margin: 0; }
+.ps-row figcaption { margin-bottom: 14px; font-size: var(--tv-label); }
+.ps-row iframe { display: block; border: 0; width: 390px; height: 844px; }
+
+/* paper-lint: phone. From here on, the phone board. */
+/* ---------- board: a phone, cutting out your tonttu ---------- */
+.tp {
+  position: relative; inset: auto; height: 100%;
+  display: flex; flex-direction: column; gap: calc(10px * var(--u));
+  padding: 0 var(--margin) max(calc(16px * var(--u)), env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  -webkit-user-select: none; user-select: none;
+}
+.tp-elf { flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding-top: 6px; }
+.tp-elf p-elf { width: 150px; }
+.tp-meta { flex: none; display: flex; justify-content: space-between; align-items: baseline; font-size: var(--body); line-height: 1.2; padding: 0 2px; }
+.tp-question { flex: none; padding: calc(16px * var(--u)) 18px calc(18px * var(--u)); font-size: var(--question); line-height: 1.3; margin: 0 -2px; }
+.tp-keys { flex: none; display: flex; flex-direction: column; gap: calc(12px * var(--u)); }
+.tp-keys p-key { justify-content: flex-start; height: calc(54px * var(--u)); padding-left: 18px; font-size: var(--prompt); }
+.tp-done { flex: none; padding: calc(16px * var(--u)) 18px calc(18px * var(--u)); font-size: var(--question); line-height: 1.3; }
+.tp-done p { margin: 0; }
+.tp-done p + p { margin-top: 6px; font-size: var(--body); }
+</style>
+</head>
+<body>
+<main id="table" class="p-table"></main>
+<script src="paper/paper.js"></script>
+<script src="paper/doll.js"></script>
+<script src="paper/parts.js"></script>
+<script src="paper/motion.js"></script>
+<script src="paper/fake-players.js"></script>
+<script>
+'use strict';
+const Q = new URLSearchParams(location.search), boardName = Q.get('board') || '';
+const table = document.getElementById('table');
+const esc = Parts.esc, QS = Doll.QUESTIONS;
+const COLOURS = () => Paper.hatColours('sixteen');
+const address = (change) => { const q = new URLSearchParams(location.search); for (const [k, v] of Object.entries(change)) { if (v === null) q.delete(k); else q.set(k, v); } const s = q.toString(); return location.pathname + (s ? `?${s}` : ''); };
+// seven answers with one of them given, the rest still out
+const only = (...pairs) => { const a = Array(Doll.N).fill(null); for (let i = 0; i < pairs.length; i += 2) a[pairs[i]] = pairs[i + 1]; return a; };
+const elf = (answers, o = {}) => `<p-elf answers="${Doll.code(answers)}" hat colour="${o.colour || COLOURS()[0]}" seed="${o.seed ?? 1}"${o.alt ? ` alt="${o.alt}"` : ''}${o.turned ? ' turned' : ''}></p-elf>`;
+// The random tonttus of the chain: the same ones every time, unless ?seed= says otherwise.
+const SEED = Number(Q.get('seed') || 2412);
+function randomPlayers(n = 16) {
+  const R = Paper.RNG(SEED), list = FakePlayers.all.slice(0, n).map((p) => ({ ...p, answers: Doll.random(R) }));
+  const letters = FakePlayers.lettersFor(list);
+  for (const p of list) p.letters = letters.get(p.pid);
+  return [...Paper.setPlayers(list).values()];
+}
+
+/* ---------- the 21 looks: one row a question, the tonttu with only that part changed ---------- */
+// Other drawings tried for an answer, next to the one picked. pick: which of them is picked (0 is the first).
+const TRIES = {
+  '0:2': { tries: [['', 'Craft paper'], ['patch:hat', 'Hat paper']], pick: 0 },
+  '3:0': { tries: [['', 'Glued on'], ['front:cutter', 'Cut out']], pick: 0 },
+  '3:1': { tries: [['', 'With buckle'], ['front:belt-plain', 'Just a slit']], pick: 0 },
+  '3:2': { tries: [['', 'Hat colour'], ['scarf:snow', 'Snow']], pick: 0 },
+  '4:2': { tries: [['', 'Bell'], ['chest:raisin', 'Raisin']], pick: 0 },
+  '5:2': { tries: [['', 'Straw'], ['face:snow', 'Snow']], pick: 0 },
+  '6:2': { tries: [['', 'No hood'], ['outfit:hood', 'Hood down']], pick: 0 },
+};
+// The answers that leave their part as it was before the question
+const SAME = { '0:0': 'Plain, as before', '1:0': 'No brim, as before' };
+function looks() {
+  const C = COLOURS(), rowColour = [C[0], C[1], C[4], C[3], C[6], C[5], C[15]];
+  const rows = QS.map((q, qi) => {
+    const cells = q.a.map((answer, ai) => {
+      const t = TRIES[`${qi}:${ai}`], list = t ? t.tries : [['', '']], same = SAME[`${qi}:${ai}`];
+      const dolls = list.map(([alt, label], ti) => `<div class="lk-doll">${elf(only(qi, ai), { colour: rowColour[qi], seed: 300 + qi * 31 + ai * 7, alt })}
+        ${same ? `<div class="cap soft">${esc(same)}</div>` : ''}${t ? (ti === t.pick ? `<p-sheet class="pick" paper="straw" seed="${700 + qi * 9 + ai}" tilt="-1.5">${esc(label)}</p-sheet>` : `<div class="cap soft">${esc(label)}</div>`) : ''}</div>`).join('');
+      return `<div class="lk-a" style="left:${450 + ai * 490}px"><div class="an p-paint">${esc(answer)}</div><div class="lk-dolls">${dolls}</div></div>`;
+    }).join('');
+    return `<div class="lk-row"><div class="lk-q p-paint"><b>${qi + 1}</b>${esc(q.q)}</div>${cells}</div>`;
+  }).join('');
+  return { height: 214 + QS.length * 350 + 30, html: `<div class="p-scene lk" style="--candle-x:24%;--candle-y:16%">
+  <p-word class="p-title" seed="41">Seven questions</p-word>
+  <div class="lk-lead p-paint">Each answer cuts or adds one thing. A question not answered yet leaves its part plain. The hat colour is not an answer: it comes from when you joined. On straw is the one to use.</div>
+  <div class="lk-rows">${rows}</div>
+</div>` };
+}
+
+/* ---------- where two parts meet ---------- */
+const CASES = [
+  ['Scarf, beard', only(3, 2), only(5, 0)], ['Scarf, moustache', only(3, 2), only(5, 2)], ['Scarf, braids', only(3, 2), only(5, 1)], ['Glasses, brim down', only(6, 1), only(1, 2)],
+  ['Hoodie, buttons', only(6, 2), only(3, 0)], ['Hoodie, belt', only(6, 2), only(3, 1)], ['Hoodie, bell', only(6, 2), only(4, 2)], ['Hoodie, heart', only(6, 2), only(4, 0)],
+  ['Nightcap, stripes', only(2, 2), only(0, 1)], ['Nightcap, patch', only(2, 2), only(0, 2)], ['Nightcap, snow brim', only(2, 2), only(1, 1)], ['Nightcap, brim down', only(2, 2), only(1, 2)],
+  ['Glasses, moustache', only(6, 1), only(5, 2)], ['Brim down, beard', only(1, 2), only(5, 0)], ['Bundled up', only(1, 2, 3, 2), only(6, 1, 5, 2)], ['Dress, belt', only(6, 0), only(3, 1)],
+];
+const both = (a, b) => a.map((x, i) => (x !== null ? x : b[i]));
+function clashes() {
+  const C = COLOURS();
+  const cells = CASES.map(([what, a, b], i) => {
+    const colour = C[(i * 5) % 16];
+    return `<div class="cl-case"><div class="what p-paint">${esc(what)}</div><div class="cl-dolls">
+      ${elf(a, { colour, seed: 900 + i * 11 })}<div class="sign p-paint">+</div>${elf(b, { colour, seed: 901 + i * 11 })}<div class="sign p-paint">=</div>${elf(both(a, b), { colour, seed: 902 + i * 11 })}</div></div>`;
+  }).join('');
+  return { height: 210 + 4 * 330 + 30, html: `<div class="p-scene cl" style="--candle-x:24%;--candle-y:16%">
+  <p-word class="p-title" seed="42">Where parts meet</p-word>
+  <div class="cl-lead p-paint">Two parts alone, then both on one tonttu. A beard falls over a scarf. A brim pulled down rests on the glasses. Cookies peek out of a hoodie pocket.</div>
+  <div class="cl-grid">${cells}</div>
+</div>` };
+}
+
+/* ---------- the lobby: sixteen random tonttus at their real size, each name under its own ---------- */
+function chain() {
+  const list = randomPlayers(16), n = list.length, k = 1, chainX = 96, top = 640;
+  const rows = [[], [], []];
+  list.forEach((p, i) => rows[i % 3].push(`<p-tag class="small" player="${p.pid}" seed="${6200 + p.n * 17}" data-i="${i}" style="top:${(Paper.RNG(6100 + i * 13).sym(2.5)).toFixed(1)}px"><span class="name">${esc(p.name)}</span></p-tag>`));
+  return `<div class="p-scene ch" style="--candle-x:33%;--candle-y:40%">
+  <p-word class="p-title" seed="41">Santa's Party Pack</p-word>
+  <div class="ch-count p-paint">${n} in the room.</div>
+  <p-sheet class="ch-note" paper="spruce" tilt="1.2" seed="2203"><p>Answer seven questions on your phone to cut out your tonttu.</p></p-sheet>
+  <div class="ch-seed p-paint soft">Random answers, seed ${SEED}. Hat colours in the order they joined.</div>
+  <p-chain class="ch-chain" players="${list.map((p) => p.pid).join(' ')}" seed="0" tilt="0.15" style="left:${chainX}px;top:${top}px;width:${n * Paper.CW * k}px"></p-chain>
+  <div class="ch-rows" style="top:${top + 206}px">${rows.map((r, ri) => `<p-cord loose seed="${6500 + ri * 19}" style="top:${ri * 72}px">${r.join('')}</p-cord>`).join('')}</div>
+</div>`;
+}
+/* Each name tag goes under its own tonttu, as near as the other names on its twine allow (as the lobby does). */
+function placeTags(scene) {
+  const ch = scene.querySelector('.ch-chain');
+  if (!ch) return [];
+  const n = ch.getAttribute('players').split(' ').length, k = ch.offsetWidth / (Paper.CW * n), x0 = ch.offsetLeft, lo = 110, hi = 1920 - 150;
+  for (const cord of scene.querySelectorAll('.ch-rows > p-cord')) {
+    const it = [...cord.querySelectorAll(':scope > p-tag')].map((t) => ({ t, w: t.offsetWidth, want: x0 + (Paper.CW / 2 + Number(t.dataset.i) * Paper.CW) * k }));
+    const total = it.reduce((a, b) => a + b.w, 0), gap = Math.max(8, Math.min(30, (hi - lo - total) / Math.max(1, it.length - 1)));
+    let x = lo;
+    for (const r of it) { r.x = Math.max(x, r.want - r.w / 2); x = r.x + r.w + gap; }
+    let edge = hi;
+    for (let i = it.length - 1; i >= 0; i--) { const r = it[i]; if (r.x + r.w > edge) r.x = edge - r.w; edge = r.x - gap; }
+    for (const r of it) r.t.style.left = `${r.x.toFixed(1)}px`;
+  }
+  return [];
+}
+
+/* ---------- small faces: the tokens of who has answered, and the name tags ---------- */
+function faces() {
+  const list = randomPlayers(16), out = new Set([2, 7, 9, 12, 14]);
+  const tokens = (on) => list.map((p, i) => `<p-token player="${p.pid}" seed="${9100 + p.n * 13}"${on || !out.has(i) ? ' on' : ''}></p-token>`).join('');
+  const tags = list.map((p) => `<p-tag class="small" player="${p.pid}" seed="${9200 + p.n * 13}"><span class="name">${esc(p.name)}</span></p-tag>`).join('');
+  return `<div class="p-scene fc" style="--candle-x:24%;--candle-y:20%">
+  <p-word class="p-title" seed="43">Small faces</p-word>
+  <div class="fc-title p-paint" style="top:150px">All sixteen are in.</div>
+  <div class="fc-row" style="top:262px"><p-cord seed="900">${tokens(true)}</p-cord></div>
+  <div class="fc-title p-paint" style="top:376px">Five are still answering. Their hats lie beside them.</div>
+  <div class="fc-row" style="top:488px"><p-cord seed="901">${tokens(false)}</p-cord></div>
+  <div class="fc-title p-paint" style="top:600px">Name tags in the lobby.</div>
+  <div class="fc-tags" style="top:690px"><p-cord loose seed="902">${tags}</p-cord></div>
+</div>`;
+}
+
+/* ---------- the same tonttu twice ---------- */
+function twins() {
+  const twin = [1, 2, 0, 2, 2, 0, 0];
+  const list = FakePlayers.all.slice(0, 16).map((p) => ({ ...p, answers: p.name === 'Pirkko-Liisa' || p.name === 'Päivi' ? twin : p.answers }));
+  const letters = FakePlayers.lettersFor(list);
+  for (const p of list) p.letters = letters.get(p.pid);
+  const ps = [...Paper.setPlayers(list).values()], a = ps.find((p) => p.name === 'Pirkko-Liisa'), b = ps.find((p) => p.name === 'Päivi');
+  const one = (p, turned, seed) => `<div class="tw-one"><p-elf player="${p.pid}" hat seed="${seed}"${turned ? ' turned' : ''}></p-elf><p-tag player="${p.pid}" seed="${seed + 5}"><span class="name">${esc(p.name)}</span></p-tag></div>`;
+  return `<div class="p-scene tw" style="--candle-x:30%;--candle-y:30%">
+  <p-word class="p-title" seed="44">The same tonttu</p-word>
+  <div class="tw-pair">${one(a, false, 61)}${one(b, true, 71)}</div>
+  <p-sheet class="tw-note" paper="spruce" tilt="1.1" seed="2204"><p>${esc(a.name)} and ${esc(b.name)} gave the same seven answers.</p><p>Only their hats tell them apart.</p></p-sheet>
+  <p-sheet class="tw-slip" tilt="-1.8" seed="610"><p-stamp tilt="1.4" seed="90">HASH COLLISION</p-stamp></p-sheet>
+  <div class="tw-codes p-paint soft">Doll.same() is true for the two of them. It is a joke for the lobby, with no points.</div>
+</div>`;
+}
+
+/* ---------- a phone: your own tonttu, cut one part an answer ---------- */
+function phone() {
+  const step = Math.max(0, Math.min(7, Number(Q.get('step') || 0)));
+  const me = { pid: 'me', name: 'Wilhelmiina Mäki', seat: 2, answers: [2, 1, 2, 2, 0, 1, 0].map((x, i) => (i < step ? x : null)) };
+  Paper.setPlayers([me]);
+  const q = QS[Math.min(step, 6)];
+  const ask = step < 7
+    ? `<div class="tp-meta p-paint"><span>Question ${step + 1} of 7</span><span class="soft">${step ? `${step} cut` : 'Nothing cut yet'}</span></div>
+  <p-sheet class="tp-question" torn tilt="-0.5" seed="${301 + step}">${esc(q.q)}</p-sheet>
+  <div class="tp-keys">${q.a.map((a, i) => `<p-key second tilt="${[-0.8, 0.6, -0.4][i]}" seed="${80 + i}">${esc(a)}</p-key>`).join('')}</div>`
+    : `<div class="tp-meta p-paint"><span>All seven answered</span></div>
+  <p-sheet class="tp-done" seed="310" tilt="-0.6"><p>That is your tonttu.</p><p class="soft">It stands with the others on the TV.</p></p-sheet>
+  <div class="tp-keys"><p-key second tilt="0.6" seed="83">Change an answer</p-key></div>`;
+  return `<div class="p-scene tp" style="--candle-x:46%;--candle-y:24%">
+  <div class="tp-elf"><p-elf player="me" hat seed="17"></p-elf></div>
+  ${ask}
+</div>`;
+}
+/* The tonttu takes the room the question leaves: with its tallest hat it is about twice as tall as it is wide. */
+function fitPhone(scene) {
+  const box = scene.querySelector('.tp-elf'), el = box && box.querySelector('p-elf');
+  if (!el) return [];
+  const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
+  el.style.width = `${Math.floor(Math.min(box.clientWidth * 0.6, (box.clientHeight - pad) / 1.98))}px`;
+  return [];
+}
+function phones() {
+  return `<div class="p-scene ps" style="--candle-x:40%;--candle-y:20%">
+  <p-word class="p-title" seed="45">On the phone</p-word>
+  <div class="ps-row">${[0, 3, 7].map((s) => `<figure><figcaption class="p-paint">${s === 0 ? 'Before the first answer' : s === 3 ? 'After three answers' : 'After seven'}</figcaption><iframe title="The phone after ${s} answers" src="${address({ board: 'phone', step: String(s) })}"></iframe></figure>`).join('')}</div>
+</div>`;
+}
+
+/* ---------- every tonttu there is, and the check that each one is cut cleanly ---------- */
+// The box one tonttu may use, in its own units: the 108 of its cell, and room above for a tall hat.
+const CELL = { x0: -56, x1: 56, y0: -78, y1: 154 };
+const sample = (box, step, f) => { let n = 0; for (let y = box.y0; y <= box.y1; y += step) for (let x = box.x0; x <= box.x1; x += step) if (f([x, y])) n++; return n * step * step; };
+const meet = (a, b) => ({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) });
+const inAny = (pt, polys) => polys.some((p) => Doll.inside(pt, p));
+/* What can go wrong with one tonttu: it throws, it reaches out of its cell, a glued part covers a cut,
+   a brim hides the glasses, or a hat on a token reaches down over the initials. */
+function check(a) {
+  const problems = [];
+  try {
+    const lk = Doll.look(a), p = Doll.parts(lk);
+    for (const side of [1, -1]) {
+      const h = Doll.hat({ look: lk, seed: 745 + side, x: p.seat[0], y: p.seat[1], side });
+      const bb = Paper.bbox([...p.body, ...p.glued.flatMap((g) => g.polys), ...h.layers.flatMap((l) => l.polys)]);
+      if (bb.x0 < CELL.x0 || bb.x1 > CELL.x1 || bb.y0 < CELL.y0 || bb.y1 > CELL.y1) problems.push(`reaches out of its cell (${[bb.x0, bb.y0, bb.x1, bb.y1].map((v) => v.toFixed(1)).join(', ')})`);
+      const small = Doll.hat({ look: lk, seed: 745, fit: 'small', side });
+      if (small.low > 7.6) problems.push(`its small hat reaches ${small.low.toFixed(1)} below the brim line`);
+    }
+    // a glued part over a cut hides the cut (the cookies in a hoodie pocket are meant to)
+    for (const g of p.glued) {
+      if (g.overHole) continue;
+      for (const poly of g.polys) for (const hole of p.holes) {
+        const box = meet(Paper.bbox([poly]), Paper.bbox([hole]));
+        if (box.x1 <= box.x0 || box.y1 <= box.y0) continue;
+        const area = sample(box, 0.5, (pt) => Doll.inside(pt, poly) && Doll.inside(pt, hole));
+        if (area > 1.5) problems.push(`the ${g.kind} covers ${area.toFixed(1)} of a cut`);
+      }
+    }
+    // every cut is in the paper, with paper all round it
+    for (const hole of p.holes) {
+      const bb = Paper.bbox([hole]);
+      for (const pt of [[bb.x0 - 1, (bb.y0 + bb.y1) / 2], [bb.x1 + 1, (bb.y0 + bb.y1) / 2], [(bb.x0 + bb.x1) / 2, bb.y0 - 1], [(bb.x0 + bb.x1) / 2, bb.y1 + 1]]) if (!inAny(pt, p.body)) { problems.push(`a cut reaches the edge at ${pt.map((v) => v.toFixed(0)).join(', ')}`); break; }
+    }
+    const f = p.face;
+    if (lk.glasses && f.brimLow > f.glassesY - 1) problems.push('the brim hides the glasses');
+    if (lk.face === 'moustache' && f.tache < Math.max(f.brimLow + 2.5, lk.glasses ? f.glassesY + f.glassR - 2 : -99)) problems.push('the moustache is hidden under the brim or the glasses');
+    // each glued part lies on the tonttu, not out in the air: all of it when it says onPaper (a scarf and braids reach a little past the neck)
+    for (const g of p.glued) for (const poly of g.polys) {
+      const bb = Paper.bbox([poly]), on = sample(bb, 1, (pt) => Doll.inside(pt, poly) && inAny(pt, p.body)), all = sample(bb, 1, (pt) => Doll.inside(pt, poly));
+      const need = g.onPaper ? 0.97 : g.kind === 'braids' || g.kind === 'scarf' ? 0.35 : 0.6;
+      if (all > 0 && on / all < need) problems.push(`the ${g.kind} is mostly off the paper (${Math.round(100 * on / all)} %)`);
+    }
+  } catch (e) { problems.push(`throws: ${e.message}`); }
+  return problems;
+}
+function all() {
+  const cols = 48, rows = Math.ceil(2187 / cols), cw = 39, k = cw / Paper.CW, ch = Math.ceil((Paper.DOLL_H + 74) * k), top = 230;
+  const H = top + rows * ch + 170;
+  return { height: H, cols, cw, k, ch, top, html: `<div class="p-scene al" style="--candle-x:24%;--candle-y:8%">
+  <p-word class="p-title" seed="46">All 2187</p-word>
+  <div class="al-lead p-paint">Every set of answers, in order from 0000000 to 2222222. Each one is checked, and so is every tonttu that is still being answered: it does not throw, it stays in its cell, no glued part covers a cut, and no brim hides the glasses.</div>
+  <div class="al-grid"></div>
+  <div class="al-report p-paint" style="top:${top + rows * ch + 30}px">Cutting.</div>
+</div>` };
+}
+async function paintAll(scene, b) {
+  const grid = scene.querySelector('.al-grid'), report = scene.querySelector('.al-report'), C = COLOURS(), s = Paper.env.scale;
+  const out = { checked: 0, painted: 0, problems: [], kinds: {}, threw: 0, done: false, ms: 0 };
+  window.TONTTUS = out;
+  const t0 = performance.now();
+  for (let i = 0; i < 4 ** Doll.N; i++) {
+    const a = Array.from({ length: Doll.N }, (_, q) => { const d = Math.floor(i / 4 ** (Doll.N - 1 - q)) % 4; return d === 3 ? null : d; });
+    const pr = check(a);
+    out.checked++;
+    if (pr.length) out.problems.push(`${Doll.code(a)}: ${pr.join('; ')}`);
+    for (const p of new Set(pr.map((x) => x.replace(/\(.*\)|[\d.,-]+/g, '#')))) out.kinds[p] = (out.kinds[p] || 0) + 1;
+    if (i % 2000 === 1999) { report.textContent = `Checked ${i + 1} of ${4 ** Doll.N}.`; await new Promise((res) => setTimeout(res, 0)); }
+  }
+  const rows = Math.ceil(2187 / b.cols);
+  for (let r = 0; r < rows; r++) {
+    const y0 = b.top + r * b.ch, c = Paper.canvas(Math.ceil((b.cols * b.cw + 96) * s), Math.ceil((b.ch + 24) * s)), g = c.getContext('2d');
+    c.style.left = '0px'; c.style.top = `${y0}px`; c.style.width = `${b.cols * b.cw + 96}px`; c.style.height = `${b.ch + 24}px`;
+    const made = [];
+    for (let j = 0; j < b.cols; j++) {
+      const i = r * b.cols + j;
+      if (i >= 2187) break;
+      const x0 = 48 + j * b.cw;
+      try {
+        const m = Doll.layers(Doll.fromIndex(i), C[i % 16], { k: b.k, seed: 1000 + i * 7, flip: j % 2 === 1, x: b.cw / 2, y: 72 * b.k, traceScale: 3 });
+        made.push([x0, Paper.paintPiece(m.layers, Paper.lightIn(x0 + b.cw / 2, y0 + b.ch / 2))]);
+        out.painted++;
+      } catch (e) { out.threw++; out.problems.push(`${Doll.code(Doll.fromIndex(i))}: throws when painted: ${e.message}`); }
+    }
+    g.setTransform(s, 0, 0, s, 0, 0);
+    for (const layer of ['shadow', 'face']) for (const [x0, pc] of made) { const cv = pc[layer]; g.drawImage(cv, x0 + parseFloat(cv.style.left), parseFloat(cv.style.top), parseFloat(cv.style.width), parseFloat(cv.style.height)); }
+    for (const [, pc] of made) for (const cv of [pc.face, pc.shadow]) { cv.width = 0; cv.height = 0; }
+    grid.append(c);
+    report.textContent = `Cutting row ${r + 1} of ${rows}.`;
+    await new Promise((res) => requestAnimationFrame(res));
+  }
+  out.ms = Math.round(performance.now() - t0);
+  out.done = true;
+  report.textContent = out.problems.length
+    ? `${out.problems.length} of 2187 have a problem.\n${out.problems.slice(0, 12).join('\n')}`
+    : `All ${out.checked} checked, the 2187 finished ones cut. None throws, none leaves its cell, no glued part covers a cut, and no brim hides the glasses.`;
+  return out;
+}
+
+/* ---------- small faces: do the hats leave the initials alone? ---------- */
+// For each token: the lowest painted row of its hat, over the letters, against the top of the letters.
+function faceCheck(scene) {
+  const out = [];
+  for (const t of scene.querySelectorAll('p-token[on]')) {
+    const hat = t.querySelector('.p-token-hat'), face = hat && hat.querySelector(':scope > .p-face'), span = t.querySelector('.p-initials');
+    if (!face || !span) continue;
+    const range = document.createRange(); range.selectNodeContents(span);
+    const tr = range.getBoundingClientRect(), fr = face.getBoundingClientRect();
+    const g = face.getContext('2d'), sx = face.width / fr.width, sy = face.height / fr.height;
+    const x0 = Math.max(0, Math.floor((tr.left - fr.left) * sx)), x1 = Math.min(face.width, Math.ceil((tr.right - fr.left) * sx));
+    if (x1 <= x0) continue;
+    const px = g.getImageData(x0, 0, x1 - x0, face.height).data, w = x1 - x0;
+    let low = -1;
+    for (let y = face.height - 1; y >= 0 && low < 0; y--) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 40) { low = y; break; }
+    if (low < 0) continue;
+    const hatBottom = fr.top + low / sy, ink = tr.top + tr.height * 0.26;   // the top of a capital in the line box
+    if (hatBottom > ink) out.push(`${t.getAttribute('player')}: the hat comes ${(hatBottom - ink).toFixed(1)} px over the letters`);
+  }
+  return out;
+}
+
+/* ---------- the boards ---------- */
+const BOARDS = {
+  looks: { kind: 'tv', tall: true, name: 'The 21 looks', about: 'One row a question, with the tonttu that only that answer changes.', build: looks },
+  clashes: { kind: 'tv', tall: true, name: 'Where parts meet', about: 'Two parts alone, then both on one tonttu.', build: clashes },
+  chain: { kind: 'tv', name: 'The lobby chain', about: 'Sixteen at random, at their real size, with names. Open it at 720 wide for the sofa.', build: chain, after: placeTags },
+  faces: { kind: 'tv', name: 'Small faces', about: 'Tokens and name tags for the same sixteen.', build: faces, ready: faceCheck },
+  twins: { kind: 'tv', name: 'Hash collision', about: 'Two players who answered the same.', build: twins },
+  phones: { kind: 'tv', name: 'On the phone', about: 'Your own tonttu, cut one part an answer.', build: phones },
+  phone: { kind: 'phone', name: 'A phone', about: 'One phone, with ?step=0 to 7.', build: phone, after: fitPhone },
+  all: { kind: 'tv', tall: true, name: 'All 2187', about: 'Every tonttu, and the check of each.', build: all, paint: paintAll },
+};
+
+async function showBoard(b) {
+  document.documentElement.classList.add('board', b.kind);
+  if (b.tall) document.documentElement.classList.add('tall');
+  document.title = `${b.name}, tonttu`;
+  table.className = `p-table ${b.kind}${b.tall ? ' tall' : ''}`;
+  table.insertAdjacentHTML('beforeend', '<div class="p-candle"></div>');
+  if (b.kind === 'tv' && !b.tall) Parts.fitStage(table);
+  await Parts.start({ kind: b.kind, table });
+  const built = b.build();
+  const html = typeof built === 'string' ? built : built.html;
+  if (built.height) {
+    table.style.height = `${built.height}px`;
+    // a page taller than a screen keeps the light of a screen: the candle is as far off in proportion
+    const s = built.height / 1080;
+    Paper.env.light = { x: -260 * s, y: -440 * s, h: 1150 * s };
+  }
+  const shown = await Parts.show(table, html, { after: b.after });
+  const extra = b.paint ? await b.paint(shown.scene, built) : null;
+  const faces = b.ready ? b.ready(shown.scene) : [];
+  window.BOARD = { board: boardName, misfits: shown.misfits, failed: Parts.stats.failed, faces, all: extra };
+  document.documentElement.dataset.ready = '1';
+}
+async function showList() {
+  table.className = 'p-table list';
+  table.innerHTML = `<p-word class="g-title" seed="41">Tonttu</p-word>
+  <p class="ls-lead p-paint">Seven lobby questions with three answers each cut out ${3 ** 7} tonttu looks. Each board opens alone at its real size.</p>
+  <div class="ls-boards">${Object.entries(BOARDS).map(([id, b]) => `<a href="${address({ board: id })}"><p-sheet cut="5" seed="${Paper.hash(id)}">${esc(b.name)}</p-sheet></a><div class="p-paint">${esc(b.about)}</div>`).join('')}</div>`;
+  await Parts.start({ kind: 'tv', table });
+  document.documentElement.dataset.ready = '1';
+}
+(BOARDS[boardName] ? showBoard(BOARDS[boardName]) : showList());
+</script>
+</body>
+</html>
