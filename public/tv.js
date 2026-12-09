@@ -1638,6 +1638,17 @@ const PROPS = {
   census: 'tally', derby: 'reindeer-run', letters: 'envelope',
 };
 const propOf = (game) => (Shapes.get(PROPS[game.id]) ? PROPS[game.id] : 'gift');
+// A round's prop, as wide as width allows when its top is at top: a tall one, such
+// as the candle, ends 30 px above the late slip in the corner, or above the margin.
+const LATE_SLIP_TOP = 1080 - 60 - 290;
+// A narrower prop keeps the middle of its place: right is where the widest one ends.
+function propHtml(cls, game, width, top, right, slip) {
+  const name = propOf(game);
+  const sh = Shapes.get(name);
+  const bottom = slip ? LATE_SLIP_TOP - 30 : 1080 - Paper.num('--tv-edge-y', 44);
+  const w = sh ? Math.min(width, Math.floor((bottom - top) * sh.w / sh.h)) : width;
+  return `<p-shape class="${cls}" name="${name}" size="${w}" style="right:${right + Math.round((width - w) / 2)}px"></p-shape>`;
+}
 // The pack's final pays double, and its title card and story say so on a straw slip:
 // straw is for points, and red only for losses and conflicts.
 const finalStamp = (game, cls) => (game.final ? `<p-sheet class="${cls}" paper="straw" seed="62" tilt="-1.2"><span class="dbl">DOUBLE POINTS</span></p-sheet>` : '');
@@ -1647,16 +1658,17 @@ const roundOf = () => `Round ${Math.min(plan.length, played.length + 1)} of ${pl
 function titleCard(game) {
   const { series, name } = nameParts(game);
   const cut = cutLines(name, 1180, Paper.num('--tv-round', 150), 96);
+  const slip = lateSlip();
   return `<div class="p-scene tc" style="--candle-x:34%;--candle-y:60%">
     ${corner(roundOf())}
-    <p-shape class="tc-prop" name="${propOf(game)}" size="380"></p-shape>
+    ${propHtml('tc-prop', game, 380, 200, 150, slip)}
     <div class="tc-low">
       ${finalStamp(game, 'tc-stamp')}
       ${series ? `<div class="tc-series p-paint soft">${esc(series)}</div>` : ''}
       <div class="tc-name" style="--tc-size:${cut.size}px">${cut.lines.map((l, k) => `<p-word seed="${77 + k}">${esc(l)}</p-word>`).join('')}</div>
       <div class="tc-blurb p-paint">${esc(game.blurb)}</div>
     </div>
-    ${lateSlip()}
+    ${slip}
   </div>`;
 }
 // A round's story: a list of plain-text paragraphs, or nothing.
@@ -1674,13 +1686,14 @@ async function showIntro(game, name) {
   const ms = Math.min(25000, Math.max(8000, 4000 + (words / 2.5) * 1000));
   // The himmeli stays in the corner when the name leaves it room.
   const roomy = Paper.textWidth(name, Paper.num('--tv-title', 82), Paper.token('--font-cut'), 900) <= 1792 - 820;
+  const slip = lateSlip();
   showPaper(`<div class="p-scene in" style="--candle-x:30%;--candle-y:42%">
     <p-word class="p-title" seed="41">${esc(name)}</p-word>
     ${corner(roundOf(), roomy)}
     <p-sheet class="in-note${text.join(' ').length > 300 ? ' long' : ''}" paper="spruce" tilt="0.8" seed="2203">${text.map((t) => `<p>${esc(t)}</p>`).join('')}</p-sheet>
     ${finalStamp(game, 'in-stamp')}
-    <p-shape class="in-prop" name="${propOf(game)}" size="300"></p-shape>
-    ${lateSlip()}
+    ${propHtml('in-prop', game, 300, 250, 170, slip)}
+    ${slip}
   </div>`);
   for (const p of active()) setView(p, { kind: 'intro', title: name, text });
   await nap(ms);
@@ -1963,13 +1976,13 @@ function podium(list, place) {
   };
   return `<div class="fn-podium">${step(2, 0, 300)}${step(1, 310, 370)}${step(3, 620, 250)}</div>`;
 }
-// One award: a straw rosette, the title on a strip, and the winners' hats and names.
+// One award: a straw rosette, the title on a birch strip, and the winners' hats and names.
 function awardHtml(a, i) {
   const winners = a.winners;
   const detail = a.detail ? (winners.length > 1 ? each(a.detail) : a.detail) : '';
   return `<div class="fn-award" data-i="${i}">
     <p-shape class="fn-rosette" name="rosette" size="86" seed="${7300 + i * 11}"></p-shape>
-    <p-sheet class="fn-what" paper="straw" seed="${7400 + i * 11}" tilt="-0.6"><span data-fit="34">${esc(a.title)}</span></p-sheet>
+    <p-sheet class="fn-what" paper="birch" seed="${7400 + i * 11}" tilt="-0.6"><span data-fit="34">${esc(a.title)}</span></p-sheet>
     <div class="fn-winners p-paint">${winners.slice(0, 2).map((w) => `<p-hat player="${esc(w.pid)}"></p-hat>`).join('')}<span class="fn-names">${winners.length > 2 ? `${winners.slice(0, 2).map((w) => `<span class="nw">${esc(w.name)}</span>`).join(', ')} and ${winners.length - 2} more` : andList(winners.map((w) => `<span class="nw">${esc(w.name)}</span>`))}</span></div>
     ${detail ? `<div class="fn-detail p-paint soft" data-fit="34">${esc(detail)}</div>` : ''}
   </div>`;
