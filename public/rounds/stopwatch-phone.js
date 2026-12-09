@@ -3,9 +3,10 @@
 //   candle: hold, and let go at 7.00 s   star: three reaction times
 // Everything under the prompt is one pad, a real button for the thumb (plan, section 4).
 // In Hold the Candle it is a paper candle, and its tissue flame burns while you hold.
-// In Catch the Falling Star the straw star lands on the night table. Both pieces are cut
-// before they are needed and lie out of sight (opacity 0.001: a hidden piece is not
-// cut), so showing one costs nothing: the star is there in the frame it is shown.
+// In Catch the Falling Star it is a sheet of night paper, and the straw star lands on it.
+// The flame and the star are cut before they are needed and lie out of sight (opacity
+// 0.001: a hidden piece is not cut), so showing one costs nothing: the star is there in
+// the frame it is shown.
 // The timing is as it has always been, to the line.
 'use strict';
 
@@ -138,7 +139,8 @@ VIEWS.pad = (view) => {
     };
     idle();
   } else if (view.mode === 'star') {
-    // The straw star, cut out of sight where it will land.
+    // The night sheet, and the straw star, cut out of sight where it will land on it.
+    pad.prepend(el('p-sheet', { class: 'sw-mat', paper: 'night', cut: '5', tilt: '0.3', seed: '412' }));
     stage.append(el('span', { class: 'sw-star' }, el('sw-shape', { name: 'straw-star', seed: '411' })));
     const tries = [];
     let mode = 'idle';

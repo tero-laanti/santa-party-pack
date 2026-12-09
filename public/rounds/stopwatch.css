@@ -13,7 +13,8 @@
   --sw-row-clear: 24px;       /* the row of candles stands this far above the plan's 250 px foot */
   --sw-prop: 340px;           /* the straw star of the rules card, and of no times at all */
   --sw-band-h: 46px;          /* the straw band of the +50, under the reveal's ruler */
-  --sw-step: 300px;           /* the most room one number of the reveal's ruler gets */
+  --sw-step: 480px;           /* the most room one number of the reveal's ruler gets: enough that
+                                 it takes the whole width however it counts (four numbers at least) */
   --sw-ruler-pad: 56px;       /* the ruler beyond its ends: "700 ms" stays on it */
   --sw-target-pad: 14px;      /* the target sticker on the ruler, "7.00 s" */
   --sw-places-top: 176px;     /* the places on twine, and the note beside them */
@@ -21,6 +22,7 @@
   --sw-places-gap-many: 10px; /* four or five places (ties), on ordinary tags */
   --sw-rank-w: 100px;         /* the column of rosettes and painted ranks, left of the tags */
   --sw-rosette: 76px;         /* the winner's rosette */
+  --sw-pin: 52px;             /* the rosette over the winner's token on the ruler */
   --sw-note-w: 746px;         /* the head tonttu's note, right of the places */
 }
 
@@ -37,9 +39,12 @@
 .sw-candle > .sw-flame { position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); opacity: 0.001; }
 .sw-candle.sw-lit > .sw-flame { opacity: 1; }
 .sw-candle > .sw-flame > p-shape { display: block; }
+/* let go: the wick's tip is charred, so a candle that has burnt doesn't look untouched */
+.sw-candle.sw-out > .sw-wick::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 6px; background: var(--ink); }
 /* the pieces the reveal takes over, cut out of sight */
 .sw-later { position: absolute; inset: 0; pointer-events: none; }
 .sw-later > .sw-rosette { position: absolute; left: 88px; top: 180px; }
+.sw-later > .sw-pin { left: 88px; top: 300px; }
 
 /* ---------- TV: the reveal ---------- */
 /* the ruler, and the +50 band under it, printed in ink on straw */
@@ -47,6 +52,8 @@
 .sw-board .kit-tick > span { white-space: nowrap; }
 .sw-band { position: absolute; height: var(--sw-band-h); display: flex; align-items: center; justify-content: center; font: 700 var(--tv-label)/1 var(--font-text); color: var(--ink); white-space: nowrap; }
 .sw-target { position: absolute; height: 50px; padding: 0 var(--sw-target-pad); }
+/* the rosette over the winner's token, over everything on the ruler */
+.sw-pin { position: absolute; z-index: 6; }
 /* the places: a rosette or a painted rank, then the tag with the name and the time, and
    the points on a straw sticker beyond it, as on the scoreboard */
 .sw-places { position: absolute; left: var(--tv-edge-x); top: var(--sw-places-top); }
@@ -87,13 +94,21 @@ sw-shape { display: block; position: relative; z-index: 0; box-sizing: border-bo
 .sw-say { flex: none; min-height: 1.2em; padding: 0 4px; font-size: calc(var(--ph-button-text) * var(--u)); font-weight: 700; line-height: 1.2; text-align: center; }
 .sw-say.sw-face { font-size: calc(46px * var(--u)); }
 .sw-status { min-height: 2.7em; text-align: center; }
-/* Hold the Candle: a birch candle with a twine wick, and its tissue flame, which burns while you hold */
-.sw-pad .sw-flame { flex: none; width: calc(84px * var(--u)); margin-bottom: calc(-4px * var(--u)); opacity: 0.001; }
+/* Hold the Candle: the pad is a fat birch pillar candle with a twine wick, and its tissue
+   flame, which burns while you hold */
+.sw-pad.candle .sw-stage { container-type: size; }   /* a short pad gets a slimmer candle, not a block */
+.sw-pad .sw-flame { flex: none; width: min(calc(112px * var(--u)), 20cqh); margin-bottom: calc(-6px * var(--u)); opacity: 0.001; }
 .sw-pad.lit .sw-flame { opacity: 1; }
-.sw-pad .sw-wick { flex: none; width: 5px; height: calc(18px * var(--u)); background: var(--twine); }
-.sw-pad .sw-wax { flex: 0 1 calc(330px * var(--u)); min-height: calc(80px * var(--u)); width: calc(104px * var(--u)); }
-/* Catch the Falling Star: the night table, and the straw star lands in the middle of it */
-.sw-pad.star .sw-stage { justify-content: center; }
+.sw-pad .sw-wick { flex: none; width: 7px; height: calc(24px * var(--u)); background: var(--twine); }
+.sw-pad .sw-wax { flex: 0 1 calc(380px * var(--u)); min-height: calc(120px * var(--u)); width: min(64cqw, calc(236px * var(--u)), 40cqh); }
+/* held, the candle is pressed into the table and its shadow tightens, as in Motion.press */
+.sw-pad.candle .sw-stage { transform-origin: 50% 100%; }
+.sw-pad.candle.lit .sw-stage { scale: 0.985; }
+.sw-pad.candle.lit .sw-wax > .p-shadow { translate: -1.5px -1.3px; }
+/* Catch the Falling Star: the pad is a sheet of night paper, and the straw star lands in
+   the middle of it. Pale paint on it says what to do. */
+.sw-pad > .sw-mat { position: absolute; inset: calc(4px * var(--u)) calc(6px * var(--u)) calc(10px * var(--u)); }
+.sw-pad.star .sw-stage { position: relative; z-index: 1; justify-content: center; }
 .sw-pad .sw-star { flex: none; width: min(76%, calc(250px * var(--u))); opacity: 0.001; }
 .sw-pad.shown .sw-star { opacity: 1; }
-.sw-pad.star .sw-say { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
+.sw-pad.star .sw-say { position: absolute; z-index: 1; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
