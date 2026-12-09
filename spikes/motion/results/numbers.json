@@ -5,13 +5,13 @@
    "mode": "12",
    "timing": "plan",
    "count": "yes",
-   "ms": 8984,
+   "ms": 8988,
    "phases": {
     "old order held": 1001,
-    "stickers land": 2615,
+    "stickers land": 2617,
     "totals count up": 584,
-    "tags slide": 783,
-    "board held": 4001
+    "tags slide": 785,
+    "board held": 4002
    },
    "moved": 12,
    "crossed": 2,
@@ -27,12 +27,12 @@
    "mode": "24",
    "timing": "plan",
    "count": "yes",
-   "ms": 8988,
+   "ms": 8985,
    "phases": {
     "old order held": 1001,
-    "stickers land": 2617,
-    "totals count up": 584,
-    "tags slide": 786,
+    "stickers land": 2614,
+    "totals count up": 583,
+    "tags slide": 785,
     "board held": 4001
    },
    "moved": 12,
@@ -49,19 +49,19 @@
    "mode": "0",
    "timing": "plan",
    "count": "yes",
-   "ms": 8991,
+   "ms": 8970,
    "phases": {
     "old order held": 1001,
     "stickers land": 2615,
-    "totals count up": 601,
-    "tags slide": 772,
+    "totals count up": 600,
+    "tags slide": 753,
     "board held": 4002
    },
    "moved": 12,
    "crossed": 2,
    "frames": {
     "max": 16.8,
-    "frames": 538,
+    "frames": 537,
     "over50": 0
    },
    "speed": 1
@@ -71,19 +71,19 @@
    "mode": "mix",
    "timing": "plan",
    "count": "yes",
-   "ms": 8985,
+   "ms": 8969,
    "phases": {
     "old order held": 1001,
-    "stickers land": 2616,
+    "stickers land": 2613,
     "totals count up": 584,
-    "tags slide": 783,
-    "board held": 4001
+    "tags slide": 769,
+    "board held": 4002
    },
    "moved": 12,
    "crossed": 2,
    "frames": {
     "max": 16.8,
-    "frames": 538,
+    "frames": 537,
     "over50": 0
    },
    "speed": 1
@@ -93,19 +93,19 @@
    "mode": "12",
    "timing": "cords",
    "count": "yes",
-   "ms": 7820,
+   "ms": 7802,
    "phases": {
     "old order held": 1001,
-    "stickers land": 1449,
-    "totals count up": 584,
-    "tags slide": 786,
+    "stickers land": 1450,
+    "totals count up": 583,
+    "tags slide": 768,
     "board held": 4001
    },
    "moved": 12,
    "crossed": 2,
    "frames": {
     "max": 16.8,
-    "frames": 468,
+    "frames": 467,
     "over50": 0
    },
    "speed": 1
@@ -115,19 +115,19 @@
    "mode": "12",
    "timing": "plan",
    "count": "no",
-   "ms": 8385,
+   "ms": 8367,
    "phases": {
     "old order held": 1001,
-    "stickers land": 2614,
+    "stickers land": 2612,
     "totals count up": 0,
-    "tags slide": 768,
-    "board held": 4002
+    "tags slide": 753,
+    "board held": 4001
    },
    "moved": 12,
    "crossed": 2,
    "frames": {
     "max": 16.8,
-    "frames": 502,
+    "frames": 501,
     "over50": 0
    },
    "speed": 1
@@ -137,12 +137,12 @@
    "mode": "12",
    "timing": "cords",
    "count": "no",
-   "ms": 7220,
+   "ms": 7221,
    "phases": {
     "old order held": 1001,
-    "stickers land": 1448,
+    "stickers land": 1450,
     "totals count up": 0,
-    "tags slide": 770,
+    "tags slide": 769,
     "board held": 4001
    },
    "moved": 12,
@@ -158,8 +158,8 @@
    "move": "drop",
    "mode": "12",
    "scene": "scoreboard",
-   "bareMs": 87,
-   "cutMs": 20,
+   "bareMs": 84,
+   "cutMs": 9,
    "dropMs": 1583,
    "pieces": 25,
    "frames": {
@@ -173,8 +173,8 @@
    "move": "drop",
    "mode": "24",
    "scene": "scoreboard",
-   "bareMs": 88,
-   "cutMs": 18,
+   "bareMs": 82,
+   "cutMs": 12,
    "dropMs": 1583,
    "pieces": 25,
    "frames": {
@@ -188,8 +188,8 @@
    "move": "drop",
    "mode": "0",
    "scene": "scoreboard",
-   "bareMs": 77,
-   "cutMs": 9,
+   "bareMs": 86,
+   "cutMs": 11,
    "dropMs": 1583,
    "pieces": 25,
    "frames": {
@@ -203,7 +203,7 @@
    "move": "drop",
    "mode": "12",
    "scene": "answering",
-   "bareMs": 118,
+   "bareMs": 121,
    "cutMs": 40,
    "dropMs": 1583,
    "pieces": 28,
@@ -218,8 +218,8 @@
    "move": "drop",
    "mode": "24",
    "scene": "answering",
-   "bareMs": 101,
-   "cutMs": 32,
+   "bareMs": 107,
+   "cutMs": 29,
    "dropMs": 1583,
    "pieces": 28,
    "frames": {
@@ -233,8 +233,8 @@
    "move": "drop",
    "mode": "0",
    "scene": "answering",
-   "bareMs": 96,
-   "cutMs": 28,
+   "bareMs": 107,
+   "cutMs": 29,
    "dropMs": 1583,
    "pieces": 28,
    "frames": {
@@ -248,8 +248,8 @@
    "move": "drop",
    "mode": "12",
    "scene": "lobby",
-   "bareMs": 158,
-   "cutMs": 52,
+   "bareMs": 169,
+   "cutMs": 50,
    "dropMs": 1583,
    "pieces": 26,
    "frames": {
@@ -263,8 +263,8 @@
    "move": "drop",
    "mode": "24",
    "scene": "lobby",
-   "bareMs": 146,
-   "cutMs": 43,
+   "bareMs": 141,
+   "cutMs": 29,
    "dropMs": 1583,
    "pieces": 26,
    "frames": {
@@ -278,8 +278,8 @@
    "move": "drop",
    "mode": "0",
    "scene": "lobby",
-   "bareMs": 128,
-   "cutMs": 26,
+   "bareMs": 144,
+   "cutMs": 37,
    "dropMs": 1583,
    "pieces": 26,
    "frames": {
@@ -294,12 +294,12 @@
    "mode": "12",
    "timing": "plan",
    "count": "yes",
-   "ms": 8997,
+   "ms": 8993,
    "phases": {
-    "old order held": 1002,
+    "old order held": 1001,
     "stickers land": 2614,
     "totals count up": 585,
-    "tags slide": 796,
+    "tags slide": 793,
     "board held": 4000
    },
    "moved": 12,
@@ -316,13 +316,13 @@
    "mode": "24",
    "timing": "plan",
    "count": "yes",
-   "ms": 8994,
+   "ms": 8996,
    "phases": {
     "old order held": 1001,
-    "stickers land": 2615,
-    "totals count up": 585,
+    "stickers land": 2617,
+    "totals count up": 583,
     "tags slide": 794,
-    "board held": 4000
+    "board held": 4001
    },
    "moved": 12,
    "crossed": 2,
@@ -338,18 +338,18 @@
    "mode": "0",
    "timing": "plan",
    "count": "yes",
-   "ms": 9012,
+   "ms": 9010,
    "phases": {
     "old order held": 1001,
-    "stickers land": 2614,
-    "totals count up": 602,
-    "tags slide": 796,
-    "board held": 4000
+    "stickers land": 2617,
+    "totals count up": 598,
+    "tags slide": 793,
+    "board held": 4002
    },
    "moved": 12,
    "crossed": 2,
    "frames": {
-    "max": 33.3,
+    "max": 33.4,
     "frames": 538,
     "over50": 0
    },
@@ -360,19 +360,19 @@
    "mode": "mix",
    "timing": "plan",
    "count": "yes",
-   "ms": 9010,
+   "ms": 9011,
    "phases": {
     "old order held": 1001,
     "stickers land": 2616,
-    "totals count up": 584,
+    "totals count up": 585,
     "tags slide": 809,
     "board held": 4000
    },
    "moved": 12,
    "crossed": 2,
    "frames": {
-    "max": 33.3,
-    "frames": 538,
+    "max": 16.8,
+    "frames": 539,
     "over50": 0
    },
    "speed": 4
@@ -382,12 +382,12 @@
    "mode": "12",
    "timing": "cords",
    "count": "yes",
-   "ms": 7824,
+   "ms": 7823,
    "phases": {
-    "old order held": 1002,
-    "stickers land": 1448,
+    "old order held": 1000,
+    "stickers land": 1447,
     "totals count up": 584,
-    "tags slide": 791,
+    "tags slide": 792,
     "board held": 4000
    },
    "moved": 12,
@@ -408,9 +408,9 @@
    "phases": {
     "old order held": 1001,
     "stickers land": 2615,
-    "totals count up": 1,
+    "totals count up": 0,
     "tags slide": 793,
-    "board held": 4000
+    "board held": 4001
    },
    "moved": 12,
    "crossed": 2,
@@ -426,19 +426,19 @@
    "mode": "12",
    "timing": "cords",
    "count": "no",
-   "ms": 7245,
+   "ms": 7228,
    "phases": {
-    "old order held": 1000,
-    "stickers land": 1451,
-    "totals count up": 1,
-    "tags slide": 793,
+    "old order held": 1001,
+    "stickers land": 1450,
+    "totals count up": 0,
+    "tags slide": 776,
     "board held": 4001
    },
    "moved": 12,
    "crossed": 2,
    "frames": {
     "max": 16.8,
-    "frames": 433,
+    "frames": 432,
     "over50": 0
    },
    "speed": 4
@@ -447,8 +447,8 @@
    "move": "drop",
    "mode": "12",
    "scene": "scoreboard",
-   "bareMs": 96,
-   "cutMs": 42,
+   "bareMs": 120,
+   "cutMs": 57,
    "dropMs": 1583,
    "pieces": 25,
    "frames": {
@@ -462,13 +462,13 @@
    "move": "drop",
    "mode": "24",
    "scene": "scoreboard",
-   "bareMs": 105,
-   "cutMs": 50,
+   "bareMs": 118,
+   "cutMs": 51,
    "dropMs": 1583,
    "pieces": 25,
    "frames": {
     "max": 16.8,
-    "frames": 95,
+    "frames": 96,
     "over50": 0
    },
    "speed": 4
@@ -477,13 +477,13 @@
    "move": "drop",
    "mode": "0",
    "scene": "scoreboard",
-   "bareMs": 100,
-   "cutMs": 46,
+   "bareMs": 108,
+   "cutMs": 47,
    "dropMs": 1583,
    "pieces": 25,
    "frames": {
     "max": 16.8,
-    "frames": 95,
+    "frames": 96,
     "over50": 0
    },
    "speed": 4
@@ -492,8 +492,8 @@
    "move": "drop",
    "mode": "12",
    "scene": "answering",
-   "bareMs": 226,
-   "cutMs": 167,
+   "bareMs": 238,
+   "cutMs": 174,
    "dropMs": 1583,
    "pieces": 28,
    "frames": {
@@ -508,12 +508,12 @@
    "mode": "24",
    "scene": "answering",
    "bareMs": 228,
-   "cutMs": 167,
+   "cutMs": 169,
    "dropMs": 1583,
    "pieces": 28,
    "frames": {
     "max": 16.8,
-    "frames": 95,
+    "frames": 96,
     "over50": 0
    },
    "speed": 4
@@ -522,7 +522,7 @@
    "move": "drop",
    "mode": "0",
    "scene": "answering",
-   "bareMs": 203,
+   "bareMs": 197,
    "cutMs": 128,
    "dropMs": 1583,
    "pieces": 28,
@@ -537,13 +537,13 @@
    "move": "drop",
    "mode": "12",
    "scene": "lobby",
-   "bareMs": 337,
-   "cutMs": 229,
+   "bareMs": 310,
+   "cutMs": 209,
    "dropMs": 1583,
    "pieces": 26,
    "frames": {
     "max": 16.8,
-    "frames": 95,
+    "frames": 96,
     "over50": 0
    },
    "speed": 4
@@ -552,8 +552,8 @@
    "move": "drop",
    "mode": "24",
    "scene": "lobby",
-   "bareMs": 270,
-   "cutMs": 167,
+   "bareMs": 276,
+   "cutMs": 175,
    "dropMs": 1583,
    "pieces": 26,
    "frames": {
@@ -567,8 +567,8 @@
    "move": "drop",
    "mode": "0",
    "scene": "lobby",
-   "bareMs": 223,
-   "cutMs": 125,
+   "bareMs": 233,
+   "cutMs": 135,
    "dropMs": 1583,
    "pieces": 26,
    "frames": {
@@ -582,6 +582,6 @@
  "machine": {
   "cpu": "Apple M1 Max",
   "chrome": "Chrome/158.0.8127.108",
-  "when": "2026-12-09T02:03"
+  "when": "2026-12-09T02:22"
  }
 }

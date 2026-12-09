@@ -61,8 +61,8 @@ body.tv-page { overflow: hidden; }
 .lb-fi { top: 430px; font-size: var(--tv-label); color: var(--ink-soft); }
 .lb-note { position: absolute; left: 1200px; top: 196px; width: 640px; height: 322px; padding: 34px 30px 0; font-size: 40px; line-height: 50px; }
 .lb-note p { margin: 0 0 40px; }
-.lb-slip { position: absolute; left: 1532px; top: 468px; width: 352px; height: 72px; display: grid; place-items: center; }
-.lb-slip p-stamp { font-size: 32px; }
+.lb-slip { position: absolute; left: 1508px; top: 468px; width: 360px; height: 72px; display: grid; place-items: center; }
+.lb-slip p-stamp { font-size: 34px; }
 /* sixteen elves are 108 px wide and their names go on three lengths of twine */
 .lb-chain { position: absolute; left: 96px; top: 688px; width: 1728px; }
 .lb-rows { position: absolute; left: 0; top: 846px; width: 1920px; }

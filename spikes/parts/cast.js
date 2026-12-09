@@ -82,13 +82,14 @@ const Cast = (() => {
     return pal;
   }
 
-  /* After round 5 of 10: each player's total, and what the round added. Åke added nothing.
+  /* After round 5 of 10: each player's total, and what the round added. Eeva-Kaarina added
+     nothing, and Åke lost 40: a loss is the only red sticker on the board.
      Wilhelmiina and Tero are level. Anna-Kaisa M takes the lead from Aino, and Päivi and
      Riitta-Liisa change places across the two cords. */
   const SCORES = {
     'Anna-Kaisa M': [1480, 240], Aino: [1410, 120], 'Wilhelmiina Mäki': [1290, 220], Tero: [1290, 170], Timo: [1180, 70], 'Pirkko-Liisa': [1150, 190],
-    'Jukka-Pekka': [1090, 50], 'Päivi': [1020, 140], 'Riitta-Liisa': [980, 80], 'Yrjö': [930, 270], 'Eeva-Kaarina': [870, 20], 'Marja-Terttu': [820, 150],
-    'Åke': [760, 0], Kristiina: [690, 120], Sebastian: [610, 50], Olli: [540, 170],
+    'Jukka-Pekka': [1090, 50], 'Päivi': [1020, 140], 'Riitta-Liisa': [980, 80], 'Yrjö': [930, 270], 'Eeva-Kaarina': [870, 0], 'Marja-Terttu': [820, 150],
+    'Åke': [760, -40], Kristiina: [690, 120], Sebastian: [610, 50], Olli: [540, 170],
   };
   const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
   // The board before the round or after it, best first, with shared places for ties ("=3rd").

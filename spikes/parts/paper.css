@@ -135,6 +135,8 @@ p-sticker {
   background: var(--straw);
   white-space: nowrap;
 }
+/* What a round took away. The only red sticker: red is for losses and for nothing else. */
+p-sticker.loss { color: var(--pale); background: var(--lingon); }
 
 /* ---------- cut letters ---------- */
 p-word {

@@ -22,7 +22,7 @@ function scoreboard(o = {}) {
   const cols = count > 8 ? [rows.slice(0, 8), rows.slice(8)] : [rows];
   const tag = (r, first) => `<p-tag player="${r.p.pid}" seed="${8200 + r.p.n * 23}"${first ? ' paper="straw"' : ''} data-total="${r.total}" data-final="${r.final}">`
     + `<span class="name" data-fit="40">${esc(r.p.name)}</span><span class="total">${dg(r.total)}</span>`
-    + (r.plus > 0 ? `<span class="sb-plus"${before ? ' style="visibility:hidden"' : ''}><p-sticker seed="${8600 + r.p.n}">+${r.plus}</p-sticker></span>` : '')
+    + (r.plus ? `<span class="sb-plus"${before ? ' style="visibility:hidden"' : ''}><p-sticker${r.plus < 0 ? ' class="loss" paper="lingon"' : ''} seed="${8600 + r.p.n}">${r.plus < 0 ? '\u2212' + -r.plus : '+' + r.plus}</p-sticker></span>` : '')
     + '</p-tag>';
   return `<div class="p-scene sb${cols.length === 1 ? ' sb-one' : ''}" style="--candle-x:29%;--candle-y:37%">
   <p-word class="tv-title" seed="41">Scores so far</p-word>
