@@ -1,160 +1,143 @@
-/* Reindeer Derby: the TV scenes (derby.js) and the phone views (derby-phone.js).
-   TV rules use classes that start with derby-; phone rules sit under .phone. */
+/* Reindeer Derby in paper: the TV scenes (derby.js) and the phone's two views
+   (derby-phone.js). Sizes and colours come from public/paper/tokens.css, the rules card
+   from the round kit (paper/round-kit.css), and the awards of the last scene from the
+   frame's final board (fn-award in paper/tv-frame.css). derby.js puts most pieces where
+   they go itself, from the track's numbers (TRACK, TOTE). Every class of its own starts
+   with dy-. This file loads before paper.css, so a rule that changes a part names a dy-
+   class, which wins over its element rule. */
 
-/* ---------- TV ---------- */
-.derby { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; }
-.derby-head { display: flex; align-items: baseline; justify-content: space-between; gap: 30px; }
-.derby-big { font-size: 96px; line-height: 1; color: var(--gold); text-shadow: 0 6px 0 var(--shadow); white-space: nowrap; }
-.derby-small { font-size: 40px; color: var(--snow); text-align: right; }
-.derby-small > span { display: block; }
-.derby-note { font-size: 36px; color: var(--snow-2); }
+/* ---------- the round's cut-outs (<dy-cut>, derby-phone.js) ---------- */
+dy-cut { display: block; position: relative; z-index: 0; box-sizing: border-box; }
+/* with no canvas a cut-out is a plain patch of its paper */
+dy-cut:not(.p-painted) { background: var(--birch); }
+dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { background: var(--straw); }
 
-/* A rider: bauble, name, reindeer. */
-.derby-tagtext { min-width: 0; display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
-.derby-tagtext b { font-size: 36px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-.derby-tagtext small { font-size: 30px; color: var(--gold); white-space: nowrap; }
+/* ---------- TV: the head of a heat scene ---------- */
+/* the category's cut-out, a line in cut letters, and painted lines */
+.dy-head { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 150px; display: flex; align-items: center; gap: 40px; }
+.dy-head-icon { flex: none; }
+.dy-head-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.dy-word { font-size: 96px; }
+.dy-line { font-size: var(--tv-note); line-height: 1.2; text-wrap: balance; }
 
-/* The track: a lane per rider, a stride per right answer, the finish after three. */
-.derby-track { --lane: 104px; --deer: 150px; --stride: 360px; display: flex; flex-direction: column; gap: 12px; }
-.derby-track.derby-many { --lane: 80px; --deer: 112px; --stride: 380px; gap: 8px; }
-.derby-lane { display: flex; align-items: center; gap: 16px; height: var(--lane); }
-.derby-tag { flex: none; width: 400px; display: flex; align-items: center; gap: 14px; min-width: 0; }
-.derby-tag .bauble { font-size: 56px; }
-.derby-run { position: relative; flex: 1; align-self: stretch; border-radius: 18px; background: rgba(246, 241, 231, 0.1); box-shadow: inset 0 -6px 0 rgba(4, 10, 24, 0.35); }
-.derby-mark { position: absolute; top: 10px; bottom: 10px; left: calc(var(--k) * var(--stride) + var(--deer) * 0.85); border-left: 4px dashed rgba(246, 241, 231, 0.25); }
-.derby-line { position: absolute; top: 0; bottom: 0; width: 22px; left: calc(3 * var(--stride) + var(--deer) * 0.85); background: repeating-conic-gradient(var(--ink) 0% 25%, var(--snow) 0% 50%) 50% / 22px 22px; }
-.derby-deer { position: absolute; bottom: 0; left: calc(var(--pos) * var(--stride) + 8px); width: var(--deer); }
-.derby-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 5px 0 var(--shadow)); }
-.derby-saddle { fill: var(--c, var(--red)); stroke: var(--snow); stroke-width: 3; }
-.derby-race .derby-deer .derby-svg { animation: derby-bob 0.42s ease-in-out infinite alternate; }
-.derby-race .derby-lane:nth-child(2n) .derby-svg { animation-delay: -0.21s; }
-@keyframes derby-bob { to { transform: translateY(-8px) rotate(-3deg); } }
-/* A right answer: the reindeer starts a stride back and leaps to its new place. */
-.derby-leap { animation: derby-leap 0.9s cubic-bezier(0.3, 0.6, 0.4, 1) 2s both; }
-@keyframes derby-leap {
-  from { transform: translateX(calc(var(--stride) * -1)); }
-  50% { transform: translate(calc(var(--stride) * -0.5), -40px) rotate(-6deg); }
-  to { transform: none; }
+/* ---------- TV: the track ---------- */
+/* a lane of twine for each rider, through the rider's tag and a post for each stride */
+.dy-track { position: absolute; left: 0; right: 0; }
+.dy-lane { position: absolute; left: 0; right: 0; }
+.dy-cord { position: absolute; inset: 0; display: block; }
+.dy-cord > p-tag, .dy-cord > p-sheet, .dy-cord > .p-stop { position: absolute; }
+.dy-post { width: 14px; }
+/* the finish: one tall post across every lane */
+.dy-finish { position: absolute; top: -14px; width: 26px; }
+/* a rider's tag: the hat, the name, and the reindeer at the far end */
+.dy-tag { padding-right: 22px; }
+.dy-tag > .name { flex: 0 1 auto; }
+.dy-on { flex: none; margin-left: auto; padding-left: 18px; font-size: var(--tv-label); color: var(--ink-soft); }
+/* each reindeer stands on its twine, the rider's hat on its back */
+.dy-deer { position: absolute; }
+.dy-rider { position: absolute; }
+/* While the riders answer, the reindeer gallop on the spot: four poses at 12 a second
+   (plan rule 9 lets the derby loop). translate and rotate, so a move of the piece itself
+   (a transform) still plays over it. */
+.dy-run .dy-deer { animation: dy-gallop 333ms step-end infinite; animation-delay: calc(var(--dy-d, 0ms) * -1); }
+@keyframes dy-gallop {
+  0% { translate: 0 0; rotate: 0deg; }
+  25% { translate: 3px -7px; rotate: -3deg; }
+  50% { translate: 6px -2px; rotate: 1deg; }
+  75% { translate: 3px -5px; rotate: -1.5deg; }
 }
+@media (prefers-reduced-motion: reduce) { .dy-run .dy-deer { animation: none; } }
 
-/* The rules */
-.derby-herd { display: flex; gap: 40px; }
-.derby-herd .derby-deer { position: static; width: 150px; animation: pop 0.4s ease-out backwards; }
-.derby-herd .derby-deer:nth-child(2) { animation-delay: 0.15s; }
-.derby-herd .derby-deer:nth-child(3) { animation-delay: 0.3s; }
-.derby-rules .card.rules { font-size: 42px; gap: 18px; }
-.derby-chips { display: flex; flex-wrap: wrap; gap: 14px 18px; margin-top: 6px; }
-.derby-chips span { padding: 6px 24px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 36px; font-weight: 600; box-shadow: 0 5px 0 var(--green-2); }
+/* ---------- TV: the strip at the top of the bets and the photo finish ---------- */
+.dy-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
+.dy-strip { display: flex; align-items: center; gap: 30px; min-height: 118px; padding: 14px 40px 14px 34px; font-size: var(--tv-question); line-height: 1.2; }
+.dy-strip-icon { flex: none; }
+.dy-st { flex: 0 1 auto; min-width: 0; text-wrap: balance; }
+.dy-strip p-stamp { flex: none; }
+.dy-result { align-self: stretch; }
+.dy-result .dy-st { flex: 1 1 auto; }
+.dy-say { margin: 24px 0 0 12px; font-size: var(--tv-note); line-height: 1.15; }
 
-/* The tote board */
-.derby-tote { display: flex; flex-direction: column; gap: 14px; }
-.derby-trow { display: flex; align-items: center; gap: 18px; padding: 12px 26px; animation: pop 0.35s ease-out calc(var(--i) * 0.08s) backwards; }
-.derby-still .derby-trow { animation: none; }
-.derby-trow .bauble { font-size: 56px; }
-.derby-trow .derby-tagtext { flex: none; width: 330px; }
-.derby-trow .derby-tagtext small { color: var(--ink-2); }
-.derby-bar { position: relative; flex: 1; height: 56px; border-radius: 14px; background: var(--snow-2); overflow: hidden; }
-.derby-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--c); }
-.derby-cnt { flex: none; width: 130px; font-size: 38px; font-weight: 600; }
-.derby-odds { flex: none; width: 150px; text-align: right; font-size: 46px; font-weight: 600; }
-.derby-badge { flex: none; width: 260px; font-size: 30px; font-weight: 600; text-align: center; }
-.derby-dark .derby-badge { padding: 6px 12px; border-radius: 999px; background: var(--ink); color: var(--gold); }
-.derby-pot { font-size: 40px; color: var(--snow); }
-.derby-pot b { font-size: 56px; color: var(--gold); }
+/* ---------- TV: the tote board ---------- */
+.dy-row { position: absolute; left: 0; right: 0; }
+.dy-row > .dy-tag, .dy-row > .dy-dark { position: absolute; }
+/* the straw carrots on a rider, upright in a row, closer together as there are more */
+.dy-carrots { position: absolute; top: 0; bottom: 0; }
+.dy-carrot { position: absolute; top: calc(50% - 24px); }
+.dy-spare { position: absolute; left: 0; top: 0; opacity: 0.001; }
+.dy-count, .dy-odds { position: absolute; top: 50%; transform: translateY(-50%); font-size: var(--tv-total); line-height: 1; text-align: right; white-space: nowrap; }
+.dy-count { width: 80px; }
+.dy-odds { width: 130px; }
+.dy-pot { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); font-size: var(--tv-seconds); line-height: 1.15; }
 
-/* A leg and its reveal */
-.derby-q { padding: 20px 36px; font-size: 50px; font-weight: 500; line-height: 1.2; text-align: center; }
-.derby-qleg { display: block; margin-bottom: 4px; font-size: 30px; color: var(--ink-2); }
-.derby-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.derby-opt { min-height: 130px; padding: 16px 22px; display: flex; flex-direction: column; gap: 12px; animation: derby-dim 0.4s ease-out 1.2s both; }
-.derby-opt.derby-right { animation: derby-lit 0.4s ease-out 1.2s both; }
-@keyframes derby-lit { to { background: var(--gold); transform: scale(1.04); box-shadow: 0 8px 0 var(--gold-2); } }
-@keyframes derby-dim { to { opacity: 0.45; } }
-.derby-otext { font-size: 40px; font-weight: 600; line-height: 1.15; }
-.derby-pickers { display: flex; flex-wrap: wrap; gap: 8px 18px; }
-.derby-pk { display: inline-flex; align-items: center; gap: 8px; font-size: 30px; color: var(--ink-2); }
-.derby-pk small { font-size: inherit; }
-.derby-pk .bauble { font-size: 48px; }
-.derby-late { font-size: 30px; color: var(--snow-2); }
-.derby-reveal .derby-track { --lane: 82px; --deer: 116px; --stride: 370px; gap: 10px; }
-.derby-reveal .derby-track.derby-many { --lane: 64px; --deer: 88px; --stride: 380px; gap: 6px; }
-.derby-reveal .derby-tag .bauble { font-size: 48px; }
-.derby-reveal .derby-tagtext b { font-size: 32px; }
+/* ---------- TV: a leg's reveal, cut while the riders answer ---------- */
+.dy-later { position: absolute; inset: 0; pointer-events: none; }
+.dy-later > * { position: absolute; }
+.dy-q { left: 52px; right: 52px; top: 138px; display: flex; align-items: center; min-height: 118px; padding: 18px 34px 18px 46px; font-size: var(--tv-question); line-height: 1.2; }
+.dy-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+/* an answer: a birch card, the riders who picked it standing on it with their times */
+.dy-opt { height: 236px; }
+.dy-card { position: absolute; inset: 0; display: block; padding: 16px 26px 0; font-size: var(--tv-note); line-height: 1.2; }
+.dy-ct { display: block; white-space: nowrap; overflow: hidden; }
+.dy-pickers { position: absolute; left: 24px; right: 24px; bottom: 12px; height: 140px; display: flex; align-items: flex-end; gap: 20px; }
+.dy-picker { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dy-ptime { font-size: var(--tv-label); line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.dy-hold { left: 0; top: 0; }
+.dy-late { left: var(--tv-edge-x); right: var(--tv-edge-x); font-size: var(--tv-note); line-height: 1.15; }
 
-/* The photo finish */
-.derby-flash { position: absolute; inset: -30px -70px -20px; z-index: 3; background: #fff; pointer-events: none; animation: derby-flash 0.8s ease-out both; }
-@keyframes derby-flash { from { opacity: 0.85; } to { opacity: 0; visibility: hidden; } }
-.derby-result { font-size: 44px; color: var(--snow); }
-.derby-result b { color: var(--gold); }
-.derby-cols { flex: 1; min-height: 0; display: flex; gap: 40px; align-items: flex-start; justify-content: center; }
-.derby-results { flex: 1; max-width: 1000px; display: flex; flex-direction: column; gap: 12px; }
-.derby-res { display: flex; align-items: center; gap: 16px; padding: 10px 22px; font-size: 34px; animation: pop 0.35s ease-out calc(0.8s + var(--i) * 0.12s) backwards; }
-.derby-res.derby-win { background: var(--gold); }
-.derby-res .bauble { font-size: 50px; }
-.derby-res .derby-tagtext { flex: 1; }
-.derby-res .derby-tagtext small { color: var(--ink-2); }
-.derby-place { flex: none; width: 66px; font-size: 30px; color: var(--ink-2); }
-.derby-legs { flex: none; display: flex; gap: 6px; }
-.derby-legs i { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; font-style: normal; font-weight: 700; color: var(--snow); }
-.derby-ok { background: var(--green); }
-.derby-no { background: #8a8f9c; }
-.derby-time { flex: none; width: 120px; text-align: right; font-size: 30px; color: var(--ink-2); }
-.derby-pts { flex: none; width: 110px; text-align: right; font-weight: 600; color: var(--green-2); }
-.derby-pay { flex: 1; max-width: 800px; padding: 24px 30px; display: flex; flex-direction: column; gap: 14px; text-align: left; animation: pop 0.4s ease-out 1.3s backwards; }
-.derby-paytop { font-size: 36px; line-height: 1.25; }
-.derby-paytop b { color: var(--green-2); }
-.derby-dh { font-size: 32px; font-weight: 600; color: var(--green-2); }
-.derby-backers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 22px; }
-.derby-backers.derby-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.derby-two .derby-won { display: none; } /* two columns: the points say it (10 a carrot) */
-.derby-backer { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 30px; }
-.derby-backer .bauble { font-size: 40px; }
-.derby-bname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-.derby-won { flex: none; font-size: 30px; color: var(--ink-2); }
-.derby-bpts { flex: none; font-weight: 600; color: var(--green-2); }
+/* ---------- TV: the photo finish ---------- */
+/* the riders in finishing order, threaded on one twine, and what each got beside them */
+.dy-results { position: absolute; left: var(--tv-edge-x); top: 300px; width: 1180px; }
+.dy-rcord { position: absolute; left: 110px; top: 0; gap: var(--dy-gap); }
+.dy-rx { position: absolute; left: 0; right: 0; }
+.dy-place, .dy-marks, .dy-rx .dy-time, .dy-pts { position: absolute; top: 50%; transform: translateY(-50%); }
+.dy-place { left: 0; width: 96px; font-size: var(--tv-rank); line-height: 1; }
+.dy-marks { left: 700px; display: flex; align-items: center; gap: 8px; }
+.dy-rx .dy-time { left: 850px; width: 150px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
+.dy-pts { left: 1030px; }
+/* the bets paid out, on a birch sheet */
+.dy-pay { position: absolute; left: 1274px; right: var(--tv-edge-x); top: 300px; padding: 22px 30px 24px; font-size: 38px; line-height: 1.2; }
+.dy-paytop + .dy-paytop { margin-top: 14px; }
+.dy-dh { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+.dy-dhs { flex: none; }
+.dy-backers { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; font-size: 38px; line-height: 1.15; }
+.dy-backers.dy-many { gap: 0; font-size: var(--tv-label); }
+.dy-backer { display: flex; align-items: center; gap: 14px; min-height: 48px; }
+.dy-backers.dy-many .dy-backer { min-height: 42px; }
+.dy-backer p-hat { flex: none; --hat: 0.62; }
+.dy-bname { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
+.dy-bpts { flex: none; white-space: nowrap; }
 
-/* The winners' enclosure */
-.derby-finale { align-items: center; justify-content: center; gap: 30px; }
-.derby-awards { display: flex; justify-content: center; gap: 30px; max-width: 100%; }
-.derby-award { display: flex; align-items: center; gap: 22px; min-width: 0; max-width: 840px; padding: 22px 34px; animation: pop 0.4s ease-out backwards; }
-.derby-aicon { font-size: 80px; }
-.derby-atext { display: flex; flex-direction: column; min-width: 0; text-align: left; }
-.derby-atext small { font-size: 30px; color: var(--ink-2); }
-.derby-atext b { font-size: 46px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-.derby-atext span { font-size: 32px; color: var(--green-2); }
-.derby-champs { display: flex; flex-direction: column; gap: 12px; width: 1300px; max-width: 100%; }
-.derby-champ { display: flex; align-items: center; gap: 16px; padding: 10px 26px; animation: pop 0.35s ease-out calc(0.4s + var(--i) * 0.1s) backwards; }
-.derby-champ .bauble { font-size: 46px; }
-.derby-champ .derby-tagtext { flex: 0 1 auto; margin-right: 20px; }
-.derby-champ .derby-tagtext small { color: var(--ink-2); }
-.derby-champh { flex: none; width: 130px; font-size: 30px; color: var(--ink-2); text-align: left; }
-.derby-champc { flex: none; font-size: 40px; }
+/* ---------- TV: the winners' enclosure ---------- */
+.dy-awards { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 170px; display: flex; gap: 60px; }
+.dy-award { flex: 1 1 0; min-width: 0; }
+.dy-award-carrot { left: 14px; }
+.dy-champs { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 170px; display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
+.dy-awards ~ .dy-champs { top: 410px; }
+.dy-vlabel { font-size: var(--tv-note); line-height: 1.15; }
+.dy-champ { display: flex; align-items: center; gap: 30px; min-height: 96px; }
+.dy-champh { flex: none; width: 170px; font-size: var(--tv-seconds); }
+.dy-champ-icon { flex: none; }
+.dy-ccord { gap: 70px; padding-left: 40px; }
+.dy-none { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 420px; font-size: var(--tv-seconds); line-height: 1.2; }
 
-/* ---------- Phone ---------- */
-.phone .derby-m-left { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; font-size: 26px; }
-.phone .derby-m-c.gone { opacity: 0.2; filter: grayscale(1); }
-.phone .derby-m-left b { margin-left: 10px; font-size: 17px; font-weight: 600; color: var(--snow-2); }
-.phone .derby-m-pick { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px; }
-.phone .derby-m-pick .bauble { font-size: 42px; }
-.phone .derby-m-pick.on { box-shadow: 0 0 0 4px var(--gold), 0 5px 0 #b9b19f; }
-.phone .derby-m-pick:disabled { opacity: 0.7; }
-.phone .derby-m-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.phone .derby-m-who b { font-size: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-.phone .derby-m-who small { font-size: 15px; color: var(--ink-2); }
-.phone .derby-m-count { flex: none; min-width: 60px; text-align: right; font-size: 24px; font-weight: 600; color: var(--ink); }
-.phone .derby-m-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.phone .derby-m-tip { font-size: 15px; color: var(--snow-2); }
-.phone .derby-m-leg { color: var(--gold); font-weight: 600; }
-.phone .derby-m-opt { min-height: 72px; font-size: 22px; font-weight: 600; }
-/* Short phones (360x640, 375x667): the riders two to a row, so every rider and
-   Reset sit above Lock without scrolling. In a half-width button the name has
-   the whole top line, and the carrot count ends the line under it. */
-@media (max-height: 700px) {
-  .phone .derby-m-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .phone .derby-m-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-width: 0; min-height: 58px; padding: 6px 10px; }
-  .phone .derby-m-pick .bauble { grid-row: 1 / 3; font-size: 32px; }
-  .phone .derby-m-who { display: contents; }
-  .phone .derby-m-who b { grid-column: 2 / 4; font-size: 17px; }
-  .phone .derby-m-who small { grid-column: 2; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .phone .derby-m-count { grid-column: 3; grid-row: 2; min-width: 0; font-size: 15px; line-height: 1.1; }
-}
+/* ---------- TV: the rules card's reindeer ---------- */
+.dy-rules .dy-prop { right: 110px; top: 430px; }   /* the kit's sheet loads later: the scene's class wins */
+
+/* ---------- Phone: the bets ---------- */
+/* the category, its cut-out beside its name */
+.phone .dy-cat { display: flex; align-items: center; gap: 10px; }
+.phone .dy-cat-icon { flex: none; width: calc(30px * var(--u)); }
+/* the carrots still in hand, how many that is, and Reset */
+.phone .dy-hand-row { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 2px; }
+.phone .dy-hand-box { flex: none; display: flex; align-items: flex-end; gap: 3px; }
+.phone .dy-hand { width: calc(20px * var(--u)); }
+.phone .dy-left { flex: 1 1 auto; font-size: var(--body); white-space: nowrap; }
+.phone .dy-gone { visibility: hidden; }
+/* a rider: hat, name and reindeer, and the carrots on them at the end */
+.phone .dy-pick-hat { flex: none; --hat: 0.6; }
+.phone .dy-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.phone .dy-name { display: block; white-space: nowrap; overflow: hidden; }
+.phone .dy-steed { display: block; font-size: var(--ph-floor); line-height: 1.15; color: var(--ink-soft); }
+.phone .dy-mine { flex: none; display: flex; align-items: flex-end; gap: 1px; }
+.phone .dy-on-tag { width: 13px; }
