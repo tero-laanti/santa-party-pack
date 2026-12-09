@@ -4,39 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Santa's Party Pack practice</title>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="paper/tokens.css">
+<link rel="stylesheet" href="paper/paper.css">
 <link rel="stylesheet" href="practice.css">
 </head>
-<body class="practice">
-<header class="pbar">
-  <b class="display ptitle">Practice</b>
-  <div class="pgroup" title="Test players that answer by themselves. Change them between games.">
-    <span>NPCs</span>
-    <button class="chip" id="npc-less" aria-label="One NPC fewer">−</button>
-    <b class="pcount" id="npc-count"></b>
-    <button class="chip" id="npc-more" aria-label="One NPC more">+</button>
+<!-- data-fit-min: this page is read at a desk, close up, so its words keep the phone's floor of 16 px -->
+<body class="practice p-table phone framed" data-fit-min="16">
+<header class="pr-bar">
+  <h1 class="pr-title"><p-word seed="31">Practice</p-word></h1>
+  <div class="pr-group" title="Test players that answer by themselves. Change them between games.">
+    <span class="pr-label p-paint">NPCs</span>
+    <button class="pr-btn" id="npc-less" aria-label="One NPC fewer"><p-key second class="pr-square" role="none" tabindex="-1" seed="32" tilt="-1.4"><span class="p-minus"></span></p-key></button>
+    <b class="pr-count p-paint" id="npc-count" aria-live="polite"></b>
+    <button class="pr-btn" id="npc-more" aria-label="One NPC more"><p-key second class="pr-square" role="none" tabindex="-1" seed="33" tilt="1.1"><span class="p-plus"></span></p-key></button>
   </div>
-  <div class="pgroup" id="pick">
-    <select id="round" aria-label="What to play"></select>
-    <button class="chip about" id="about-btn" aria-label="About this round" aria-expanded="false">i</button>
-    <button class="chip go" id="play">Play</button>
+  <div class="pr-group" id="pick">
+    <label class="pr-pick">
+      <p-key second id="round-face" role="none" tabindex="-1" seed="34" tilt="-0.6"><span class="pr-picked" id="round-picked"></span><span class="pr-fold" aria-hidden="true"></span></p-key>
+      <select id="round" aria-label="What to play"></select>
+    </label>
+    <button class="pr-btn" id="about-btn" aria-label="About this round" aria-expanded="false"><p-key second class="pr-square" role="none" tabindex="-1" seed="35" tilt="1.6">i</p-key></button>
+    <button class="pr-btn" id="play"><p-key main class="pr-go" role="none" tabindex="-1" seed="36">Play</p-key></button>
   </div>
-  <div class="pgroup" id="playing" hidden>
-    <span class="pnow" id="now"></span>
-    <button class="chip" id="skip">Skip</button>
-    <button class="chip stop" id="end">End game</button>
-    <button class="chip go" id="back" hidden>Back to lobby</button>
+  <div class="pr-group" id="playing" hidden>
+    <span class="pr-now p-paint" id="now"></span>
+    <button class="pr-btn" id="skip"><p-key second role="none" tabindex="-1" seed="37" tilt="-0.8"><span class="pr-lab">Skip</span></p-key></button>
+    <button class="pr-btn" id="end"><p-key second role="none" tabindex="-1" seed="38" tilt="0.9">End game</p-key></button>
+    <button class="pr-btn" id="back" hidden><p-key main class="pr-go" role="none" tabindex="-1" seed="39">Return to lobby</p-key></button>
   </div>
-  <span class="pspace"></span>
-  <button class="chip" id="sound"></button>
-  <button class="chip" id="fresh" title="Opens a new room and clears the scores and players">New room</button>
+  <span class="pr-space"></span>
+  <button class="pr-btn" id="sound" aria-pressed="false"><p-key second role="none" tabindex="-1" seed="40" tilt="0.7"><span class="pr-lab">Sound on</span></p-key></button>
+  <button class="pr-btn" id="fresh" title="Opens a new room and clears the scores and players"><p-key second role="none" tabindex="-1" seed="41" tilt="-1">New room</p-key></button>
 </header>
-<div class="pabout" id="about" hidden></div>
-<main class="pstage">
-  <div class="ptv"><iframe id="tv" title="The TV" src="index.html?practice" allow="autoplay; screen-wake-lock"></iframe></div>
-  <div class="pphone"><div class="pframe"><iframe id="phone" title="Your phone" allow="screen-wake-lock"></iframe></div></div>
+<p-sheet class="pr-about" id="about" seed="42" tilt="-0.4" hidden></p-sheet>
+<main class="pr-stage">
+  <div class="pr-screens">
+    <div class="pr-tv"><p-sheet class="pr-mount" seed="43" aria-hidden="true"></p-sheet><iframe id="tv" title="The TV" src="index.html?practice" allow="autoplay; screen-wake-lock"></iframe></div>
+    <div class="pr-phone"><p-sheet class="pr-mount" seed="44" aria-hidden="true"></p-sheet><iframe id="phone" title="Your phone" allow="screen-wake-lock"></iframe></div>
+  </div>
 </main>
-<p class="pnote" id="note">You're the host on the phone on the right, and the NPCs answer by themselves. A real phone can join too by scanning the code on the TV. On party night, join with your own phone before you show the QR code, so you're the host.</p>
+<p class="pr-note p-paint" id="note">You're the host on the phone on the right, and the NPCs answer by themselves. A real phone can join too by scanning the code on the TV. On party night, join with your own phone before you show the QR code, so you're the host.</p>
+<div class="p-candle"></div>
+<script src="paper/paper.js"></script>
+<script src="paper/doll.js"></script>
+<script src="paper/parts.js"></script>
+<script src="paper/motion.js"></script>
 <script src="practice.js"></script>
 </body>
 </html>
