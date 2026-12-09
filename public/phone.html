@@ -5,8 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Santa's Party Pack</title>
 <!-- The rounds that are not converted yet keep their old look, laid flat on the night table
-     by paper/legacy.css. The frame around them, and the screens of phone.js, are paper. -->
+     by paper/legacy.css, so their sheets come before it. The frame around them, and the
+     screens of phone.js, are paper. -->
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="rounds/casino.css">
+<link rel="stylesheet" href="rounds/derby.css">
+<link rel="stylesheet" href="paper/tokens.css">
+<link rel="stylesheet" href="paper/legacy.css">
+<link rel="stylesheet" href="paper/paper.css">
+<link rel="stylesheet" href="paper/phone-frame.css">
+<!-- The rounds in paper come last, so a round's own rule wins a tie with a part's. A round
+     moves down here from the list above when it is converted. -->
 <link rel="stylesheet" href="rounds/tonttu.css">
 <link rel="stylesheet" href="rounds/race.css">
 <link rel="stylesheet" href="rounds/stopwatch.css">
@@ -15,12 +24,6 @@
 <link rel="stylesheet" href="rounds/sweater.css">
 <link rel="stylesheet" href="rounds/merge.css">
 <link rel="stylesheet" href="rounds/rooftop.css">
-<link rel="stylesheet" href="rounds/casino.css">
-<link rel="stylesheet" href="rounds/derby.css">
-<link rel="stylesheet" href="paper/tokens.css">
-<link rel="stylesheet" href="paper/legacy.css">
-<link rel="stylesheet" href="paper/paper.css">
-<link rel="stylesheet" href="paper/phone-frame.css">
 </head>
 <body class="phone p-table">
 <!-- Who you are: your hat, your name, your points over your place, and the folded Mission note. -->

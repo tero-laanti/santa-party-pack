@@ -627,14 +627,17 @@ class PTimer extends Piece {
 
 PTimer.paper = 'straw';
 
-/* <p-stamp tilt> A rubber stamp, such as ANONYMOUS. It is printed into the paper under it, so it has no
-   shadow. Its words are set in capitals by whoever writes them. Motion.stamp(el) brings it down. */
+/* <p-stamp tilt ink> A rubber stamp, such as ANONYMOUS. It is printed into the paper under it, so it has no
+   shadow. Its words are set in capitals by whoever writes them. Motion.stamp(el) brings it down.
+   It is printed in the stamp colour. ink: printed in ink, for a stamp that must not read as a loss or a
+   failure next to one that does, such as SHIPPED beside CONFLICT. */
 class PStamp extends Piece {
   build() { this._text = this.textContent.trim(); this.tiltFrom(TILT.stamp * 0.85); }
   measure() { const cs = getComputedStyle(this); this._font = { size: parseFloat(cs.fontSize), family: cs.fontFamily }; }
   paint() {
     for (const old of this.querySelectorAll(':scope > .p-print')) old.remove();
-    this.prepend(Paper.stampCanvas(this._text, this._w, this._h, { size: this._font.size, family: this._font.family, seed: this._seed + 88, track: this._font.size * 0.09 }));
+    const ink = this.hasAttribute('ink') ? Paper.token('--ink') : undefined;
+    this.prepend(Paper.stampCanvas(this._text, this._w, this._h, { size: this._font.size, family: this._font.family, seed: this._seed + 88, track: this._font.size * 0.09, colour: ink }));
   }
 }
 
@@ -722,24 +725,35 @@ class PKey extends PSheet {
   get paper() { return this.getAttribute('paper') || (this.hasAttribute('main') ? 'straw' : 'birch'); }
 }
 
-/* <p-shape name paper size half> One of the cut shapes of shapes.js, such as a reindeer or a sleigh.
-   size: its width in px (or set width in CSS), and its height follows. paper: another paper for its main part.
-   half="left" or half="right": one half of the shape torn down the middle. Lay both halves in the same
-   place and Motion.tear pulls them apart. */
+/* <p-shape name paper size half w h> One of the cut shapes of shapes.js, such as a reindeer or a sleigh, or
+   one a round added (Shapes.add). size: its width in px (or set width in CSS), and its height follows.
+   paper: another paper for its main part. half="left" or half="right": one half of the shape torn down
+   the middle. Lay both halves in the same place and Motion.tear pulls them apart. A shape cut to its
+   box (a roof as wide as a house) takes its width and height from w and h, or from CSS. A shape tied
+   with twine gets its twine. */
 class PShape extends Piece {
   static get observedAttributes() { return ['name', 'paper', 'half']; }
   attributeChangedCallback() { if (this._built) { this.frame(); request(this); } }
-  build() { if (!this.hasAttribute('role')) this.setAttribute('role', 'img'); this.tiltFrom(1.5); this.frame(); }
+  build() {
+    if (!this.hasAttribute('role')) this.setAttribute('role', 'img');
+    const sh = shapes() && Shapes.get(this.getAttribute('name'));
+    this.tiltFrom(sh && sh.cut ? 0 : 1.5);
+    this.frame();
+  }
   frame() {
     const sh = shapes() && Shapes.get(this.getAttribute('name'));
     this._shape = sh || null;
     if (this.hasAttribute('size')) this.style.width = `${num(this, 'size', 100)}px`;
-    if (sh) this.style.aspectRatio = `${sh.w} / ${sh.h}`;
+    if (this.hasAttribute('w')) this.style.width = `${num(this, 'w', 100)}px`;
+    if (this.hasAttribute('h')) this.style.height = `${num(this, 'h', 100)}px`;
+    if (sh && !sh.cut) this.style.aspectRatio = `${sh.w} / ${sh.h}`;
   }
   paint() {
     if (!this._shape) return;
-    const layers = Shapes.layers(this.getAttribute('name'), { width: this._w, seed: this._seed + 6100, paper: this.getAttribute('paper'), half: this.getAttribute('half') });
-    this.put(Paper.paintPiece(layers, this.light()));
+    const name = this.getAttribute('name');
+    const o = { width: this._w, height: this._h, seed: this._seed + 6100, paper: this.getAttribute('paper'), half: this.getAttribute('half') };
+    const light = this.light();
+    this.put(Shapes.finish(name, Paper.paintPiece(Shapes.layers(name, o), light), o, light));
   }
 }
 

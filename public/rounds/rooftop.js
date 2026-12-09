@@ -275,15 +275,8 @@
   const points = (presents) => 10 * Math.round(4 * Math.sqrt(Math.max(0, presents)));
 
   // ---------- Paper ----------
-  // The round's own shapes (RtShapes, <rt-shape>) live in rooftop-phone.js, which the
-  // phone loads. The TV loads it here, once.
-  const rtReady = typeof RtShapes !== 'undefined' ? Promise.resolve(true) : new Promise((resolve) => {
-    const s = document.createElement('script');
-    s.src = 'rounds/rooftop-phone.js';
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.head.append(s);
-  });
+  // The round's own shapes (rt-sleigh, rt-box, rt-box-b, rt-roof) are added to the shapes in
+  // rooftop-phone.js, which both pages load; rtShape there gives a symbol's shape.
 
   // <rt-twine pts> The twine the reindeer pull the sleigh by: a length through the points
   // "x,y x,y ...", given in the element's own box, with a knot at each end.
@@ -384,7 +377,6 @@
       const { esc } = api;
       const beats = Kit.beats();
       let stopRoll = () => {};
-      await rtReady;
       try {
         await play(api, esc, beats, (fn) => { stopRoll = fn; });
       } finally {
@@ -431,9 +423,9 @@
     api.sound('slideLong');
     // While the card is up and still, the shapes of the roofs to come are traced, one a step,
     // so no roof waits for them and no move of the card does either.
-    const warm = [['sleigh', geo().sw], ['deer', 136], ['box', 72], ['box-b', 60], ['chute', 120], ['chute', 54],
-      ...['calendar', 'tally', 'ruler', 'deer', 'weight', 'thermometer'].map((n) => [n, symbolSize(n)])];
-    warm.forEach((one, i) => later(2400 + i * 150, () => RtShapes.warm([one])));
+    const warm = [['rt-sleigh', geo().sw], ['reindeer-run', 136], ['rt-box', 72], ['rt-box-b', 60], ['parachute', 120], ['parachute', 54],
+      ...['calendar', 'tally', 'ruler', 'deer', 'weight', 'thermometer'].map((n) => [rtShape(n), symbolSize(n)])];
+    warm.forEach((one, i) => later(2400 + i * 150, () => Shapes.warm([one])));
     await api.sleep(12000);
 
     // A new pair for each roof: easy ones first, harder ones as the pile grows.
@@ -742,7 +734,7 @@
         const tags = a.who.slice(0, 3).map((p, k) => `<p-tag class="small" player="${esc(p.pid)}" paper="straw" seed="${8400 + i * 31 + k * 7}"><span class="name" data-fit="34">${esc(p.name)}</span></p-tag>`).join('');
         const more = a.who.length > 3 ? `<span class="rt-more p-paint">and ${a.who.length - 3} more</span>` : '';
         return `<div class="rt-award">
-          <rt-shape class="rt-rosette" name="rosette" size="92" seed="${5900 + i}"${a.who.length ? '' : ' style="visibility:hidden"'}></rt-shape>
+          <p-shape class="rt-rosette" name="rosette" size="92" seed="${5900 + i}"${a.who.length ? '' : ' style="visibility:hidden"'}></p-shape>
           <div class="rt-aw">
             <div class="rt-aw-head"><p-sheet class="rt-what" seed="${5910 + i}" tilt="${i % 2 ? 0.5 : -0.4}">${esc(a.what)}</p-sheet>${a.n ? `<p-sticker seed="${5920 + i}" tilt="-2">${esc(a.n)}</p-sticker>` : ''}</div>
             <div class="rt-aw-who">${a.who.length ? `<p-cord seed="${8160 + i}">${tags}</p-cord>${more}` : '<span class="rt-none p-paint">Nobody this time</span>'}</div>
@@ -765,13 +757,13 @@
       const u = g.sw / 300;
       const roofs = [
         [20, 340, g.roofTop + 36], [300, 830, g.roofTop + 22], [g.bx - 30, g.W - g.bx + 50, g.roofTop],
-      ].map(([x, w, top], i) => `<rt-shape class="rt-roof" name="roof" seed="${5200 + i * 7}" style="left:${px(x)};top:${px(top - 26)}" w="${w}" h="${g.floor - top + 26}">${i === 2
-        ? '<span class="rt-bankname">Snowbank</span><p-stamp class="rt-null" tilt="-3" seed="90">/dev/null</p-stamp>' : ''}</rt-shape>`).join('');
+      ].map(([x, w, top], i) => `<p-shape class="rt-roof" name="rt-roof" seed="${5200 + i * 7}" style="left:${px(x)};top:${px(top - 26)}" w="${w}" h="${g.floor - top + 26}">${i === 2
+        ? '<span class="rt-bankname">Snowbank</span><p-stamp class="rt-null" tilt="-3" seed="90">/dev/null</p-stamp>' : ''}</p-shape>`).join('');
       // two reindeer, staggered, and the twine from the prow to their shoulders
       const deer = [[g.ex, g.sb - 140], [g.ex + 78, g.sb - 108]];
       const dk = 136 / 124;
       const twine = `${px(g.prow[0])},${px(g.prow[1])} ${deer.slice().reverse().map(([x, y]) => `${px(x + 50 * dk)},${px(y + 46 * dk)}`).join(' ')}`.replace(/px/g, '');
-      const herd = deer.map(([x, y], i) => `<rt-shape class="rt-deer" name="deer" size="136" seed="${5300 + i * 11}" tilt="${i ? 1.5 : -2}" style="left:${px(x)};top:${px(y)}"></rt-shape>`).join('');
+      const herd = deer.map(([x, y], i) => `<p-shape class="rt-deer" name="reindeer-run" size="136" seed="${5300 + i * 11}" tilt="${i ? 1.5 : -2}" style="left:${px(x)};top:${px(y)}"></p-shape>`).join('');
       const sackText = o.sack > 0 ? `${plural(o.sack, 'present')} in each sack` : 'Empty sacks';
       const seats = seatsOf(g, o.riders.length);
       const riders = o.riders.map((p, i) => {
@@ -782,7 +774,7 @@
         const s = st(p);
         const [x, y] = slotOf(g, i);
         const lies = s.how === 'fell' || s.how === 'late';
-        const chute = s.how === 'jumped' ? `<rt-shape class="rt-chute down" name="chute" seed="${5400 + i}"></rt-shape>` : '';
+        const chute = s.how === 'jumped' ? `<p-shape class="rt-chute down" name="parachute" seed="${5400 + i}"></p-shape>` : '';
         return `<span class="rt-who rt-banked rt-${s.how}" data-pid="${api.esc(p.pid)}" style="left:${px(x)};top:${px(y)};z-index:${5 - Math.floor(i / g.perRow)}">${chute}<p-token player="${api.esc(p.pid)}"${lies ? '' : ' on'} seed="${9300 + i * 13}"></p-token></span>`;
       });
       // riders' back row, then the sleigh's body, so the front row sits in it
@@ -793,7 +785,7 @@
         <rt-twine class="rt-twine" seed="5350" pts="${twine}"></rt-twine>
         ${herd}
         ${back}
-        <rt-shape class="rt-sleigh" name="sleigh" tilt="-0.4" seed="5100" style="left:${px(g.sx)};top:${px(g.st)};width:${px(g.sw)}"><span class="rt-sack" style="left:${px(84 * u)};width:${px(206 * u)};top:${px(17 * u)};height:${px(22 * u)}"><span class="rt-sack-was">${sackText}</span></span></rt-shape>
+        <p-shape class="rt-sleigh" name="rt-sleigh" tilt="-0.4" seed="5100" style="left:${px(g.sx)};top:${px(g.st)};width:${px(g.sw)}"><span class="rt-sack" style="left:${px(84 * u)};width:${px(206 * u)};top:${px(17 * u)};height:${px(22 * u)}"><span class="rt-sack-was">${sackText}</span></span></p-shape>
         ${front}
         ${bankers.join('')}
       </div>`;
@@ -806,7 +798,7 @@
       let i = 0;
       const boxes = rows.map((count, r) => {
         const kinds = Array.from({ length: count }, (_, j) => ((i + j + r) % 2 ? 'box-b' : 'box'));
-        const row = kinds.map((name) => `<rt-shape class="rt-box ${name}" name="${name}" seed="${5500 + (i++) * 7}" tilt="${((i * 37) % 7) - 3}"></rt-shape>`).join('');
+        const row = kinds.map((name) => `<p-shape class="rt-box ${name}" name="rt-${name}" seed="${5500 + (i++) * 7}" tilt="${((i * 37) % 7) - 3}"></p-shape>`).join('');
         return `<div class="rt-boxrow">${row}</div>`;
       }).reverse().join('');
       return `<div class="rt-pile"><div class="rt-boxes">${boxes}</div><p-sticker class="rt-share" seed="5600" tilt="-2">${pileN} to share</p-sticker></div>`;
@@ -825,7 +817,7 @@
         <p-word class="p-title" seed="41">${h.eve ? 'Christmas Eve' : 'Rooftop Run'}</p-word>
         ${Kit.corner(ROOFS, h.k, h.eve ? `Roof ${h.k} of ${ROOFS}` : `Ride ${h.ride} of ${RIDES}, roof ${h.k} of ${ROOFS}`)}
         <div class="rt-body">
-          <p-sheet class="rt-q" torn tilt="-0.3" seed="${5800 + h.k}"><rt-shape class="rt-sym" name="${sym}" size="${symbolSize(sym)}" seed="5810"></rt-shape><span class="rt-qt">${esc(h.pair.q)}</span></p-sheet>
+          <p-sheet class="rt-q" torn tilt="-0.3" seed="${5800 + h.k}"><p-shape class="rt-sym" name="${rtShape(sym)}" size="${symbolSize(sym)}" seed="5810"></p-shape><span class="rt-qt">${esc(h.pair.q)}</span></p-sheet>
         </div>
         <div class="rt-pair">${card(h.pair.a, 0)}${rtPile(h.k, h.pile)}${card(h.pair.b, 1)}</div>
         <div class="rt-say p-paint"><span>${esc(say)}</span></div>
@@ -854,7 +846,7 @@
       });
       if (h.sack > 0) {
         for (const who of root.querySelectorAll('.rt-rider')) {
-          jobs.push(() => who.insertAdjacentHTML('afterbegin', `<rt-shape class="rt-chute up" name="chute" seed="${5450 + jobs.length}" style="opacity:0.001"></rt-shape>`));
+          jobs.push(() => who.insertAdjacentHTML('afterbegin', `<p-shape class="rt-chute up" name="parachute" seed="${5450 + jobs.length}" style="opacity:0.001"></p-shape>`));
         }
       }
       for (const who of root.querySelectorAll('.rt-banked')) {
@@ -1050,7 +1042,7 @@
 
   // A symbol is about as tall as the strip's words, whatever its shape.
   function symbolSize(name) {
-    const sh = typeof RtShapes !== 'undefined' && RtShapes && RtShapes.get(name);
+    const sh = Shapes.get(rtShape(name));
     return sh ? Math.round(Math.min(112, 84 * sh.w / sh.h)) : 84;
   }
 
@@ -1070,9 +1062,9 @@
       seed: 500,
     });
     const prop = `<div class="rt-team">
-      <rt-shape class="rt-deer" name="deer" seed="5301" tilt="-2"></rt-shape>
-      <rt-shape class="rt-deer rt-deer2" name="deer" seed="5312" tilt="1.5"></rt-shape>
-      <rt-shape class="rt-sleigh" name="sleigh" seed="5101" tilt="-0.4"></rt-shape>
+      <p-shape class="rt-deer" name="reindeer-run" seed="5301" tilt="-2"></p-shape>
+      <p-shape class="rt-deer rt-deer2" name="reindeer-run" seed="5312" tilt="1.5"></p-shape>
+      <p-shape class="rt-sleigh" name="rt-sleigh" seed="5101" tilt="-0.4"></p-shape>
     </div>`;
     return card.replace(/<\/div>\s*$/, `${prop}</div>`);
   }

@@ -14,95 +14,27 @@
 // first time they are needed.
 'use strict';
 
-// The present and the padlock, cut as the TV cuts them. The phone has no shapes.js, so the
-// round brings its own two: the present of race.js and the padlock of shapes.js.
-const grpCircle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-const GRP_SHAPES = {
-  gift: { w: 100, h: 74, parts: [
-    ['birch', 'M7 16L93 15L94 73L6 74Z'],
-    ['birch', 'M2 2L98 1L99 19L1 20Z', { lift: 1.4 }],
-    ['snow', 'M44 1L56 1L57 73L43 74Z', { lift: 0.9 }],
-  ] },
-  padlock: { w: 90, h: 104, parts: [
-    ['snow', 'M27 50L27 32A18 18 0 0 1 63 32L63 50', { s: 9 }],
-    ['straw', `M12 46L78 45L79 100L11 101Z${grpCircle(45, 68, 7)}M41 72L49 72L52 88L38 88Z`, { eo: true, lift: 2 }],
-  ] },
-};
-const grpTraced = new Map();
-// The layers of a shape for Paper.paintPiece, as race.js (grLayers) and shapes.js make them.
-function grpLayers(name, o) {
-  const sh = GRP_SHAPES[name];
-  const k = (o.width || sh.w) / sh.w;
-  const seed = o.seed || Paper.hash(name);
-  const R = Paper.RNG(seed);
-  const edge = Math.min(Paper.env.edge, Math.max(0.35, k) * Paper.env.edge);
-  const tear = () => {
-    const Rt = Paper.RNG(Paper.hash(`tear|${name}`));
-    const pts = [];
-    let drift = 0;
-    for (let y = -4; y < sh.h * k + 8; y += Rt.range(4, 9)) {
-      drift = drift * 0.75 + Rt.sym(3.2);
-      pts.push([sh.w * k / 2 + drift + Math.sin(y / 14) * 3, y]);
-    }
-    return pts;
-  };
-  const cut = sh.parts.map((part, i) => {
-    const key = `${name}|${i}|${k.toFixed(3)}|${o.half || ''}`;
-    if (!grpTraced.has(key)) {
-      const line = o.half ? tear() : null;
-      grpTraced.set(key, Paper.trace((g) => {
-        if (line) {
-          const x = o.half === 'left' ? -8 : sh.w * k + 8;
-          g.beginPath();
-          g.moveTo(x, -8);
-          for (const p of line) g.lineTo(p[0], p[1]);
-          g.lineTo(x, sh.h * k + 8);
-          g.closePath();
-          g.clip();
-        }
-        g.scale(k, k);
-        const [, d, opt = {}] = part;
-        const path = new Path2D(d);
-        if (opt.s) { g.lineWidth = opt.s; g.lineCap = opt.cap || 'butt'; g.lineJoin = 'round'; g.stroke(path); } else g.fill(path, opt.eo ? 'evenodd' : 'nonzero');
-      }, sh.w * k, sh.h * k, { scale: k < 0.8 ? 4 : 2, eps: k < 0.8 ? 0.55 : 1.05 }));
-    }
-    return grpTraced.get(key);
-  });
-  const jit = Math.min(0.6, 0.6 * k);
-  const out = [];
-  sh.parts.forEach((part, i) => {
-    if (!cut[i].length) return;
-    const opt = part[2] || {};
-    const first = out.length === 0;
-    out.push({
-      polys: cut[i].map((p) => p.map((q) => [q[0] + R.sym(jit), q[1] + R.sym(jit)])),
-      paper: part[0],
-      lift: (opt.lift ?? (first ? 2 : 1.3)) * Math.max(0.5, Math.min(1.3, k)),
-      ao: first ? 0.13 : 0.08, aoBlur: first ? 6 * Math.min(1, k) : 3, seed: seed + i * 13, wave: 0.05, edge,
-    });
-  });
-  return out;
-}
-// <gr-shape name half seed>: a <p-shape> cut from the two shapes above (race.js defines the
-// same part on the TV, from its own shapes).
-function grpDefine() {
-  const Shape = typeof customElements !== 'undefined' && customElements.get('p-shape');
-  if (!Shape || customElements.get('gr-shape')) return;
-  customElements.define('gr-shape', class extends Shape {
-    frame() {
-      const sh = GRP_SHAPES[this.getAttribute('name')] || null;
-      this._shape = sh;
-      if (sh) this.style.aspectRatio = `${sh.w} / ${sh.h}`;
-    }
-    paint() {
-      if (!this._shape) return;
-      this.put(Paper.paintPiece(grpLayers(this.getAttribute('name'), { width: this._w, seed: this._seed + 6100, half: this.getAttribute('half') }), this.light()));
-    }
+// The round's own shapes, for both pages (index.html loads this file too): the long, low
+// sleigh, and the present each player loads, a birch box with a snow ribbon and the hat of
+// whoever loaded it where the bow would be. Straw means the answer and points (plan 2.2),
+// so neither has any. A present tears with coarse teeth, which read as torn from the sofa.
+// Cut as <p-shape name="gr-sleigh"> and <p-shape name="gr-gift" half="left">.
+if (typeof Shapes !== 'undefined') {
+  Shapes.add({
+    'gr-sleigh': { w: 220, h: 80, parts: [
+      ['birch', 'M16 72L192 72C206 72 211 62 203 56M52 56L52 72M112 56L112 72M172 56L172 72', { s: 4.5, cap: 'round' }],
+      ['birch', 'M8 42C6 24 16 12 30 12L33 21C26 23 24 31 27 40L186 40L193 20L212 17L206 56L24 56C14 56 8 50 8 42Z'],
+      ['snow', 'M27 45L204 43L203 49L27 51Z', { lift: 1 }],
+    ] },
+    'gr-gift': { w: 100, h: 74, tear: 'coarse', parts: [
+      ['birch', 'M7 16L93 15L94 73L6 74Z'],
+      ['birch', 'M2 2L98 1L99 19L1 20Z', { lift: 1.4 }],
+      ['snow', 'M44 1L56 1L57 73L43 74Z', { lift: 0.9 }],
+    ] },
   });
 }
 
-VIEWS.tap = (view) => {
-  grpDefine();
+if (typeof VIEWS !== 'undefined') VIEWS.tap = (view) => {
   let state = view.state;
   let retry = null;
   let built = false; // the screen is on the table, so a change of state may move pieces
@@ -119,7 +51,7 @@ VIEWS.tap = (view) => {
   const rule = paint('p', 'ph-text gr-rule', 'Everyone taps COMMIT once. Two taps together and the sleigh tips over.');
   const say = el('p', { class: 'ph-prompt p-paint gr-say', 'aria-live': 'polite' });
   const hat = el('p-hat', { player: 'me', seed: '611' });
-  const gift = el('gr-shape', { class: 'gr-gift', name: 'gift', seed: '612', 'aria-label': 'Your present' }, hat);
+  const gift = el('p-shape', { class: 'gr-gift', name: 'gr-gift', seed: '612', 'aria-label': 'Your present' }, hat);
   const box = el('div', { class: 'gr-box' }, gift);
   const pic = el('div', { class: 'gr-pic' }, box);
   // A buzz needs a page someone has touched: before that Chrome refuses it, and says so in
@@ -140,7 +72,7 @@ VIEWS.tap = (view) => {
   const tear = (on) => {
     if (on === shows.torn) return;
     shows.torn = on;
-    const [a, b] = piece('halves', () => ['left', 'right'].map((half) => el('gr-shape', { class: 'gr-half', name: 'gift', half, seed: '612', 'aria-hidden': 'true' })));
+    const [a, b] = piece('halves', () => ['left', 'right'].map((half) => el('p-shape', { class: 'gr-half', name: 'gr-gift', half, seed: '612', 'aria-hidden': 'true' })));
     const stamp = piece('stamp', () => el('p-stamp', { class: 'gr-stamp', tilt: '-6', seed: '615' }, 'CONFLICT'));
     if (moving()) Motion.stopAll(box);
     for (const h of [a, b]) { h.style.opacity = on ? '' : '0.001'; if (h.at) h.at(); }
@@ -168,7 +100,7 @@ VIEWS.tap = (view) => {
   const lock = (on) => {
     if (on === shows.lock) return;
     shows.lock = on;
-    const padlock = piece('lock', () => el('gr-shape', { class: 'gr-lock', name: 'padlock', seed: '613', 'aria-label': 'Locked' }));
+    const padlock = piece('lock', () => el('p-shape', { class: 'gr-lock', name: 'padlock', seed: '613', 'aria-label': 'Locked' }));
     // a piece that goes away mid-move goes at once: a move holds it in sight until it ends
     if (!on && moving()) Motion.stopAll(padlock);
     padlock.style.opacity = on ? '' : '0.001';

@@ -22,30 +22,16 @@
 //   the mutex   a paper padlock is tied to the sleigh, and the head tonttu's note says why;
 //   the end     SHIPPED is stamped on the slip, or the line says how far the load got.
 // Then the release notes, a scene of their own. Red is only the CONFLICT stamp: the
-// other stamps are printed in ink (<gr-stamp>). Everything stays above y 830, clear of
-// a 250 px foot. The round's own shapes (the long sleigh and the present) and parts
-// (<gr-shape>, <gr-stamp>) are at the top of this file, its own sizes (--gr-) in race.css.
+// other stamps are printed in ink (<p-stamp ink>). Everything stays above y 830, clear of
+// a 250 px foot. The round's own shapes (the long sleigh and the present) are added to the
+// shapes in race-phone.js; its own sizes (--gr-) are in race.css.
 'use strict';
 
 // ---------- The round's own shapes ----------
-// Drawn as shapes.js draws its own: a part is [paper, path, options], bottom part first,
-// and each part is traced and cut by Paper.trace. A present is a birch box with a straw
-// ribbon, and the hat of whoever loaded it sits where the bow would be. The sleigh is long
-// and low, so a whole room's presents stand on it in a few rows.
-// Straw means the answer, points and the main key (plan 2.2), so it is not used here: the
-// sleigh is birch with a snow stripe, and the present is tied with a snow ribbon.
-const GR_SHAPES = {
-  sleigh: { w: 220, h: 80, parts: [
-    ['birch', 'M16 72L192 72C206 72 211 62 203 56M52 56L52 72M112 56L112 72M172 56L172 72', { s: 4.5, cap: 'round' }],
-    ['birch', 'M8 42C6 24 16 12 30 12L33 21C26 23 24 31 27 40L186 40L193 20L212 17L206 56L24 56C14 56 8 50 8 42Z'],
-    ['snow', 'M27 45L204 43L203 49L27 51Z', { lift: 1 }],
-  ] },
-  gift: { w: 100, h: 74, parts: [
-    ['birch', 'M7 16L93 15L94 73L6 74Z'],
-    ['birch', 'M2 2L98 1L99 19L1 20Z', { lift: 1.4 }],
-    ['snow', 'M44 1L56 1L57 73L43 74Z', { lift: 0.9 }],
-  ] },
-};
+// The long sleigh and the present (gr-sleigh, gr-gift) are added to the shapes in
+// race-phone.js, which both pages load: <p-shape name="gr-sleigh">. Stamps that are no
+// conflict are printed in ink (<p-stamp ink>): red is for the conflict.
+
 // The bed of the sleigh, in its own units: where the presents stand, and the tip of its
 // front, where the padlock is tied.
 const GR_BED = { x0: 27, x1: 186, y: 40 };
@@ -56,108 +42,6 @@ const GR_TWINE = 7;
 // A present with its hat on is GR_TALL widths tall: the box, and the hat over its lid.
 const GR_STEP = 0.66;
 const GR_TALL = 0.74 + 0.56;
-
-// The outlines of a shape, traced once for each size (Shapes keeps its own the same way).
-const grTraced = new Map();
-// Where a shape tears in two: a ragged line down its middle, the same for both halves. Its
-// teeth are coarse and deep, so that from the sofa the halves read as torn, not as two boxes.
-function grTearLine(sh, k, name) {
-  const R = Paper.RNG(Paper.hash(`tear|${name}`));
-  const pts = [];
-  let drift = 0;
-  let side = 1;
-  for (let y = -4; y < sh.h * k + 8; y += R.range(7, 12) * Math.max(0.6, k)) {
-    drift = drift * 0.6 + R.sym(3);
-    side = -side;
-    pts.push([sh.w * k / 2 + drift + side * R.range(4, 8) * Math.max(0.6, k), y]);
-  }
-  return pts;
-}
-// The layers of one of the shapes above, for Paper.paintPiece: Shapes.layers for this
-// round's shapes. o: { width, seed, paper (another paper for the biggest part), half }.
-function grLayers(name, o) {
-  const sh = GR_SHAPES[name];
-  const k = (o.width || sh.w) / sh.w;
-  const seed = o.seed || Paper.hash(name);
-  const R = Paper.RNG(seed);
-  const edge = Math.min(Paper.env.edge, Math.max(0.35, k) * Paper.env.edge);
-  const cut = sh.parts.map((part, i) => {
-    const key = `${name}|${i}|${k.toFixed(3)}|${o.half || ''}`;
-    if (!grTraced.has(key)) {
-      const line = o.half ? grTearLine(sh, k, name) : null;
-      grTraced.set(key, Paper.trace((g) => {
-        if (line) {
-          const x = o.half === 'left' ? -8 : sh.w * k + 8;
-          g.beginPath();
-          g.moveTo(x, -8);
-          for (const p of line) g.lineTo(p[0], p[1]);
-          g.lineTo(x, sh.h * k + 8);
-          g.closePath();
-          g.clip();
-        }
-        g.scale(k, k);
-        const [, d, opt = {}] = part;
-        const path = new Path2D(d);
-        if (opt.s) { g.lineWidth = opt.s; g.lineCap = opt.cap || 'butt'; g.lineJoin = 'round'; g.stroke(path); } else g.fill(path, opt.eo ? 'evenodd' : 'nonzero');
-      // a big shape is traced at its own size: twice as fine would cost four times the work
-      }, sh.w * k, sh.h * k, { scale: k < 0.8 ? 4 : k > 2.5 ? 1 : 2, eps: k < 0.8 ? 0.55 : 1.05 }));
-    }
-    return grTraced.get(key);
-  });
-  let main = 0;
-  let most = -1;
-  cut.forEach((polys, i) => {
-    if (!polys.length) return;
-    const bb = Paper.bbox(polys);
-    if (bb.w * bb.h > most) { most = bb.w * bb.h; main = i; }
-  });
-  const jit = Math.min(0.6, 0.6 * k);
-  const out = [];
-  sh.parts.forEach((part, i) => {
-    if (!cut[i].length) return;
-    const opt = part[2] || {};
-    const first = out.length === 0;
-    out.push({
-      polys: cut[i].map((p) => p.map((q) => [q[0] + R.sym(jit), q[1] + R.sym(jit)])),
-      paper: o.paper && i === main ? o.paper : part[0],
-      lift: (opt.lift ?? (first ? 2 : 1.3)) * Math.max(0.5, Math.min(1.3, k)),
-      ao: first ? 0.13 : 0.08, aoBlur: first ? 6 * Math.min(1, k) : 3, seed: seed + i * 13, wave: 0.05, edge,
-    });
-  });
-  return out;
-}
-// Two parts of the round's own, defined once the paper parts are, since each is one of them:
-//   <gr-shape name size half seed>  a <p-shape> cut from the shapes above;
-//   <gr-stamp>                      a <p-stamp> printed in ink, not red: red is for the conflict.
-function grDefine() {
-  const Shape = customElements.get('p-shape');
-  if (Shape && !customElements.get('gr-shape')) {
-    customElements.define('gr-shape', class extends Shape {
-      frame() {
-        const sh = GR_SHAPES[this.getAttribute('name')] || null;
-        this._shape = sh;
-        if (this.hasAttribute('size')) this.style.width = `${Number(this.getAttribute('size')) || 100}px`;
-        if (sh) this.style.aspectRatio = `${sh.w} / ${sh.h}`;
-      }
-      paint() {
-        if (!this._shape) return;
-        this.put(Paper.paintPiece(grLayers(this.getAttribute('name'), {
-          width: this._w, seed: this._seed + 6100, paper: this.getAttribute('paper'), half: this.getAttribute('half'),
-        }), this.light()));
-      }
-    });
-  }
-  const Stamp = customElements.get('p-stamp');
-  if (Stamp && !customElements.get('gr-stamp')) {
-    customElements.define('gr-stamp', class extends Stamp {
-      paint() {
-        for (const old of this.querySelectorAll(':scope > .p-print')) old.remove();
-        const f = this._font;
-        this.prepend(Paper.stampCanvas(this._text, this._w, this._h, { size: f.size, family: f.family, seed: this._seed + 88, track: f.size * 0.09, colour: Paper.token('--ink') }));
-      }
-    });
-  }
-}
 
 // ---------- The scenes ----------
 
@@ -182,8 +66,8 @@ function grScene(target, seconds) {
     rules: ['Tap COMMIT once each.', 'Two taps together tip it over.', 'A full sleigh ships.'],
     stamp: 'NO TALKING',
     points: ['Shipped +200', 'With a lock +100', 'Best try +10 a present'],
-  }).replace(/<(\/?)p-stamp\b/g, '<$1gr-stamp');
-  const race = `<gr-shape class="kit-prop gr-prop" name="sleigh" seed="2402" size="${Paper.num('--gr-rules-prop', 560)}"></gr-shape>
+  }).replace(/<p-stamp\b/g, '<p-stamp ink');
+  const race = `<p-shape class="kit-prop gr-prop" name="gr-sleigh" seed="2402" size="${Paper.num('--gr-rules-prop', 560)}"></p-shape>
     <div class="gr-news p-paint" style="opacity:0.001"></div>
     <div class="gr-later"></div>`;
   return card.replace(/<\/div>\s*$/, `${race}\n  </div>`);
@@ -207,8 +91,8 @@ function grLayout(g) {
   g.ex = Paper.num('--tv-edge-x', 64);
   g.right = Paper.num('--gr-right', 1110);
   g.sw = Paper.num('--gr-sleigh-w', 920);
-  g.k = g.sw / GR_SHAPES.sleigh.w;
-  g.sh = GR_SHAPES.sleigh.h * g.k;
+  g.k = g.sw / Shapes.get('gr-sleigh').w;
+  g.sh = Shapes.get('gr-sleigh').h * g.k;
   g.ground = Paper.num('--gr-ground', 746);
   g.floor = Paper.num('--gr-floor', 826);
   g.sx = g.ex;
@@ -218,7 +102,7 @@ function grLayout(g) {
   g.bedY = g.sy + GR_BED.y * g.k;
   const pile = grPile(g.n, bx1 - bx0, g.bedY - Paper.num('--gr-roof', 280));
   g.P = pile.P;
-  g.Ph = g.P * GR_SHAPES.gift.h / GR_SHAPES.gift.w;
+  g.Ph = g.P * Shapes.get('gr-gift').h / Shapes.get('gr-gift').w;
   g.slots = [];
   const mid = (bx0 + bx1) / 2;
   // put down by hand: each present a few px off the grid, the front row still on the bed
@@ -256,7 +140,7 @@ function grJobs(g, api) {
   const hide = 'opacity:0.001;';
   const jobs = [];
   jobs.push(() => grLayout(g));
-  jobs.push(() => { g.sleigh = put(`<gr-shape class="gr-sleigh" name="sleigh" seed="2403" tilt="0" style="${hide}left:${px(g.sx)};top:${px(g.sy)};width:${px(g.sw)}"></gr-shape>`); });
+  jobs.push(() => { g.sleigh = put(`<p-shape class="gr-sleigh" name="gr-sleigh" seed="2403" tilt="0" style="${hide}left:${px(g.sx)};top:${px(g.sy)};width:${px(g.sw)}"></p-shape>`); });
   // the count, the one big straw thing, and what it counts
   jobs.push(() => {
     g.count = put(`<div class="gr-count"><p-word class="gr-num" paper="straw" seed="2410" style="${hide}">0</p-word><p-word class="gr-of" seed="2411" style="${hide}">of ${g.n}</p-word></div>`);
@@ -267,12 +151,12 @@ function grJobs(g, api) {
   jobs.push(() => {
     g.slip = put(`<p-sheet class="gr-slip" seed="2412" tilt="0.4" style="${hide}">
       <div class="gr-head">v24.12 packing slip</div><div class="gr-lines"></div>
-      <p-stamp class="gr-stamp" seed="2413" tilt="-7" style="${hide}">CONFLICT</p-stamp>
-      <gr-stamp class="gr-stamp" seed="2414" tilt="-5" style="${hide}">SHIPPED</gr-stamp>
+      <p-stamp class="gr-stamp gr-conflict" seed="2413" tilt="-7" style="${hide}">CONFLICT</p-stamp>
+      <p-stamp ink class="gr-stamp gr-shipped" seed="2414" tilt="-5" style="${hide}">SHIPPED</p-stamp>
     </p-sheet>`);
     g.lines = g.slip.querySelector('.gr-lines');
-    g.conflictStamp = g.slip.querySelector('p-stamp');
-    g.shippedStamp = g.slip.querySelector('gr-stamp');
+    g.conflictStamp = g.slip.querySelector('.gr-conflict');
+    g.shippedStamp = g.slip.querySelector('.gr-shipped');
   });
   // the head tonttu's note when the mutex comes, where the news is
   jobs.push(() => { g.note = put(`<p-sheet class="gr-note" paper="spruce" seed="2415" tilt="-0.3" style="${hide}">A senior elf has added a mutex. After each present, everyone waits a second.</p-sheet>`); });
@@ -290,12 +174,12 @@ function grJobs(g, api) {
     return `left:${px(s.x - g.P / 2)};top:${px(s.bottom - g.Ph)};z-index:${20 - s.row};--hat:${(g.P / 92).toFixed(3)}`;
   };
   g.crew.forEach((p, i) => jobs.push(() => {
-    const el = put(`<gr-shape class="gr-gift" name="gift" seed="${2500 + i * 17}" size="${g.P}" style="${hide}${at(i)}"><p-hat player="${api.esc(p.pid)}" seed="${2505 + i * 17}"></p-hat></gr-shape>`);
+    const el = put(`<p-shape class="gr-gift" name="gr-gift" seed="${2500 + i * 17}" size="${g.P}" style="${hide}${at(i)}"><p-hat player="${api.esc(p.pid)}" seed="${2505 + i * 17}"></p-hat></p-shape>`);
     g.presents.set(p.pid, el);
     g.hats.set(p.pid, el.querySelector(':scope > p-hat'));
   }));
   g.crew.forEach((p, i) => jobs.push(() => {
-    g.halves.set(p.pid, ['left', 'right'].map((side) => put(`<gr-shape class="gr-half" name="gift" half="${side}" seed="${2500 + i * 17}" size="${g.P}" style="${hide}${at(i)}"></gr-shape>`)));
+    g.halves.set(p.pid, ['left', 'right'].map((side) => put(`<p-shape class="gr-half" name="gr-gift" half="${side}" seed="${2500 + i * 17}" size="${g.P}" style="${hide}${at(i)}"></p-shape>`)));
   }));
   return jobs;
 }
@@ -334,7 +218,7 @@ function grStage(root, crew, api) {
     if (!el || Motion.still()) return;
     const base = el.rest() === 'none' ? '' : `${el.rest()} `;
     const lean = (p) => Paper.num('--gr-rock', 4) * Math.sin(Math.PI * Math.min(1, p * 1.25)) * (1 - 0.35 * p);
-    el.style.transformOrigin = `${(196 / GR_SHAPES.sleigh.w * 100).toFixed(1)}% 95%`;
+    el.style.transformOrigin = `${(196 / Shapes.get('gr-sleigh').w * 100).toFixed(1)}% 95%`;
     Motion.play(el, Motion.frames(5, (p) => ({ transform: `${base}rotate(${lean(p).toFixed(2)}deg)`, opacity: 1 }), 0, false));
   };
   // A line on the packing slip: present k, and who loaded it. The slip keeps the last few.
@@ -514,20 +398,20 @@ function grNotes(o, api) {
   ];
   // the sleigh, and the padlock hanging off its front (its knot, the gap under it, the lock)
   const W = Paper.num('--gr-prop', 520);
-  const k = W / GR_SHAPES.sleigh.w;
+  const k = W / Shapes.get('gr-sleigh').w;
   const lock = Paper.num('--gr-notes-lock', 140);
   const tie = o.mutex
     ? `<p-cord class="gr-tie" dir="column" w="${GR_TWINE}" seed="2431" style="left:${(GR_TIP.x * k - 6).toFixed(1)}px;top:${(GR_TIP.y * k - 6).toFixed(1)}px"><i class="p-stop gr-knot"></i><p-shape class="gr-lock" name="padlock" seed="2435" size="${lock}"></p-shape></p-cord>`
     : '';
   const wide = o.mutex ? Math.max(W, GR_TIP.x * k - 6 + 24 + lock) : W;
-  const prop = `<div class="gr-notes-prop" style="width:${wide.toFixed(0)}px"><gr-shape name="sleigh" seed="2432" tilt="0" size="${W}"></gr-shape>${tie}</div>`;
+  const prop = `<div class="gr-notes-prop" style="width:${wide.toFixed(0)}px"><p-shape name="gr-sleigh" seed="2432" tilt="0" size="${W}"></p-shape>${tie}</div>`;
   return `<div class="p-scene gr gr-notes" style="--candle-x:30%;--candle-y:42%">
     <p-word class="p-title" seed="41">Gift Race Condition</p-word>
     <div class="gr-notes-row">
       <p-sheet class="gr-doc" seed="2430" tilt="-0.4">
         <div class="gr-doc-head">v24.12 release notes</div>
         ${lines.map((t) => `<div>${api.esc(t)}</div>`).join('')}
-        ${o.shipped ? '<gr-stamp class="gr-stamp" seed="2433" tilt="-6">SHIPPED</gr-stamp>' : ''}
+        ${o.shipped ? '<p-stamp ink class="gr-stamp" seed="2433" tilt="-6">SHIPPED</p-stamp>' : ''}
         ${o.pts ? `<p-sticker class="gr-plus" seed="2434">+${o.pts} for everyone</p-sticker>` : ''}
       </p-sheet>
       ${prop}
@@ -705,7 +589,6 @@ ROUNDS.race = {
     }, 1000);
 
     // The rules, with the race cut out of sight behind them.
-    grDefine();
     const root = api.show(grScene(target, CAP / 1000), {
       after: grWrapRules,
       skip: (scene) => [scene.querySelector('.gr-news'), scene.querySelector('.gr-later')],
