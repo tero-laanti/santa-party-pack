@@ -217,22 +217,25 @@ function cnReveal(root, d) {
     const nw = g.note.offsetWidth;
     const nh = g.note.offsetHeight;
     const base = columns(piles);
-    // what the note takes from the room of the piles under it: itself, and air above and under
-    // it, so it lies at least 30 px under the dolls' feet
+    // What the note takes from the room of the piles under it: itself, and air above and under
+    // it, so it lies at least 30 px under the dolls' feet. A pile less than 20 px beside it
+    // counts as under it, so no pile stands close enough to touch it.
     const take = nh + 28;
+    const span = (a) => ({ a: a - 20, b: a + nw + 20, h: take });
     let at = Kit.spot(nw, {
       lo: g.rl,
       hi: g.rl + g.rw,
       floor: (a, b) => {
         if (over.some((k) => k.a < b + 40 && k.b > a - 40)) return null;   // the bullseye's sticker is there, or too near
-        if (columns(lay(over.concat({ a, b, h: take }))) > base) return null;   // a pile under it would stand as more columns
+        const o = span(a);
+        if (columns(lay(over.concat(o))) > base) return null;   // a pile under it would stand as more columns
         // just over the tokens under it, as the piles stand with the note there
-        const tops = items.filter((it) => reach(it.x, a, b)).map((it) => g.row0 - it.lift - g.hatUp - 12);
+        const tops = items.filter((it) => reach(it.x, o.a, o.b)).map((it) => g.row0 - it.lift - g.hatUp - 12);
         return Math.min(g.B - g.RH - 16, ...tops);
       },
     });
     if (at) {
-      piles = lay(over.concat({ a: at.left, b: at.left + nw, h: take }));
+      piles = lay(over.concat(span(at.left)));
       at = { left: at.left, top: at.bottom - nh };
     }
     if (!at) {
