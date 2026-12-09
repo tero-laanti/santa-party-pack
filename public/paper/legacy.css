@@ -1,0 +1,184 @@
+/* Paperitonttu legacy sheet: the old look, laid flat on the night table.
+
+   A round that is not converted yet still draws itself with the old class names
+   of theme.css and rounds/<id>.css. This sheet restyles those names, so such a
+   round sits in the paper look as flat paper: the paper colours, the two paper
+   fonts, square corners, and no hard shadows, string lights or snowfall.
+   It changes no size and no position, and no state loses its mark, so every
+   round plays as it did.
+
+   Load it last: theme.css and rounds/*.css, then paper/tokens.css, then this
+   file. tokens.css has to come after theme.css, because both name --night,
+   --snow and --ink, and the paper look needs its own to win.
+
+   How it works:
+   1. The old colour and font names get paper values. Most of the old sheets
+      change with that alone. --shadow turns clear, and every hard shadow that
+      was drawn with it is gone.
+   2. The table is the night tile, without lights, hills or snowfall.
+   3. The shared pieces of theme.css are cut square and laid flat.
+   4. Each round sheet has a block of its own at the end. Delete a round's
+      block when the round is converted, and delete this file with theme.css
+      when the last one is (plan, phase 5).
+
+   A round's own pictures stay as they are drawn: the presents, the candle
+   flames, the sleigh, the garland. Only its boxes change.
+
+   This file only takes corners and shadows away. That is why it says
+   border-radius: 0 and box-shadow: none, and never any other value of the two. */
+
+/* ---------- 1. the old names, with paper values ---------- */
+/* The heading face is about 1.6 times as wide as the old one, and old headings keep
+   their sizes. So old headings use this copy of the face, drawn at 62 %: a heading
+   takes the room it took. A browser that does not know size-adjust shows it larger. */
+@font-face {
+  font-family: 'Paper Cut Legacy';
+  font-weight: 900;
+  font-display: block;
+  size-adjust: 62%;
+  src: local('Superclarendon Black'), local('Superclarendon-Black'),
+       local('Superclarendon Bold'), local('Superclarendon-Bold'),
+       url('fonts/besley/Besley-wght.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Paper Cut Legacy Shipped';
+  font-weight: 900;
+  font-display: block;
+  size-adjust: 62%;
+  src: url('fonts/besley/Besley-wght.ttf') format('truetype');
+}
+:root {
+  --night-2: var(--wall);        /* wells and number badges: darker than the table */
+  --pine: var(--spruce);
+  --pine-2: var(--spruce);
+  --snow-2: var(--pale-soft);    /* the quieter words on the table */
+  --ink-2: var(--ink-soft);
+  --red: var(--lingon);
+  --red-2: var(--stamp);
+  --green: var(--spruce);
+  --green-2: var(--spruce);
+  --gold: var(--straw);
+  --gold-2: var(--straw-dark);
+  --ice: var(--hat-12);
+  --shadow: transparent;
+  --font-ui: var(--font-text);
+  --font-display: 'Paper Cut Legacy', Rockwell, Georgia, serif;
+}
+html.fallback { --font-display: 'Paper Cut Legacy Shipped', Rockwell, Georgia, serif; }
+/* On the old pages, what was snow is birch: the cards, as paper sheets are, and the words on the
+   table, as painted words are. The name is only changed inside the old pages, because the paper
+   pieces need the real snow for their trims. */
+#stage, body.phone { --snow: var(--birch); }
+
+/* ---------- 2. the table ---------- */
+body.tv { background: var(--wall); }
+/* The frame of the paper look hands its table picture down as --table-image. Without the frame, the tile itself. */
+#stage, body.phone, .sheet, .veil { background-color: var(--night); background-image: var(--table-image, url('tiles/night.webp')); }
+#stage { background-size: 1024px 1024px; }
+body.phone, .sheet, .veil { background-size: 512px 512px; }
+.secret { background: rgba(var(--dark-rgb), 0.86); }
+.lights, .hill, .snowfall { display: none; }
+.phone .bar, .hostbar { background: none; border: 0; }
+
+/* ---------- 3. the shared pieces of theme.css ---------- */
+/* cut square */
+.card, .btn, .bauble::before, .chip, .chip.about, .dot.wool, .tray button,
+.phone .result, .phone .field, .phone .easel, .phone .error.over, .phone .option .num,
+#who .one, #who .waiting, .status, #timer, #timer > i, .tally .t, .answer .num, .answer .votes,
+.board .line .change, .join-strip, .join-strip canvas, .tv-tag, .host-note, .elf small .host-tag,
+.break-card, .break-card .missions, .host-break .tick, .phone .break .standing,
+.pick, .pick .tick, .banner, .banner .plus, .llm-chip { border-radius: 0; }
+/* laid flat */
+.btn, .btn:active, .btn.green, .btn.green:active, .btn.paper, .btn.paper:active, .bauble,
+.phone .result.win, .phone .result.loss, .phone .easel, .phone .option.picked,
+#who .one, #who .one.done, .status, .answer .votes, .answer.win .votes, .join-strip, .tv-tag,
+.host-note, .break-card, .phone .break .standing, .pick.on, .banner { box-shadow: none; }
+
+/* headings are cut from birch */
+.tv-title { color: var(--birch); }
+/* the button to go on with is straw, as the big key of a paper screen is: spruce is too dark on the table */
+.btn.green, .hostbar .chip.go { background: var(--straw); color: var(--ink); }
+/* the points on a rules card are straw stickers */
+.llm-chip { background: var(--straw); }
+.card.rules .llm-chip b { color: var(--ink); }
+/* an answer that is picked turns to straw, where it had a gold ring */
+.phone .option.picked { background: var(--straw); }
+/* a result on a phone: straw for a win, lingon for a loss, as the paper sheets have it */
+.phone .result.loss { background: var(--lingon); }
+.phone .result.loss .big { color: var(--pale); }
+
+/* who has answered: a birch tag. Who has not: a dim one */
+#who .one { background: var(--dim); color: var(--pale-soft); }
+#who .one.done { background: var(--birch); color: var(--ink); }
+/* the timer is a straw strip that gets shorter */
+#timer { background: var(--dim); }
+#timer > i { background: var(--straw); }
+/* points since the last scoreboard: a straw sticker, and red only for a loss */
+.board .line .change { background: var(--straw); color: var(--ink); }
+.board .line .change.down { background: var(--lingon); color: var(--snow); }
+
+/* ---------- 4. the rounds, one block each ---------- */
+/* casino.css */
+.cas .cas-mini, .cas-rev .cas-bar, .cas-rev .cas-truth, .cas .cas-pill,
+.phone .cas-tab, .phone .cas-disp, .phone .cas-key, .phone .cas-chip { border-radius: 0; }
+.cas-rev .cas-truth, .cas .cas-pill, .phone .cas-disp, .phone .cas-key.go,
+.phone .cas-barbtn.on, .phone .cas-chip, .phone .cas-chip.on { box-shadow: none; }
+.phone .cas-barbtn.on { background: var(--straw); }
+.phone .cas-key.go { background: var(--straw); color: var(--ink); }
+@keyframes cas-glow { to { box-shadow: none; } }   /* a bar that hits turns into a garland, and that is its mark */
+
+/* census.css */
+.nums .n, .ruler::before { border-radius: 0; }
+.cel { background: rgba(var(--light-rgb), 0.16); }   /* an elf who said no, still easy to count on the table */
+.phone .yn.on { box-shadow: none; }
+@keyframes light-up { to { background: var(--straw); transform: translateY(-6px); } }
+.ruler .pin.best .bauble { box-shadow: none; outline: 5px solid var(--straw); }   /* the best guess lies on a straw disc */
+
+/* chain.css */
+.chains .n, .chains .v { border-radius: 0; }
+
+/* derby.css */
+.derby-run, .derby-chips span, .derby-bar, .derby-dark .derby-badge { border-radius: 0; }
+.derby-run, .derby-chips span, .phone .derby-m-pick.on { box-shadow: none; }
+.phone .derby-m-pick.on { background: var(--straw); }
+@keyframes derby-lit { to { background: var(--straw); transform: scale(1.04); } }
+
+/* lem.css */
+.llm-msg, .llm-reply, .llm-via, .llm-out .tok, .llm-cursor, .llm-stamp, .llm-row,
+.llm-who .llm-plus, .phone .quote { border-radius: 0; }
+
+/* memory.css */
+.mem-frame, .mem-pic, .mem-blocks, .mem-row, .mem-cells i { border-radius: 0; }
+
+/* merge.css */
+.merge-tag, .merge-mark, .merge-stamp, .merge-chip,
+.phone .merge-ph-peek, .phone .merge-ph-res, .phone .merge-ph-tile { border-radius: 0; }
+.merge-body, .merge-lid, .phone .merge-ph-peek, .phone .merge-ph-res.merge-ph-up,
+.phone .merge-ph-res.merge-ph-down { box-shadow: none; }
+.merge-icon { text-shadow: none; }
+/* the present someone got alone lies on straw, and the one pushed off the sleigh on lingon */
+.merge-win .merge-body { box-shadow: none; outline: 5px solid var(--straw); }
+.merge-push .merge-body { box-shadow: none; outline: 5px solid var(--lingon); }
+@keyframes merge-demo-glow { 0%, 38%, 96%, 100% { outline: 5px solid transparent; } 48%, 90% { outline: 5px solid var(--straw); } }
+.phone .merge-ph-res.merge-ph-down { background: var(--lingon); }
+.phone .merge-ph-res.merge-ph-down b { color: var(--pale); }
+
+/* race.css */
+.badge, .present, .terminal { border-radius: 0; }
+.commit, .commit.ready, .commit.ready:active, .commit.done, .commit.conflict, .present { box-shadow: none; }
+.present span { text-shadow: none; }
+
+/* rooftop.css */
+.rt .rt-pile, .rt .rt-dev, .rt .rt-got .rt-badge, .rt .rt-chip, .phone .rtp-news, .phone .rtp-tag { border-radius: 0; }
+.rt .rt-pile, .rt.rt-eve .rt-pile, .rt .rt-or, .rt .rt-got .rt-badge,
+.phone .rtp-pick.picked, .phone .rtp-jump.picked, .phone .rtp-jump, .phone .rtp-jump:active { box-shadow: none; }
+.rt.rt-eve .rt-mid .tv-title { text-shadow: none; }
+.phone .rtp-pick.picked { background: var(--straw); }
+
+/* stopwatch.css */
+.pad, .pad .wick, .candles .candle::before, .timeline .axis, .timeline .mark { border-radius: 0; }
+.pad, .pad .wick, .candles .candle::before { box-shadow: none; }
+
+/* sweater.css */
+.rack .by, .rack .votes { border-radius: 0; }
+.rack .votes { box-shadow: none; }

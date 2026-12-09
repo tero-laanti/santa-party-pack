@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Santa's Party Pack paper parts</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="paper/tokens.css">
+<link rel="stylesheet" href="paper/paper.css">
+<style>
+/* The style guide of the paper look. With no board in the address it is a guide: every board in a
+   frame, and the switches. With ?board=scoreboard it is that board alone, at its real size, which is
+   what a screenshot or a speed test opens. The game does not load this page. */
+html, body { margin: 0; height: 100%; background: var(--wall); }
+svg.defs { position: absolute; width: 0; height: 0; }
+html.board.tv body { overflow: hidden; }
+html.board.phone body { display: flex; justify-content: center; overflow: hidden; }
+html.board.phone .p-table { width: 100%; height: 100%; height: 100dvh; max-width: 430px; overflow-x: hidden; overflow-y: auto; }
+
+/* ---------- the guide ---------- */
+/* paper-lint: page. The guide's own captions are read at a desk, not from a sofa. */
+html.guide body { height: auto; }
+.p-table.guide { --g-edge: clamp(12px, 2.5vw, 48px); min-height: 100vh; padding: 30px var(--g-edge) 90px; box-sizing: border-box; background-size: 1024px 1024px; font: 700 22px/1.4 var(--font-text); }
+.g-title { font-size: min(64px, 13vw); }
+.g-lead { max-width: 47em; margin: 4px 0 24px; }
+.g-switches { display: grid; grid-template-columns: max-content 1fr; gap: 14px 22px; align-items: center; margin-bottom: 46px; }
+.g-what { color: var(--pale-soft); }
+.g-opts { display: flex; flex-wrap: wrap; gap: 14px; }
+.g-opts a { color: inherit; text-decoration: none; }
+.g-opts p-sheet { padding: 7px 14px; font-size: 20px; line-height: 1.2; white-space: nowrap; }
+.g-board { margin: 0 0 56px; }
+.g-board h2 { margin: 0 0 2px; font: inherit; font-size: 30px; }
+.g-board h2 a, .g-play { color: var(--pale); text-decoration: underline; text-decoration-color: var(--straw); text-underline-offset: 5px; }
+.g-board p { margin: 0 0 12px; max-width: 54em; color: var(--pale-soft); }
+.g-play { margin: 0 0 0 22px; padding: 0; border: 0; background: none; font: inherit; font-size: 22px; cursor: pointer; }
+.g-tv { position: relative; width: min(100%, 1440px); aspect-ratio: 16 / 9; overflow: hidden; }
+.g-tv iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; }
+.g-phones { display: flex; flex-wrap: wrap; gap: 44px; align-items: flex-start; }
+.g-phones figure { margin: 0; }
+.g-phones figcaption { margin-bottom: 8px; color: var(--pale-soft); }
+.g-phones iframe { display: block; border: 0; max-width: 100vw; }
+/* a window as narrow as a phone: each switch goes under its name, a long one may break, and the phone boards reach both edges */
+@media (max-width: 760px) {
+  .g-switches { grid-template-columns: 1fr; gap: 8px; }
+  .g-what { margin-top: 8px; }
+  .g-opts { gap: 10px; }
+  .g-opts p-sheet { white-space: normal; }
+  .g-phones { margin: 0 calc(-1 * var(--g-edge)); gap: 30px; }
+  .g-phones figcaption { padding-left: var(--g-edge); }
+}
+
+/* paper-lint: tv. From here on, the boards of the TV. */
+/* ---------- board: sheets and words ---------- */
+.s-q, .an-question { position: absolute; left: 50px; top: 138px; width: 1816px; height: 118px; display: flex; align-items: center; padding: 0 46px; font-size: var(--tv-question); line-height: 1; letter-spacing: 0.01em; white-space: nowrap; }
+.s-q .q, .an-question .q { flex: 1 1 auto; }
+.s-q p-stamp, .an-question p-stamp { flex: none; margin-right: 24px; }
+.s-timer { position: absolute; left: 64px; top: 298px; }
+.s-secs { position: absolute; right: var(--tv-edge-x); top: 285px; font-size: var(--tv-seconds); line-height: 1.15; }
+.s-papers { position: absolute; left: 64px; top: 376px; display: flex; gap: 34px; }
+.s-papers p-sheet { width: 330px; height: 112px; display: grid; place-items: center; font-size: var(--tv-name); line-height: 1; }
+.s-note { position: absolute; left: 64px; top: 536px; width: 590px; height: 200px; padding: 22px 30px 0; font-size: 40px; line-height: 50px; }
+.s-note p { margin: 0; }
+.s-fold { position: absolute; left: 716px; top: 540px; width: 470px; height: 150px; padding: 14px 24px 0; font-size: 40px; line-height: 1.15; }
+.s-slip { position: absolute; left: 716px; top: 716px; width: 470px; height: 76px; display: grid; place-items: center; font-size: var(--tv-label); line-height: 1; }
+.s-sheets .late-slip { top: 530px; bottom: auto; }
+.s-num { position: absolute; left: 70px; top: 748px; line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }   /* a line box no taller than the numeral, which has no tail to make room for */
+.s-round { position: absolute; left: 350px; top: 852px; }
+.s-marks { position: absolute; left: 1010px; top: 830px; width: 850px; display: flex; flex-wrap: wrap; gap: 24px 30px; align-items: center; }
+.s-marks p-sheet { height: 88px; padding: 0 34px; display: grid; place-items: center; }
+
+/* ---------- board: hats and names ---------- */
+.pl-tokens, .h-tokens, .an-who.tokens { position: absolute; left: 87px; gap: 46px; }
+.pl-tokens { top: 232px; }
+.pl-names { position: absolute; left: 110px; right: 134px; top: 338px; flex-wrap: wrap; gap: 6px 26px; }
+.pl-board { position: absolute; left: 64px; top: 584px; }
+.pl-board .sb-ranks { top: 0; }
+.pl-board > p-cord { position: absolute; left: 106px; top: 0; gap: 20px; }
+.pl-large { position: absolute; left: 1030px; top: 586px; }
+.pl-elves { position: absolute; left: 1030px; top: 800px; display: flex; align-items: flex-end; }
+.pl-elves p-elf { width: 130px; }
+.pl-elves p-chain { width: 440px; margin-left: 40px; }
+
+/* ---------- board: sixteen hats ---------- */
+.h-row { position: absolute; left: 64px; }
+.h-name { font-size: var(--tv-label); line-height: 1.15; }
+.h-hats { display: flex; gap: 34px; margin: 22px 0 0 14px; }
+.h-hats p-hat { --hat: 1.7; flex: none; }
+.h-tokens { top: 920px; }
+
+/* ---------- board: shapes ---------- */
+.sh-grid { position: absolute; left: 60px; top: 36px; width: 1800px; display: grid; grid-template-columns: repeat(9, 200px); grid-auto-rows: 168px; }
+.sh-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.sh-cell p-shape { flex: none; }
+.sh-cell .p-paint { margin-top: 6px; font-size: var(--tv-label); line-height: 1.15; white-space: nowrap; }
+
+/* ---------- board: scoreboard ---------- */
+.sb-col { position: absolute; top: 0; width: 860px; height: 1080px; }
+.sb-col-0 { left: 64px; }
+.sb-col-1 { left: 1000px; }
+.sb-this { position: absolute; left: calc(64px + var(--tv-tag-w)); width: 200px; top: 150px; text-align: center; font-size: var(--tv-label); line-height: 1.15; color: var(--pale-soft); }
+.sb-ranks { position: absolute; left: 0; top: 204px; width: 88px; }
+.sb-rank { height: var(--tv-tag-h); margin-bottom: 20px; display: flex; align-items: center; justify-content: flex-end; font-size: var(--tv-rank); line-height: 1; white-space: nowrap; box-sizing: border-box; }
+.sb-col > p-cord { position: absolute; left: 106px; top: 204px; gap: 20px; }
+/* eight players or fewer: one cord of taller tags in the middle, and a tall slip beside it for joining late */
+.sb-one .sb-col-0 { left: calc((1920px - 222px - var(--tv-tag-large-w)) / 2); }
+.sb-one .sb-ranks, .sb-one .sb-col > p-cord { top: 178px; }
+.sb-one .sb-col > p-cord { gap: 10px; }
+.sb-one .sb-rank { height: var(--tv-tag-large-h); margin-bottom: 10px; }
+.sb-one .sb-this { top: 146px; left: calc(64px + var(--tv-tag-large-w)); }
+.late-slip { position: absolute; right: 64px; bottom: 60px; width: 590px; height: 247px; font-size: var(--tv-label); line-height: 1; white-space: nowrap; }
+.late-slip p-qr { position: absolute; left: 22px; top: 22px; }
+.late-slip > div, .late-slip > p-word { position: absolute; left: 252px; }
+.late-how { top: 34px; }
+.late-url { top: 82px; }
+.late-lbl { top: 138px; color: var(--ink-soft); }
+.late-slip > p-word { top: 168px; font-size: 62px; --gap: 0.1em; }
+.late-slip.tall { width: 352px; height: 486px; }
+.late-slip.tall p-qr { left: 74px; top: 28px; }
+.late-slip.tall > div, .late-slip.tall > p-word { left: 30px; }
+.late-slip.tall .late-how { top: 256px; }
+.late-slip.tall .late-url { top: 302px; }
+.late-slip.tall .late-lbl { top: 358px; }
+.late-slip.tall > p-word { top: 388px; }
+
+/* ---------- board: while phones answer ---------- */
+.an-timer { position: absolute; left: 64px; top: 300px; }
+.an-seconds { position: absolute; right: var(--tv-edge-x); top: 289px; font-size: var(--tv-seconds); line-height: 1.15; }
+.an-do { position: absolute; left: var(--tv-edge-x); top: 394px; font-size: var(--tv-seconds); line-height: 1.15; }
+.an-chain { position: absolute; left: 96px; top: 500px; }
+.an-in { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; flex-direction: column; gap: 18px; }
+.an-count { margin-left: var(--tv-edge-x); font-size: var(--tv-note); line-height: 1.15; }
+.an-who.tags { margin: 0 134px 0 110px; flex-wrap: wrap; gap: 6px 26px; }
+.an-who.tags.tight { gap: 6px 12px; margin: 0 124px 0 104px; }
+.an-who.tags.tighter { --tv-name-small: var(--tv-label); }
+.an-in.tokens { bottom: 117px; gap: 105px; }
+.an-who.tokens { position: static; margin-left: 87px; }
+
+/* ---------- board: lobby ---------- */
+.lb-count { position: absolute; right: var(--tv-edge-x); top: 28px; font-size: var(--tv-address); line-height: 1.15; }
+.lb-host { position: absolute; right: var(--tv-edge-x); top: 92px; font-size: var(--tv-name-small); line-height: 1.15; color: var(--pale-soft); }
+.lb-join { position: absolute; left: 64px; top: 140px; }
+.lb-join p-qr { position: absolute; }
+.lb-how, .lb-url, .lb-lbl, .lb-fi { position: absolute; white-space: nowrap; line-height: 1; }
+.lb-how { top: 56px; font-size: 48px; }
+.lb-url { top: 128px; font-size: var(--tv-address); }
+.lb-lbl { top: 214px; font-size: 38px; color: var(--ink-soft); }
+.lb-code { position: absolute; top: 254px; font-size: var(--tv-code); --gap: 0.075em; }
+.lb-fi { bottom: 43px; font-size: var(--tv-label); color: var(--ink-soft); }
+.lb-note { position: absolute; left: 1200px; top: 196px; width: 640px; height: 322px; padding: 34px 30px 0; font-size: 40px; line-height: 50px; }
+.lb-note p { margin: 0 0 40px; }
+.lb-slip { position: absolute; left: 1508px; top: 468px; width: 360px; height: 72px; display: grid; place-items: center; }
+.lb-slip p-stamp { font-size: var(--tv-label); }
+.lb-chain { position: absolute; }
+.lb-rows { position: absolute; left: 0; width: 1920px; }
+.lb-rows p-cord { position: absolute; left: 0; width: 1920px; height: 62px; }
+.lb-rows p-tag.small { position: absolute; top: 0; height: 62px; }
+.lb.few .lb-rows p-cord, .lb.few .lb-rows p-tag.small { height: var(--tv-tag-small-h); }
+
+/* ---------- board: moves ---------- */
+.m-grid { position: absolute; left: 64px; top: 150px; width: 1792px; display: grid; grid-template-columns: repeat(4, 448px); grid-auto-rows: 296px; }
+.m-cell { position: relative; cursor: pointer; }
+.m-cell.wide { grid-column: span 2; }
+.m-cell > .p-paint { position: absolute; left: 0; top: 0; font-size: var(--tv-label); line-height: 1.15; white-space: nowrap; }
+.m-stage { position: absolute; left: 0; top: 56px; right: 20px; bottom: 16px; display: flex; align-items: center; justify-content: flex-start; }
+.m-piece { width: 300px; height: 120px; display: grid; place-items: center; font-size: var(--tv-name-small); line-height: 1; }
+.m-sheet { width: 400px; height: 130px; display: grid; place-items: center; }
+.m-note { width: 380px; height: 170px; padding: 18px 22px 0; font-size: var(--tv-label); line-height: 1.25; }
+.m-stage p-token { margin: 60px 0 0 60px; }
+.m-stage p-cord { gap: 20px; margin: 8px 0 0 44px; }
+.m-tear { position: relative; width: 170px; height: 170px; margin-left: 110px; }
+.m-tear p-shape { position: absolute; left: 0; top: 0; }
+.m-elves { display: flex; margin-top: 26px; }
+.m-elves p-elf { width: 92px; }
+.m-stage p-chain { width: 416px; margin-top: 26px; }
+.m-stage p-timer { width: 400px; }
+.m-stage p-tag { margin-left: 44px; }
+
+/* paper-lint: phone. From here on, the two phone boards. */
+/* ---------- board: a phone screen. One column, one decision. ---------- */
+.ph {
+  position: relative; inset: auto; min-height: 100%;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+  padding: 0 var(--margin) max(calc(14px * var(--u)), env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  -webkit-user-select: none; user-select: none;
+}
+/* who you are, how you are doing, and the folded note with your mission */
+.ph-head { flex: none; display: flex; align-items: flex-end; gap: 9px; height: calc(var(--ph-header) * var(--u)); padding: 0 0 calc(9px * var(--u)) 1px; box-sizing: border-box; }
+.ph-me-hat { flex: none; --hat: calc(0.86 * var(--u)); margin-bottom: calc(2px * var(--u)); }
+.ph-me { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(27px * var(--u)); line-height: 1.15; padding-bottom: calc(6px * var(--u)); }
+.ph-score { flex: none; margin-right: 5px; text-align: right; line-height: 1.1; white-space: nowrap; }
+.ph-score b { display: block; font-size: calc(27px * var(--u)); }
+.ph-score small { display: block; font-size: var(--ph-floor); color: var(--pale-soft); }
+p-key.ph-mission { width: 70px; min-width: 0; height: var(--ph-second-h); padding: 0 4px 6px 0; font-size: var(--ph-floor); }
+.ph-meta { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(44px * var(--u)); padding: 0 2px; font-size: max(var(--ph-floor), calc(18px * var(--u))); }
+.ph-question { flex: none; padding: calc(17px * var(--u)) 18px calc(19px * var(--u)); font-size: var(--question); line-height: 1.38; margin: 0 -2px; }
+.ph-question p-stamp { float: right; font-size: var(--ph-floor); margin: calc(-4px * var(--u)) -4px 0 6px; }   /* clear paper above and beside the stamp */
+.ph-mine { flex: none; display: flex; align-items: center; justify-content: space-between; }
+.ph-slip { width: calc(196px * var(--u)); height: calc(62px * var(--u)); padding: 0 13px; display: flex; flex-direction: column; justify-content: space-around; font-size: var(--ph-floor); line-height: 1; white-space: nowrap; }
+.ph-prompt { flex: none; margin: 0; padding: 0 2px; font-size: var(--prompt); line-height: 1.25; text-wrap: balance; }
+.ph-dolls { flex: none; display: flex; flex-direction: column; align-items: center; gap: calc(26px * var(--u)); padding: calc(18px * var(--u)) 5px 0; }
+.ph-dolls p-chain { width: min(100%, calc(var(--n) * 44px)); }
+.ph-guess { flex: none; position: relative; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 12px; height: calc(104px * var(--u)); }
+.ph-number { position: absolute; left: 0; right: 0; top: calc(-18px * var(--u)); text-align: center; pointer-events: none; }
+.ph-number p-word { font-size: calc(104px * var(--u)); line-height: 1; --gap: 0.015em; }
+.ph-of { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: max(var(--ph-floor), calc(19px * var(--u))); line-height: 1; pointer-events: none; }
+@media (max-height: 660px) {
+  html.board .ph-head { height: 66px; }
+  html.board .ph-dolls { gap: 18px; }
+  html.board .ph { gap: 4px; }
+}
+/* the second phone board: every phone piece, top to bottom */
+.pp { justify-content: space-between; gap: 4px; }
+.pp-result { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: calc(52px * var(--u)); padding: 0 16px; font-size: var(--prompt); line-height: 1.2; }
+.pp-row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pp-tags { flex: none; gap: 12px; padding-left: 20px; }
+.pp p { flex: none; margin: 0; }
+.pp-q { font-size: var(--question); line-height: 1.3; }
+.pp-p { font-size: var(--prompt); line-height: 1.25; }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <!-- How a colour looks without one kind of cone: Machado, Oliveira and Fernandes (2009), severity 1.0, applied to linear RGB -->
+  <filter id="cvd-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+  <filter id="cvd-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+  <filter id="cvd-tritan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+</svg>
+<main id="table" class="p-table"></main>
+<script src="vendor/qrcode.js"></script>
+<script src="paper/paper.js"></script>
+<script src="paper/shapes.js"></script>
+<script src="paper/parts.js"></script>
+<script src="paper/motion.js"></script>
+<script src="paper/fake-players.js"></script>
+<script>
+'use strict';
+const Q = Paper.QUERY;
+const table = document.getElementById('table');
+const boardName = Q.get('board');
+const count = [8, 12, 16].includes(Number(Q.get('players'))) ? Number(Q.get('players')) : 16;
+const esc = Parts.esc, dg = Parts.digits;
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+
+/* ---------- the switches ---------- */
+const KEEP = ['flat', 'fallback', 'grain', 'cvd', 'hats', 'motion', 'beat', 'count', 'loss', 'players', 'who'];
+// This page's address with some switches changed. null takes a switch away.
+function address(changes = {}) {
+  const q = new URLSearchParams();
+  for (const k of KEEP) if (Q.has(k)) q.set(k, Q.get(k));
+  for (const [k, v] of Object.entries(changes)) { if (v === null) q.delete(k); else q.set(k, v); }
+  const s = q.toString().replace(/=(?=&|$)/g, '');
+  return s ? `?${s}` : location.pathname;
+}
+/* ?cvd shows the page as someone sees it who has no green cones. ?cvd=protan is no red cones and
+   ?cvd=tritan is no blue cones. A board inside the guide is already seen through the guide's filter. */
+const SIGHTS = ['deutan', 'protan', 'tritan'];
+const sight = Q.has('cvd') ? (SIGHTS.includes(Q.get('cvd')) ? Q.get('cvd') : 'deutan') : '';
+if (sight && window === window.top) document.documentElement.style.filter = `url(#cvd-${sight})`;
+
+/* ---------- what the boards say ---------- */
+const JOIN = 'http://192.168.1.23:3030/?room=KLMN', HOST = '192.168.1.23:3030', ROOM = 'KLMN';
+const QUESTION = 'Have you ever said "it works on my machine"?';
+const HAT_NAMES = { 'sixteen-striped': 'Sixteen colours, striped from the ninth hat on', sixteen: 'Sixteen colours and no stripes', 'eight-striped': 'Eight colours, striped from the ninth hat on' };
+const head = (title, line, himmeli = '') => `<p-word class="p-title" seed="41">${title}</p-word>
+  <div class="p-corner">${himmeli}<div class="p-paint">${line}</div></div>`;
+const lateSlip = (tall) => `<p-sheet class="late-slip${tall ? ' tall' : ''}" seed="130" lift="2.4"><p-qr text="${JOIN}" module="${Paper.num('--qr-module-small', 7)}"></p-qr><div class="late-how">Join on your phone</div><div class="late-url">${HOST}</div><div class="late-lbl">Room code</div><p-word paper="lingon" seed="72">${ROOM}</p-word></p-sheet>`;
+const scoreTag = (r, o = {}) => `<p-tag${o.large ? ' class="large"' : ''} player="${r.p.pid}" seed="${8200 + r.p.n * 23}"${o.first ? ' paper="straw"' : ''} data-total="${r.total}" data-final="${r.final}">`
+  + `<span class="name" data-fit="40">${esc(r.p.name)}</span><b class="total">${dg(r.total)}</b>`
+  + (r.plus ? `<span class="plus"${o.before ? ' style="visibility:hidden"' : ''}><p-sticker${r.plus < 0 ? ' tone="loss"' : ''} seed="${8600 + r.p.n}">${Parts.signed(r.plus)}</p-sticker></span>` : '')
+  + '</p-tag>';
+const OUT = [4, 8, 10, 12, 14];   // who has not answered yet, by place in the joining order
+
+/* ---------- TV boards ---------- */
+function sheets() {
+  return `<div class="p-scene s-sheets" style="--candle-x:30%;--candle-y:38%">
+  ${head('Sheets and words', 'Round 4 of 10', '<p-himmeli units="10" done="4" seed="1"></p-himmeli>')}
+  <p-sheet class="s-q" torn tilt="-0.32" seed="301"><span class="q">${QUESTION}</span><p-stamp tilt="-5.5" seed="88">ANONYMOUS</p-stamp></p-sheet>
+  <p-timer class="s-timer" seconds="30" left="18" seed="520" tilt="0.1"></p-timer>
+  <div class="s-secs p-paint">18 s</div>
+  <div class="s-papers">
+    <p-sheet seed="11" tilt="-0.8">Birch</p-sheet>
+    <p-sheet paper="straw" seed="12" tilt="0.6">Straw</p-sheet>
+    <p-sheet paper="lingon" seed="13" tilt="-0.4">Lingonberry</p-sheet>
+    <p-sheet paper="spruce" seed="14" tilt="0.9">Spruce</p-sheet>
+    <p-sheet paper="snow" seed="15" tilt="-0.5">Snow</p-sheet>
+  </div>
+  <p-sheet class="s-note" paper="spruce" tilt="1.4" seed="2203"><p>A spruce note says what the room does next. A scene has one at most.</p></p-sheet>
+  <p-sheet class="s-fold" fold="0.5" tilt="-1" seed="60">A note, folded once</p-sheet>
+  <p-sheet class="s-slip" dull tilt="0.8" seed="61">A slip that is done with</p-sheet>
+  ${lateSlip()}
+  <p-word class="s-num" paper="straw" size="372" seed="78">7</p-word>
+  <p-word class="s-round" size="150" seed="77">Census</p-word>
+  <div class="s-marks"><p-sticker seed="8601">${Parts.signed(100)}</p-sticker><p-sticker seed="8602">${Parts.signed(1250)}</p-sticker><p-sticker tone="loss" seed="8603">${Parts.signed(-40)}</p-sticker><p-sheet seed="62" tilt="-1.2"><p-stamp tilt="-3" seed="90">DOUBLE POINTS</p-stamp></p-sheet></div>
+</div>`;
+}
+
+function players() {
+  const list = FakePlayers.playing, out = new Set(OUT.filter((i) => i < count).map((i) => list[i].pid)), away = list[count - 3].pid;
+  const rows = FakePlayers.board('after', count).slice(0, 3);
+  return `<div class="p-scene pl" style="--candle-x:28%;--candle-y:36%">
+  ${head('Hats and names', `${count} players`)}
+  <p-cord class="pl-tokens" seed="900">${list.map((p) => `<p-token player="${p.pid}" seed="${9100 + p.n * 13}"${out.has(p.pid) ? '' : ' on'}${p.pid === away ? ' away' : ''}></p-token>`).join('')}</p-cord>
+  <p-cord class="pl-names" seed="901" loose>${list.map((p) => `<p-tag class="small" player="${p.pid}" seed="${9200 + p.n * 13}" dimmable${out.has(p.pid) ? ' off' : ''}><span class="name">${esc(p.name)}</span></p-tag>`).join('')}</p-cord>
+  <div class="pl-board">
+    <div class="sb-ranks p-paint">${rows.map((r) => `<div class="sb-rank">${r.rank}</div>`).join('')}</div>
+    <p-cord dir="column" seed="8100">${rows.map((r, i) => scoreTag(r, { first: i === 0 })).join('')}</p-cord>
+  </div>
+  <p-tag class="large pl-large" player="3" seed="8269"><span class="name" data-fit="40">${esc(list[2].name)}</span><b class="total">${dg(1290)}</b></p-tag>
+  <div class="pl-elves"><p-elf player="4" seed="3"></p-elf><p-elf turned player="5" seed="4"></p-elf><p-elf bits="010010" hat seed="5"></p-elf><p-chain count="5" hats="3" seed="1"></p-chain></div>
+</div>`;
+}
+
+function hats() {
+  const row = (set, i) => `<div class="h-row" style="top:${150 + i * 250}px"><div class="h-name p-paint">${HAT_NAMES[set]}${set === Paper.hats ? '. This is the set in use.' : '.'}</div>
+    <div class="h-hats">${Array.from({ length: 16 }, (_, n) => { const h = Paper.hatFor(n, set); return `<p-hat colour="${h.colour}"${h.striped ? ' striped' : ''}${n % 3 === 1 ? ' shape="bobble"' : ''}${n % 4 === 2 ? ' brim' : ''} seed="${700 + n * 7}"></p-hat>`; }).join('')}</div></div>`;
+  return `<div class="p-scene hh" style="--candle-x:30%;--candle-y:40%">
+  ${head('Sixteen hats', 'A hat is how you find yourself')}
+  ${Paper.HAT_SETS.map(row).join('')}
+  <p-cord class="h-tokens" seed="900">${FakePlayers.playing.map((p) => `<p-token player="${p.pid}" seed="${9100 + p.n * 13}" on></p-token>`).join('')}</p-cord>
+</div>`;
+}
+
+function shapes() {
+  const seen = new Set(), cells = [];
+  for (const [, names] of Shapes.GROUPS) for (const name of names) {
+    const sh = Shapes.get(name);
+    if (seen.has(sh)) continue;
+    seen.add(sh);
+    cells.push(`<div class="sh-cell"><p-shape name="${name}" size="${Math.round(Math.min(150, 112 * sh.w / sh.h))}" seed="${6000 + cells.length * 7}" aria-label="${name}"></p-shape><div class="p-paint">${name}</div></div>`);
+  }
+  return `<div class="p-scene sh" style="--candle-x:32%;--candle-y:40%"><div class="sh-grid">${cells.join('')}</div></div>`;
+}
+
+/* The slip for joining late lies beside one cord, or under the second cord while that has five tags
+   or fewer. With 14 or 15 players there is no room for it, and with 16 the room is full.
+   stage 'after' is the board as it stands. stage 'before' is the old order with the old totals,
+   and what the round added waits out of sight on each tag, ready for the beat. */
+function scoreboard(stage = 'after') {
+  const before = stage === 'before', rows = FakePlayers.board(stage, count), one = count <= 8;
+  const cols = one ? [rows] : [rows.slice(0, 8), rows.slice(8)];
+  return `<div class="p-scene sb${one ? ' sb-one' : ''}" style="--candle-x:29%;--candle-y:37%">
+  ${head('Scores so far', 'After round 5 of 10', '<p-himmeli units="10" done="5" seed="1"></p-himmeli>')}
+  ${one ? lateSlip(true) : count <= 13 ? lateSlip() : ''}
+  ${cols.map((col, ci) => `<div class="sb-col sb-col-${ci}">
+    <div class="sb-this p-paint">this round</div>
+    <div class="sb-ranks p-paint">${col.map((r) => `<div class="sb-rank">${r.rank}</div>`).join('')}</div>
+    <p-cord dir="column" seed="${8100 + ci * 31}">${col.map((r, i) => scoreTag(r, { first: ci === 0 && i === 0, large: one, before })).join('')}</p-cord>
+  </div>`).join('\n  ')}
+</div>`;
+}
+/* The scoreboard beat: the old order, the stickers, the count, the slide, the new order. */
+async function playBeat(o = {}) {
+  const shown = await Parts.show(table, scoreboard('before'), { measure: true });
+  const after = FakePlayers.board('after', count), ranks = [...shown.scene.querySelectorAll('.sb-rank')];
+  const byPid = new Map([...shown.scene.querySelectorAll('p-cord > p-tag')].map((t) => [t.getAttribute('player'), t]));
+  const from = performance.now();
+  const beat = await Motion.beat(shown.scene, { order: after.map((r) => byPid.get(r.p.pid)), after: () => after.forEach((r, i) => { if (ranks[i]) ranks[i].textContent = r.rank; }), ...o });
+  return { ...beat, from, cut: Math.round(shown.cut), glass: shown.glass === null ? null : Math.round(shown.glass) };
+}
+
+function answering() {
+  const who = Q.get('who') === 'tags' ? 'tags' : 'tokens', list = FakePlayers.playing;
+  const out = new Set(OUT.filter((i) => i < count).map((i) => list[i].pid)), n = list.length - out.size;
+  const row = who === 'tokens'
+    ? list.map((p) => `<p-token player="${p.pid}" seed="${9100 + p.n * 13}"${out.has(p.pid) ? '' : ' on'}></p-token>`).join('')
+    : list.map((p) => `<p-tag class="small" player="${p.pid}" seed="${9200 + p.n * 13}" dimmable${out.has(p.pid) ? ' off' : ''}><span class="name">${esc(p.name)}</span></p-tag>`).join('');
+  return `<div class="p-scene an" style="--candle-x:22%;--candle-y:44%">
+  ${head("Santa's Census", 'Question 4 of 5', '<p-himmeli style="width:230px" units="5" done="4" seed="1"></p-himmeli>')}
+  <p-sheet class="an-question" torn tilt="-0.32" seed="301"><span class="q">${QUESTION}</span><p-stamp tilt="-5.5" seed="88">ANONYMOUS</p-stamp></p-sheet>
+  <p-timer class="an-timer" seconds="30" left="18" seed="520" tilt="0.1"></p-timer>
+  <div class="an-seconds p-paint">18 s</div>
+  <div class="an-do p-paint">Answer on your phone, then guess how many of the ${count} of you said yes.</div>
+  <p-chain class="an-chain" count="${count}" seed="0" tilt="0.25" style="width:${count * 108}px"></p-chain>
+  <div class="an-in ${who}">
+    <div class="an-count p-paint">${n} of ${count} are in.</div>
+    <p-cord class="an-who ${who}" seed="900"${who === 'tags' ? ' loose' : ''}>${row}</p-cord>
+  </div>
+</div>`;
+}
+// Sixteen long names must stay on three lengths of twine. If they do not, the gaps go first, then the size.
+function fitWho(scene) {
+  const cord = scene.querySelector('.an-who.tags');
+  if (!cord) return [];
+  const lines = () => new Set([...cord.children].map((c) => c.offsetTop)).size;
+  if (lines() > 3) cord.classList.add('tight');
+  if (lines() > 3) cord.classList.add('tighter');
+  return lines() > 3 ? [`${lines()} lines of name tags, and there is room for three`] : [];
+}
+/* The answers still out arrive one by one: the face brightens, the hat goes on, the count goes up,
+   and the timer loses a notch. */
+async function answersArrive() {
+  const { scene } = await Parts.show(table, answering(), { after: fitWho, measure: true });
+  const from = performance.now();
+  const waiting = [...scene.querySelectorAll('.an-who > p-tag[off], .an-who > p-token:not([on])')];
+  const said = scene.querySelector('.an-count'), timer = scene.querySelector('p-timer'), secs = scene.querySelector('.an-seconds');
+  let n = count - waiting.length, left = Number(timer.getAttribute('left'));
+  for (const el of waiting) {
+    await Motion.steps(6);
+    if (el.localName === 'p-tag') { el.removeAttribute('off'); Motion.hop(el._hat); } else {
+      el.setAttribute('on', '');
+      await Parts.painted();   // the hat is cut again for where it now stands: one small piece
+      Motion.land(el._hat);
+    }
+    said.textContent = `${++n} of ${count} are in.`;
+    timer.setAttribute('left', String(--left));
+    secs.textContent = `${left} s`;
+  }
+  await Motion.steps(8);
+  return { arrived: waiting.length, from };
+}
+
+function lobby() {
+  const list = FakePlayers.playing, few = count <= 12, nRows = few ? 2 : 3, pitch = few ? 76 : 72;
+  // the join sheet is as big as its code needs: 15 px modules make the plan's sheet, 16 px a taller one
+  const m = Paper.num('--qr-module', 15), quiet = Paper.num('--qr-quiet', 36), side = (Paper.qrRows(JOIN) || []).length * m;
+  const sheetH = side + 2 * quiet, textX = quiet + side + 48, down = sheetH - 507;
+  const elf = few ? 130 : 108, chainW = count * elf, chainX = few ? (1920 - chainW) / 2 : 96;
+  const rows = Array.from({ length: nRows }, () => []);
+  list.forEach((p, i) => rows[i % nRows].push(`<p-tag class="small" player="${p.pid}" seed="${6200 + p.n * 17}" data-i="${i}" style="top:${(Paper.RNG(6100 + i * 13).sym(2.5)).toFixed(1)}px"><span class="name">${esc(p.name)}</span></p-tag>`));
+  return `<div class="p-scene lb${few ? ' few' : ''}" style="--candle-x:33%;--candle-y:40%">
+  <p-word class="p-title" seed="41">Santa's Party Pack</p-word>
+  <div class="lb-count p-paint">${count} in the room.</div>
+  <div class="lb-host p-paint">${esc(list[0].name)} starts the game.</div>
+  <p-sheet class="lb-join" seed="120" lift="3" tilt="0" style="width:1040px;height:${sheetH}px">
+    <p-qr text="${JOIN}" style="left:${quiet}px;top:${quiet}px"></p-qr>
+    <div class="lb-how" style="left:${textX}px">Join on your phone</div>
+    <div class="lb-url" style="left:${textX}px">${HOST}</div>
+    <div class="lb-lbl" style="left:${textX}px">Room code</div>
+    <p-word class="lb-code" paper="lingon" seed="71" lift="1.7" style="left:${textX - 2}px">${ROOM}</p-word>
+    <div class="lb-fi" style="left:${textX}px">Onko täällä kilttejä lapsia?</div>
+  </p-sheet>
+  <p-sheet class="lb-note" paper="spruce" tilt="1.4" seed="2203"><p>Answer six questions on your phone to cut out your elf.</p><p>Pirkko-Liisa and Päivi cut out the same elf. 50 points each.</p></p-sheet>
+  <p-sheet class="lb-slip" tilt="-1.8" seed="610"><p-stamp tilt="1.4" seed="90">HASH COLLISION</p-stamp></p-sheet>
+  <p-chain class="lb-chain" players="${list.map((p) => p.pid).join(' ')}" seed="0" tilt="0.15" style="left:${chainX}px;top:${(few ? 700 : 688) + down}px;width:${chainW}px"></p-chain>
+  <div class="lb-rows" style="top:${(few ? 888 : 846) + down}px">${rows.map((r, ri) => `<p-cord loose seed="${6500 + ri * 19}" style="top:${ri * pitch}px">${r.join('')}</p-cord>`).join('')}</div>
+</div>`;
+}
+/* Each name tag goes under its own elf, as near as the other names on its twine allow. */
+function placeLobby(scene) {
+  const chain = scene.querySelector('.lb-chain'), k = chain.offsetWidth / (Paper.CW * count), x0 = chain.offsetLeft;
+  const lo = 110, hi = 1920 - 150, misfits = [];
+  const rows = [...scene.querySelectorAll('.lb-rows > p-cord')].map((cord) => ({ cord, tags: [...cord.querySelectorAll(':scope > p-tag')] }));
+  const measure = () => rows.forEach((row) => { row.items = row.tags.map((t) => ({ t, w: t.offsetWidth, want: x0 + (Paper.CW / 2 + Number(t.dataset.i) * Paper.CW) * k })); });
+  measure();
+  // a row that cannot hold its names at 40 px gets smaller letters, down to the 34 px floor
+  let shrunk = false;
+  for (const row of rows) {
+    const need = row.items.reduce((a, it) => a + it.w, 0) + (row.items.length - 1) * 10;
+    if (need > hi - lo) { const size = Math.max(34, Math.floor(40 * (hi - lo) / need)); row.cord.style.setProperty('--tv-name-small', size + 'px'); shrunk = true; if (need * size / 40 > hi - lo + 4) misfits.push(`a row of lobby names needs ${Math.round(need * size / 40)} px and has ${hi - lo}`); }
+  }
+  if (shrunk) measure();
+  for (const row of rows) {
+    const it = row.items, total = it.reduce((a, b) => a + b.w, 0), gap = Math.max(8, Math.min(30, (hi - lo - total) / Math.max(1, it.length - 1)));
+    let x = lo;
+    for (const r of it) { r.x = Math.max(x, r.want - r.w / 2); x = r.x + r.w + gap; }
+    let edge = hi;
+    for (let i = it.length - 1; i >= 0; i--) { const r = it[i]; if (r.x + r.w > edge) r.x = edge - r.w; edge = r.x - gap; }
+    for (const r of it) r.t.style.left = `${r.x.toFixed(1)}px`;
+  }
+  return misfits;
+}
+
+/* One of each move. A click on a cell plays its move. */
+const MOVES = [
+  { id: 'drop', label: 'A piece drops in', html: () => '<p-sheet class="m-piece" seed="21" tilt="-1.2">Five steps down</p-sheet>', run: (s) => Motion.drop(s.firstElementChild) },
+  { id: 'land', label: 'A hat lands', html: () => '<p-token player="4" seed="9152"></p-token>', run: async (s) => { const t = s.firstElementChild; await Motion.steps(4); t.setAttribute('on', ''); await Parts.painted(); return Motion.land(t._hat); } },
+  { id: 'stamp', label: 'A stamp hits', html: () => '<p-sheet class="m-sheet" seed="23" tilt="0.6"><p-stamp tilt="-5" seed="88">ANONYMOUS</p-stamp></p-sheet>', run: (s) => Motion.stamp(s.querySelector('p-stamp'), 3) },
+  { id: 'slide', label: 'A tag slides', html: () => '<p-cord dir="column" seed="31"><p-tag class="small" player="1" seed="71"><span class="name">Aino</span></p-tag><p-tag class="small" player="16" seed="72"><span class="name">Olli</span></p-tag></p-cord>',
+    run: async (s) => { const cord = s.firstElementChild; await Motion.steps(3); return Motion.reorder([...cord.querySelectorAll('p-tag')], () => cord.append(cord.querySelector('p-tag'))); } },
+  { id: 'tear', label: 'A present tears in two', html: () => '<div class="m-tear"><p-shape name="gift" half="left" size="170" seed="5" tilt="0"></p-shape><p-shape name="gift" half="right" size="170" seed="5" tilt="0"></p-shape></div>', run: async (s) => { await Motion.steps(3); return Motion.tear(...s.querySelectorAll('p-shape')); } },
+  { id: 'unfold', label: 'A note unfolds', html: () => '<p-sheet class="m-note" paper="spruce" seed="44" tilt="1">Your mission stays between you and the elf.</p-sheet>', run: (s) => Motion.unfold(s.firstElementChild, 3) },
+  { id: 'elf', label: 'An elf unfolds', html: () => '<div class="m-elves"><p-elf player="1" seed="3"></p-elf><p-elf turned player="2" seed="4"></p-elf><p-elf player="3" seed="5"></p-elf><p-elf turned player="4" seed="6"></p-elf></div>', run: (s) => Motion.elf(s.querySelector('p-elf:last-child'), 3) },
+  { id: 'census', label: 'Hats are counted', html: () => '<p-chain count="8" hats="0" seed="1"></p-chain>', run: (s) => Motion.census(s.firstElementChild, 6) },
+  { id: 'timer', label: 'A notch a second', html: () => '<p-timer seconds="8" left="8" seed="520"></p-timer>', run: async (s) => { const t = Motion.timer(s.firstElementChild, { seconds: 8 }); await Motion.wait(4400); t.stop(); } },
+  { id: 'count', wide: true, label: 'A total counts up', html: () => `<p-tag player="2" paper="straw" seed="8246" data-total="1240" data-final="1480"><span class="name">Anna-Kaisa M</span><b class="total">${dg(1240)}</b><span class="plus"><p-sticker seed="8602">${Parts.signed(240)}</p-sticker></span></p-tag>`,
+    run: async (s) => { const tag = s.firstElementChild; await Motion.stick(tag.querySelector('p-sticker'), 3); return Motion.count(tag.querySelector('.total'), 1240, 1480); } },
+  { id: 'lift', label: 'A piece is held up', html: () => '<p-sheet class="m-piece" paper="straw" seed="27" tilt="1.5">Up, then down</p-sheet>', run: async (s) => { const el = s.firstElementChild; await Motion.steps(3); await Motion.lift(el); await Motion.steps(6); return Motion.settle(el); } },
+];
+function moves() {
+  return `<div class="p-scene mv" style="--candle-x:30%;--candle-y:40%">
+  ${head('Moves', `Shown at ${Motion.label}`)}
+  <div class="m-grid">${MOVES.map((m) => `<div class="m-cell${m.wide ? ' wide' : ''}" data-move="${m.id}"><div class="p-paint">${m.label}</div><div class="m-stage">${m.html()}</div></div>`).join('')}</div>
+</div>`;
+}
+async function playMove(id) {
+  const m = MOVES.find((x) => x.id === id), stage = table.querySelector(`.m-cell[data-move="${id}"] .m-stage`);
+  if (!m || !stage || stage.dataset.busy) return null;
+  stage.dataset.busy = '1';
+  stage.innerHTML = m.html();
+  await Parts.painted();
+  await frame();
+  try { await m.run(stage); } finally { delete stage.dataset.busy; }
+  return { move: id };
+}
+// The table is swept, the board drops back in, and then every move plays in turn.
+async function playMoves() {
+  await Motion.sweep(table.querySelector('.p-scene'));
+  await Motion.steps(4);
+  const began = performance.now();
+  const dropped = await Motion.change(table, moves());   // the table is empty while the new board is laid out
+  for (const m of MOVES) await playMove(m.id);
+  return { moves: MOVES.length, dropped: dropped.pieces, laid: [began, began + dropped.laid], cut: Math.round(dropped.cut), sceneMs: Math.round(dropped.laid) };
+}
+
+/* ---------- phone boards ---------- */
+const phoneHead = (me, mine) => `<header class="ph-head">
+    <p-hat class="ph-me-hat" player="${me.pid}" tilt="-5" seed="5745"></p-hat>
+    <div class="ph-me p-paint" data-fit="16">${esc(me.name)}</div>
+    <div class="ph-score p-paint"><b>${dg(mine.total)}</b><small>${mine.rank} of ${count}</small></div>
+    <p-key second class="ph-mission" fold="0.74" tilt="1.6" seed="40">Mission</p-key>
+  </header>`;
+function phoneCensus() {
+  const me = FakePlayers.playing[2], mine = FakePlayers.board('after', count).find((r) => r.p === me), guess = Math.round(count * 0.7);
+  const half = count > 8 ? count / 2 : count, chains = count > 8 ? [[half, Math.min(half, guess), 1, 0.2], [half, Math.max(0, guess - half), 41, -0.2]] : [[half, guess, 1, 0.2]];
+  return `<div class="p-scene ph" style="--candle-x:46%;--candle-y:39%" data-guess="${guess}">
+  ${phoneHead(me, mine)}
+  <div class="ph-meta p-paint"><span>Question 4 of 5</span><p-timer badge seed="50">18 s</p-timer></div>
+  <p-sheet class="ph-question" torn tilt="-0.5" seed="301"><p-stamp tilt="-5.5" seed="88">ANONYMOUS</p-stamp>${QUESTION}</p-sheet>
+  <div class="ph-mine">
+    <p-sheet class="ph-slip" fold="0.5" dull tilt="0.5" seed="60" lift="1.1"><span>Your answer is in.</span><span class="soft">Nobody sees it.</span></p-sheet>
+    <p-key second tilt="-1.2" seed="63">Change answer</p-key>
+  </div>
+  <p class="ph-prompt p-paint">How many of the ${count} of you said yes?</p>
+  <div class="ph-dolls" style="--n:${half}">${chains.map(([n, on, seed, tilt]) => `<p-chain count="${n}" hats="${on}" seed="${seed}" tilt="${tilt}"></p-chain>`).join('')}</div>
+  <div class="ph-guess">
+    <p-key tilt="1.1" seed="71" lift="1.7" aria-label="One fewer" data-step="-1"><i class="p-minus"></i></p-key>
+    <div class="ph-number"><p-word paper="straw" seed="907">${guess}</p-word></div>
+    <div class="ph-of p-paint">of ${count}</div>
+    <p-key tilt="-0.9" seed="73" lift="1.7" aria-label="One more" data-step="1"><i class="p-plus"></i></p-key>
+  </div>
+  <p-key main class="ph-send" tilt="-0.4" seed="80" lift="2">Send guess</p-key>
+</div>`;
+}
+/* The guess changes: the number is cut again and one hat goes on or comes off. */
+function setGuess(scene, n) {
+  const old = Number(scene.dataset.guess), next = Math.max(0, Math.min(count, n));
+  if (next === old) return Promise.resolve(false);
+  scene.dataset.guess = String(next);
+  const chains = [...scene.querySelectorAll('.ph-dolls p-chain')], half = chains.length > 1 ? count / 2 : count;
+  chains[0].setAttribute('hats', String(Math.min(half, next)));
+  if (chains[1]) chains[1].setAttribute('hats', String(Math.max(0, next - half)));
+  scene.querySelector('.ph-number p-word').text = next;
+  const hat = next > old ? chains[next > half ? 1 : 0].hat((next - 1) % half) : null;
+  return Parts.painted().then(() => { if (hat) Motion.drop(hat, 0, { steps: 3, height: 5, turn: 9, cue: 'land' }); return true; });
+}
+function wirePhone(scene) {
+  for (const key of scene.querySelectorAll('p-key[data-step]')) key.addEventListener('click', () => setGuess(scene, Number(scene.dataset.guess) + Number(key.dataset.step)));
+  // the ten figures are traced from the font while nothing else is going on, so no tap has to wait for one
+  const word = scene.querySelector('.ph-number p-word');
+  let i = 0;
+  const next = () => { if (!word.isConnected || i > 9) return; word.pretrace(String(i++)); setTimeout(next, 30); };
+  Parts.painted().then(() => setTimeout(next, 200));
+}
+/* Six taps on the keys and one on the button, 5 steps apart. */
+async function taps() {
+  const scene = table.querySelector('.ph'), [minus, plus] = scene.querySelectorAll('p-key[data-step]');
+  for (const key of [plus, plus, plus, minus, minus, plus]) {
+    Motion.press(key);
+    await setGuess(scene, Number(scene.dataset.guess) + Number(key.dataset.step));
+    await Motion.steps(5);
+  }
+  Motion.press(scene.querySelector('.ph-send'));
+  await Motion.steps(6);
+  return { taps: 7 };
+}
+
+function phoneParts() {
+  const me = FakePlayers.playing[1], mine = FakePlayers.board('after', count).find((r) => r.p === me);
+  return `<div class="p-scene ph pp" style="--candle-x:46%;--candle-y:30%">
+  ${phoneHead(me, mine)}
+  <p-tag class="pp-won" player="${me.pid}" tilt="-0.5" seed="21"><span class="name">${esc(me.name)}</span><p-sticker seed="8">${Parts.signed(100)}</p-sticker></p-tag>
+  <p class="pp-p p-paint">11 of 16 said yes. You guessed 11.</p>
+  <p-sheet class="pp-result" dull tilt="0.5" seed="22"><span>No points this time.</span></p-sheet>
+  <p class="pp-q p-paint">A question is this big.</p>
+  <p class="pp-p p-paint">A prompt is this big.</p>
+  <p class="p-paint soft">No word is smaller than these.</p>
+  <p-cord class="pp-tags" seed="31"><p-tag player="3" seed="73"><span class="name">Wilhelmiina Mäki</span></p-tag><p-tag player="4" seed="74" dimmable off><span class="name">Tero</span></p-tag></p-cord>
+  <div class="pp-row"><p-key tilt="1.1" seed="71" aria-label="One fewer"><i class="p-minus"></i></p-key><p-timer badge seed="50">18 s</p-timer><p-sticker tone="loss" seed="9">${Parts.signed(-40)}</p-sticker><p-key tilt="-0.9" seed="73" aria-label="One more"><i class="p-plus"></i></p-key></div>
+  <div class="pp-row"><p-key second tilt="-1.2" seed="63">Change answer</p-key><p-key second disabled tilt="0.8" seed="64">Sent</p-key></div>
+  <p-key main tilt="-0.4" seed="80" lift="2">Send guess</p-key>
+</div>`;
+}
+
+/* ---------- the boards ---------- */
+const BOARDS = {
+  sheets: { kind: 'tv', name: 'Sheets and words', about: 'The five papers and snow, a torn strip, notes and slips, cut letters at three sizes, stickers, stamps, the timer strip, the himmeli and the slip for joining late.', build: sheets },
+  players: { kind: 'tv', name: 'Hats and names', about: 'Every player as a token and as a name tag. Scoreboard tags on a cord, the large tag, and elves alone and in a chain.', build: players },
+  hats: { kind: 'tv', name: 'Sixteen hats', about: 'The three hat sets side by side, and the tokens of the set in use. Try this board with the colour blind views.', build: hats },
+  shapes: { kind: 'tv', name: 'Shapes', about: 'Every shape of the library, with the name it is asked for by.', build: shapes },
+  scoreboard: { kind: 'tv', name: 'Scoreboard', about: 'Play shows the whole beat: the old order, the stickers, the count, the slide and the new order.', build: () => scoreboard('after'), play: playBeat },
+  answering: { kind: 'tv', name: 'While phones answer', about: 'Play brings in the answers that are still out, one hat at a time.', build: answering, after: fitWho, play: answersArrive },
+  lobby: { kind: 'tv', name: 'Lobby', about: 'The join sheet lies square so the code scans. Every name sits under its own elf.', build: lobby, after: placeLobby },
+  moves: { kind: 'tv', name: 'Moves', about: 'One of each move. Play sweeps the table, drops the board back in and runs them in turn. A click on a move plays that one.', build: moves, play: playMoves,
+    wire: () => table.addEventListener('click', (e) => { const cell = e.target.closest('.m-cell'); if (cell) playMove(cell.dataset.move); }) },
+  phone: { kind: 'phone', name: 'A phone screen', about: 'The Census guess asks for one decision and has one big key. Play taps the keys.', build: phoneCensus, wire: wirePhone, play: taps },
+  'phone-parts': { kind: 'phone', name: 'Phone pieces', about: 'The header, a win as a sticker on your own tag, a miss as a plain slip, the sizes of words, tags, the torn slip of points taken away and every kind of key.', build: phoneParts },
+};
+
+/* How long the longest frame was while something ran. A play that begins by laying out a scene says when
+   that scene was on the glass (from), and the frames are counted from there: a scene change has a limit
+   of its own. A play that lays out a scene on the way says from when to when (laid). The frames of that
+   time are told apart as sceneFrame, because nothing moves while a scene is laid out. */
+async function timed(run) {
+  const gaps = [];
+  let last = performance.now(), on = true;
+  const tick = (t) => { gaps.push([last, t - last]); last = t; if (on) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  const out = await run();
+  await frame();
+  on = false;
+  const laying = ([began, d]) => !!out.laid && began < out.laid[1] && began + d > out.laid[0];
+  const moves = gaps.filter((g) => g[0] >= (out.from || 0) && !laying(g)).map(([, d]) => d);
+  const worst = (list) => Math.round(Math.max(0, ...list) * 10) / 10;
+  return { ...out, from: undefined, laid: undefined, ...(out.laid ? { sceneFrame: worst(gaps.filter(laying).map(([, d]) => d)) } : {}),
+    frames: moves.length, over50: moves.filter((d) => d > 50).length, over33: moves.filter((d) => d > 34).length, worstFrame: worst(moves) };
+}
+
+async function showBoard(b) {
+  document.documentElement.classList.add('board', b.kind);
+  document.title = `${b.name}, paper parts`;
+  table.className = `p-table ${b.kind}`;
+  table.insertAdjacentHTML('beforeend', '<div class="p-candle"></div>');
+  if (b.kind === 'tv') Parts.fitStage(table);
+  const t0 = performance.now();
+  await Parts.start({ kind: b.kind, table });
+  const started = Math.round(performance.now() - t0), firstAt = performance.now();
+  const first = await Parts.show(table, b.build(), { measure: true, after: b.after });
+  if (b.wire) b.wire(first.scene);
+  const report = (s) => ({ cut: Math.round(s.cut), glass: s.glass === null ? null : Math.round(s.glass), pieces: s.pieces, misfits: s.misfits });
+  // what a test script reads, and what the guide's Play link calls
+  window.GUIDE = {
+    board: boardName, players: count, started, first: report(first),
+    loaded: Math.round(firstAt + (first.glass === null ? first.shown : first.glass)),   // from the start of the page load to the first scene on the glass
+    again: async () => { const s = await Parts.show(table, b.build(), { measure: true, after: b.after }); if (b.wire) b.wire(s.scene); return report(s); },
+    play: b.play ? (o) => timed(() => b.play(o)) : null,
+    census: () => Parts.census(table), failed: () => Parts.stats.failed,
+  };
+  if (b.play) addEventListener('keydown', (e) => { if (e.key === ' ' && !e.target.closest('p-key')) { e.preventDefault(); b.play(); } });
+  document.documentElement.dataset.ready = '1';
+}
+
+/* ---------- the guide ---------- */
+async function showGuide() {
+  document.documentElement.classList.add('guide');
+  table.className = 'p-table guide';
+  table.dataset.fitMin = '16';   // for tools/fit-check.js: the guide's own captions are read at a desk, so their floor is the phone's. A board opened alone is judged as the screen it is.
+  const opt = (label, on, href) => `<a href="${href}"${on ? ' aria-current="true"' : ''}><p-sheet cut="5"${on ? ' paper="straw"' : ''} seed="${Paper.hash(label)}">${label}</p-sheet></a>`;
+  const hat = Paper.hats, mode = Motion.mode;
+  const switches = [
+    ['Paper', [opt('With grain', !Q.has('flat'), address({ flat: null })), opt('Flat', Q.has('flat'), address({ flat: '' }))]],
+    ['Fonts', [opt('Of this device', !Q.has('fallback'), address({ fallback: null })), opt('The shipped ones', Q.has('fallback'), address({ fallback: '' }))]],
+    ['Seen with', [opt('Usual sight', !sight, address({ cvd: null })), opt('No green cones', sight === 'deutan', address({ cvd: 'deutan' })), opt('No red cones', sight === 'protan', address({ cvd: 'protan' })), opt('No blue cones', sight === 'tritan', address({ cvd: 'tritan' }))]],
+    ['Hats', Paper.HAT_SETS.map((s) => opt(HAT_NAMES[s], hat === s, address({ hats: s })))],
+    ['Motion', [opt('12 poses, smooth slides', mode === 'mix', address({ motion: 'mix' })), opt('12 poses', mode === 12, address({ motion: '12' })), opt('24 poses', mode === 24, address({ motion: '24' })), opt('Smooth', mode === 0, address({ motion: 'smooth' }))]],
+    ['Points taken away', [opt('A torn slip', Parts.TONES.loss !== 'lingon', address({ loss: null })), opt('A lingonberry slip', Parts.TONES.loss === 'lingon', address({ loss: 'lingon' }))]],
+    ['Players', [8, 12, 16].map((n) => opt(`${n} players`, count === n, address({ players: String(n) })))],
+  ];
+  const tv = (id, b) => `<section class="g-board"><h2><a href="${address({ board: id })}">${b.name}</a>${b.play ? `<button class="g-play" data-play="${id}">Play</button>` : ''}</h2><p>${b.about}</p>
+    <div class="g-tv"><iframe loading="lazy" title="${b.name}" data-board="${id}" src="${address({ board: id })}"></iframe></div></section>`;
+  const phone = (id, b) => `<section class="g-board"><h2><a href="${address({ board: id })}">${b.name}</a>${b.play ? `<button class="g-play" data-play="${id}">Play</button>` : ''}</h2><p>${b.about}</p>
+    <div class="g-phones">${[[360, 640], [390, 844]].map(([w, h]) => `<figure><figcaption>${w} by ${h}</figcaption><iframe loading="lazy" title="${b.name} at ${w} by ${h}" data-board="${id}" width="${w}" height="${h}" src="${address({ board: id })}"></iframe></figure>`).join('')}</div></section>`;
+  table.innerHTML = `<p-word class="g-title" seed="41">Paper parts</p-word>
+  <p class="g-lead p-paint">Every piece of the paper look at its real size, and every move. Each board is a page of its own, so it can be opened alone from its name. The switches change every board at once.</p>
+  <div class="g-switches">${switches.map(([what, opts]) => `<div class="g-what p-paint">${what}</div><div class="g-opts">${opts.join('')}</div>`).join('')}</div>
+  ${Object.entries(BOARDS).map(([id, b]) => (b.kind === 'tv' ? tv(id, b) : phone(id, b))).join('')}`;
+  const fit = () => { for (const box of table.querySelectorAll('.g-tv')) box.firstElementChild.style.transform = `scale(${(box.clientWidth / 1920).toFixed(5)})`; };
+  fit();
+  addEventListener('resize', fit);
+  table.addEventListener('click', (e) => {
+    const b = e.target.closest('.g-play');
+    if (!b) return;
+    for (const f of table.querySelectorAll(`iframe[data-board="${b.dataset.play}"]`)) { const g = f.contentWindow && f.contentWindow.GUIDE; if (g && g.play) g.play(); }
+  });
+  await Parts.start({ kind: 'tv', table });
+  document.documentElement.dataset.ready = '1';
+}
+
+FakePlayers.take(count, boardName === 'lobby' && count > 8 ? 2 : 0);   // in the lobby, as in the sketch, the last two are still answering
+(BOARDS[boardName] ? showBoard(BOARDS[boardName]) : showGuide());
+</script>
+</body>
+</html>

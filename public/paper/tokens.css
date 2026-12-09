@@ -1,0 +1,224 @@
+/* Paperitonttu tokens. Every colour, size and timing of the paper look is named
+   here, and nowhere else (plan, section 7.1, rule 10). paper.js, parts.js and
+   motion.js read these with getComputedStyle, so a change here changes them too.
+
+   The choices the owner has not made yet are the block "Still open" below.
+   Each is one token, and each has a switch in the address for trying it out. */
+
+/* One face per role. The installed font is used where the device has it (Macs
+   and iPhones), and the shipped open-licence file everywhere else. Apple's own
+   font files are never copied: local() only asks the device. */
+@font-face {
+  font-family: 'Paper Text';
+  font-weight: 700;
+  font-display: block;
+  src: local('DIN Alternate Bold'), local('DINAlternate-Bold'),
+       url('fonts/d-din/D-DIN-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Paper Cut';
+  font-weight: 900;
+  font-display: block;
+  src: local('Superclarendon Black'), local('Superclarendon-Black'),
+       local('Superclarendon Bold'), local('Superclarendon-Bold'),
+       url('fonts/besley/Besley-wght.ttf') format('truetype');
+}
+/* The same two roles from the shipped files only. ?fallback switches to these,
+   so a layout can be checked on a Mac with the fonts everyone else will see. */
+@font-face {
+  font-family: 'Paper Text Shipped';
+  font-weight: 700;
+  font-display: block;
+  src: url('fonts/d-din/D-DIN-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Paper Cut Shipped';
+  font-weight: 900;
+  font-display: block;
+  src: url('fonts/besley/Besley-wght.ttf') format('truetype');
+}
+
+:root {
+  /* ---------- Still open: one token each ---------- */
+  /* Hats. sixteen-striped: today's sixteen colours, and players 9 to 16 also wear
+     two pale stripes. sixteen: the same colours, no stripes. eight-striped: the
+     plan's eight colours, plain for players 1 to 8 and striped for 9 to 16.
+     Try with ?hats=sixteen-striped, ?hats=sixteen or ?hats=eight-striped. */
+  --hat-set: sixteen-striped;
+  /* Motion. mix: landings, stamps and drops in 12 poses a second, slides smooth.
+     12 and 24: everything in that many poses a second. smooth: nothing stepped.
+     Try with ?motion=mix, ?motion=12, ?motion=24 or ?motion=smooth. */
+  --motion: mix;
+  /* Paper grain, in percent of the tiles as drawn. 0 is flat colour, 200 is the most.
+     Try with ?grain=60. ?flat is the same as ?grain=0 and loads no tiles. */
+  --grain: 100;
+  /* Scoreboard. together: the stickers land on both cords at once. plan: one
+     cord after the other, as the plan first had it. Try with ?beat=plan. */
+  --score-beat: together;
+  /* Points taken away. birch: a plain slip with a torn end, because the plan gives right
+     and wrong no colours. lingon: a lingonberry slip. Try with ?loss=lingon. */
+  --loss-paper: birch;
+  /* Scoreboard. on: the totals count up after the stickers. off: they change at once.
+     Try with ?count=off. */
+  --score-count: on;
+  /* The join code. One module of the big code and of the small late-join slip.
+     15 px gives a 435 px code from 29 modules. 16 px needs a join sheet 29 px taller. */
+  --qr-module: 15px;
+  --qr-module-small: 7px;
+  --qr-quiet: 36px;
+
+  /* ---------- the five papers, snow for trims, and the two materials ---------- */
+  --night: #1d2a4d;
+  --birch: #f0e5cf;
+  --straw: #dba640;
+  --lingon: #ba3230;
+  --spruce: #2f5d3a;
+  --snow: #fbf8f0;
+  --twine: #b08d55;
+  --twine-dark: #74592f;
+  --twine-light: #e2c892;
+  --twine-twist: rgba(64, 44, 18, 0.5);
+  --twine-hair: rgba(190, 160, 104, 0.55);
+  --straw-dark: #9c6f1e;
+  --straw-light: #ffeeb0;
+
+  /* words: ink on light paper, pale paint on dark paper */
+  --ink: rgba(27, 27, 27, 0.92);
+  --ink-soft: rgba(27, 27, 27, 0.72);
+  --pale: rgba(244, 236, 216, 0.95);
+  --pale-soft: rgba(244, 236, 216, 0.84);
+  --stamp: #aa2224;
+
+  /* light and shade, as red, green, blue. The engine adds how strong. */
+  --shadow-rgb: 10, 12, 34;         /* every shadow on the table */
+  --light-rgb: 255, 250, 236;       /* where an edge or a fold catches the candle */
+  --shade-rgb: 26, 18, 44;          /* where an edge or a fold turns away from it */
+  --candle-rgb: 255, 204, 140;      /* the warm light itself */
+  --dark-rgb: 6, 8, 40;             /* the corners the candle does not reach */
+  /* How the dark falls away. It is centred a little to the right of the candle, it leaves the
+     first part of the way to the far corner clear, and it is this dark at that corner.
+     The numbers are measured from the sketches: a phone is lit almost evenly. */
+  --candle-shift: 15.6%;            /* of the width: 300 px on the TV */
+  --candle-clear: 40%;
+  --candle-dark: 0.21;
+  --ph-candle-shift: 10%;
+  --ph-candle-clear: 54%;
+  --ph-candle-dark: 0.1;
+
+  /* a face that has not answered yet, and the wall around a phone on a laptop */
+  --dim: rgba(40, 48, 90, 0.45);
+  --wall: #0b1020;
+
+  /* ---------- hats ---------- */
+  /* today's sixteen, in the order tv.js hands them out */
+  --hat-1: #c33347;  --hat-2: #1981f9;  --hat-3: #ffc709;  --hat-4: #40ae1f;
+  --hat-5: #ff6c00;  --hat-6: #7b30da;  --hat-7: #ff79c0;  --hat-8: #02b9c1;
+  --hat-9: #905a01;  --hat-10: #8c8c8c; --hat-11: #a3f379; --hat-12: #94cdff;
+  --hat-13: #a62295; --hat-14: #b094f6; --hat-15: #d0af8b; --hat-16: #047c77;
+  /* the plan's eight */
+  --hat8-1: #ba3230; --hat8-2: #26a694; --hat8-3: #f4d454; --hat8-4: #987cde;
+  --hat8-5: #ea8028; --hat8-6: #68b4ea; --hat8-7: #ea8eb4; --hat8-8: #70ae46;
+
+  /* ---------- type ---------- */
+  --font-text: 'Paper Text', 'Arial Narrow', Arial, sans-serif;
+  --font-cut: 'Paper Cut', Rockwell, Georgia, serif;
+  --digit: 0.54em;            /* one figure's cell where scores line up: D-DIN has no same-width figures */
+  --digit-gap: 0.2em;         /* the gap of a thousand, as wide in every browser */
+
+  /* ---------- TV sizes, on the 1920 by 1080 stage ---------- */
+  --tv-w: 1920px;
+  --tv-h: 1080px;
+  --tv-edge-x: 64px;
+  --tv-edge-y: 44px;
+  --tv-foot: 250px;           /* the strip along the bottom where players sit while they answer */
+  --tv-title: 82px;
+  --tv-round: 150px;          /* the name of a round on its title card */
+  --tv-numeral: 372px;        /* one big number */
+  --tv-question: 66px;
+  --tv-name: 50px;            /* names on scoreboard tags */
+  --tv-name-large: 58px;      /* names when eight or fewer play, and on reveals */
+  --tv-name-small: 40px;      /* names on lobby and who-is-in tags, the floor for a name */
+  --tv-total: 52px;
+  --tv-note: 44px;
+  --tv-seconds: 48px;
+  --tv-rank: 42px;
+  --tv-stamp: 42px;           /* the words of a rubber stamp */
+  --tv-sticker: 40px;
+  --tv-label: 34px;           /* the smallest thing meant to be read on the TV */
+  --tv-initial: 38px;
+  --tv-initial-two: 34px;     /* the plan said 33: nothing goes under 34 */
+  --tv-address: 54px;
+  --tv-code: 120px;
+  --tv-tag-w: 620px;
+  --tv-tag-h: 86px;
+  --tv-tag-large-w: 720px;    /* wide enough for a 16-letter name at 58 px and a total in thousands */
+  --tv-tag-large-h: 100px;    /* eight or fewer players: one cord */
+  --tv-tag-small-h: 66px;
+  --tv-token: 66px;
+  --tv-token-gap: 112px;
+  --tv-timer-w: 1500px;       /* the straw strip for 30 seconds */
+  --tv-timer-h: 30px;
+  --tv-join-w: 1040px;
+  --tv-join-h: 507px;
+  --tv-elf: 130px;            /* one elf of the lobby chain, up to 12 players */
+  --tv-elf-small: 108px;      /* 13 to 16 players */
+
+  /* ---------- phone sizes, in CSS px at 390 wide ---------- */
+  --u: 1;                     /* the scale of a phone screen: paper.css turns it down on small phones */
+  --u-small: 0.92;            /* up to 374 wide or 700 tall */
+  --u-smallest: 0.86;         /* up to 660 tall: 360 by 640 fits at this, and not at 0.92 */
+  --ph-margin: 14px;
+  --ph-header: 84px;
+  --ph-body: 17.5px;
+  --ph-floor: 16px;           /* no words on a phone are smaller than this, at any scale */
+  --ph-question: 26px;
+  --ph-prompt: 24px;
+  --ph-button-h: 64px;
+  --ph-button-text: 26px;
+  --ph-second-h: 48px;
+  --ph-key: 72px;
+  --ph-max-pixels: 2;         /* a phone canvas is drawn at no more than this many device pixels */
+  --ph-max-megapixels: 4;     /* all canvases of one phone screen together, not counting the sheets */
+
+  /* ---------- how high a piece lies, and how far off square ---------- */
+  --lift-glued: 1.2;          /* a letter, a brim */
+  --lift-tag: 2;              /* a tag, a sticker */
+  --lift-sheet: 2.8;          /* a sheet, a strip, a note */
+  --lift-air: 8;              /* a piece on its way down */
+  --tilt: 2;                  /* degrees a piece may rest off square */
+  --tilt-sticker: 4;
+  --tilt-stamp: 6;
+
+  /* ---------- motion: stop motion on twos ---------- */
+  --step: 83.333ms;           /* one pose at 12 poses a second */
+  --drop-steps: 5;            /* a piece drops in */
+  --drop-height: 10;          /* from this many units of lift */
+  --drop-turn: 6;             /* and this many degrees off */
+  --drop-gap-steps: 2;        /* between two drops */
+  --scene-max: 1600ms;        /* a scene is never longer in arriving */
+  --land-steps: 3;            /* a hat lands */
+  --stamp-steps: 2;           /* a stamp hits */
+  --jump-steps: 1;            /* and the sheet under it jumps */
+  --slide-steps: 9;           /* a tag slides along its cord: 6 to 9 */
+  --slide-steps-short: 6;
+  --tear-steps: 6;            /* a strip tears in two */
+  --unfold-steps: 4;          /* a note unfolds */
+  --elf-steps: 3;             /* one elf unfolds from the chain */
+  --fall-steps: 3;            /* an offcut of the timer falls */
+  --notch: 1000ms;            /* the timer strip loses one notch */
+  --census-gap: 220ms;        /* Census hats, one after another */
+  --census-slow: 1.6;         /* each of the last three waits this much longer than the one before */
+  --candle-wave: 4200ms;      /* one slow wave of the candle, 3 to 5 s */
+  --candle-depth: 0.02;       /* and how much the light changes */
+  --press: 80ms;              /* a key or a button goes down under a thumb */
+
+  /* the scoreboard beat */
+  --beat-before: 1000ms;      /* the old order holds */
+  --beat-sticker-gap-steps: 2;
+  --beat-count: 600ms;        /* the totals count up */
+  --beat-hold: 4000ms;        /* the new order holds */
+}
+html.fallback {
+  --font-text: 'Paper Text Shipped', 'Arial Narrow', Arial, sans-serif;
+  --font-cut: 'Paper Cut Shipped', Rockwell, Georgia, serif;
+}
