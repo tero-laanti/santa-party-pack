@@ -124,11 +124,19 @@ function scene(root, o = {}) {
   return Promise.all(jobs).then(() => ({ pieces: n, ms }));
 }
 /* A change of scene: a cut to the bare table, and then the new pieces drop in. Nothing fades.
-   html: the markup of the new scene, as Parts.show takes it. Resolves with what Parts.show found. */
+   html: the markup of the new scene, as Parts.show takes it. Resolves with what Parts.show found,
+   and with laid: the ms from the call until the first piece could move.
+   The new scene lies out of sight for two frames before anything moves, so its canvases are on the
+   glass by then. In WebKit the first frame with new canvases is the long one of a scene change, and
+   it would otherwise swallow the first poses of the drop. */
+const oneFrame = () => new Promise((r) => { const t = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(t); r(); }); });   // a page that is not shown gets no frames
 async function change(table, html, o = {}) {
+  const t0 = performance.now();
   const shown = await Parts.show(table, html, { ...o, veil: true });
+  if (!o.measure && !still()) { await oneFrame(); await oneFrame(); }   // with measure, Parts.show has waited already
+  const laid = performance.now() - t0;
   const dropped = await scene(shown.scene, o);
-  return { ...shown, ...dropped };
+  return { ...shown, ...dropped, laid };
 }
 /* The scene is swept off the table in one move, like a hand clearing it from the left. The pieces the
    hand reaches first leave first. The scene is taken off the page when it is gone, unless o.keep. */
