@@ -25,19 +25,20 @@
 - **Unused branches** deleted, including fix/party-night-robustness on GitHub.
 - **Fonts decided.** DIN Alternate Bold and Superclarendon where the TV laptop has them. Otherwise D-DIN Bold and Besley, which ship with the game. Apple's fonts are never copied into the game.
 - **The host's name on the TV** is dropped.
+- **Sound, recorded.** 23 CC0 Freesound files you picked, plus your two Suno tracks: the jingle and the lobby loop. They are levelled, given 2–3 takes where they repeat, and wired into the TV. Listen at `/sound-check.html`. Merged into paperitonttu.
+- **The tonttu.** Seven questions, three answers each, cut 2,187 different tonttus. Hat colour comes from join order, and there are no lobby points. The hoodie has its hood down. Review boards at `/tonttus.html`. Merged into paperitonttu; the game doesn't use it yet.
 
 ## Waiting on you
 
 - **Host settings.** The proposal is [host-settings.md](host-settings.md): how replays run, relaxed timers, your own LEM callers, Census questions, Tonttu words and more. It needs your yes before it's built.
-- **Sound.** Pick from [sound-suggestions.md](sound-suggestions.md). Suno could make the four cues that are hardest to find: the fanfare, the sad sound, the jingle and the lobby kantele loop.
-- **The redrafted lobby questions.** Each answer cuts a part of your tonttu, and one of them now decides the stripes. No points. Waiting for your review.
+- **Sound levels by ear.** Play `/sound-check.html` on the real TV and say what's too loud or too quiet.
+- **Phase 2: start now on Opus, or wait for Fable** (back 13 December at 22:00).
 - **The open Paperitonttu decisions**, as the build reaches them. These are in section 10 of [paperitonttu-plan.md](paperitonttu-plan.md):
   - the new rounds
   - 12 poses a second
   - dropping phone.html
   - an 8 s scoreboard
 - **The eight new round ideas** in [new-game-ideas-2.md](new-game-ideas-2.md).
-- **Merging party-night into main**, and pushing it.
 
 ## Paperitonttu, where it stands on 9 December
 
@@ -55,7 +56,7 @@ The cut-paper look goes on every screen: the TV, phones, the host's sheets, the 
   - The flat-paper sheet for rounds that aren't converted yet (F7).
 - **Phase 1 stopped partway** on 9 December, when the Fable usage limit ran out. It resets on 13 December at 22:00. The last commit on each branch is marked "Unfinished", and neither agent wrote its final report. The next step is to finish and review phase 1, then build phase 2: the TV frame, the phone frame, the elf and the practice page.
 - **Choices still open.** Each is set to the prototypes' recommendation as one setting, until you've tested on the TV and phones:
-  - hats: 16 colours, striped from the ninth player on;
+  - hats: 16 colours by join order; stripes now come from a lobby answer;
   - motion: 12 poses a second, with smooth slides;
   - paper grain: 100 %;
   - the scoreboard: stickers land on both cords at once.
@@ -63,7 +64,6 @@ The cut-paper look goes on every screen: the TV, phones, the host's sheets, the 
 ## Still open from the review
 
 - **Rounds.** These are the per-round changes in the fun table of [review-ux-ui-fun.md](review-ux-ui-fun.md):
-  - five Census questions instead of six
   - Hold the candle revealed from furthest to closest
   - star catches landing live on the TV
   - the Derby question on the TV
