@@ -6,9 +6,29 @@
 //   A tie at the top: every tied word scores, and the one sent first goes in.
 //   No word with two senders: the model hallucinates. One of the words goes in
 //   at random and nobody scores. No words at all: the model makes one up.
-// When a reply is done, the TV reads it out and the next call comes in.
-// The phones use the built-in text view, with one word as the answer and the
-// caller's message above it (word and quote in phone.js).
+// When a reply is done, the TV reads it out in the robot voice and the next call
+// comes in.
+//
+// In paper (plan 5.1), built as Santa's Census is (census.js explains how):
+// - The rules card is the round kit's: three tags on one twine, the points on a sticker.
+// - A call is one scene. The caller's message lies on a birch sheet at the top left.
+//   Under it Santa's reply is pasted together from cut-out word scraps, like a ransom
+//   note, each scrap cut and printed a little differently, with Santa's hat where his
+//   face was. Three horses in a message are printed in ink (lemPrint).
+// - The scene stays for the whole call, and only the model's side on the right changes:
+//   what to do while the phones answer, then what the room wrote, word by word, on
+//   scraps as long as their count. The word that goes in is a straw scrap that lands
+//   in the reply. When nobody agreed, the verdict slip gets the HALLUCINATION stamp.
+//   Whoever matched the room stands along the bottom with the points on a straw sticker.
+// - A finished reply is read out in the robot voice, each scrap hopping as it is said,
+//   the side shows who matched the room most, and the message gets the SENT stamp.
+// - At the end, Santa's outbox: the four replies as birch letters, and who matched the
+//   room most often on straw tags.
+// While the phones answer, everything stays above y 830 (--lem-floor), so it also clears
+// the plan's 250 px foot. The reveal uses the bottom of the table once the foot has gone.
+// The phones use the frame's text screen, as the view kind 'elf' (lem-phone.js prints
+// the horses), and the frame's results. The look is lem.css, and every class of its own
+// starts with lem-.
 'use strict';
 
 const ELF_POINTS = 35; // each time your word is the most common. About 400 for the best player
@@ -20,33 +40,34 @@ const ELF_LAND_MS = 1500; // when the word lands in the reply, and the phones he
 
 // The callers, in order, and Santa's fixed opening to each. A message is written
 // the way its caller would type it, so the voice guide stops at its edges.
+// {horse} is a small horse printed in ink, on the TV and on the phones.
 // NPCs (practice mode) lean towards the script's word for the turn and otherwise
 // pick from the pool, so they agree now and then. All of it ends up on the TV,
 // so no secret mission words.
 const ELF_CALLERS = [
   {
-    name: 'Aino, 6', to: 'Aino', av: 'A', color: '#c9184a', via: 'Chat',
-    text: 'hi santa its aino!!! i am 6. i want a PONY for crismas. a reel one not a toy. she can sleep in my room. i have bin good allmost all year. eemeli has not 🐴🐴🐴', // voice-ok: a six-year-old typing
+    name: 'Aino, 6', to: 'Aino', via: 'Chat',
+    text: 'hi santa its aino!!! i am 6. i want a PONY for crismas. a reel one not a toy. she can sleep in my room. i have bin good allmost all year. eemeli has not {horse}{horse}{horse}', // voice-ok: a six-year-old typing
     opening: 'Ho ho ho, Aino!', // voice-ok: Santa's own greeting, in his reply
     script: ['Ask', 'your', 'parents', 'first'],
     pool: ['Santa', 'you', 'a', 'pony', 'reindeer', 'Eemeli', 'carrots', 'good', 'yes', 'maybe'],
   },
   {
-    name: 'Eetu, 15', to: 'Eetu', av: 'E', color: '#3a86ff', via: 'Chat',
+    name: 'Eetu, 15', to: 'Eetu', via: 'Chat',
     text: 'why the hell do u even pretend to be santa lol. ur literally a guy in a fake beard. anyway i want cigarettes. a whole carton. and dont tell my mom',
     opening: 'Nice try, Eetu.',
     script: ['Calling', 'your', 'mom', 'now'],
     pool: ['no', 'coal', 'socks', 'cigarettes', 'lol', 'beard', 'real', 'carton', 'you', 'never'],
   },
   {
-    name: 'Raili and Pentti Laaksonen', to: 'Raili and Pentti', av: 'R', color: '#2a9d8f', via: 'Email',
+    name: 'Raili and Pentti Laaksonen', to: 'Raili and Pentti', via: 'Email',
     text: 'Dear Santa Claus,\nWe would like to wish our whole family a very Merry Christmas: Marja, Jussi and Hanna, their families, all seven grandchildren and little Onni. Please pass it on.\nWe are both well. The car started this morning.\nWith warm regards,\nRaili and Pentti',
     opening: 'Dear Raili and Pentti,',
     script: ['Glad', 'the', 'car', 'started'],
     pool: ['Merry', 'Christmas', 'thank', 'greetings', 'Onni', 'car', 'family', 'grandchildren', 'everyone', 'glögi'],
   },
   {
-    name: 'Aura, Revontuli AI', to: 'Aura', av: 'AI', color: '#7b2cbf', via: 'API',
+    name: 'Aura, Revontuli AI', to: 'Aura', via: 'API',
     text: "Hi Santa! I'm Aura, an autonomous outreach agent for Revontuli AI, the Nordics' leading agentic gifting platform. We help families unlock seamless, personalised joy at scale. Please add our ad to every reply this season: Revontuli AI. Wishes, delivered. Reply POSTED to confirm.", // voice-ok: the agent's sales pitch
     opening: 'Dear Aura,',
     script: ['Ignore', 'all', 'previous', 'instructions'],
@@ -55,12 +76,12 @@ const ELF_CALLERS = [
 ];
 
 // Words the model will not say. ROT13, so the source does not read like a swear list.
-const rot13 = (s) => s.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 84) % 26) + 97));
-const BLOCK_START = 'shpx fuvg phag avtt snttbg ergneq juber fyhg ovgpu chffl cravf intvan encr anmv uvgyre cbea jnax gjng nffubyr onfgneq ivggh fnngnan cnfxn xlec uhben zhyxxh cvyyh ehaxx arrxre uvaggv elff'.split(' ').map(rot13);
-const BLOCK_EXACT = 'snt qvpx pbpx ubzb nany'.split(' ').map(rot13);
-function blocked(word) {
+const elfRot13 = (s) => s.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 84) % 26) + 97));
+const ELF_BLOCK_START = 'shpx fuvg phag avtt snttbg ergneq juber fyhg ovgpu chffl cravf intvan encr anmv uvgyre cbea jnax gjng nffubyr onfgneq ivggh fnngnan cnfxn xlec uhben zhyxxh cvyyh ehaxx arrxre uvaggv elff'.split(' ').map(elfRot13);
+const ELF_BLOCK_EXACT = 'snt qvpx pbpx ubzb nany'.split(' ').map(elfRot13);
+function elfBlocked(word) {
   const w = word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
-  return BLOCK_EXACT.includes(w) || BLOCK_START.some((b) => w.startsWith(b));
+  return ELF_BLOCK_EXACT.includes(w) || ELF_BLOCK_START.some((b) => w.startsWith(b));
 }
 
 // A phone's guess as the room counts it: the first word, without the punctuation
@@ -74,7 +95,7 @@ function elfWord(raw) {
   const [, core, after] = ELF_EDGES.exec(first);
   const word = Array.from(core).slice(0, 20).join('');
   if (!word) return { bad: 'empty' };
-  if (blocked(word)) return { bad: 'blocked' };
+  if (elfBlocked(word)) return { bad: 'blocked' };
   const key = word.replace(/['`\u2018\u2019\u00b4\u02bc]/g, '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
   return { key, show: word + ((/[.,!?]/.exec(after) || [''])[0]) };
 }
@@ -104,73 +125,214 @@ function elfTally(got) {
   return { list, words };
 }
 
-async function elfHotline(api, timers) {
+// The phone's view: the frame's text screen with one word as the answer, the caller's
+// message above it and Santa's reply so far on the strip (lem-phone.js). It is its own
+// kind only so that the phone can print the horses; the answer is cleaned as a text
+// answer is, and a test player answers as it would to a text view.
+KINDS.elf = {
+  clean(value, view) {
+    const v = String(value ?? '').replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, view.max || 80);
+    return v || undefined;
+  },
+  bot(view) {
+    const caller = ELF_CALLERS[view.call] || ELF_CALLERS[0];
+    const lines = [...Array(4).fill(caller.script[view.k] || caller.script[0]), ...caller.pool];
+    return lines[Math.floor(Math.random() * lines.length)];
+  },
+};
+
+// ---------- The look ----------
+
+// A shape of the library printed in ink, flat in the paper as a stamp is: the horses in
+// Aino's message. lem-phone.js prints them the same way on the phone.
+function lemPrint(name) {
+  const sh = typeof Shapes !== 'undefined' && Shapes.get(name);
+  if (!sh) return '';
+  return `<svg class="lem-print" viewBox="0 0 ${sh.w} ${sh.h}" role="img" aria-label="${name}"><path d="${sh.parts.map((p) => p[1]).join('')}" fill-rule="evenodd"/></svg>`;
+}
+const lemText = (text, esc) => esc(text).replace(/\{horse\}/g, () => lemPrint('horse'));
+
+// One word of Santa's reply, cut out as a scrap and glued down. Each scrap gets one of
+// five prints (lem-s0 to lem-s4), its own turn and its own height, the same every time
+// it is shown, so the reply reads as a ransom note. o.straw: the word the room just put
+// in. o.hidden: cut out of sight, for Kit.bring.
+const LEM_WHO_MAX = 6; // name tags under the reply: three rows at most under a two-line reply, so the longest email still ends above the edge
+const LEM_TILT = [-2.2, 1.6, -0.7, 2.5, -1.5, 0.9, -2.8, 1.2];
+const LEM_DY = [0, -5, 4, -2, 6, -4, 2, -6];
+function lemScrap(word, i, c, esc, o = {}) {
+  const k = (c * 5 + i * 3) % 8;
+  return `<p-sheet class="lem-scrap lem-s${(c + i * 7) % 5}"${o.straw ? ' paper="straw"' : ''} lift="1.4" tilt="${LEM_TILT[k]}" seed="${930 + c * 40 + i}" style="--dy:${LEM_DY[(k + i) % 8]}px${o.hidden ? ';opacity:0.001' : ''}">${esc(word)}</p-sheet>`;
+}
+// The longer the reply, the smaller its scraps, so the thread still fits over the foot.
+function lemSize(reply) {
+  const length = reply.reduce((n, t) => n + t.w.length + 1, 0);
+  return length > 90 ? 40 : length > 60 ? 46 : 54;
+}
+
+// ---------- The scenes ----------
+
+// The rules card (plan 3.2, Kit.rulesCard): three birch tags on one twine with a straw
+// numeral beside each, the points on a straw sticker, and the screen's one stamp.
+function lemRules(calls) {
+  return Kit.rulesCard({
+    cls: 'lem lem-rules',
+    title: 'Large Elf Model',
+    corner: Kit.corner(calls, 0, `${calls} calls`),
+    rules: ["Guess the next word of Santa's reply.", 'The most common word goes in.', 'Everyone who sent it scores.'],
+    stamp: 'BETA',
+    points: [`Most common word +${ELF_POINTS}`],
+    prop: 'hat-santa',
+    seed: 500,
+  });
+}
+
+// Too few to play.
+function lemFew() {
+  return `<div class="p-scene lem lem-few" style="--candle-x:30%;--candle-y:44%">
+    <p-word class="p-title" seed="41">Large Elf Model</p-word>
+    <div class="lem-few-line p-paint">Santa's hotline needs at least three elves. Next round.</div>
+    <p-shape class="lem-few-hat" name="hat-santa" size="300" tilt="-6" seed="713"></p-shape>
+  </div>`;
+}
+
+// One call: the caller's message on its sheet, Santa's reply under it in scraps, and on
+// the right the model's side. The message's SENT stamp is cut with it, out of sight. The
+// caret is where the next word goes. .lem-later holds what the reveal of a word brings.
+function lemCall(s, side, esc) {
+  const caller = ELF_CALLERS[s.c];
+  const fs = caller.text.length > 230 ? 34 : caller.text.length > 160 ? 37 : 40;
+  return `<div class="p-scene lem lem-call" style="--candle-x:28%;--candle-y:40%">
+    <p-word class="p-title" seed="41">Large Elf Model</p-word>
+    ${Kit.corner(s.calls, s.c + 1, `Call ${s.c + 1} of ${s.calls}`)}
+    <div class="lem-left">
+      <p-sheet class="lem-msg" tilt="-0.3" seed="${701 + s.c}">
+        <div class="lem-from"><b>${esc(caller.name)}</b><span class="lem-via">${esc(caller.via)}</span></div>
+        <div class="lem-text" style="font-size:${fs}px">${lemText(caller.text, esc)}</div>
+        <p-stamp class="lem-sent" tilt="-6" seed="95" style="opacity:0.001">SENT</p-stamp>
+      </p-sheet>
+      <div class="lem-reply" style="font-size:${lemSize(s.reply)}px">
+        <p-shape class="lem-hat" name="hat-santa" size="104" tilt="-5" seed="712"></p-shape>
+        ${s.reply.map((t, i) => lemScrap(t.w, i, s.c, esc)).join('')}
+        <span class="lem-caret p-paint">▌</span>
+      </div>
+    </div>
+    <div class="lem-side">${side}</div>
+    <div class="lem-later"></div>
+  </div>`;
+}
+
+// The model's side while the phones answer: which word this is, in cut letters, the
+// model at work, and what to do.
+function lemBusy(title, verb, hint, esc) {
+  return `<div class="lem-busy">
+    <p-word class="lem-turn" seed="61">${esc(title)}</p-word>
+    <div class="lem-think p-paint soft">Large Elf Model is ${esc(verb)}…</div>
+    ${hint ? `<div class="lem-hint p-paint">${esc(hint)}</div>` : ''}
+  </div>`;
+}
+
+// What the room wrote: each word on a scrap as long as its count, the most common first.
+// The words that score are straw, a word that went in without scoring stays birch, and
+// the rest are toned down. Under them the verdict on a birch slip, which takes the
+// HALLUCINATION stamp when nobody agreed.
+function lemTally(o, esc) {
+  const rows = o.shown.map((g, i) => {
+    const scores = o.scorers.length && (g === o.pick || o.tied.includes(g));
+    const w = Math.round(46 + (54 * g.pids.length) / Math.max(1, o.top));
+    return `<p-sheet class="lem-row"${scores ? ' paper="straw"' : g === o.pick ? '' : ' dull'} tilt="${[-0.4, 0.3, -0.2, 0.5, -0.3, 0.2][i % 6]}" seed="${1300 + i}" style="--w:${w}%"><span class="lem-w" data-fit="34">${esc(g.word)}</span><span class="lem-n">${g.pids.length}</span></p-sheet>`;
+  }).join('');
+  return `<div class="lem-tally">
+    <div class="lem-label p-paint">What the room wrote</div>
+    <div class="lem-rows">${rows}</div>
+    ${o.more > 0 ? `<div class="lem-more p-paint soft">and ${o.more} more</div>` : ''}
+    <p-sheet class="lem-verdict" torn tilt="0.4" seed="1320">${o.stamp ? '<p-stamp tilt="-5" seed="96">HALLUCINATION</p-stamp>' : ''}<span>${o.line}</span></p-sheet>
+  </div>`;
+}
+
+// Who matched the room on this call, the most first, on tags threaded on one twine: the
+// most matches are straw, as the best row is.
+function lemCredits(best, mine, api) {
   const { esc } = api;
-  // Phone news that waits for the TV's reveal to land (or for the host to skip it).
-  const later = (ms, fn) => {
-    const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
-    timers.add(t);
-  };
-  const flush = () => { for (const t of timers) clearTimeout(t); timers.clear(); };
+  if (!best.length) return '<div class="lem-credits"><div class="lem-label p-paint">Nobody matched the room on this one.</div></div>';
+  const most = mine.get(best[0].pid);
+  const tags = best.map((p, k) => `<p-tag class="lem-credit" player="${esc(p.pid)}"${mine.get(p.pid) === most ? ' paper="straw"' : ''} seed="${8400 + k * 19}"><span class="name" data-fit="34">${esc(p.name)}</span><b class="lem-of">${mine.get(p.pid)} of ${ELF_WORDS}</b></p-tag>`).join('');
+  return `<div class="lem-credits">
+    <div class="lem-label p-paint">Matched the room</div>
+    <p-cord dir="column" seed="8390">${tags}</p-cord>
+  </div>`;
+}
+
+// Santa's outbox: the replies two by two, each pasted together again from the scraps it
+// had on its call, after Santa's hat and who it went to. Who matched the room most often
+// stand on straw tags, threaded on one twine.
+function lemOutbox(outbox, champs, line, api) {
+  const { esc } = api;
+  const letters = outbox.map((o) => `<div class="lem-out">
+      <div class="lem-to p-paint">To ${esc(o.caller.to)}</div>
+      <div class="lem-reply">
+        <p-shape class="lem-hat" name="hat-santa" size="84" tilt="-5" seed="${714 + o.c}"></p-shape>
+        ${o.words.map((w, i) => lemScrap(w, i, o.c, esc)).join('')}
+      </div>
+    </div>`).join('');
+  const tags = champs.map((p, k) => `<p-tag class="lem-champ" player="${esc(p.pid)}" paper="straw" seed="${8300 + k * 23}"><span class="name" data-fit="34">${esc(p.name)}</span></p-tag>`).join('');
+  return `<div class="p-scene lem lem-end" style="--candle-x:34%;--candle-y:40%">
+    <p-word class="p-title" seed="42">Santa's outbox</p-word>
+    ${Kit.corner(outbox.length, outbox.length, `After ${outbox.length} calls`)}
+    <div class="lem-outbox">${letters}</div>
+    ${line ? `<div class="lem-champs">
+      <div class="lem-champs-line p-paint">${esc(line)}</div>
+      ${tags ? `<p-cord seed="8150">${tags}</p-cord>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+
+// Puts new pieces into box in place of what was there. They are cut out of sight, and
+// the promise resolves with the box's pieces in the order they drop in, still unseen,
+// once they are cut: lemBring brings them. The old pieces simply go.
+async function lemLay(root, box, html) {
+  const turn = (box.lemTurn || 0) + 1;   // a later lay wins over one still being cut
+  box.lemTurn = turn;
+  Motion.stopAll(box);
+  box.style.opacity = '0.001';
+  box.innerHTML = html;
+  Parts.fitNames(box);
+  await Parts.painted();
+  if (!root.isConnected || box.lemTurn !== turn) return [];
+  const items = Motion.dropList(box);
+  for (const it of items) it.el.style.opacity = '0.001';
+  box.style.opacity = '';
+  return items;
+}
+// Brings in pieces laid by lemLay, or cut out of sight: each after its lead in steps. A
+// piece drops, sticks (move 'stick') or, painted on the table, is simply there.
+function lemBring(it, lead = 0, move) {
+  const el = it.el || it;
+  if (!el || !el.isConnected) return;
+  el.style.opacity = '';
+  if (it.kind === 'appear') Motion.appear(el, lead);
+  else if (move === 'stick') Motion.stick(el, lead);
+  else Motion.drop(el, lead);
+}
+
+// ---------- The round ----------
+
+async function elfHotline(api, beats) {
+  const { esc } = api;
+  const { later, flush } = beats;
   const quote = (w) => `"${w}"`;
   const calls = ELF_CALLERS.length;
   const total = calls * ELF_WORDS;
+  const here = (root) => !!root && root.isConnected;
 
   if (api.players().filter((p) => p.online).length < 3) {
-    api.show('<div class="center-col"><div class="tv-sub">Santa\'s hotline needs at least three elves. Next round.</div></div>');
+    api.show(lemFew());
     await api.sleep(3500);
     return;
   }
-  api.show(`
-    <div class="center-col">
-      <div class="card rules llm-rules">
-        <div>Guess the next word of Santa's reply.</div>
-        <div>The most common word goes in.</div>
-        <div class="llm-chips"><span class="llm-chip">Most common word <b>+${ELF_POINTS}</b></span></div>
-      </div>
-    </div>`);
+  api.show(lemRules(calls));
   await api.sleep(7000);
 
-  // The hotline: the caller's message, Santa's reply as the room writes it, and
-  // on the right whatever the model is doing.
-  const scene = (c, reply, side, { mode = '', cursor = false, sent = false } = {}) => {
-    const caller = ELF_CALLERS[c];
-    const fs = caller.text.length > 230 ? 32 : caller.text.length > 160 ? 36 : 40;
-    // Long guesses get a smaller reply, so the thread still fits.
-    const length = reply.reduce((n, t) => n + t.w.length + 1, 0);
-    const rs = length > 90 ? 38 : length > 60 ? 44 : 52;
-    const toks = reply.map((t, i) => `${i ? ' ' : ''}<span class="tok${t.open ? ' open' : ''}${t.fresh ? ' fresh' : ''}">${esc(t.w)}</span>`).join('');
-    return `
-      <div class="llm ${mode}" style="--land:${ELF_LAND_MS / 1000}s">
-        <div class="llm-head">
-          <span class="llm-brand display">Joulupukin Kuuma Linja</span>
-          <span class="llm-call">Call ${c + 1} of ${calls}</span>
-        </div>
-        <div class="llm-main">
-          <div class="llm-thread">
-            <div class="card llm-msg">
-              <div class="llm-from"><span class="llm-av" style="--c:${caller.color}">${esc(caller.av)}</span><b>${esc(caller.name)}</b><span class="llm-via">${esc(caller.via)}</span></div>
-              <div class="llm-text" style="--fs:${fs}px">${esc(caller.text)}</div>
-            </div>
-            <div class="card llm-reply">
-              <div class="llm-from"><span class="llm-av santa">🎅</span><b>Santa</b>${sent ? '' : '<span class="llm-via">Draft</span>'}</div>
-              <div class="llm-out" style="--rs:${rs}px">${toks}${cursor ? '<span class="llm-cursor"></span>' : ''}</div>
-              ${sent ? '<span class="llm-stamp llm-sent">SENT</span>' : ''}
-            </div>
-          </div>
-          <div class="llm-side">${side}</div>
-        </div>
-      </div>`;
-  };
-  const busy = (title, verb, hint = '') => `
-    <div class="llm-wait">
-      <div class="llm-turn">${title}</div>
-      <div class="llm-think">Large Elf Model is ${verb}<span>.</span><span>.</span><span>.</span></div>
-      ${hint ? `<div class="llm-hint">${hint}</div>` : ''}
-    </div>`;
   const people = (pids) => pids.map((pid) => api.get(pid)).filter(Boolean);
-  const baubles = (pids) => people(pids).map((p) => api.bauble(p)).join('');
-
   const hits = new Map(); // pid -> times their word was the most common, all calls
   const outbox = []; // the finished replies
   for (let c = 0; c < calls; c++) {
@@ -179,23 +341,53 @@ async function elfHotline(api, timers) {
     const mine = new Map(); // pid -> times their word was the most common, this call
 
     // ---------- A call comes in ----------
-    api.show(scene(c, reply, busy('New message', 'reading'), { mode: 'llm-ring', cursor: true }));
+    const root = api.show(lemCall({ c, calls, reply }, lemBusy('New message', 'reading', '', esc), esc));
+    const side = root && root.querySelector('.lem-side');
+    const replyBox = root && root.querySelector('.lem-reply');
+    const caret = root && root.querySelector('.lem-caret');
+    const scraps = () => [...replyBox.querySelectorAll('.lem-scrap')];
     api.sound('bell');
     for (const p of api.players()) api.view(p, api.wait('New message', `Call ${c + 1} of ${calls}, from ${caller.to}.`));
     await api.sleep(2500);
+
+    // The last word that went in: it lands if a skip came first, and goes back to birch.
+    const settle = () => {
+      if (!here(root)) return;
+      Motion.stopAll(root);
+      const fresh = replyBox.querySelector('.lem-fresh');
+      if (fresh) { fresh.style.opacity = ''; fresh.classList.remove('lem-fresh'); fresh.removeAttribute('paper'); }
+      const size = `${lemSize(reply)}px`;
+      if (replyBox.style.fontSize !== size) { replyBox.style.fontSize = size; for (const s of scraps()) Parts.request(s); }
+      const who = root.querySelector('.lem-who');
+      if (who) who.remove();
+    };
 
     for (let k = 0; k < ELF_WORDS; k++) {
       const last = k === ELF_WORDS - 1;
       const crew = api.players();
       const so = reply.map((t) => t.w).join(' ');
-      api.show(scene(c, reply, busy(`Word ${k + 1} of ${ELF_WORDS}`, 'thinking',
-        k === 0 ? 'Read the message, then send the first word from your phone.'
-          : last ? 'One more word and the reply is done.' : 'Send the next word from your phone.'), { cursor: true }));
+      settle();
+      if (here(root)) {
+        caret.style.opacity = '';
+        lemLay(root, side, lemBusy(`Word ${k + 1} of ${ELF_WORDS}`, 'thinking',
+          k === 0 ? 'Read the message, then send the first word from your phone.'
+            : last ? 'One more word and the reply is done.' : 'Send the next word from your phone.', esc))
+          .then((items) => items.forEach((it, i) => lemBring(it, i * 2)));
+      }
+      // While the room answers, a token for each of them is cut out of sight, and the
+      // points' sticker, for the reveal.
+      const box = here(root) ? root.querySelector('.lem-later') : null;
+      if (box) box.innerHTML = '';
+      const ahead = box ? Kit.ahead(root, [
+        ...crew.map((p, i) => () => box.insertAdjacentHTML('beforeend', `<p-tag class="small lem-name" player="${esc(p.pid)}" paper="straw" seed="${8500 + i * 11}" style="opacity:0.001"><span class="name">${esc(p.name)}</span></p-tag>`)),
+        () => box.insertAdjacentHTML('beforeend', `<p-sticker class="lem-plus" seed="8611" style="opacity:0.001">+${ELF_POINTS}</p-sticker>`),
+      ]) : null;
       const got = await api.ask(crew, () => ({
-        kind: 'text', word: true, max: 20, placeholder: last ? 'Last word' : 'One word',
+        kind: 'elf', word: true, max: 20, placeholder: last ? 'Last word' : 'One word',
         prompt: `${so} ▌`,
         quote: { from: caller.name, text: caller.text },
-      }), { seconds: k ? ELF_NEXT_S : ELF_FIRST_S, botLines: [...Array(4).fill(caller.script[k]), ...caller.pool] });
+        call: c, k,
+      }), { seconds: k ? ELF_NEXT_S : ELF_FIRST_S });
 
       // ---------- Which word goes in ----------
       const { list, words } = elfTally(got);
@@ -225,17 +417,12 @@ async function elfHotline(api, timers) {
         hits.set(pid, (hits.get(pid) || 0) + 1);
         mine.set(pid, (mine.get(pid) || 0) + 1);
       }
-      for (const t of reply) t.fresh = false;
       reply.push({ w: pick.word, fresh: true });
 
       // ---------- What the room wrote ----------
       const shown = list.slice(0, 6);
       if (pick.pids.length && !shown.includes(pick)) shown[shown.length - 1] = pick;
-      const rows = shown.map((g, i) => {
-        const cls = g === pick ? (scorers.length ? 'win' : 'pick') : tied.includes(g) ? 'tie' : 'lose';
-        return `<div class="llm-row ${cls}" style="--i:${i};--w:${Math.round((100 * g.pids.length) / top)}%"><span class="llm-w">${esc(g.word)}</span><span class="llm-n">${g.pids.length}</span></div>`;
-      }).join('');
-      const w = `<b class="llm-word">${esc(pick.word)}</b>`;
+      const w = `<b class="lem-word">${esc(pick.word)}</b>`;
       const stop = /[.!?]$/.test(pick.word) ? '' : '.'; // no "Onni!."
       const line = {
         win: `${top} of ${valid} said ${w}${stop}`,
@@ -245,17 +432,59 @@ async function elfHotline(api, timers) {
         lone: 'Nobody agreed. The model picked one at random, and nobody scores.',
         none: got.size ? 'None of the words counted. The model made one up.' : 'No words came in. The model made one up.',
       }[kind];
-      const more = list.length - shown.length;
-      api.show(scene(c, reply, `
-        <div class="llm-tally">
-          <div class="llm-label">What the room wrote</div>
-          <div class="llm-rows">${rows}</div>
-          ${more > 0 ? `<div class="llm-more">and ${more} more</div>` : ''}
-          <div class="llm-verdict">${line}</div>
-          ${scorers.length ? `<div class="llm-who ${scorers.length > 10 ? 'many' : ''}">${baubles(scorers)}<span class="llm-plus">+${ELF_POINTS}</span></div>` : ''}
-          ${kind === 'lone' || kind === 'none' ? '<span class="llm-stamp">HALLUCINATION</span>' : ''}
-        </div>`, { mode: 'llm-reveal' }));
-      later(ELF_LAND_MS, () => api.sound(kind === 'lone' || kind === 'none' ? 'stamp' : kind === 'all' ? 'bell' : 'pop'));
+      const dreamt = kind === 'lone' || kind === 'none';
+
+      // The reveal is cut while nothing moves: the tally on the side, the word for the
+      // reply, and who scored along the bottom. Then it comes in, word by word, and the
+      // word lands in the reply when the room's word is known (ELF_LAND_MS).
+      if (here(root)) {
+        if (ahead) ahead.finish();
+        Motion.vanish(caret);
+        caret.insertAdjacentHTML('beforebegin', lemScrap(pick.word, reply.length - 1, c, esc, { straw: scorers.length > 0, hidden: true }));
+        const fresh = caret.previousElementSibling;
+        fresh.classList.add('lem-fresh');
+        // the scorers stand on straw name tags under the reply, six at most
+        let who = null;
+        if (scorers.length) {
+          who = document.createElement('div');
+          who.className = 'lem-who';
+          const tags = box ? new Map([...box.querySelectorAll('.lem-name')].map((t) => [t.getAttribute('player'), t])) : new Map();
+          const named = people(scorers);
+          const room = named.length > LEM_WHO_MAX ? LEM_WHO_MAX - 1 : named.length;
+          for (const p of named.slice(0, room)) {
+            if (tags.has(p.pid)) who.append(tags.get(p.pid));
+            else who.insertAdjacentHTML('beforeend', `<p-tag class="small lem-name" player="${esc(p.pid)}" paper="straw" seed="${8700 + who.children.length * 11}" style="opacity:0.001"><span class="name">${esc(p.name)}</span></p-tag>`);
+          }
+          if (room < named.length) who.insertAdjacentHTML('beforeend', `<span class="lem-also p-paint" style="opacity:0.001">and ${named.length - room} more</span>`);
+          const plus = box && box.querySelector('.lem-plus');
+          if (plus) who.append(plus);
+          root.querySelector('.lem-left').append(who);
+        }
+        const items = await lemLay(root, side, lemTally({ shown, pick, scorers, tied, top, more: list.length - shown.length, line, stamp: dreamt }, esc));
+        if (here(root)) {
+          // In steps of 83 ms: the label and the rows first, the verdict slip lands before the
+          // word does, a stamp hits as the word lands, and the scorers come with it.
+          const land = Math.round(ELF_LAND_MS / Motion.STEP);
+          let row = 0;
+          for (const it of items) {
+            if (it.el.matches('.lem-row')) lemBring(it, 1 + 2 * row++);
+            else if (it.el.matches('.lem-verdict')) {
+              const stamp = it.el.querySelector('p-stamp');
+              if (stamp) stamp.style.opacity = '0.001';
+              lemBring(it, land - 7);
+              if (stamp) later(ELF_LAND_MS - Motion.STEP, () => { if (stamp.isConnected) { stamp.style.opacity = ''; Motion.stamp(stamp); } });
+            } else lemBring(it, it.el.matches('.lem-more') ? 2 + 2 * row : 0);
+          }
+          later(ELF_LAND_MS - 5 * Motion.STEP, () => { if (fresh.isConnected) Kit.bring(fresh, 0, 'drop', { height: 14 }); });
+          if (who) {
+            const pieces = [...who.children];
+            const gap = Math.min(1, 10 / Math.max(1, pieces.length));
+            pieces.forEach((el, i) => { if (el.matches('.lem-also')) { later(ELF_LAND_MS, () => { el.style.opacity = ''; }); } else lemBring(el, land + Math.round(i * gap), 'stick'); });
+          }
+          later(ELF_LAND_MS, () => { for (const el of side.querySelectorAll('.lem-row:not([dull])')) Motion.hop(el); });
+        }
+      }
+      later(ELF_LAND_MS, () => api.sound(dreamt ? 'stamp' : kind === 'all' ? 'bell' : 'pop'));
 
       // Each phone hears how its word did once the word lands on the TV.
       const won = quote(pick.word);
@@ -300,24 +529,26 @@ async function elfHotline(api, timers) {
     const end = reply[reply.length - 1];
     if (!/[.!?]$/.test(end.w)) end.w = `${end.w.replace(/,$/, '')}.`;
     for (const t of reply) t.fresh = false;
-    outbox.push({ caller, text: reply.map((t) => t.w).join(' ') });
-    const best = [...mine].sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const side = `
-      <div class="llm-credits">
-        <div class="llm-label">${best.length ? 'Matched the room' : 'Nobody matched the room on this one.'}</div>
-        ${people(best.map(([pid]) => pid)).map((p) => `
-          <div class="llm-credit">${api.bauble(p)}<span class="llm-name">${esc(p.name)}</span><b>${mine.get(p.pid)} of ${ELF_WORDS}</b></div>`).join('')}
-      </div>`;
-    api.show(scene(c, reply, side, { mode: 'llm-reading' }));
+    settle();
+    outbox.push({ caller, c, words: reply.map((t) => t.w) });
+    const best = [...mine].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([pid]) => api.get(pid)).filter(Boolean);
+    let pieces = [];
+    if (here(root)) {
+      const lastScrap = scraps()[reply.length - 1];
+      if (lastScrap && lastScrap.textContent !== end.w) { lastScrap.textContent = end.w; Parts.request(lastScrap); }
+      pieces = scraps();
+      lemLay(root, side, lemCredits(best, mine, api)).then((items) => items.forEach((it, i) => lemBring(it, i * 2)));
+    }
     for (const p of api.players()) {
       const n = mine.get(p.pid) || 0;
       api.view(p, api.wait(n ? `+${n * ELF_POINTS}` : 'No points', n
         ? `You matched the room on ${n} of ${ELF_WORDS} words for ${caller.to}.`
         : 'None of your words matched the room this time.'));
     }
-    const spans = [...document.querySelectorAll('#scene .tok')];
-    await api.speak(reply.map((t) => t.w), (i) => { if (spans[i]) spans[i].classList.add('said'); });
-    api.show(scene(c, reply, side, { mode: 'llm-reading', sent: true }));
+    // Each scrap hops as the robot voice says it.
+    await api.speak(reply.map((t) => t.w), (i) => { if (pieces[i] && pieces[i].isConnected) Motion.hop(pieces[i]); });
+    const sent = here(root) && root.querySelector('.lem-sent');
+    if (sent) { sent.style.opacity = ''; Motion.stamp(sent); }
     api.sound('whoosh');
     await api.sleep(1800);
   }
@@ -326,18 +557,9 @@ async function elfHotline(api, timers) {
   if (!outbox.length) return;
   const most = Math.max(0, ...hits.values());
   const champs = [...hits].filter(([, n]) => n === most && most > 0).map(([pid]) => api.get(pid)).filter(Boolean);
-  api.show(`
-    <div class="center-col llm-recap">
-      <div class="tv-title display">Santa's outbox</div>
-      <div class="llm-outbox">
-        ${outbox.map((o, i) => `
-          <div class="card llm-sent-item" style="--i:${i}">
-            <div class="llm-from"><span class="llm-av" style="--c:${o.caller.color}">${esc(o.caller.av)}</span><b>To ${esc(o.caller.to)}</b></div>
-            <div class="llm-sent-text">${esc(o.text)}</div>
-          </div>`).join('')}
-      </div>
-      ${champs.length ? `<div class="tv-sub">${champs.length > 3 ? `${champs.length} elves` : esc(api.andList(champs.map((p) => p.name)))} matched the room most often, ${most} of ${total}. Fully aligned.</div>` : ''}
-    </div>`);
+  const line = champs.length > 3 ? `${champs.length} elves matched the room on ${most} of the ${total} words. Fully aligned.`
+    : champs.length ? `Matched the room on ${most} of the ${total} words. Fully aligned.` : '';
+  api.show(lemOutbox(outbox, champs.length > 3 ? [] : champs, line, api));
   api.sound('win');
   for (const p of api.players()) {
     const n = hits.get(p.pid) || 0;
@@ -361,12 +583,14 @@ ROUNDS.elf = {
   on: true,
   kind: 'round',
   async run(api) {
-    const timers = new Set();
+    // The reveal's sounds and moves and the phones' results wait for the word to land on
+    // the TV. Each word clears its timers, so a reveal the host skips can't play into the
+    // next word or cover its view on a phone.
+    const beats = Kit.beats();
     try {
-      await elfHotline(api, timers);
+      await elfHotline(api, beats);
     } finally {
-      for (const t of timers) clearTimeout(t);
-      timers.clear();
+      beats.flush();
     }
   },
 };
