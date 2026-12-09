@@ -10,7 +10,7 @@
   --sw-line-top: 396px;    /* the room the washing lines take, from here down to y 830 */
   --sw-line-most: 300px;   /* the widest a sweater on the washing line gets */
   --sw-gap: 34px;          /* between two sweaters on a line */
-  --sw-walk: 600px;        /* a sweater alone on the catwalk */
+  --sw-walk: 560px;        /* a sweater on the catwalk, two to a screen */
   --sw-walk-four: 400px;   /* four to a screen, from 13 players on */
   --sw-vote: 200px;        /* a sweater on the vote's rack of eight */
   --sw-vote-one: 300px;    /* on a rack of four or fewer */
@@ -46,10 +46,12 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 
 /* ---------- TV: the catwalk ---------- */
 .sw-look { position: absolute; inset: 0; pointer-events: none; }
-/* the slogan beside a sweater alone, on a strip with a torn end */
+/* two to a screen: the slogan on a sheet under its sweater */
+.sw-under { position: absolute; display: flex; justify-content: center; }
+.sw-tag2 { max-width: 100%; padding: 16px 34px 18px; font-size: var(--tv-question); line-height: 1.2; text-align: center; }
+.sw-tt { display: block; text-wrap: balance; overflow-wrap: break-word; }
+/* four to a screen: the slogan on a sheet beside its sweater */
 .sw-side { position: absolute; display: flex; align-items: center; }
-.sw-tagline { width: 100%; padding: 22px 40px 24px 46px; font-size: var(--tv-question); line-height: 1.2; text-wrap: balance; overflow-wrap: break-word; }
-/* the slogan beside each of four */
 .sw-tag4 { max-width: 100%; padding: 16px 28px 18px; font-size: var(--tv-note); line-height: 1.2; text-wrap: balance; overflow-wrap: break-word; }
 
 /* ---------- TV: the vote ---------- */

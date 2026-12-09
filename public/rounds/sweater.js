@@ -8,8 +8,9 @@
 // - While the room knits, a blank sweater cut from birch is pegged on the washing line for
 //   each drawing that comes in. While it writes slogans, a straw slip is pinned on one for
 //   each slogan.
-// - The catwalk hangs one sweater at a time with its slogan beside it, or four to a screen
-//   from 13 players on, each with its slogan under it. Each comes at the moment it always did.
+// - The catwalk hangs the sweaters on a line across the room, two to a screen with their
+//   slogans under them, or four from 13 players on with their slogans beside them. Each
+//   comes at the moment it always did.
 // - The vote hangs eight to a page, with their numbers and slogans, and the pages turn as
 //   they always did. The results list them most votes first, with who knitted each and who
 //   wrote its slogan, and the winner gets a rosette.
@@ -258,38 +259,44 @@ function swSloganScene(n) {
   </div>`;
 }
 
-// 3. The catwalk. A washing line runs across the room. Alone: the sweater hangs at the
-//    left of it, its slogan on a strip beside it. Four to a screen: two lines with two
-//    sweaters each, each slogan on a sheet beside its sweater.
+// 3. The catwalk, as the reveal grammar has it (plan 3.4): two to a screen, or four from 13
+//    players on. A washing line runs across the room. Two: both hang on one line, each
+//    slogan on a sheet under its sweater. Four: two lines with two each, each slogan on a
+//    sheet beside its sweater. Each sweater comes at the moment it always did, and a new
+//    screen begins with the next pair or four.
 function swWalkPlan(n) {
-  const four = n >= 13;
   const ex = swTok('--tv-edge-x', 64);
   const tvW = swTok('--tv-w', 1920);
-  const W = four ? swTok('--sw-walk-four', 400) : swTok('--sw-walk', 600);
-  const H = swHigh(W);
-  if (!four) {
-    const x = ex + 100;
-    const sx = x + W + 96;
-    return { four, W, H, ys: [206], xs: [x], spots: [{ x, y: 206, sx, sw: tvW - ex - sx }] };
+  if (n < 13) {
+    const W = swTok('--sw-walk', 560);
+    const H = swHigh(W);
+    const between = 140;
+    const under = 50;   // how far the slogan's sheet may reach past its sweater on each side
+    const y = 206;
+    const x0 = Math.round((tvW - (2 * W + between)) / 2);
+    const xs = [x0, x0 + W + between];
+    return { per: 2, W, H, ys: [y], xs, spots: xs.map((x) => ({ x, y, ux: x - under, uy: y - Math.round(H * 0.045) + H + 30, uw: W + 2 * under })) };
   }
+  const W = swTok('--sw-walk-four', 400);
+  const H = swHigh(W);
   const inset = 40;   // from the edge to the first sweater
   const side = 30;    // from a sweater to its slogan
   const between = 60;   // from a slogan to the next sweater
   const T = Math.floor((tvW - 2 * ex - 2 * inset - between) / 2 - W - side);
   const ys = [214, 214 + H + 72];
   const xs = [ex + inset, ex + inset + W + side + T + between];
-  return { four, W, H, ys, xs, spots: ys.flatMap((y) => xs.map((x) => ({ x, y, sx: x + W + side, sw: T }))) };
+  return { per: 4, W, H, ys, xs, spots: ys.flatMap((y) => xs.map((x) => ({ x, y, sx: x + W + side, sw: T }))) };
 }
 function swLook(item, i, p, o) {
-  const at = p.spots[p.four ? i % 4 : 0];
+  const at = p.spots[i % p.per];
   const top = at.y - Math.round(p.H * 0.045);   // where the sweater's own box starts
   const slogan = o.esc(item.slogan || 'No slogan. It speaks for itself.');
-  const sheet = p.four
-    ? `<p-sheet class="sw-tag4" seed="${7500 + i}" tilt="${i % 2 ? 0.8 : -0.7}">${slogan}</p-sheet>`
-    : `<p-sheet class="sw-tagline" torn seed="${7500 + i}" tilt="${i % 2 ? 0.4 : -0.4}">${slogan}</p-sheet>`;
+  const words = p.per === 4
+    ? `<div class="sw-side" style="left:${at.sx}px;top:${top}px;width:${at.sw}px;height:${p.H}px"><p-sheet class="sw-tag4" seed="${7500 + i}" tilt="${i % 2 ? 0.8 : -0.7}"><span class="sw-tt">${slogan}</span></p-sheet></div>`
+    : `<div class="sw-under" style="left:${at.ux}px;top:${at.uy}px;width:${at.uw}px"><p-sheet class="sw-tag2" seed="${7500 + i}" tilt="${i % 2 ? 0.6 : -0.6}"><span class="sw-tt">${slogan}</span></p-sheet></div>`;
   return `<div class="sw-look" data-n="${i}"${o.hidden ? ' style="opacity:0.001"' : ''}>
     <div class="sw-at" style="left:${at.x}px;top:${at.y - 4}px">${swHung({ i, seed: swSeed(i), once: true })}</div>
-    <div class="sw-side" style="left:${at.sx}px;top:${top}px;width:${at.sw}px;height:${p.H}px">${sheet}</div>
+    ${words}
   </div>`;
 }
 // The lines run from edge to edge: a small stop at each end, and one where each sweater hangs.
@@ -299,16 +306,25 @@ function swWalkScene(items, p, esc) {
   const tvW = swTok('--tv-w', 1920);
   const stop = (x, w) => `<div class="p-stop sw-stop" style="left:${x}px;width:${w}px"></div>`;
   const lines = p.ys.map((y, l) => `<p-cord class="sw-wline" seed="${7450 + l}" style="top:${y - 4}px">${stop(ex + 52, 8)}${p.xs.map((x) => stop(x, p.W)).join('')}${stop(tvW - ex - 80, 8)}</p-cord>`).join('');
-  return `<div class="p-scene sw sw-walk" style="--candle-x:${p.four ? 50 : 26}%;--candle-y:40%">
+  return `<div class="p-scene sw sw-walk" style="--candle-x:50%;--candle-y:40%">
     ${swTitle}
     ${Kit.corner(n, 1, `Sweater 1 of ${n}`)}
     ${lines}
     ${swLook(items[0], 0, p, { esc })}
   </div>`;
 }
-// Sizes the sweater of each look in root that has not been sized yet.
+// Sizes the sweater of each look in root that has not been sized yet. A slogan under its
+// sweater takes two lines at most, and one beside it four: a longer one is set smaller,
+// down to 50 px under a sweater and 34 px beside one.
 function swSizeLooks(root, p) {
-  for (const at of root.querySelectorAll('.sw-look .sw-at')) if (!at.style.width) swSize(at, p.W);
+  for (const at of root.querySelectorAll('.sw-look .sw-at')) {
+    if (at.style.width) continue;
+    swSize(at, p.W);
+    const under = at.parentElement.querySelector('.sw-tag2');
+    const side = at.parentElement.querySelector('.sw-tag4');
+    if (under) Kit.fitStrip(under, '.sw-tt', { lines: 2, least: swTok('--tv-name', 50), leading: 1.2 });
+    if (side) Kit.fitStrip(side, '.sw-tt', { lines: 4, least: swTok('--tv-label', 34), leading: 1.2 });
+  }
 }
 
 // 4. The vote: eight to a page, in two rows, or up to four in one row of bigger ones. Each
@@ -445,7 +461,7 @@ ROUNDS.sweater = {
     const pinning = swAsAnswered(slog, 'slip', ahead);
     if (slog) {
       ahead.add(() => PaperDraw.warm());
-      items.slice(0, walk.four ? 4 : 1).forEach((item, i) => ahead.add(() => PaperDraw.prepare(item.drawing, walk.W, { seed: swSeed(i), pegs: true })));
+      items.slice(0, walk.per).forEach((item, i) => ahead.add(() => PaperDraw.prepare(item.drawing, walk.W, { seed: swSeed(i), pegs: true })));
       items.forEach((item, i) => ahead.add(() => PaperDraw.prepare(item.drawing, voteW, { seed: swSeed(i) })));
       items.forEach((item, i) => ahead.add(() => PaperDraw.prepare(item.drawing, resultW, { seed: swSeed(i) })));
     }
@@ -466,14 +482,14 @@ ROUNDS.sweater = {
       passed.get(pid).by = pid;
     }
 
-    // 3. The catwalk: one sweater at a time, or four to a screen from 13 on. The next look
-    //    is cut while this one hangs, out of sight.
+    // 3. The catwalk: two to a screen, or four from 13 on, one more every 4.5 s. The next
+    //    look is cut while this one hangs, out of sight.
     const root = api.show(swWalkScene(items, walk, esc), { after: (scene) => swSizeLooks(scene, walk) });
     const walkAhead = root ? swAhead(root) : null;
     const lookOf = (i) => root && root.querySelector(`.sw-look[data-n="${i}"]`);
     const cutLook = (i) => {
       if (!walkAhead || i >= n) return;
-      if (!walk.four || i >= 4) walkAhead.add(() => PaperDraw.prepare(items[i].drawing, walk.W, { seed: swSeed(i), pegs: true }));
+      if (i >= walk.per) walkAhead.add(() => PaperDraw.prepare(items[i].drawing, walk.W, { seed: swSeed(i), pegs: true }));
       walkAhead.add(() => {
         if (!root.isConnected || lookOf(i)) return;
         root.insertAdjacentHTML('beforeend', swLook(items[i], i, walk, { esc, hidden: true }));
@@ -486,7 +502,7 @@ ROUNDS.sweater = {
     for (let i = 1; i < n; i++) {
       if (root && root.isConnected) {
         if (walkAhead) walkAhead.finish();
-        const fresh = !walk.four || i % 4 === 0;
+        const fresh = i % walk.per === 0;
         if (fresh) for (const old of root.querySelectorAll('.sw-look')) if (Number(old.dataset.n) < i) swOut(old);
         let look = lookOf(i);
         if (!look) {   // not cut yet: it is cut now, and comes in once it is
