@@ -33,16 +33,18 @@
 .sw-candles { position: absolute; left: 0; right: 0; bottom: calc(var(--tv-foot) + var(--sw-row-clear)); height: 0; }
 .sw-candle { position: absolute; bottom: 0; width: var(--sw-wax-w); }
 /* a twine wick, and over it the tissue flame, out of sight until its player holds */
-.sw-wick { position: absolute; left: calc(50% - 2px); top: -13px; width: 4px; height: 15px; background: var(--twine); }
-.sw-flame { position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); opacity: 0.001; }
-.sw-candle.sw-lit .sw-flame { opacity: 1; }
-.sw-flame > p-shape { display: block; }
+.sw-candle > .sw-wick { position: absolute; left: calc(50% - 2px); top: -13px; width: 4px; height: 15px; background: var(--twine); }
+.sw-candle > .sw-flame { position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); opacity: 0.001; }
+.sw-candle.sw-lit > .sw-flame { opacity: 1; }
+.sw-candle > .sw-flame > p-shape { display: block; }
 /* the pieces the reveal takes over, cut out of sight */
 .sw-later { position: absolute; inset: 0; pointer-events: none; }
 .sw-later > .sw-rosette { position: absolute; left: 88px; top: 180px; }
 
 /* ---------- TV: the reveal ---------- */
 /* the ruler, and the +50 band under it, printed in ink on straw */
+/* a number of the ruler with its unit ("10 s", "700 ms") stays on one line */
+.sw-board .kit-tick > span { white-space: nowrap; }
 .sw-band { position: absolute; height: var(--sw-band-h); display: flex; align-items: center; justify-content: center; font: 700 var(--tv-label)/1 var(--font-text); color: var(--ink); white-space: nowrap; }
 .sw-target { position: absolute; height: 50px; padding: 0 var(--sw-target-pad); }
 /* the places: a rosette or a painted rank, then the tag with the name and the time, and
@@ -61,7 +63,7 @@
 /* ---------- TV: no times at all ---------- */
 .sw-none-note { position: absolute; left: var(--tv-edge-x); top: 330px; max-width: 1000px; padding: 26px 36px 30px; font-size: var(--tv-seconds); line-height: 1.2; }
 .sw-none-candle { position: absolute; right: 330px; top: 360px; width: 92px; height: 300px; }
-.sw-none-candle .sw-wick { left: calc(50% - 3px); top: -22px; width: 6px; height: 24px; }
+.sw-none-candle > .sw-wick { position: absolute; left: calc(50% - 3px); top: -22px; width: 6px; height: 24px; background: var(--twine); }
 .sw-none-star { position: absolute; right: 150px; top: 290px; }
 
 /* paper-lint: phone */
@@ -86,12 +88,12 @@ sw-shape { display: block; position: relative; z-index: 0; box-sizing: border-bo
 .sw-say.sw-face { font-size: calc(46px * var(--u)); }
 .sw-status { min-height: 2.7em; text-align: center; }
 /* Hold the Candle: a snow candle with a twine wick, and its tissue flame, which burns while you hold */
-.sw-is-candle .sw-flame { flex: none; width: calc(84px * var(--u)); margin-bottom: calc(-4px * var(--u)); opacity: 0.001; }
+.sw-pad .sw-flame { flex: none; width: calc(84px * var(--u)); margin-bottom: calc(-4px * var(--u)); opacity: 0.001; }
 .sw-pad.lit .sw-flame { opacity: 1; }
-.sw-is-candle .sw-wick { position: static; flex: none; width: 5px; height: calc(18px * var(--u)); background: var(--twine); }
-.sw-wax { flex: 0 1 calc(330px * var(--u)); min-height: calc(80px * var(--u)); width: calc(104px * var(--u)); }
+.sw-pad .sw-wick { flex: none; width: 5px; height: calc(18px * var(--u)); background: var(--twine); }
+.sw-pad .sw-wax { flex: 0 1 calc(330px * var(--u)); min-height: calc(80px * var(--u)); width: calc(104px * var(--u)); }
 /* Catch the Falling Star: the night table, and the straw star lands in the middle of it */
-.sw-is-star .sw-stage { justify-content: center; }
-.sw-star { flex: none; width: min(76%, calc(250px * var(--u))); opacity: 0.001; }
+.sw-pad.star .sw-stage { justify-content: center; }
+.sw-pad .sw-star { flex: none; width: min(76%, calc(250px * var(--u))); opacity: 0.001; }
 .sw-pad.shown .sw-star { opacity: 1; }
-.sw-is-star .sw-say { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
+.sw-pad.star .sw-say { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
