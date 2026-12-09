@@ -439,10 +439,10 @@ async function derbyRace(api, timers) {
   const laneSeed = (l) => 8200 + (derbyHash(l.pid) % 900);
   // A lane is TRACK.low / n high, at most 112 px, and never under 46: a name on its tag stays 34 px.
   const geo = (n) => {
-    const height = Math.max(350, n * 46);
+    const height = n <= 4 ? 376 : Math.max(430, n * 46);
     const pitch = Math.min(112, height / n);
     const tagH = Math.round(Math.max(40, Math.min(86, pitch - 14)));
-    const deerW = Math.round(Math.min(150, pitch * 1.3));
+    const deerW = Math.round(Math.min(170, pitch * 1.75));
     const runFrom = TRACK.left + TRACK.tagW + 56;
     return {
       n, pitch, tagH, deerW, deerH: deerW * 92 / 124, runFrom,
@@ -453,23 +453,29 @@ async function derbyRace(api, timers) {
   };
   const postX = (g, s) => g.runFrom + s * g.stride;
   const deerX = (g, pos) => (pos <= 0 ? g.runFrom - 6 : postX(g, pos) - 14 - g.deerW);
-  // A rider's tag: the hat, the name, and the reindeer they ride.
-  const tagOf = (l, o) => `<p-tag class="dy-tag${o.cls ? ` ${o.cls}` : ''}" player="${esc(l.pid)}" seed="${laneSeed(l)}"${o.paper ? ` paper="${o.paper}"` : ''}`
-    + ` style="${o.style || ''}width:${o.w || TRACK.tagW}px;height:${o.h}px;font-size:${o.name}px;--hat:${(Math.min(1.13, o.h / 76)).toFixed(3)}">`
-    + `<span class="name" data-fit="34">${esc(l.name)}</span><span class="dy-on">on ${esc(l.deer)}</span></p-tag>`;
+  // A rider's tag: the hat, the name, and the reindeer they ride, under the name on a tag
+  // 80 px high or more, else beside it.
+  const tagOf = (l, o) => {
+    const two = o.h >= 80;
+    const words = two
+      ? `<span class="dy-names"><span class="name dy-n" data-fit="34">${esc(l.name)}</span><span class="dy-on">on ${esc(l.deer)}</span></span>`
+      : `<span class="name" data-fit="34">${esc(l.name)}</span><span class="dy-on">on ${esc(l.deer)}</span>`;
+    return `<p-tag class="dy-tag${two ? ' dy-two' : ''}${o.cls ? ` ${o.cls}` : ''}" player="${esc(l.pid)}" seed="${laneSeed(l)}"${o.paper ? ` paper="${o.paper}"` : ''}`
+      + ` style="${o.style || ''}width:${o.w || TRACK.tagW}px;height:${o.h}px;font-size:${two ? (o.h >= 84 ? 40 : 36) : o.name}px;--hat:${(Math.min(1.13, o.h / 76)).toFixed(3)}">${words}</p-tag>`;
+  };
   const lane = (l, i, g) => {
     const postH = Math.round(g.tagH * 0.84);
     const postTop = (g.pitch - postH) / 2;
     const posts = Array.from({ length: DERBY.legs - 1 }, (_, s) => `<p-sheet class="dy-post" seed="${740 + i * 7 + s}" tilt="${s % 2 ? 0.8 : -0.6}" style="left:${px(postX(g, s + 1) - 7)};top:${px(postTop)};height:${postH}px"></p-sheet>`).join('');
-    const hk = g.deerW / 124 * 0.7;
+    const hk = g.deerW / 124 * 0.5;
     return `<div class="dy-lane" style="top:${px(i * g.pitch)};height:${px(g.pitch)}">
       <p-cord class="dy-cord" seed="${8100 + i * 31}">${tagOf(l, { h: g.tagH, name: g.name, style: `left:${TRACK.left}px;top:${px((g.pitch - g.tagH) / 2)};` })}${posts}<i class="p-stop" style="left:${px(TRACK.finish)};top:${px(postTop)};height:${postH}px"></i></p-cord>
-      <dy-cut class="dy-deer" name="deer" size="${g.deerW}" seed="${930 + (derbyHash(l.deer) % 50)}" tilt="0" style="left:${px(deerX(g, l.pos))};top:${px(g.pitch / 2 + 6 - g.deerH * 0.64)};--dy-d:${(i * 83) % 333}ms"><p-hat class="dy-rider" player="${esc(l.pid)}" seed="${960 + i * 13}" style="--hat:${hk.toFixed(3)};left:${px(g.deerW * 0.47 - 23 * hk)};top:${px(g.deerH * 0.43 - 58 * hk)}"></p-hat></dy-cut>
+      <dy-cut class="dy-deer" name="deer" size="${g.deerW}" seed="${930 + (derbyHash(l.deer) % 50)}" tilt="0" style="left:${px(deerX(g, l.pos))};top:${px(g.pitch / 2 + 6 - g.deerH * 0.64)};--dy-d:${(i * 83) % 333}ms"><p-hat class="dy-rider" player="${esc(l.pid)}" seed="${960 + i * 13}" style="--hat:${hk.toFixed(3)};left:${px(g.deerW * 0.45 - 23 * hk)};top:${px(g.deerH * 0.47 - 57 * hk)}"></p-hat></dy-cut>
     </div>`;
   };
   const track = (lanes, g, run) => `<div class="dy-track${run ? ' dy-run' : ''}" style="top:${px(g.top)};height:${px(g.height)}">
     ${lanes.map((l, i) => lane(l, i, g)).join('')}
-    <p-sheet class="dy-finish" seed="707" tilt="0.25" style="left:${px(TRACK.finish - 13)};height:${px(g.height + 28)}"></p-sheet>
+    <p-sheet class="dy-goal" seed="707" tilt="0.25" style="left:${px(TRACK.finish - 13)};height:${px(g.height + 20)}"></p-sheet>
   </div>`;
   // The head of a heat scene: the category's cut-out, a line in cut letters and painted lines.
   const headOf = (cat, word, lines, seed) => `<div class="dy-head">
@@ -700,7 +706,7 @@ async function derbyRace(api, timers) {
     const tagH = Math.round(Math.max(40, Math.min(86, pitch - 16)));
     const name = pitch >= 100 ? 46 : pitch >= 70 ? 40 : 34;
     const ranked = derbyRank(lanes);
-    const tags = ranked.map(({ i }) => tagOf(lanes[i], { h: tagH, name, w: 560, paper: result.winners.includes(i) ? 'straw' : '' })).join('');
+    const tags = ranked.map(({ i }) => tagOf(lanes[i], { h: tagH, name, w: 600, paper: result.winners.includes(i) ? 'straw' : '' })).join('');
     const extras = ranked.map(({ i, place }, r) => {
       const l = lanes[i];
       const win = result.winners.includes(i);
@@ -721,10 +727,10 @@ async function derbyRace(api, timers) {
       if (result.payouts.length) {
         const slice = result.pot / result.backed.length;
         parts.push(`<div class="dy-paytop">Pot ${plural(result.pot, 'carrot', 'carrots')}. ${esc(result.backed.map((w) => `${lanes[w].deer} ${result.winners.length > 1 ? 'pays' : 'wins at'} ${derbyOdds(slice, result.totals[w])}`).join(', '))}.</div>`);
-        if (result.backed.includes(result.dark)) parts.push(`<div class="dy-dh"><p-sticker class="dy-dhs" seed="8670" tilt="-3">Dark horse ×2</p-sticker><span>${esc(lanes[result.dark].deer)}'s backers win double.</span></div>`);
+        if (result.backed.includes(result.dark)) parts.push(`<div class="dy-dh">${esc(lanes[result.dark].deer)} was the dark horse. Its backers win double.</div><p-sticker class="dy-dhs" seed="8670" tilt="5">Dark horse ×2</p-sticker>`);
         const list = result.payouts.map((x) => ({ ...x, p: api.get(x.key) })).filter((x) => x.p);
         parts.push(`<div class="dy-backers${list.length > 8 ? ' dy-many' : ''}">${list.map((x, j) => `
-          <div class="dy-backer"><p-hat player="${esc(x.p.pid)}" seed="${9600 + j}"></p-hat><span class="dy-bname" data-fit="34">${esc(x.p.name)}</span><span class="dy-won">${plural(x.carrots, 'carrot', 'carrots')}${x.capped ? ', the most' : ''}</span><b class="dy-bpts">+${x.carrots * DERBY.carrot}</b></div>`).join('')}
+          <div class="dy-backer"><p-hat player="${esc(x.p.pid)}" seed="${9600 + j}"></p-hat><span class="dy-bname" data-fit="34">${esc(x.p.name)}</span><b class="dy-bpts">+${x.carrots * DERBY.carrot}${x.capped ? ' (max)' : ''}</b></div>`).join('')}
         </div>`);
       } else if (!result.pot) {
         parts.push('<div class="dy-paytop">No carrots were bet on this heat.</div>');
@@ -762,13 +768,14 @@ async function derbyRace(api, timers) {
     if (fastest) awards.push(award('<p-shape class="fn-rosette" name="rosette" size="86" seed="7311"></p-shape>', 'Fastest reindeer', [fastest], `On ${fastest.deer}, right in ${secs(fastest.ms)}`, 1));
     const rows = champions.map((c, n) => `<div class="dy-champ">
         <span class="dy-champh p-paint">Heat ${c.heat}</span>${cut(c.cat.shape, 70, 1320 + n, 'dy-champ-icon')}
-        <p-cord class="dy-ccord" seed="${8170 + n}">${c.lanes.map((l) => tagOf(l, { h: 80, name: 40, w: 600, paper: 'straw' })).join('')}</p-cord>
+        <p-cord class="dy-ccord" seed="${8170 + n}">${c.lanes.map((l) => tagOf(l, { h: 86, name: 40, w: 640, paper: 'straw' })).join('')}</p-cord>
       </div>`).join('');
     return `<div class="p-scene dy dy-finale" style="--candle-x:30%;--candle-y:40%">
       <p-word class="p-title" seed="41">Derby results</p-word>
       ${Kit.corner(heats.length, heats.length, heats.length === 1 ? 'One heat run' : `${heats.length} heats run`)}
       ${awards.length ? `<div class="dy-awards">${awards.join('')}</div>` : ''}
       ${rows ? `<div class="dy-champs"><div class="dy-vlabel p-paint">The winner of each heat</div>${rows}</div>` : '<div class="dy-none p-paint">No reindeer got a question right, so nobody won any carrots.</div>'}
+      ${cut('deer', 460, 917, 'dy-end-deer')}
     </div>`;
   };
 
@@ -952,7 +959,13 @@ async function derbyRace(api, timers) {
     jackpot = result.rolled;
     if (result.winners.length) champions.push({ heat: h + 1, cat, lanes: result.winners.map((w) => lanes[w]) });
     const froot = api.show(finishHtml(h, lanes, result, bettors.length > 0, last), {
-      after: (scene) => Kit.fitStrip(scene.querySelector('.dy-result'), '.dy-st'),
+      // The line takes one line if it can. What comes under it starts under it.
+      after: (scene) => {
+        const strip = scene.querySelector('.dy-result');
+        Kit.fitStrip(strip, '.dy-st', { lines: 1, least: 44 });
+        const top = Math.max(300, strip.parentElement.offsetTop + strip.offsetTop + strip.offsetHeight + 34);
+        for (const el of scene.querySelectorAll('.dy-results, .dy-pay')) el.style.top = px(top);
+      },
       skip: (scene) => [scene.querySelector('.dy-photo')],
     });
     api.sound('drumroll');

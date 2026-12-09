@@ -28,11 +28,15 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 .dy-cord > p-tag, .dy-cord > p-sheet, .dy-cord > .p-stop { position: absolute; }
 .dy-post { width: 14px; }
 /* the finish: one tall post across every lane */
-.dy-finish { position: absolute; top: -14px; width: 26px; }
+.dy-goal { position: absolute; top: -14px; width: 26px; }
 /* a rider's tag: the hat, the name, and the reindeer at the far end */
 .dy-tag { padding-right: 22px; }
 .dy-tag > .name { flex: 0 1 auto; }
-.dy-on { flex: none; margin-left: auto; padding-left: 18px; font-size: var(--tv-label); color: var(--ink-soft); }
+.dy-on { flex: none; margin-left: auto; padding-left: 18px; font-size: var(--tv-label); color: var(--ink-soft); white-space: nowrap; }
+/* on a tag 80 px high or more the reindeer goes under the name */
+.dy-names { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; margin-left: 14px; line-height: 1.04; }
+.dy-n { display: block; overflow: hidden; white-space: nowrap; padding: 0.06em 0; }
+.dy-names > .dy-on { margin-left: 0; padding-left: 0; }
 /* each reindeer stands on its twine, the rider's hat on its back */
 .dy-deer { position: absolute; }
 .dy-rider { position: absolute; }
@@ -55,7 +59,7 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 .dy-st { flex: 0 1 auto; min-width: 0; text-wrap: balance; }
 .dy-strip p-stamp { flex: none; }
 .dy-result { align-self: stretch; }
-.dy-result .dy-st { flex: 1 1 auto; }
+.dy-result .dy-st { flex: 1 1 auto; text-wrap: wrap; }
 .dy-say { margin: 24px 0 0 12px; font-size: var(--tv-note); line-height: 1.15; }
 
 /* ---------- TV: the tote board ---------- */
@@ -87,19 +91,20 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 
 /* ---------- TV: the photo finish ---------- */
 /* the riders in finishing order, threaded on one twine, and what each got beside them */
-.dy-results { position: absolute; left: var(--tv-edge-x); top: 300px; width: 1180px; }
+.dy-results { position: absolute; left: var(--tv-edge-x); top: 300px; width: 1150px; }
 .dy-rcord { position: absolute; left: 110px; top: 0; gap: var(--dy-gap); }
 .dy-rx { position: absolute; left: 0; right: 0; }
 .dy-place, .dy-marks, .dy-rx .dy-time, .dy-pts { position: absolute; top: 50%; transform: translateY(-50%); }
 .dy-place { left: 0; width: 96px; font-size: var(--tv-rank); line-height: 1; }
-.dy-marks { left: 700px; display: flex; align-items: center; gap: 8px; }
-.dy-rx .dy-time { left: 850px; width: 150px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
+.dy-marks { left: 740px; display: flex; align-items: center; gap: 8px; }
+.dy-rx .dy-time { left: 880px; width: 130px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
 .dy-pts { left: 1030px; }
 /* the bets paid out, on a birch sheet */
-.dy-pay { position: absolute; left: 1274px; right: var(--tv-edge-x); top: 300px; padding: 22px 30px 24px; font-size: 38px; line-height: 1.2; }
+.dy-pay { position: absolute; left: 1240px; right: var(--tv-edge-x); top: 300px; padding: 22px 26px 24px; font-size: 38px; line-height: 1.2; }
 .dy-paytop + .dy-paytop { margin-top: 14px; }
-.dy-dh { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
-.dy-dhs { flex: none; }
+.dy-dh { margin-top: 14px; }
+/* the dark horse's sticker, stuck on the corner of the sheet */
+.dy-dhs { position: absolute; right: -22px; top: -34px; }
 .dy-backers { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; font-size: 38px; line-height: 1.15; }
 .dy-backers.dy-many { gap: 0; font-size: var(--tv-label); }
 .dy-backer { display: flex; align-items: center; gap: 14px; min-height: 48px; }
@@ -119,6 +124,8 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 .dy-champh { flex: none; width: 170px; font-size: var(--tv-seconds); }
 .dy-champ-icon { flex: none; }
 .dy-ccord { gap: 70px; padding-left: 40px; }
+/* the new lead reindeer runs off to the right */
+.dy-end-deer { position: absolute; right: 100px; bottom: 90px; }
 .dy-none { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 420px; font-size: var(--tv-seconds); line-height: 1.2; }
 
 /* ---------- TV: the rules card's reindeer ---------- */
@@ -134,10 +141,10 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 .phone .dy-hand { width: calc(20px * var(--u)); }
 .phone .dy-left { flex: 1 1 auto; font-size: var(--body); white-space: nowrap; }
 .phone .dy-gone { visibility: hidden; }
-/* a rider: hat, name and reindeer, and the carrots on them at the end */
+/* a rider: hat, name, and under it the reindeer and the carrots on them */
 .phone .dy-pick-hat { flex: none; --hat: 0.6; }
 .phone .dy-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .phone .dy-name { display: block; white-space: nowrap; overflow: hidden; }
-.phone .dy-steed { display: block; font-size: var(--ph-floor); line-height: 1.15; color: var(--ink-soft); }
+.phone .dy-steed { display: flex; align-items: center; gap: 10px; font-size: var(--ph-floor); line-height: 1.15; color: var(--ink-soft); white-space: nowrap; }
 .phone .dy-mine { flex: none; display: flex; align-items: flex-end; gap: 1px; }
 .phone .dy-on-tag { width: 13px; }

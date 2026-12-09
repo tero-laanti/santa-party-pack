@@ -199,8 +199,9 @@ if (typeof VIEWS !== 'undefined') {
       const mine = Array.from({ length: max }, (_, k) => el('dy-cut', { class: 'dy-on-tag', name: 'carrot', seed: String(520 + i * 10 + k), tilt: String(((k * 7) % 5) * 4 - 8) }));
       const b = key([
         r.pid ? el('p-hat', { class: 'dy-pick-hat', player: r.pid }) : null,
-        el('span', { class: 'dy-who' }, el('span', { class: 'dy-name', 'data-fit': '16', text: r.name }), el('span', { class: 'dy-steed', text: `on ${r.deer}` })),
-        el('span', { class: 'dy-mine', 'aria-hidden': 'true' }, ...mine),
+        el('span', { class: 'dy-who' },
+          el('span', { class: 'dy-name', 'data-fit': '16', text: r.name }),
+          el('span', { class: 'dy-steed' }, el('span', { text: `on ${r.deer}` }), el('span', { class: 'dy-mine', 'aria-hidden': 'true' }, ...mine))),
       ].filter(Boolean), { cls: 'option dy-pick', seed: 390 + i, tilt: [-0.6, 0.5, -0.3, 0.7, -0.5][i % 5], onclick: () => add(i) });
       b.mine = mine;
       return b;
