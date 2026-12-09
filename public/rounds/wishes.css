@@ -68,6 +68,8 @@ ws-pin.ws-plain { --ws-pin: 34px; }
 /* Under each catch hangs its writer's tag, with the votes stuck beside it and the wisher's
    pick on a birch sticker. The best catch is straw, and its rosette lands on its end. */
 .ws-shown .ws-notes { justify-content: flex-start; gap: 14px; }
+.ws-shown .ws-note { padding-bottom: 22px; }
+.ws-win > .ws-note { padding-right: 130px; }
 .ws-by { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: calc(100% - var(--ws-pin) - 44px); margin: -16px 0 0 calc(var(--ws-pin) + 30px); }
 .ws-by > p-tag { flex: none; }
 .ws-by > p-sticker { flex: none; }
