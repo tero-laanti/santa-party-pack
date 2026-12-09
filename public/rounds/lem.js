@@ -156,6 +156,7 @@ const lemText = (text, esc) => esc(text).replace(/\{horse\}/g, () => lemPrint('h
 // five prints (lem-s0 to lem-s4), its own turn and its own height, the same every time
 // it is shown, so the reply reads as a ransom note. o.straw: the word the room just put
 // in. o.hidden: cut out of sight, for Kit.bring.
+const LEM_WHO_MAX = 6; // name tags under the reply: three rows at most under a two-line reply, so the longest email still ends above the edge
 const LEM_TILT = [-2.2, 1.6, -0.7, 2.5, -1.5, 0.9, -2.8, 1.2];
 const LEM_DY = [0, -5, 4, -2, 6, -4, 2, -6];
 function lemScrap(word, i, c, esc, o = {}) {
@@ -378,7 +379,7 @@ async function elfHotline(api, beats) {
       const box = here(root) ? root.querySelector('.lem-later') : null;
       if (box) box.innerHTML = '';
       const ahead = box ? Kit.ahead(root, [
-        ...crew.map((p, i) => () => box.insertAdjacentHTML('beforeend', `<p-token class="lem-tok" player="${esc(p.pid)}" on seed="${9100 + i * 13}" style="opacity:0.001"></p-token>`)),
+        ...crew.map((p, i) => () => box.insertAdjacentHTML('beforeend', `<p-tag class="small lem-name" player="${esc(p.pid)}" paper="straw" seed="${8500 + i * 11}" style="opacity:0.001"><span class="name">${esc(p.name)}</span></p-tag>`)),
         () => box.insertAdjacentHTML('beforeend', `<p-sticker class="lem-plus" seed="8611" style="opacity:0.001">+${ELF_POINTS}</p-sticker>`),
       ]) : null;
       const got = await api.ask(crew, () => ({
@@ -442,17 +443,19 @@ async function elfHotline(api, beats) {
         caret.insertAdjacentHTML('beforebegin', lemScrap(pick.word, reply.length - 1, c, esc, { straw: scorers.length > 0, hidden: true }));
         const fresh = caret.previousElementSibling;
         fresh.classList.add('lem-fresh');
-        // two scorers or fewer stand on name tags, more on their tokens
+        // the scorers stand on straw name tags under the reply, six at most
         let who = null;
         if (scorers.length) {
           who = document.createElement('div');
           who.className = 'lem-who';
-          const toks = box ? new Map([...box.querySelectorAll('.lem-tok')].map((t) => [t.getAttribute('player'), t])) : new Map();
-          for (const p of people(scorers)) {
-            if (scorers.length <= 2) who.insertAdjacentHTML('beforeend', `<p-tag class="small lem-name" player="${esc(p.pid)}" paper="straw" seed="${8500 + who.children.length * 11}" style="opacity:0.001"><span class="name">${esc(p.name)}</span></p-tag>`);
-            else if (toks.has(p.pid)) who.append(toks.get(p.pid));
-            else who.insertAdjacentHTML('beforeend', `<p-token class="lem-tok" player="${esc(p.pid)}" on seed="${9300 + who.children.length * 13}" style="opacity:0.001"></p-token>`);
+          const tags = box ? new Map([...box.querySelectorAll('.lem-name')].map((t) => [t.getAttribute('player'), t])) : new Map();
+          const named = people(scorers);
+          const room = named.length > LEM_WHO_MAX ? LEM_WHO_MAX - 1 : named.length;
+          for (const p of named.slice(0, room)) {
+            if (tags.has(p.pid)) who.append(tags.get(p.pid));
+            else who.insertAdjacentHTML('beforeend', `<p-tag class="small lem-name" player="${esc(p.pid)}" paper="straw" seed="${8700 + who.children.length * 11}" style="opacity:0.001"><span class="name">${esc(p.name)}</span></p-tag>`);
           }
+          if (room < named.length) who.insertAdjacentHTML('beforeend', `<span class="lem-also p-paint" style="opacity:0.001">and ${named.length - room} more</span>`);
           const plus = box && box.querySelector('.lem-plus');
           if (plus) who.append(plus);
           root.querySelector('.lem-left').append(who);
@@ -476,7 +479,7 @@ async function elfHotline(api, beats) {
           if (who) {
             const pieces = [...who.children];
             const gap = Math.min(1, 10 / Math.max(1, pieces.length));
-            pieces.forEach((el, i) => lemBring(el, land + Math.round(i * gap), 'stick'));
+            pieces.forEach((el, i) => { if (el.matches('.lem-also')) { later(ELF_LAND_MS, () => { el.style.opacity = ''; }); } else lemBring(el, land + Math.round(i * gap), 'stick'); });
           }
           later(ELF_LAND_MS, () => { for (const el of side.querySelectorAll('.lem-row:not([dull])')) Motion.hop(el); });
         }
@@ -554,8 +557,8 @@ async function elfHotline(api, beats) {
   if (!outbox.length) return;
   const most = Math.max(0, ...hits.values());
   const champs = [...hits].filter(([, n]) => n === most && most > 0).map(([pid]) => api.get(pid)).filter(Boolean);
-  const line = champs.length > 3 ? `${champs.length} elves matched the room most often, ${most} of ${total}. Fully aligned.`
-    : champs.length ? `Matched the room most often, ${most} of ${total}. Fully aligned.` : '';
+  const line = champs.length > 3 ? `${champs.length} elves matched the room on ${most} of the ${total} words. Fully aligned.`
+    : champs.length ? `Matched the room on ${most} of the ${total} words. Fully aligned.` : '';
   api.show(lemOutbox(outbox, champs.length > 3 ? [] : champs, line, api));
   api.sound('win');
   for (const p of api.players()) {
