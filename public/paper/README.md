@@ -212,6 +212,7 @@ letters fit at 360 by 640, the host's phone too.
 | `statusLine(seed)` | What went wrong under the answers. `line.say(text)` puts pale words on a torn lingonberry slip, as red is for losses and failures. `line.say(text, true)` is calm news in soft paint, such as `Sending…`. `line.say('')` clears it, and it takes no room then. |
 | `ask(question, yes, onYes, o)` | The host is asked before something that can't be taken back. A sheet holds the question on birch, the `yes` key, and Go back. `o.lose: true` makes the yes key lingonberry, for a key that ends something. `o.host: true` means the question goes when the host controls go. Any other question goes with its screen. |
 | `drawingPiece(drawing)` | A drawing to look at, as big as fits in the room the box is given. |
+| `moreBelow(list)` | A line to put under a list that scrolls: `Scroll down for 3 more`, counting the pieces below the edge or under its fade. Call `line.show()` once it is in the page; it keeps up as the list scrolls, and takes no room when the list fits. The host's sheets use it. |
 | `cutTitle(text, cls)`, `paint(tag, cls, text)` | A title in cut letters, and painted words on the table. |
 
 **The docked Host tab.** On the host's phone the Host tab has a row of its own at the
