@@ -497,13 +497,14 @@ ROUNDS.census = {
       }
       // The points and the phones' results arrive as the count lands on the TV, so a
       // phone's score can't tell the count first. At once if the host skips ahead, and
-      // never after the next question has started.
+      // never after the next question has started. Every score is in before the first
+      // phone hears, so each header's rank counts the whole room.
       let told = false;
       const tell = () => {
         if (told) return;
         told = true;
-        for (const [pid, pts, title, text] of notes) {
-          if (pts) api.score(pid, pts);
+        for (const [pid, pts] of notes) if (pts) api.score(pid, pts);
+        for (const [pid, , title, text] of notes) {
           const p = api.get(pid);
           if (p) api.view(p, api.wait(title, text));
         }
