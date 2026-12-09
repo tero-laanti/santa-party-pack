@@ -49,7 +49,7 @@ async function ornamentCheck(api) {
       <p-sheet class="ck-card" seed="801" tilt="-0.8">
         <h3>The office elf</h3>
         <div class="soft">What most of you answered</div>
-        <div class="ck-elves"><p-elf answers="${Doll.code(consensus)}" hat colour="spruce" seed="5"></p-elf></div>
+        <div class="ck-elves"><p-elf answers="${Doll.code(consensus)}" hat colour="straw" seed="5"></p-elf></div>
         <div class="ck-rows">${rows}</div>
       </p-sheet>
       <p-sheet class="ck-card" seed="802" tilt="0.6">
@@ -68,11 +68,11 @@ async function ornamentCheck(api) {
   </div>`, {
     // The cards come one at a time, with a sound each: now, at 3 s and at 6 s.
     skip: (scene) => [...scene.querySelectorAll('.ck-card')],
-    enter: (scene) => {
+    enter: (scene, bare = 0) => {
       [...scene.querySelectorAll('.ck-card')].forEach((card, i) => {
-        Motion.drop(card, i * 33);
+        Motion.drop(card, bare + i * 33);
         const stamp = card.querySelector('p-stamp');
-        if (stamp) Motion.stamp(stamp, i * 33 + 8);
+        if (stamp) Motion.stamp(stamp, bare + i * 33 + 8);
       });
     },
   });

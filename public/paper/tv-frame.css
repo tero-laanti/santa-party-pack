@@ -26,10 +26,11 @@
    the right, and under them a token on a cord for each player asked. A token's hat
    lies beside it until the answer is in. */
 #f-time, #f-who { position: absolute; inset: 0; pointer-events: none; }
-#f-time > p-timer { position: absolute; left: var(--tv-edge-x); top: 10px; }
-#f-info { position: absolute; right: var(--tv-edge-x); top: 0; display: flex; align-items: baseline; gap: 44px; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
+#f-time > p-timer { position: absolute; left: var(--tv-edge-x); top: 2px; }
+#f-info { position: absolute; right: var(--tv-edge-x); top: -8px; display: flex; align-items: baseline; gap: 44px; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
 #f-secs { font-size: var(--tv-seconds); }
 #f-who > p-cord { position: absolute; left: 0; right: 0; top: 104px; justify-content: center; gap: var(--f-gap, 46px); }
+#f-who p-token { --hat: 1.22; } /* the tallest hat stays clear of the words above the row */
 
 /* ---------- slips laid over any scene: the server is gone, a mission is done ---------- */
 /* the server's slip first, a mission's under it when both are out */
@@ -46,7 +47,7 @@
 .late-txt { display: flex; flex-direction: column; align-items: flex-start; }
 .late-url { margin: 4px 0 10px; }
 .late-lbl { color: var(--ink-soft); }
-.late-txt p-word { font-size: 62px; --gap: 0.1em; margin-top: 2px; }
+.late-code { font: 900 62px/1 var(--font-cut); color: var(--ink); letter-spacing: 0.08em; margin-top: 6px; }
 .late-slip.tall { flex-direction: column; align-items: center; gap: 18px; padding: 28px 30px 30px; }
 
 /* ---------- the lobby ---------- */
@@ -59,7 +60,8 @@
 .lb-url { font-size: var(--tv-address); line-height: 1.1; margin-bottom: 22px; }
 .lb-join.compact .lb-url { font-size: 48px; }
 .lb-lbl { font-size: 38px; color: var(--ink-soft); }
-.lb-code { font-size: var(--tv-code); --gap: 0.075em; margin: 6px 0 16px -2px; }
+/* the code is printed in ink: red is only for losses and conflicts */
+.lb-code { font: 900 var(--tv-code)/1 var(--font-cut); color: var(--ink); letter-spacing: 0.06em; margin: 10px 0 18px -2px; }
 .lb-fi { font-size: var(--tv-label); color: var(--ink-soft); }
 .lb-join.compact .lb-how { margin-bottom: 14px; }
 .lb-join.compact .lb-url { margin-bottom: 14px; }
@@ -94,15 +96,16 @@
 .ck-elves p-elf { width: 170px; }
 .ck-elves.two p-elf { width: 150px; }
 .ck-rows { align-self: stretch; display: flex; flex-direction: column; gap: 2px; }
-.ck-row { display: flex; justify-content: space-between; gap: 16px; white-space: nowrap; }
-.ck-row .soft { flex: none; }
+.ck-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.ck-row > :first-child { text-align: left; } /* a tie, "Accept all or Reject non-essential", goes onto two lines */
+.ck-row .soft { flex: none; white-space: nowrap; }
 .ck-card p-stamp { margin-top: 4px; }
 
 /* ---------- the title card ---------- */
 .tc-prop { position: absolute; right: 150px; top: 200px; }
 .tc-low { position: absolute; left: var(--tv-edge-x); bottom: 112px; width: 1180px; display: flex; flex-direction: column; align-items: flex-start; }
 .tc-stamp { padding: 12px 22px; margin-bottom: 26px; }
-.tc-stamp p-stamp, .in-stamp p-stamp { font-size: var(--tv-stamp); }
+.tc-stamp .dbl, .in-stamp .dbl { display: block; font: 700 var(--tv-stamp)/1 var(--font-text); letter-spacing: 0.09em; color: var(--ink); }
 .tc-series { font-size: 48px; line-height: 1.15; margin-bottom: 4px; }
 .tc-name { display: flex; flex-direction: column; align-items: flex-start; }
 .tc-name p-word { font-size: var(--tc-size, var(--tv-round)); line-height: 1.04; }

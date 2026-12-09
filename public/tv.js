@@ -238,7 +238,8 @@ function show(html, o) {
 // smaller (data-fit), o.after(root) can lay the scene out further, and once every
 // piece is cut the scene drops in, piece by piece (Motion), unless o.still: the
 // same board drawn again is simply there. o.skip(root): the pieces the caller
-// brings in itself, in o.enter(root), which is called as the scene drops in.
+// brings in itself, in o.enter(root, bare), which is called as the scene drops in:
+// the first piece of the scene moves after bare steps.
 // Returns the root at once. root.arrived resolves with the root when the last
 // piece has landed, or with null when another scene came first.
 function showPaper(html, o = {}) {
@@ -262,17 +263,20 @@ function showPaper(html, o = {}) {
 const here = (root) => root && root.isConnected && $('#scene').firstElementChild === root;
 // The pieces of a scene drop in, in the order of the page, 2 steps apart, closer
 // together when there are many, so that the last has landed within --scene-max.
+// The bare table comes first, for two steps (BARE): the frame that first puts a new
+// scene's canvases on the glass is a long one, and nothing moves in it then.
+const BARE = 2; // steps
 function dropIn(root, o = {}) {
-  root.style.opacity = '';
   const skip = typeof o.skip === 'function' ? o.skip(root) : o.skip || [];
-  if (o.enter) o.enter(root);
   const items = Motion.dropList(root).filter((it) => !skip.some((el) => el === it.el || el.contains(it.el)));
   const n = items.length;
-  if (!n) return Promise.resolve();
   const steps = Motion.STEPS.drop;
-  const last = Math.max(0, Math.floor((o.max ?? Paper.ms('--scene-max', 1600)) / Motion.STEP) - steps);
+  const last = Math.max(0, Math.floor((o.max ?? Paper.ms('--scene-max', 1600)) / Motion.STEP) - steps - BARE);
   const gap = Math.min(Motion.STEPS.gap, n > 1 ? last / (n - 1) : 0);
-  return Promise.all(items.map((it, i) => (it.kind === 'drop' ? Motion.drop(it.el, Math.round(i * gap)) : Motion.appear(it.el, Math.round(i * gap)))));
+  const moves = items.map((it, i) => (it.kind === 'drop' ? Motion.drop(it.el, BARE + Math.round(i * gap)) : Motion.appear(it.el, BARE + Math.round(i * gap))));
+  root.style.opacity = '';
+  if (o.enter) o.enter(root, BARE);
+  return Promise.all(moves);
 }
 // The letters of a cut word are laid down one a step, as on a title card.
 function layLetters(word, lead = 0) {
@@ -352,14 +356,28 @@ function renderWho(job) {
   count.textContent = `${n} of ${list.length} are in.`;
 }
 
-// The time: a straw strip that loses one notch a second, 40 px a second and at
-// most 1200 px, with the seconds painted at the right. seconds: the whole time.
+// The time: a straw strip that loses one notch a second, 50 px a second and at
+// most 1500 px, with the seconds painted at the right. seconds: the whole time.
 let timerRun = null;
+// The strip stops 44 px before the words at the right of the foot, at their widest:
+// who is in, 44 px of space, and the seconds.
+let measuring = null;
+function timerRoom(n) {
+  measuring = measuring || document.createElement('canvas').getContext('2d');
+  const wide = (el, text) => {
+    const cs = getComputedStyle(el);
+    measuring.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    return measuring.measureText(text).width;
+  };
+  const k = Math.max(1, players.size);
+  const words = wide($('#f-count'), `${k} of ${k} are in.`) + 44 + wide($('#f-secs'), `${n} s`);
+  return Paper.num('--tv-w', 1920) - 2 * Paper.num('--tv-edge-x', 64) - 44 - Math.ceil(words);
+}
 function startTimer(seconds) {
   stopTimer();
   const n = Math.max(1, Math.round(seconds));
   const box = $('#f-time');
-  box.innerHTML = `<p-timer seconds="${n}" seed="520" tilt="0.1" style="width:${Math.min(Paper.num('--tv-timer-w', 1500), n * 50)}px"></p-timer>`;
+  box.innerHTML = `<p-timer seconds="${n}" seed="520" tilt="0.1" style="width:${Math.min(Paper.num('--tv-timer-w', 1500), n * 50, timerRoom(n))}px"></p-timer>`;
   runTimer(box.firstElementChild, seconds);
 }
 // Hurried or skipped: the strip is cut to the time that is left, in one move.
@@ -1356,7 +1374,7 @@ function joinSheet(url, m) {
         <div class="lb-how">Join on your phone</div>
         <div class="lb-url">${address}</div>
         <div class="lb-lbl">Room code</div>
-        <p-word class="lb-code" paper="lingon" seed="71" lift="1.7">${esc(ROOM)}</p-word>
+        <div class="lb-code">${esc(ROOM)}</div>
         <div class="lb-fi">Onko täällä kilttejä lapsia?</div>
       </div>${warn}
     </p-sheet>`,
@@ -1588,7 +1606,7 @@ function lateSlip(tall = false) {
   const address = cut > 0 ? `${esc(where.slice(0, cut))}<br>${esc(where.slice(cut))}` : esc(where);
   return `<p-sheet class="late-slip${tall ? ' tall' : ''}" seed="130" lift="2.4" tilt="0">
     <p-qr text="${esc(url)}" module="${Paper.num('--qr-module-small', 7)}"></p-qr>
-    <div class="late-txt"><span>Join on your phone</span><span class="late-url">${address}</span><span class="late-lbl">Room code</span><p-word paper="lingon" seed="72">${esc(ROOM)}</p-word></div>
+    <div class="late-txt"><span>Join on your phone</span><span class="late-url">${address}</span><span class="late-lbl">Room code</span><span class="late-code">${esc(ROOM)}</span></div>
   </p-sheet>`;
 }
 // The top right of a card or a board: the himmeli of the night, one straw unit a
@@ -1620,8 +1638,9 @@ const PROPS = {
   census: 'tally', derby: 'reindeer-run', letters: 'envelope',
 };
 const propOf = (game) => (Shapes.get(PROPS[game.id]) ? PROPS[game.id] : 'gift');
-// The pack's final pays double, and its title card and story say so with a stamp.
-const finalStamp = (game, cls) => (game.final ? `<p-sheet class="${cls}" seed="62" tilt="-1.2"><p-stamp tilt="-3" seed="90">DOUBLE POINTS</p-stamp></p-sheet>` : '');
+// The pack's final pays double, and its title card and story say so on a straw slip:
+// straw is for points, and red only for losses and conflicts.
+const finalStamp = (game, cls) => (game.final ? `<p-sheet class="${cls}" paper="straw" seed="62" tilt="-1.2"><span class="dbl">DOUBLE POINTS</span></p-sheet>` : '');
 const roundOf = () => `Round ${Math.min(plan.length, played.length + 1)} of ${plan.length}`;
 // A round's title card: its name in big cut letters low on the left, a letter a step,
 // what it is about under it, and the round's picture on the right.
@@ -1707,7 +1726,7 @@ function boardScene(cls, title, line, rows, o = {}) {
   const cols = one ? [rows] : [rows.slice(0, per), rows.slice(per)];
   const slip = o.slip === false ? '' : one ? lateSlip(true) : n <= 13 ? lateSlip() : '';
   const tag = (r) => `<p-tag class="${[one ? 'large' : '', r.covered ? 'line covered' : ''].join(' ').trim()}" player="${esc(r.p.pid)}" seed="${8200 + seatOf(r.p) * 23}"${r.lead && !r.covered ? ' paper="straw"' : ''} data-pid="${esc(r.p.pid)}" data-total="${r.total}" data-final="${r.final}">`
-    + `<span class="name" data-fit="34">${esc(r.p.name)}</span><b class="total">${Parts.digits(r.total)}</b>`
+    + `<span class="name" data-fit="34">${esc(r.p.name)}</span><b class="total">${Parts.digits(r.fit ?? r.total)}</b>`
     + (r.plus ? `<span class="plus"${r.hold ? ' style="visibility:hidden"' : ''}><p-sticker${r.plus < 0 ? ' tone="loss"' : ''} seed="${8600 + seatOf(r.p)}">${Parts.signed(r.plus)}</p-sticker></span>` : '')
     + '</p-tag>';
   return `<div class="p-scene sb ${cls}${one ? ' sb-one' : ''}${n > 16 ? ' sb-many' : ''}" style="--candle-x:29%;--candle-y:37%">
@@ -1724,6 +1743,22 @@ function boardScene(cls, title, line, rows, o = {}) {
   </div>`;
 }
 const placeOnly = (rank) => String(rank || '').replace(/ of .*/, '');
+// The wider of two totals, as Parts.digits sets them: a cell for every figure, one for
+// every gap of a thousand, and the minus sign.
+const cellsOf = (n) => { const v = Math.round(Number(n) || 0); return String(Math.abs(v)).replace(/\B(?=(\d{3})+$)/g, ' ').length + (v < 0 ? 0.6 : 0); };
+const widerOf = (a, b) => (cellsOf(a) > cellsOf(b) ? a : b);
+// A board that beats is cut with each tag's wider total (r.fit), so its name is fitted
+// to the room it has all through the count. Then the total keeps that width, and the
+// tag shows the total it starts from.
+function fitForBeat(root) {
+  twoLines(root);
+  for (const t of root.querySelectorAll('p-cord > p-tag')) {
+    const el = t.querySelector(':scope > .total');
+    if (!el) continue;
+    el.style.minWidth = `${el.offsetWidth}px`;
+    el.innerHTML = Parts.digits(Number(t.dataset.total));
+  }
+}
 // A name that is too wide for its place even at 34 px (no space to break at, such as
 // sixteen W's) goes onto two lines: on a tag, or on a step of the finale.
 function twoLines(root) {
@@ -1764,10 +1799,11 @@ function scoreboard(title) {
     p, rank: placeOnly(p.rank), final: p.score, plus: since(p), hold: beat,
     place: beat ? (wasTop > 0 ? placeOnly(placeIn(before.map((q) => ({ score: was(q) })), { score: was(p) })) : '') : placeOnly(p.rank),
     total: beat ? was(p) : p.score,
+    fit: beat ? widerOf(was(p), p.score) : p.score,
     lead: beat ? wasTop > 0 && was(p) === wasTop : top > 0 && p.score === top,
   }));
   const label = rounds > 1 ? `last ${rounds} rounds` : 'this round';
-  const root = showPaper(boardScene('', title, `After round ${played.length} of ${plan.length}`, rows, { label }), { still, after: twoLines });
+  const root = showPaper(boardScene('', title, `After round ${played.length} of ${plan.length}`, rows, { label }), { still, after: beat ? fitForBeat : twoLines });
   if (beat) {
     root.arrived.then((scene) => {
       if (!scene) return;
@@ -1872,7 +1908,7 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
     showPaper(titleCard(game), {
       skip: words,
       // the name is laid down a letter a step, once the card is on the table
-      enter: (root) => { let lead = 4; for (const w of words(root)) { layLetters(w, lead); lead += w.querySelectorAll('.p-letter').length + 1; } },
+      enter: (root, bare) => { let lead = bare + 4; for (const w of words(root)) { layLetters(w, lead); lead += w.querySelectorAll('.p-letter').length + 1; } },
     });
     Sound.play(i === 0 ? 'jingle' : 'start');
     for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
