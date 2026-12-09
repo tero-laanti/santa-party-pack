@@ -1,13 +1,63 @@
-/* Fetch Request: the tree and the wanted card on the TV. */
+/* Fetch Request in paper: the TV scenes (fetch.js). The phones use the frame's own wait,
+   choice and result screens, so the round has no phone file. Sizes and colours come from
+   public/paper/tokens.css, and the rules card from the round kit. The few that only this
+   round has are the --fr- tokens below, and fetch.js reads them with Paper.num. Every class
+   of its own starts with fr-. This file loads before paper.css, so a rule that changes a
+   part names an fr- class, which wins over its element rule. */
 
-.fetch { flex: 1; display: flex; align-items: center; justify-content: center; gap: 70px; }
-.tree { width: 520px; height: 624px; flex: none; }
-.tree .glow { filter: drop-shadow(0 0 14px rgba(255, 240, 180, 0.9)); }
-/* A fixed width, so the tree stays put from one item to the next. */
-.wanted { box-sizing: border-box; width: 1000px; padding: 40px 60px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; animation: pop 0.4s ease-out; }
-.wanted .icon { font-size: 200px; line-height: 1; }
-.wanted .what { font-size: 76px; font-weight: 600; line-height: 1.1; }
-.wanted .what .bauble { font-size: 70px; vertical-align: middle; }
-.wanted .note { font-size: 54px; font-weight: 700; color: var(--red); }
-.wanted .small { font-size: 32px; color: var(--ink-2); }
-.wanted .plus { font-size: 60px; }
+:root {
+  --fr-tree: 500px;        /* the paper spruce, as wide as this; it is 104 / 100 as tall */
+  --fr-candle: 72px;       /* a candle on the tree, flame and all: it is 110 / 60 as tall */
+  --fr-star: 116px;        /* the straw star on a full tree */
+  --fr-item: 360px;        /* the item, cut out on the right: as tall as this */
+  --fr-item-noted: 90px;   /* how much smaller it is when the head tonttu's note lies under it */
+  --fr-item-w: 460px;      /* and never wider than this, so the laptop isn't bigger than the rest */
+  --fr-floor: 830px;       /* nothing lies lower while the host judges: the foot is under it */
+  --fr-strip: 66px;        /* the item on its strip, as a Census question: a long one is set smaller, to stay one line */
+}
+
+/* ---------- TV: the rules card ---------- */
+/* No lead line: the three tags come up under the title. */
+.fr-rules .kit-steps { top: 300px; }
+.fr-rules .kit-prop { top: 340px; }
+
+/* ---------- TV: one item ---------- */
+/* The item on a torn birch strip across the top, as a Census question lies. */
+.fr-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
+.fr-strip { align-self: stretch; display: flex; align-items: center; gap: 40px; min-height: 118px; padding: 14px 34px 14px 46px; font-size: var(--fr-strip); line-height: 1.2; }
+.fr-st { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+/* The end of the strip keeps room for the stamp of the reveal: 200 OK or 404 NOT FOUND,
+   lying in one place, out of sight until one of them comes down. */
+.fr-slot { flex: none; display: grid; justify-items: end; align-items: center; min-width: 400px; }
+.fr-slot > p-stamp { grid-area: 1 / 1; }
+
+/* The tree on the left, under the strip: it stands on the floor the foot leaves. */
+.fr-tree { position: absolute; left: 132px; top: calc(var(--fr-floor) - var(--fr-tree) * 1.04 - 10px); }
+.fr-tree > * { position: absolute; left: 0; top: 0; }
+
+/* The item, cut out on the right, and under it what to do. */
+.fr-want { position: absolute; left: 700px; right: var(--tv-edge-x); top: 290px; bottom: calc(1080px - var(--fr-floor) + 14px); display: flex; flex-direction: column; align-items: center; }
+.fr-item { flex: none; margin-top: 4px; }   /* fetch.js sizes it from --fr-item */
+/* the head tonttu's note: what the item must not be */
+.fr-note { flex: none; margin-top: 22px; padding: 18px 40px 20px; font-size: var(--tv-note); line-height: 1.2; }
+.fr-say { flex: none; margin-top: auto;   /* low, level with the foot of the tree */
+  padding-top: 24px; text-align: center; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
+/* the reveal takes the place of the line about what to do: fetch.js sets its top */
+.fr-later { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.fr-first, .fr-nobody { font-size: var(--tv-seconds); line-height: 1.15; text-align: center; }
+.fr-tag { margin-top: 20px; margin-right: 124px; }   /* the tag and its sticker stand in the middle together */
+.fr-tag > p-sticker { height: 64px; padding: 0 20px; }
+
+/* ---------- TV: the end ---------- */
+/* The tree where it stood, and on the right the count, the line and who lit the most. */
+.fr-tally { position: absolute; left: 760px; right: var(--tv-edge-x); top: 150px; bottom: var(--tv-edge-y); display: flex; flex-direction: column; align-items: flex-start; }
+.fr-tally.fr-dark { justify-content: center; padding-bottom: 120px; }   /* nobody lit one: the count and the line in the middle */
+.fr-count { display: flex; align-items: baseline; gap: 34px; }
+/* the count, the one big straw thing: its line box is no taller than its figures */
+.fr-num { font-size: 340px; line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }
+.fr-of { font-size: 72px; }
+.fr-line { margin: 30px 0 0 8px; font-size: var(--tv-question); line-height: 1.15; }
+.fr-best { margin: auto 0; display: flex; flex-direction: column; align-items: flex-start; }
+.fr-label { margin: 0 0 26px 8px; font-size: var(--tv-note); line-height: 1.15; }
+/* one twine that wraps as a big tie needs: the twine runs on past each end, so it keeps in */
+.fr-best p-cord { margin-left: 50px; max-width: 1040px; flex-wrap: wrap; gap: 26px 40px; }
