@@ -491,8 +491,9 @@ class PCord extends Piece {
   }
 }
 
-/* <p-chain count players hats> A chain of tonttus cut from one folded strip. Its width comes from CSS,
+/* <p-chain count players hats alt> A chain of tonttus cut from one folded strip. Its width comes from CSS,
    and its height follows. players="1 2 3" cuts each one as its player answered and gives it that player's hat.
+   alt="hood:hat": cut them all with one of the other tries for a look (Doll.ALTERNATIVES).
    hats="11" puts plain lingonberry hats on the first eleven, as the Census does.
    chain.hat(i) is the hat of elf i, for motion. chain.feet is where each elf stands. */
 class PChain extends Piece {
@@ -501,7 +502,7 @@ class PChain extends Piece {
   plainHat(hat) { hat.setAttribute('colour', 'lingon'); }
   pids() { return (this.getAttribute('players') || '').split(/\s+/).filter(Boolean); }
   // Each doll's look (doll.js), and the colour of its hat, which a scarf is cut from too.
-  looks() { return this._pids.map((pid) => { const p = Paper.players.get(pid); return p ? Doll.look(Doll.answersOf(p)) : null; }); }
+  looks() { const alt = this.getAttribute('alt'); return this._pids.map((pid) => { const p = Paper.players.get(pid); return p ? Doll.look(Doll.answersOf(p), alt) : null; }); }
   colours() { return this._pids.map((pid) => { const p = Paper.players.get(pid); return p ? p.hat.colour : 'lingon'; }); }
   hat(i) { return this._hats[i]; }
   // turned: the first elf faces the other way, as every second elf of a chain does.

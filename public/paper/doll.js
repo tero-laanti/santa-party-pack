@@ -49,7 +49,8 @@ const ALTERNATIVES = {
   front: ['cutter', 'belt-plain'],   // buttons cut with a cookie cutter; a belt with no buckle
   patch: ['hat'],               // a patch cut from another hat colour, in place of the craft papers
   scarf: ['snow'],              // a snow white scarf, in place of one in the hat colour
-  outfit: ['hood'],             // the hoodie with its hood down behind the head
+  hood: ['hat', 'straw'],       // the inside of a hoodie's hood in the hat colour or in straw, in place of night
+  hoodbelt: ['strap', 'strings'],   // on a hoodie: a straw strap, or a buckle on the drawstrings, in place of the belt
   face: ['snow'],               // a snow white moustache, in place of a straw one
   nightcap: ['same'],           // every nightcap flops the same way, in place of each its own way
 };
@@ -161,9 +162,9 @@ function face(lk, v = STILL) {
    and, on a hoodie, the pocket. Nothing glued covers a hole, and the buttons stay clear of the cut. */
 const FRONT = {
   plain: { chest: 66, buttons: [[0.5, 84.2], [0.5, 93], [0.5, 101.8]], br: 4, belt: [87, 4.4, 20.5] },
-  dress: { chest: 65, buttons: [[0.5, 87.2], [0.5, 94.8], [0.5, 102.4]], br: 3.6, belt: [79.4, 4.4, 15.5] },
+  dress: { chest: 65, buttons: [[0.5, 87.2], [0.5, 94.8], [0.5, 102.4]], br: 3.6, belt: [80.4, 4.4, 15.8] },
   trousers: { chest: 66, buttons: [[0.5, 85], [0.5, 94.2], [0.5, 103.4]], br: 4.2, belt: [88.4, 4.4, 17.5] },
-  hoodie: { chest: 65, buttons: [[-7.8, 81.2], [0.5, 80.2], [8.8, 81.2]], br: 4.2, belt: [96.2, 4.2, 21.5], pocket: [80.5, 94] },
+  hoodie: { chest: 65, buttons: [[-10.4, 81.1], [-3.4, 82.3], [7.4, 80.9]], br: 4.2, belt: [84.7, 4.4, 20.2], pocket: [80.5, 94] },
 };
 
 /* ---------- the body: one silhouette, and the holes the scissors leave ---------- */
@@ -180,12 +181,14 @@ function body(lk, v = STILL) {
         [-3, 114], [-7 - lg, 150 - v.foot], [-32 - lg, 150 - v.foot], [-31 - lg, 141], [-24 - lg, 138], [-25, 95 - v.hemY], [-19, 90], ...arm]);
       break;
     case 'hoodie': {
-      // boxy, down to the hips, with a band at the hem and trousers under it
-      const H = [[-6 + n, 33], [7 + n, 33], [8, 39], [17, 41 + v.sh], [hw, 51], [hw, 66], [21.5, 61 + v.sh], [24.5, 95.5], [23.2, 100.5 + v.hemY * 0.5], [21.5, 101],
+      // boxy, down to the hips, with a band at the hem and trousers under it. A belt pulls it in at the middle.
+      const cinch = lk.front === 'belt' && lk.alt.hoodbelt !== 'strings', [by, bh] = FRONT.hoodie.belt;
+      const side = (y) => 21 + 3 * (y - 61) / 34.5;   // half the width of the hoodie at y, about x 0.5
+      const waist = (sd) => (cinch ? [[0.5 + sd * side(by - 1.3), by - 1.3], [0.5 + sd * 20.4, by + 0.2], [0.5 + sd * 20.4, by + bh - 0.2], [0.5 + sd * side(by + bh + 1.4), by + bh + 1.4]] : []);
+      const H = [[-6 + n, 33], [7 + n, 33], [8, 39], [17, 41 + v.sh], [hw, 51], [hw, 66], [21.5, 61 + v.sh], ...waist(1), [24.5, 95.5], [23.2, 100.5 + v.hemY * 0.5], [21.5, 101],
         [23 + lg, 137], [31 + lg + v.boot, 139], [32 + lg + v.boot, 150], [7 + lg, 150], [3.5, 112], [-2.5, 112], [-6 - lg, 150 - v.foot], [-30 - lg, 150 - v.foot], [-29 - lg, 141], [-22 - lg, 138],
-        [-20.5, 101], [-22.2, 100.5 - v.hemY * 0.5], [-23.5, 95.5], [-20.5, 61 - v.sh], [-hw, 65], [-hw, 50], [-16, 41 - v.sh], [-7 + n, 39]];
-      out.push(H);
-      if (lk.alt.outfit === 'hood') out.push([[-19.5, 45], [-20.5, 36], [-16.5, 28], [-9, 33], [1.5, 35], [12, 33], [19.5, 28], [23, 36], [21.5, 45]].map(([x, y]) => [x + v.hx * 0.4, y]));
+        [-20.5, 101], [-22.2, 100.5 - v.hemY * 0.5], [-23.5, 95.5], ...waist(-1).reverse(), [-20.5, 61 - v.sh], [-hw, 65], [-hw, 50], [-16, 41 - v.sh], [-7 + n, 39]];
+      out.push(H, hoodOf(v).shell);
       break;
     }
     case 'dress': {
@@ -208,6 +211,26 @@ function body(lk, v = STILL) {
   return out;
 }
 
+/* ---------- the hood of a hoodie, lying down behind the neck ----------
+   Its outside is cut with the doll: it rises over each shoulder beside the neck. Its inside is a second
+   piece glued within that rim, from under the jaw down to a point at the front, where the two sides of
+   the hood meet and the drawstrings come out. */
+function hoodOf(v = STILL) {
+  const cx = 1.5 + v.hx, cy = 19 + v.hy, nx = 0.5 + v.hx * 0.6, rot = 0.08 + v.ht, c = Math.cos(rot), s = Math.sin(rot);
+  const both = (right) => [...right.map(([x, y]) => [cx + x, y]), ...right.map(([x, y]) => [cx - x, y]).reverse()];
+  const shell = both([[0, 30.5], [10, 31], [15.5, 31.2], [22, 32.2], [27, 34.8], [29.8, 38.8], [30, 43.4], [27.6, 47.8], [22.4, 51.4], [11, 54.4], [0, 55.4]]);
+  // the edge of the head, a little larger: a is 0 at its side and 1.57 under the chin
+  const head = (a, sd) => { const x = sd * Math.cos(a) * (16.5 * v.hs + 0.9), y = Math.sin(a) * (18.5 * v.hs + 0.9); return [cx + x * c - y * s, cy + x * s + y * c]; };
+  const jaw = (sd) => [0.84, 0.93, 1.02].map((a) => head(a, sd));
+  const outer = [[15.4, 34.4], [20.6, 35.6], [24, 38.2], [25, 41.6], [23.4, 45.2], [19.4, 47.6], [13.2, 49.2], [6, 50.2]];
+  const vee = [nx + 0.3, 45.2], tip = [nx + 0.3, 50.6];
+  const lining = [
+    ...outer.map(([x, y]) => [cx + x, y]), tip, ...outer.map(([x, y]) => [cx - x, y]).reverse(),
+    ...jaw(-1), [nx - 6.8, 38], [nx - 3.1, 42.4], vee, [nx + 3.7, 42.4], [nx + 7.4, 38], ...jaw(1).reverse(),
+  ];
+  return { shell, lining, vee };
+}
+
 // The shapes cut in the chest, centred on x 0.5 at height cy.
 const HEART = [[0.5, 76], [-9.5, 65.5], [-9, 59.5], [-4.8, 57.3], [0.5, 61], [5.8, 57.3], [10, 59.5], [10.5, 65.5]];
 const BELL = [[0.5, 55.6], [3.6, 56.5], [5.5, 59], [6.2, 63.4], [7, 68.3], [8.5, 71.3], [10.6, 73.2], [10.4, 75.1], [-9.4, 75.1], [-9.6, 73.2], [-7.5, 71.3], [-6, 68.3], [-5.2, 63.4], [-4.5, 59], [-2.6, 56.5]];
@@ -215,7 +238,7 @@ function chestCut(kind, cy) {
   const dy = cy - 66;
   if (kind === 'heart') return [shift(HEART, 0, dy)];
   if (kind === 'star') { const o = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4.4 : 10.5; o.push([0.5 + Math.cos(a) * r, cy + Math.sin(a) * r]); } return [o]; }
-  if (kind === 'bell') return [shift(BELL, 0, dy), circlePts(0.5, cy + 11.7, 2.4, 12)];
+  if (kind === 'bell') return [shift(BELL, 0, dy), circlePts(0.5, cy + 11.2, 2.2, 12)];
   if (kind === 'raisin') {   // a fat raisin, wrinkled
     const o = [];
     for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, r = 1 + 0.09 * Math.sin(a * 5 + 0.7) + 0.05 * Math.sin(a * 3); o.push([0.5 + Math.cos(a) * 9 * r, cy + 1 + Math.sin(a) * 6.6 * r]); }
@@ -225,42 +248,61 @@ function chestCut(kind, cy) {
 }
 
 /* Everything one doll is made of, in its own frame. Returns
-   { body, holes, glued: [{ kind, paper, lift, polys, onPaper, overHole }], seat: [x, y], face, front }.
-   paper 'hat' stands for the hat colour. onPaper: it lies on the doll, all of it. overHole: it may
-   cover a cut (cookies peeking out of a pocket, a buckle over the belt slit). */
+   { body, holes, holeKinds, glued: [{ kind, paper, lift, polys, onPaper, overHole }], seat: [x, y], face, front }.
+   holeKinds: what each hole is (chest, pocket, cookies, belt). paper 'hat' stands for the hat colour.
+   onPaper: it lies on the doll, all of it. overHole: the kinds of hole it may cover (cookies peeking out
+   of a pocket, a buckle over the belt slit, a belt across a pocket). */
+const buckleOf = (c, w = 3.6, h = 3.9) => [[[c[0] - w, c[1] - h], [c[0] + w, c[1] - h], [c[0] + w, c[1] + h], [c[0] - w, c[1] + h]], [[c[0] - w + 2, c[1] - h + 2], [c[0] - w + 2, c[1] + h - 2], [c[0] + w - 2, c[1] + h - 2], [c[0] + w - 2, c[1] - h + 2]]];
 function parts(lk, v = STILL) {
-  const f = face(lk, v), fr = FRONT[lk.outfit] || FRONT.plain, holes = [], glued = [];
+  const f = face(lk, v), fr = FRONT[lk.outfit] || FRONT.plain, holes = [], holeKinds = [], glued = [];
   const put = (kind, paper, lift, polys, o = {}) => glued.push({ kind, paper, lift, polys, ...o });
+  const cut = (kind, ...polys) => { for (const p of polys) { holes.push(p); holeKinds.push(kind); } };
+  const hoodie = lk.outfit === 'hoodie', hood = hoodie ? hoodOf(v) : null, hb = lk.front === 'belt' && hoodie ? (lk.alt.hoodbelt || 'belt') : null;
   // the cut in the chest
-  if (lk.chest) holes.push(...chestCut(lk.alt.chest === 'raisin' && lk.chest === 'bell' ? 'raisin' : lk.chest, fr.chest));
+  if (lk.chest) cut('chest', ...chestCut(lk.alt.chest === 'raisin' && lk.chest === 'bell' ? 'raisin' : lk.chest, fr.chest));
   // a hoodie's pocket is cut on three sides, so it lifts a little: the fourth side is a fold
   if (fr.pocket) {
     const [t, b] = fr.pocket;
-    holes.push(strip([[-16.2, b], [-11.2, t], [12.2, t], [17.2, b]], 1.6));
+    cut('pocket', strip([[-16.2, b], [-11.2, t], [12.2, t], [17.2, b]], 1.6));
   }
   const cookies = lk.front === 'buttons', cutter = cookies && lk.alt.front === 'cutter';
-  if (cutter) for (const [x, y] of fr.buttons) holes.push(fluted(x, y, fr.br * 0.85, 8));
-  if (lk.front === 'belt') { const [y, h, w] = fr.belt; holes.push([[-w + 0.5, y], [w + 0.5, y + 0.2], [w + 0.5, y + h], [-w + 0.5, y + h - 0.2]]); }
+  if (cutter) for (const [x, y] of fr.buttons) cut('cookies', fluted(x, y, fr.br * 0.85, 8));
+  // a belt is a slit with a buckle over it. On a hoodie it is a strip glued on round the middle, over the pocket.
+  if (lk.front === 'belt' && !hoodie) { const [y, h, w] = fr.belt; cut('belt', [[-w + 0.5, y], [w + 0.5, y + 0.2], [w + 0.5, y + h], [-w + 0.5, y + h - 0.2]]); }
 
   // what is glued on, bottom first
-  if (lk.outfit === 'hoodie') {   // the drawstrings of the hood, under everything at the neck
-    put('strings', 'straw', 0.6, [strip([[f.fx - 3.6, 39.5], [f.fx - 4.1, 46], [f.fx - 4.4, 52.5]], 1.3), strip([[f.fx + 3.4, 39.5], [f.fx + 3.9, 46], [f.fx + 4.5, 51.5]], 1.3)], { onPaper: true });
+  if (hoodie) {
+    // the inside of the hood, and the drawstrings that come out where its two sides meet under the chin
+    put('hood', lk.alt.hood === 'hat' ? 'hat' : lk.alt.hood === 'straw' ? 'straw' : 'night', 0.8, [hood.lining], { onPaper: true });
+    const [vx, vy] = hood.vee, ends = [[vx - 3.1, 52.4], [vx + 3.5, 52]];
+    put('strings', 'straw', 0.6, [strip([[vx - 1.9, vy + 0.8], [vx - 2.6, vy + 3.6], ends[0]], 1.3), strip([[vx + 2.1, vy + 0.8], [vx + 2.9, vy + 3.4], ends[1]], 1.3),
+      ...ends.map(([x, y]) => circlePts(x, y + 0.3, 1.25, 9))], { onPaper: true });
   }
-  if (cookies && !cutter && fr.pocket) put('buttons', 'straw', 0.9, fr.buttons.map(([x, y]) => fluted(x, y, fr.br, 9)), { onPaper: true, overHole: true });
+  if (cookies && !cutter && fr.pocket) put('buttons', 'straw', 0.9, fr.buttons.map(([x, y]) => fluted(x, y, fr.br, 9)), { onPaper: true, overHole: ['pocket'] });
   if (fr.pocket) { const [t, b] = fr.pocket; put('pocket', 'birch', 0.7, [[[-14.6, b - 0.4], [-10.2, t + 1.2], [11.2, t + 1.2], [15.6, b - 0.4]]], { onPaper: true }); }
   if (cookies && !cutter && !fr.pocket) put('buttons', 'straw', 0.9, fr.buttons.map(([x, y]) => fluted(x, y, fr.br, 9)), { onPaper: true });
-  if (lk.front === 'belt' && lk.alt.front !== 'belt-plain') {
-    const [y, h] = fr.belt, c = [0.5, y + h / 2];
-    put('buckle', 'straw', 0.8, [[[c[0] - 3.6, c[1] - 3.9], [c[0] + 3.6, c[1] - 3.9], [c[0] + 3.6, c[1] + 3.9], [c[0] - 3.6, c[1] + 3.9]], [[c[0] - 1.6, c[1] - 1.9], [c[0] - 1.6, c[1] + 1.9], [c[0] + 1.6, c[1] + 1.9], [c[0] + 1.6, c[1] - 1.9]]], { onPaper: true, overHole: true });
+  if (hb === 'belt' || hb === 'strap') {
+    // round the middle of the hoodie, over the pocket: a belt of night paper, or a strap of straw with a dark buckle
+    const [y, h, w] = fr.belt;
+    put('belt', hb === 'strap' ? 'straw' : 'night', 0.75, [[[-w + 0.5, y + 0.1], [w + 0.5, y], [w + 0.5, y + h], [-w + 0.5, y + h - 0.1]]], { onPaper: true, overHole: ['pocket'] });
+    if (lk.alt.front !== 'belt-plain') put('buckle', hb === 'strap' ? 'night' : 'straw', 0.8, buckleOf([0.5, y + h / 2]), { onPaper: true });
+  } else if (hb === 'strings') {
+    // a buckle the two drawstrings go through, under the chin
+    put('buckle', 'straw', 0.8, buckleOf([hood.vee[0] + 0.3, 49.6], 4.6, 2.8), { onPaper: true });
+  } else if (lk.front === 'belt' && lk.alt.front !== 'belt-plain') {
+    const [y, h] = fr.belt;
+    put('buckle', 'straw', 0.8, buckleOf([0.5, y + h / 2]), { onPaper: true, overHole: ['belt'] });
   }
   if (lk.front === 'scarf') {
     const t = f.scarfTop, x = f.fx - 1.5, paper = lk.alt.scarf === 'snow' ? 'snow' : 'hat';
-    put('scarf', paper, 1.1, [[[x - 17.8, t + 0.2], [x - 9, t + 1.9], [x, t + 2.4], [x + 9, t + 1.7], [x + 18.4, t - 0.2], [x + 19, t + 6], [x + 17.4, t + 13.2],
-      [x + 8, t + 14.8], [x, t + 15.2], [x - 8, t + 14.6], [x - 16.4, t + 13], [x - 18.6, t + 6]]]);
+    // on a hoodie it is wound tighter, so the hood shows on both sides of it
+    const sx = lk.outfit === 'hoodie' ? 0.84 : 1, tight = (polys) => polys.map((p) => p.map(([px, py]) => [x + (px - x) * sx, py]));
+    put('scarf', paper, 1.1, tight([[[x - 17.8, t + 0.2], [x - 9, t + 1.9], [x, t + 2.4], [x + 9, t + 1.7], [x + 18.4, t - 0.2], [x + 19, t + 6], [x + 17.4, t + 13.2],
+      [x + 8, t + 14.8], [x, t + 15.2], [x - 8, t + 14.6], [x - 16.4, t + 13], [x - 18.6, t + 6]]]));
     // the end that hangs down, with a fringe cut into it, and the wrap that crosses over the knot
     const ty = t + 11, end = 57.5;
-    put('scarf', paper, 1.4, [[[x + 5.5, ty], [x + 12.6, ty - 1.2], [x + 17.4, end - 2.6], [x + 16.9, end + 0.4], [x + 15.6, end - 1.6], [x + 14.6, end + 1.1], [x + 13.3, end - 1.1], [x + 12.2, end + 1.6], [x + 11.4, end - 0.9]],
-      [[x - 3, t + 3.6], [x + 10.5, t + 1.6], [x + 13.8, t + 13.4], [x + 1.5, t + 15.4]]]);
+    put('scarf', paper, 1.4, tight([[[x + 5.5, ty], [x + 12.6, ty - 1.2], [x + 17.4, end - 2.6], [x + 16.9, end + 0.4], [x + 15.6, end - 1.6], [x + 14.6, end + 1.1], [x + 13.3, end - 1.1], [x + 12.2, end + 1.6], [x + 11.4, end - 0.9]],
+      [[x - 3, t + 3.6], [x + 10.5, t + 1.6], [x + 13.8, t + 13.4], [x + 1.5, t + 15.4]]]));
   }
   if (lk.face === 'beard') {
     // a big beard, from just under the hat to the top of the chest, its sides cut in waves
@@ -285,7 +327,7 @@ function parts(lk, v = STILL) {
     put('glasses', 'night', 1, polys, { onPaper: true });
     put('glasses', 'night', 1, [[[f.fx - 2.2, y - 1.5], [f.fx, y - 2.4], [f.fx + 2.2, y - 1.5], [f.fx + 2.2, y - 0.1], [f.fx, y - 0.9], [f.fx - 2.2, y - 0.1]]], { onPaper: true });
   }
-  return { body: body(lk, v), holes, glued, seat: [f.fx, f.seat], face: f, front: fr };
+  return { body: body(lk, v), holes, holeKinds, glued, seat: [f.fx, f.seat], face: f, front: fr, hood };
 }
 
 /* ---------- hats ---------- */
@@ -503,7 +545,7 @@ function chain(o) {
       groups.get(key).polys.push(...cut);
     });
   });
-  const order = ['strings', 'buttons', 'pocket', 'buckle', 'scarf', 'beard', 'moustache', 'braids', 'glasses'];
+  const order = ['hood', 'strings', 'buttons', 'pocket', 'belt', 'buckle', 'scarf', 'beard', 'moustache', 'braids', 'glasses'];
   [...groups.entries()].sort((a, b) => order.indexOf(a[1].kind) - order.indexOf(b[1].kind) || (a[0] < b[0] ? -1 : 1)).forEach(([key, gr], gi) => {
     layers.push({ polys: gr.polys, paper: gr.paper, lift: gr.lift, ao: 0.08, aoBlur: 3, seed: seed + 5200 + gi * 31 + key.length, wave: 0.04, edge: Math.min(env.edge, k * env.edge) });
   });
@@ -542,6 +584,6 @@ Paper.chainLayers = chain;
 return {
   QUESTIONS, N, PLAIN, ALTERNATIVES, CW, DOLL_H,
   read, complete, code, same, distance, index, fromIndex, fromBits, answersOf, random, look, altOf,
-  face, parts, body, chestCut, cell, vary, STILL, hat, hatShape, patchPaper, chain, layers, bounds, inside, lum,
+  face, parts, body, chestCut, hoodOf, cell, vary, STILL, hat, hatShape, patchPaper, chain, layers, bounds, inside, lum,
 };
 })();
