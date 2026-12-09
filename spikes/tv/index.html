@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TV slides. Paperitonttu spike S3</title>
+<link rel="stylesheet" href="../parts/tokens.css">
+<link rel="stylesheet" href="../parts/paper.css">
+<link rel="stylesheet" href="../parts/scenes.css">
+<style>
+  /* The label in the corner of every slide. It is part of the 1920 by 1080 picture, so it is in the saved PNGs too. */
+  .tv-label { position: absolute; left: 0; top: 0; z-index: 60; display: flex; gap: 14px; align-items: baseline; padding: 2px 14px 3px 10px; background: rgba(8, 10, 24, 0.82); color: #f4ecd8; font: 700 20px/23px var(--font-text); white-space: nowrap; }
+  .tv-label b { color: #dba640; font-weight: 700; font-size: 23px; }
+  .tv-label i { font-style: normal; color: #a9a7b8; }
+  .tv-label[hidden] { display: none; }
+  #cannot { display: none; position: fixed; left: 0; top: 0; right: 0; padding: 24px; background: #1d2a4d; color: #f4ecd8; font: 28px/1.4 sans-serif; z-index: 200; }
+  #cannot a { color: #dba640; }
+</style>
+</head>
+<body class="tv-page">
+<div id="cannot">This browser cannot run the paper parts. The same slides as pictures: <a href="pictures.html">pictures.html</a></div>
+<script>
+  // Plain old script on purpose: an old TV browser that cannot read the parts still gets to say so.
+  window.onerror = function () { if (!window.Spike || !window.Spike.ready) document.getElementById('cannot').style.display = 'block'; };
+</script>
+<div class="p-table tv"><div class="p-candle"></div><div class="tv-label" id="label"></div></div>
+<script src="../parts/paper.js"></script>
+<script src="../parts/parts.js"></script>
+<script src="../parts/motion.js"></script>
+<script src="../parts/cast.js"></script>
+<script src="../parts/qr-data.js"></script>
+<script src="../parts/scenes.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

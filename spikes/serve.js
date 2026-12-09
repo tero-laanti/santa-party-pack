@@ -22,7 +22,7 @@ if (PORT === 3030) {
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
-  '.md': 'text/plain; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.md': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
   '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.ico': 'image/x-icon',
 };
 
@@ -76,14 +76,14 @@ server.on('error', (e) => {
   process.exit(1);
 });
 server.listen(PORT, '0.0.0.0', () => {
-  const pages = [['Parts, for phones and the laptop', 'parts/'], ['Motion', 'motion/'], ['TV slides', 'tv/']];
+  const pages = [['Parts, for phones and the laptop', 'parts/'], ['Motion', 'motion/'], ['TV slides', 'tv/'], ['All of them', '']];
   const hosts = lanAddresses();
   console.log(`Paperitonttu spikes, port ${PORT}. Stop with Ctrl+C.\n`);
   console.log('On this computer');
   for (const [name, p] of pages) console.log(`  ${name.padEnd(34)} http://localhost:${PORT}/${p}`);
   if (!hosts.length) console.log('\nNo Wi-Fi or network address found, so phones cannot reach this computer yet.');
   for (const h of hosts) {
-    console.log(`\nOn the Wi-Fi (${h})`);
+    console.log(`\nFrom a phone or TV on the same network (${h})`);
     for (const [name, p] of pages) console.log(`  ${name.padEnd(34)} http://${h}:${PORT}/${p}`);
   }
 });

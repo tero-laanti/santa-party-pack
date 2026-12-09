@@ -7,7 +7,7 @@
      ?flat         plain paper colours, no grain.  ?grain=50  grain at 50 %
      ?shadows=1    one shadow for each piece in place of three
      ?dpr=1        phone canvases at 1 device pixel (2 is the cap)
-     ?motion=24    24 poses a second.  ?motion=0  smooth
+     ?motion=24    24 poses a second.  ?motion=0  smooth.  ?motion=mix  12 poses with smooth slides
      ?auto=0       show the scene and stop: no second showing, no moves
      ?bare         no readout */
 (async () => {
@@ -23,7 +23,7 @@ const Spike = window.Spike = { ready: false, numbers };
 Cast.use(Q.get('hats') || 'plan');
 Parts.define();
 if (kind === 'tv') Scenes.fitStage(table);
-if (Q.has('motion')) Motion.mode = Number(Q.get('motion'));
+if (Q.has('motion')) Motion.mode = Q.get('motion');
 if (!Q.has('bare')) Perf.mount(kind === 'phone');
 
 function census() {
@@ -53,7 +53,7 @@ Spike.again = async (o) => {
 };
 /* The scene drops in piece by piece, and then makes its own moves. Frames are watched all the way. */
 Spike.move = async (o = {}) => {
-  const start = name === 'scoreboard' ? { ...opts, stage: 'before' } : opts;
+  const start = { ...opts, veil: true, ...(name === 'scoreboard' ? { stage: 'before' } : {}) };
   const r = await Scenes.show(table, name, start);
   Spike.scene = r.scene;
   let w = Perf.watch();
@@ -65,7 +65,7 @@ Spike.move = async (o = {}) => {
   const moveFrames = w.stop();
   numbers.move = { mode: Motion.mode, dropMs: round(drop.ms), dropPieces: drop.pieces, drop: dropFrames, own: moveFrames, ownMs: round(performance.now() - t0), did };
   const worst = Math.max(dropFrames.max, moveFrames.max);
-  Perf.set('frames', `longest ${dropFrames.max} ms while ${drop.pieces} pieces dropped in (${round(drop.ms)} ms), ${moveFrames.max} ms in the scene's own moves, at ${Motion.mode || 'smooth'}${Motion.mode ? ' poses a second' : ''} (limit 50)`, worst > 50);
+  Perf.set('frames', `longest ${dropFrames.max} ms while ${drop.pieces} pieces dropped in (${round(drop.ms)} ms), ${moveFrames.max} ms in the scene's own moves, at ${Motion.label} (limit 50)`, worst > 50);
   census();
   return numbers.move;
 };

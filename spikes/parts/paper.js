@@ -93,20 +93,19 @@ function sheet(n) {
 }
 function applyGrain() {
   for (const n of TILE_NAMES) { if (tiles[n]) tiles[n].width = tiles[n].height = 1; tiles[n] = null; fills[n] = null; }
-  tableUrl = null;
 }
 async function loadTiles(base) {
   if (base) tileBase = base;
-  if (grainLevel === 0 && !QUERY.has('ladder')) return;   // ?flat needs no files at all
+  if (grainLevel === 0) return;   // ?flat needs no files at all
   const got = await Promise.all(TILE_NAMES.map((n) => loadImage(`${tileBase}${n}.webp`).catch(() => null)));
   TILE_NAMES.forEach((n, i) => { raw[n] = got[i]; });
 }
 // The night table is a CSS background. With the grain changed, its tile becomes a picture made here.
-let tableUrl = null;
+const tableUrls = new Map();   // kept for each grain level, so stepping up and down a grain ladder makes each picture once
 function tableImage() {
   if (grainLevel === 0 || !raw.night) return 'none';
-  if (!tableUrl) tableUrl = grainLevel === 1 ? `url("${tileBase}night.webp")` : `url("${regrained('night').toDataURL('image/png')}")`;
-  return tableUrl;
+  if (!tableUrls.has(grainLevel)) tableUrls.set(grainLevel, grainLevel === 1 ? `url("${tileBase}night.webp")` : `url("${regrained('night').toDataURL('image/png')}")`);
+  return tableUrls.get(grainLevel);
 }
 function setGrain(level) { grainLevel = Math.max(0, Math.min(2, level)); applyGrain(); }
 

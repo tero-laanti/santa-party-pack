@@ -6,10 +6,12 @@
    closes the gap. Nothing is painted while a piece moves.
 
    Motion.mode picks how a move is shown:
-     12  stop motion on twos, 12 poses a second, one pose every 83 ms (the plan's choice)
-     24  24 poses a second
-      0  smooth
-   The same move, with the same length and the same path, is used for all three,
+     12     stop motion on twos, 12 poses a second, one pose every 83 ms (the plan's choice)
+     24     24 poses a second
+      0     smooth
+     'mix'  12 poses a second, except that a piece sliding to a new place slides smoothly
+            (the plan's way out if 12 poses looks like a slow computer)
+   The same move, with the same length and the same path, is used for all of them,
    so the only thing that differs is how many poses are shown. */
 const Motion = (() => {
 'use strict';
@@ -21,8 +23,9 @@ const live = new Set();
 
 /* Keyframes for a move of n steps that begins after `lead` steps of waiting.
    at(p) is the pose when the fraction p of the move's time has passed. */
-function frames(n, at, lead = 0, hidden = true) {
-  const total = lead + n, per = mode === 12 ? 1 : mode === 24 ? 2 : 6, hold = mode !== 0, kf = [];
+function frames(n, at, lead = 0, hidden = true, slide = false) {
+  const m = mode === 'mix' ? (slide ? 0 : 12) : mode;
+  const total = lead + n, per = m === 12 ? 1 : m === 24 ? 2 : 6, hold = m !== 0, kf = [];
   if (lead > 0) kf.push({ offset: 0, ...at(0), ...(hidden ? { opacity: 0 } : {}), easing: 'step-end' });
   for (let i = 0; i < n * per; i++) kf.push({ offset: (lead + i / per) / total, ...at(i / (n * per)), easing: hold ? 'step-end' : 'linear' });
   kf.push({ offset: 1, ...at(1) });
@@ -79,6 +82,7 @@ function scene(root, o = {}) {
   const lastStart = Math.max(0, Math.floor((o.max ?? 1600) / STEP) - steps);
   const gap = Math.min(o.gap ?? 2, n > 1 ? lastStart / (n - 1) : 0);
   const jobs = items.map((it, i) => { const lead = Math.round(i * gap); return it.kind === 'drop' ? drop(it.el, lead, { steps }) : appear(it.el, lead); });
+  root.style.opacity = '';   // a scene that was cut out of sight (Scenes.show with veil) is seen from this frame on
   const ms = (Math.round((n - 1) * gap) + steps) * STEP;
   return Promise.all(jobs).then(() => ({ pieces: n, ms }));
 }
@@ -90,8 +94,8 @@ function from(el, dx, dy, n = 9, o = {}) {
   const base = restOf(el), lift = o.lift || 0, lead = o.lead || 0;
   const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p));
   const up = (p) => lift * Math.sin(Math.PI * p);
-  const jobs = [play(el, frames(n, (p) => { const q = 1 - ease(p); return { transform: `translate(${(dx * q).toFixed(1)}px, ${(dy * q).toFixed(1)}px) ${base}scale(${(1 + 0.012 * up(p)).toFixed(4)})`, opacity: 1 }; }, lead, false))];
-  if (lift) for (const sh of shadowsOf(el)) jobs.push(play(sh, frames(n, (p) => lifted(sh, up(p)), lead, false)));
+  const jobs = [play(el, frames(n, (p) => { const q = 1 - ease(p); return { transform: `translate(${(dx * q).toFixed(1)}px, ${(dy * q).toFixed(1)}px) ${base}scale(${(1 + 0.012 * up(p)).toFixed(4)})`, opacity: 1 }; }, lead, false, true))];
+  if (lift) for (const sh of shadowsOf(el)) jobs.push(play(sh, frames(n, (p) => lifted(sh, up(p)), lead, false, true)));
   return Promise.all(jobs);
 }
 
@@ -130,7 +134,7 @@ function press(el) {
 /* A piece that has been cut off falls to where it will lie, in 3 steps. */
 function fall(el, to) {
   if (still()) { el.style.transform = to; return Promise.resolve(); }
-  const easing = mode === 12 ? 'steps(3, end)' : mode === 24 ? 'steps(6, end)' : 'ease-in';
+  const easing = mode === 24 ? 'steps(6, end)' : mode === 0 ? 'ease-in' : 'steps(3, end)';
   el.style.transform = to;
   const a = el.animate([{ transform: 'translate(0px, 0px) rotate(0deg)' }, { transform: to }], { duration: 3 * STEP, easing, fill: 'both' });
   live.add(a);
@@ -149,7 +153,7 @@ function count(el, a, b, write, steps = 7) {
   if (still() || a === b) { write(el, b); return Promise.resolve(); }
   return new Promise((resolve) => {
     const t0 = performance.now(), dur = steps * STEP;
-    if (mode === 0) {
+    if (mode === 0) {   // smooth: a new figure every frame
       const tick = (t) => { const p = Math.min(1, (t - t0) / dur); write(el, Math.round(a + (b - a) * p)); if (p < 1) requestAnimationFrame(tick); else resolve(); };
       requestAnimationFrame(tick);
     } else {
@@ -163,7 +167,8 @@ function count(el, a, b, write, steps = 7) {
 
 return {
   STEP, wait, frames, play, stopAll, drop, appear, scene, dropList, from, land, hop, stick, press, fall, vanish, count,
-  get mode() { return mode; }, set mode(v) { mode = v === 24 ? 24 : v === 0 ? 0 : 12; },
+  get label() { return mode === 0 ? 'smooth' : mode === 'mix' ? '12 poses a second with smooth slides' : `${mode} poses a second`; },
+  get mode() { return mode; }, set mode(v) { mode = v === 24 || v === '24' ? 24 : v === 0 || v === '0' ? 0 : v === 'mix' ? 'mix' : 12; },
   steps: (n) => wait(n * STEP),
 };
 })();

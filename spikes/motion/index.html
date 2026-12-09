@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motion: 12 poses a second, 24, or smooth. Paperitonttu spike S4</title>
+<link rel="stylesheet" href="../parts/tokens.css">
+<link rel="stylesheet" href="../parts/paper.css">
+<link rel="stylesheet" href="../parts/scenes.css">
+<style>
+  .mo { position: fixed; left: 6px; bottom: 6px; z-index: 100; max-width: min(760px, calc(100vw - 12px)); padding: 8px 10px; background: rgba(8, 10, 24, 0.86); color: #f4ecd8; font: 400 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  .mo[hidden] { display: none; }
+  .mo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 4px; }
+  .mo-row > span { min-width: 4.5em; color: #dba640; }
+  .mo button { padding: 3px 8px; border: 1px solid #dba640; background: none; color: #dba640; font: inherit; cursor: pointer; }
+  .mo button.on { background: #dba640; color: #15182c; }
+  .mo kbd { font: inherit; opacity: 0.7; }
+  .mo-out { margin-top: 6px; white-space: pre-wrap; }
+  .mo-out .bad { color: #ff9a8a; }
+</style>
+</head>
+<body class="tv-page">
+<div class="p-table tv"><div class="p-candle"></div></div>
+<div class="mo" id="mo">
+  <div class="mo-row"><span>Move</span>
+    <button data-set="move" data-v="beat"><kbd>S</kbd> scoreboard changes order</button>
+    <button data-set="move" data-v="drop"><kbd>D</kbd> a scene drops in</button>
+  </div>
+  <div class="mo-row"><span>Poses</span>
+    <button data-set="mode" data-v="12"><kbd>1</kbd> 12 a second</button>
+    <button data-set="mode" data-v="24"><kbd>2</kbd> 24 a second</button>
+    <button data-set="mode" data-v="0"><kbd>3</kbd> smooth</button>
+    <button data-set="mode" data-v="mix"><kbd>4</kbd> 12, slides smooth</button>
+  </div>
+  <div class="mo-row" data-for="beat"><span>Stickers</span>
+    <button data-set="timing" data-v="plan"><kbd>T</kbd> one after another</button>
+    <button data-set="timing" data-v="cords">both cords at once</button>
+    <button data-set="count" data-v="yes"><kbd>C</kbd> totals count up</button>
+    <button data-set="count" data-v="no">no count-up</button>
+  </div>
+  <div class="mo-row" data-for="drop"><span>Scene</span>
+    <button data-set="scene" data-v="scoreboard"><kbd>N</kbd> scoreboard</button>
+    <button data-set="scene" data-v="answering">answering</button>
+    <button data-set="scene" data-v="lobby">lobby</button>
+  </div>
+  <div class="mo-row"><span></span>
+    <button id="mo-play"><kbd>Space</kbd> play again</button>
+    <button id="mo-hide"><kbd>H</kbd> hide this box</button>
+  </div>
+  <div class="mo-out" id="mo-out"></div>
+</div>
+<script src="../parts/paper.js"></script>
+<script src="../parts/parts.js"></script>
+<script src="../parts/motion.js"></script>
+<script src="../parts/cast.js"></script>
+<script src="../parts/qr-data.js"></script>
+<script src="../parts/scenes.js"></script>
+<script src="../parts/perf.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

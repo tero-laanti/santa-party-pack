@@ -58,7 +58,9 @@ async function beat(scene, o = {}) {
   await Promise.all(jobs);
   mark('stickers land');
 
-  await Promise.all(tags.map((tag) => Motion.count(tag.querySelector('.total'), Number(tag.dataset.total), Number(tag.dataset.final), (el, v) => { el.innerHTML = dg(v); })));
+  // o.count false is the plan's way out if the beat feels long: the new totals are simply there
+  if (o.count === false) for (const tag of tags) tag.querySelector('.total').innerHTML = dg(Number(tag.dataset.final));
+  else await Promise.all(tags.map((tag) => Motion.count(tag.querySelector('.total'), Number(tag.dataset.total), Number(tag.dataset.final), (el, v) => { el.innerHTML = dg(v); })));
   mark('totals count up');
 
   // Each tag is put where it belongs, and is shown coming from where it was.
@@ -296,7 +298,10 @@ function onGlass(table) {
   return Promise.race([new Promise((r) => glassWaits.set(id, r)), new Promise((r) => setTimeout(() => r(null), 2000))]).then((t) => { glassWaits.delete(id); el.remove(); return t; });
 }
 
-/* Puts a scene on the table. Resolves when every piece is painted and two frames have gone by. */
+/* Puts a scene on the table. Resolves when every piece is painted and two frames have gone by.
+   o.veil: the scene is cut out of sight, over the bare table, and Motion.scene() then drops it in.
+   Out of sight means too faint to show, not hidden: a hidden canvas is not drawn at all, and the
+   whole scene would then be drawn for the first time during the first frames of the drop. */
 async function show(table, name, o = {}) {
   const t0 = performance.now(), cutBefore = Parts.stats.pieces;
   if (window.Motion) Motion.stopAll();
@@ -305,6 +310,7 @@ async function show(table, name, o = {}) {
   tpl.innerHTML = BUILD[name](o).trim();
   const scene = tpl.content.firstElementChild;
   scene.dataset.scene = name;
+  if (o.veil) scene.style.opacity = '0.001';
   for (const v of ['--candle-x', '--candle-y']) table.style.setProperty(v, scene.style.getPropertyValue(v));
   table.prepend(scene);
   const misfits = [...fitNames(scene), ...((AFTER[name] && AFTER[name](scene, o)) || [])];

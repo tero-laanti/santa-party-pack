@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pieces as elements. Paperitonttu spike S2</title>
+<style>
+  body { margin: 0; padding: 18px 18px 60px; background: #1d2a4d; color: #f4ecd8; font: 17px/1.45 -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+  main { max-width: 46em; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 28px 0 6px; }
+  p { margin: 6px 0 10px; }
+  a { color: #f0c56a; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { margin: 0 0 8px; }
+  li > a { display: block; padding: 12px 14px; border: 1px solid #dba640; text-decoration: none; font-weight: 600; }
+  li small { display: block; font-weight: 400; color: #cfc8b8; font-size: 15px; }
+  code { font: 15px ui-monospace, Menlo, Consolas, monospace; color: #f4ecd8; background: rgba(8, 10, 24, 0.5); padding: 1px 5px; }
+  table { border-collapse: collapse; margin: 6px 0; }
+  td { padding: 3px 14px 3px 0; vertical-align: top; }
+</style>
+</head>
+<body>
+<main>
+<h1>Pieces as elements</h1>
+<p>Spike S2 of the paper look. Every piece on these pages is its own element with its own small canvases, and every word is ordinary text on top. Each page writes what it measured on this device in a corner box. Tap the box to fold it away.</p>
+
+<h2>On a phone</h2>
+<p>Open the page, wait until the box says <b>frames</b>, and take a screenshot. The page shows the screen, shows it again, drops it in piece by piece and taps the plus and minus keys by itself.</p>
+<ul>
+  <li><a href="phone-census.html">Phone: the Census guess<small>Made for 390 by 844 and 360 by 640. The box is at the top.</small></a></li>
+  <li><a href="phone-census.html?fallback">The same with the shipped fonts<small>D-DIN Bold and Besley, which is what every phone except an iPhone or a Mac will show anyway.</small></a></li>
+  <li><a href="phone-census.html?shadows=1">The same with one shadow for each piece<small>The plan's way out if three shadows are too heavy.</small></a></li>
+  <li><a href="phone-census.html?flat">The same with plain paper colours<small>No grain at all.</small></a></li>
+</ul>
+
+<h2>On the laptop or the TV</h2>
+<ul>
+  <li><a href="scoreboard.html">TV: scoreboard for 16<small>Two cords, totals, what the round added, the leader on straw. Then the board changes order.</small></a></li>
+  <li><a href="answering.html">TV: while phones answer, with name tags<small>Sixteen name tags on three lengths of twine. Five answers arrive.</small></a></li>
+  <li><a href="answering.html?who=tokens">TV: while phones answer, with faces<small>Sixteen faces with initials and hats on one twine.</small></a></li>
+  <li><a href="lobby.html">TV: lobby for 16<small>The join sheet, sixteen elves and their names.</small></a></li>
+  <li><a href="hats.html">Hats: sixteen players, three ways to tell them apart<small>Today's 16 colours, the plan's 8 colours and stripes, and 16 colours and stripes. With a colour blindness switch and a sofa check.</small></a></li>
+</ul>
+
+<h2>Switches</h2>
+<p>Add these to the address of a scene page, after a <code>?</code> and joined with <code>&amp;</code>.</p>
+<table>
+  <tr><td><code>fallback</code></td><td>the shipped fonts only</td></tr>
+  <tr><td><code>hats=now</code></td><td>today's 16 hat colours. <code>hats=both</code>: 16 colours and stripes</td></tr>
+  <tr><td><code>flat</code></td><td>plain paper colours. <code>grain=50</code>: grain at 50 %</td></tr>
+  <tr><td><code>shadows=1</code></td><td>one shadow for each piece in place of three</td></tr>
+  <tr><td><code>dpr=3</code></td><td>phone canvases at 3 device pixels (2 is the cap)</td></tr>
+  <tr><td><code>motion=24</code></td><td>24 poses a second. <code>motion=0</code>: smooth. <code>motion=mix</code>: 12 poses, slides smooth</td></tr>
+  <tr><td><code>auto=0</code></td><td>show the scene and stop</td></tr>
+  <tr><td><code>bare</code></td><td>no box in the corner</td></tr>
+  <tr><td><code>count=8&amp;late=1</code></td><td>scoreboard for 8 with the slip for late joiners</td></tr>
+  <tr><td><code>count=12</code>, <code>qr=m16</code>, <code>qr=tight</code></td><td>lobby for 12, and the two 16 px QR codes</td></tr>
+</table>
+<p><a href="../">All spikes</a></p>
+</main>
+</body>
+</html>

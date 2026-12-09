@@ -86,7 +86,10 @@ function repaintAll(root = document) {
 /* ---------- the piece every part starts from ---------- */
 class Piece extends HTMLElement {
   connectedCallback() {
-    if (this._built) return;   // moved to a new place in the page: the same piece, already cut
+    if (this._built) {   // moved to a new place in the page: the same piece, already cut
+      if (this._released) { this._released = false; request(this); }
+      return;
+    }
     this._built = true;
     this.classList.add('p-piece');
     this._seed = num(this, 'seed', hash(`${this.localName}|${this.textContent.trim().slice(0, 80)}|${this.getAttribute('player') || ''}`));
@@ -95,6 +98,16 @@ class Piece extends HTMLElement {
     const rest = this.rest();
     if (rest !== 'none') this.style.transform = rest;
     request(this);
+  }
+  /* A piece that has left the page gives its canvases back at once. An iPhone counts every canvas
+     against one limit until the canvas is collected, and a game changes scene many times.
+     A piece that is only moved inside the page is back before this looks. */
+  disconnectedCallback() {
+    queueMicrotask(() => {
+      if (this.isConnected || this._released) return;
+      this._released = true;
+      for (const c of this.querySelectorAll('canvas')) { c.width = 0; c.height = 0; }
+    });
   }
   build() {}
   // The paper this piece is cut from.
@@ -106,7 +119,7 @@ class Piece extends HTMLElement {
   rest() { return this._tilt ? `rotate(${this._tilt.toFixed(2)}deg)` : 'none'; }
   light() { return Paper.lightIn(this._cx, this._cy, this.rot); }
   put(made) {
-    for (const old of this.querySelectorAll(':scope > .p-shadow, :scope > .p-face')) old.remove();
+    for (const old of this.querySelectorAll(':scope > .p-shadow, :scope > .p-face')) { old.remove(); old.width = 0; old.height = 0; }
     this._light = this.light();
     this.prepend(made.shadow, made.face);
   }
@@ -310,7 +323,7 @@ class PWord extends Piece {
       const [x, y] = this._at[i], ch = s.textContent;
       const o = Paper.outline(ch, size, family, weight, { eps: cutting.eps });
       const polys = Paper.place(o.polys.map((p) => Paper.snip(p, R, { bite: cutting.bite, wob: cutting.wob, jit: cutting.jit })), R.sym(1) * Math.min(1, k), this._base - y + R.sym(cutting.dy), R.sym(cutting.tilt));
-      for (const old of s.querySelectorAll('canvas')) old.remove();
+      for (const old of s.querySelectorAll('canvas')) { old.remove(); old.width = 0; old.height = 0; }
       if (!polys.length) return;
       const made = Paper.paintPiece([{
         polys, paper: this.paper, lift: num(this, 'lift', phone ? 1.9 : 1.4 + (size > 100 ? 0.3 : 0)), ao: phone ? 0.18 : 0.1, aoBlur: 5, wave: 0.05, seed: (this._seed + 9) * 31 + i * 7,
@@ -493,7 +506,7 @@ class PTimer extends Piece {
       const end = last ? [[w + R.sym(1.5), R.sym(1)], [w + R.sym(2.5), h + R.sym(1)]] : [[w - 5, R.sym(0.6)], [w + 0.5, 7 + R.sym(0.8)], [w + 0.5, h + R.sym(0.6)]];
       const line = [...top, ...end, [first ? 0 : -1.5, h + R.sym(0.6)]];
       const polys = [line];
-      for (const old of s.querySelectorAll('canvas')) old.remove();
+      for (const old of s.querySelectorAll('canvas')) { old.remove(); old.width = 0; old.height = 0; }
       if (gone) return;
       const made = Paper.paintPiece([{ polys, paper: 'straw', lift: 1.8, ao: 0.14, aoBlur: 6, seed: this._seed + 521, grainRot: 0, wave: 0, anchor: [-i * w, 0], rimLines: first ? null : [line] }], light);
       s.prepend(made.shadow, made.face);

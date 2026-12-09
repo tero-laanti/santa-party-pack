@@ -1,0 +1,587 @@
+{
+ "runs": {
+  "beat | 12 poses | stickers one after another | 1x": {
+   "move": "beat",
+   "mode": "12",
+   "timing": "plan",
+   "count": "yes",
+   "ms": 8984,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2615,
+    "totals count up": 584,
+    "tags slide": 783,
+    "board held": 4001
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 538,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "beat | 24 poses | stickers one after another | 1x": {
+   "move": "beat",
+   "mode": "24",
+   "timing": "plan",
+   "count": "yes",
+   "ms": 8988,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2617,
+    "totals count up": 584,
+    "tags slide": 786,
+    "board held": 4001
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 538,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "beat | smooth | stickers one after another | 1x": {
+   "move": "beat",
+   "mode": "0",
+   "timing": "plan",
+   "count": "yes",
+   "ms": 8991,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2615,
+    "totals count up": 601,
+    "tags slide": 772,
+    "board held": 4002
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 538,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "beat | 12, slides smooth | stickers one after another | 1x": {
+   "move": "beat",
+   "mode": "mix",
+   "timing": "plan",
+   "count": "yes",
+   "ms": 8985,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2616,
+    "totals count up": 584,
+    "tags slide": 783,
+    "board held": 4001
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 538,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "beat | 12 poses | stickers both cords at once | 1x": {
+   "move": "beat",
+   "mode": "12",
+   "timing": "cords",
+   "count": "yes",
+   "ms": 7820,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 1449,
+    "totals count up": 584,
+    "tags slide": 786,
+    "board held": 4001
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 468,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "beat | 12 poses | stickers one after another | no count-up | 1x": {
+   "move": "beat",
+   "mode": "12",
+   "timing": "plan",
+   "count": "no",
+   "ms": 8385,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2614,
+    "totals count up": 0,
+    "tags slide": 768,
+    "board held": 4002
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 502,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "beat | 12 poses | stickers both cords at once | no count-up | 1x": {
+   "move": "beat",
+   "mode": "12",
+   "timing": "cords",
+   "count": "no",
+   "ms": 7220,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 1448,
+    "totals count up": 0,
+    "tags slide": 770,
+    "board held": 4001
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 432,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | scoreboard | 12 poses | 1x": {
+   "move": "drop",
+   "mode": "12",
+   "scene": "scoreboard",
+   "bareMs": 87,
+   "cutMs": 20,
+   "dropMs": 1583,
+   "pieces": 25,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | scoreboard | 24 poses | 1x": {
+   "move": "drop",
+   "mode": "24",
+   "scene": "scoreboard",
+   "bareMs": 88,
+   "cutMs": 18,
+   "dropMs": 1583,
+   "pieces": 25,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | scoreboard | smooth | 1x": {
+   "move": "drop",
+   "mode": "0",
+   "scene": "scoreboard",
+   "bareMs": 77,
+   "cutMs": 9,
+   "dropMs": 1583,
+   "pieces": 25,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | answering | 12 poses | 1x": {
+   "move": "drop",
+   "mode": "12",
+   "scene": "answering",
+   "bareMs": 118,
+   "cutMs": 40,
+   "dropMs": 1583,
+   "pieces": 28,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | answering | 24 poses | 1x": {
+   "move": "drop",
+   "mode": "24",
+   "scene": "answering",
+   "bareMs": 101,
+   "cutMs": 32,
+   "dropMs": 1583,
+   "pieces": 28,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | answering | smooth | 1x": {
+   "move": "drop",
+   "mode": "0",
+   "scene": "answering",
+   "bareMs": 96,
+   "cutMs": 28,
+   "dropMs": 1583,
+   "pieces": 28,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | lobby | 12 poses | 1x": {
+   "move": "drop",
+   "mode": "12",
+   "scene": "lobby",
+   "bareMs": 158,
+   "cutMs": 52,
+   "dropMs": 1583,
+   "pieces": 26,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | lobby | 24 poses | 1x": {
+   "move": "drop",
+   "mode": "24",
+   "scene": "lobby",
+   "bareMs": 146,
+   "cutMs": 43,
+   "dropMs": 1583,
+   "pieces": 26,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "drop | lobby | smooth | 1x": {
+   "move": "drop",
+   "mode": "0",
+   "scene": "lobby",
+   "bareMs": 128,
+   "cutMs": 26,
+   "dropMs": 1583,
+   "pieces": 26,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 1
+  },
+  "beat | 12 poses | stickers one after another | 4x": {
+   "move": "beat",
+   "mode": "12",
+   "timing": "plan",
+   "count": "yes",
+   "ms": 8997,
+   "phases": {
+    "old order held": 1002,
+    "stickers land": 2614,
+    "totals count up": 585,
+    "tags slide": 796,
+    "board held": 4000
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 538,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "beat | 24 poses | stickers one after another | 4x": {
+   "move": "beat",
+   "mode": "24",
+   "timing": "plan",
+   "count": "yes",
+   "ms": 8994,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2615,
+    "totals count up": 585,
+    "tags slide": 794,
+    "board held": 4000
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 538,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "beat | smooth | stickers one after another | 4x": {
+   "move": "beat",
+   "mode": "0",
+   "timing": "plan",
+   "count": "yes",
+   "ms": 9012,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2614,
+    "totals count up": 602,
+    "tags slide": 796,
+    "board held": 4000
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 33.3,
+    "frames": 538,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "beat | 12, slides smooth | stickers one after another | 4x": {
+   "move": "beat",
+   "mode": "mix",
+   "timing": "plan",
+   "count": "yes",
+   "ms": 9010,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2616,
+    "totals count up": 584,
+    "tags slide": 809,
+    "board held": 4000
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 33.3,
+    "frames": 538,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "beat | 12 poses | stickers both cords at once | 4x": {
+   "move": "beat",
+   "mode": "12",
+   "timing": "cords",
+   "count": "yes",
+   "ms": 7824,
+   "phases": {
+    "old order held": 1002,
+    "stickers land": 1448,
+    "totals count up": 584,
+    "tags slide": 791,
+    "board held": 4000
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 468,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "beat | 12 poses | stickers one after another | no count-up | 4x": {
+   "move": "beat",
+   "mode": "12",
+   "timing": "plan",
+   "count": "no",
+   "ms": 8409,
+   "phases": {
+    "old order held": 1001,
+    "stickers land": 2615,
+    "totals count up": 1,
+    "tags slide": 793,
+    "board held": 4000
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 503,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "beat | 12 poses | stickers both cords at once | no count-up | 4x": {
+   "move": "beat",
+   "mode": "12",
+   "timing": "cords",
+   "count": "no",
+   "ms": 7245,
+   "phases": {
+    "old order held": 1000,
+    "stickers land": 1451,
+    "totals count up": 1,
+    "tags slide": 793,
+    "board held": 4001
+   },
+   "moved": 12,
+   "crossed": 2,
+   "frames": {
+    "max": 16.8,
+    "frames": 433,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | scoreboard | 12 poses | 4x": {
+   "move": "drop",
+   "mode": "12",
+   "scene": "scoreboard",
+   "bareMs": 96,
+   "cutMs": 42,
+   "dropMs": 1583,
+   "pieces": 25,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | scoreboard | 24 poses | 4x": {
+   "move": "drop",
+   "mode": "24",
+   "scene": "scoreboard",
+   "bareMs": 105,
+   "cutMs": 50,
+   "dropMs": 1583,
+   "pieces": 25,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | scoreboard | smooth | 4x": {
+   "move": "drop",
+   "mode": "0",
+   "scene": "scoreboard",
+   "bareMs": 100,
+   "cutMs": 46,
+   "dropMs": 1583,
+   "pieces": 25,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | answering | 12 poses | 4x": {
+   "move": "drop",
+   "mode": "12",
+   "scene": "answering",
+   "bareMs": 226,
+   "cutMs": 167,
+   "dropMs": 1583,
+   "pieces": 28,
+   "frames": {
+    "max": 16.8,
+    "frames": 96,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | answering | 24 poses | 4x": {
+   "move": "drop",
+   "mode": "24",
+   "scene": "answering",
+   "bareMs": 228,
+   "cutMs": 167,
+   "dropMs": 1583,
+   "pieces": 28,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | answering | smooth | 4x": {
+   "move": "drop",
+   "mode": "0",
+   "scene": "answering",
+   "bareMs": 203,
+   "cutMs": 128,
+   "dropMs": 1583,
+   "pieces": 28,
+   "frames": {
+    "max": 16.8,
+    "frames": 96,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | lobby | 12 poses | 4x": {
+   "move": "drop",
+   "mode": "12",
+   "scene": "lobby",
+   "bareMs": 337,
+   "cutMs": 229,
+   "dropMs": 1583,
+   "pieces": 26,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | lobby | 24 poses | 4x": {
+   "move": "drop",
+   "mode": "24",
+   "scene": "lobby",
+   "bareMs": 270,
+   "cutMs": 167,
+   "dropMs": 1583,
+   "pieces": 26,
+   "frames": {
+    "max": 16.8,
+    "frames": 95,
+    "over50": 0
+   },
+   "speed": 4
+  },
+  "drop | lobby | smooth | 4x": {
+   "move": "drop",
+   "mode": "0",
+   "scene": "lobby",
+   "bareMs": 223,
+   "cutMs": 125,
+   "dropMs": 1583,
+   "pieces": 26,
+   "frames": {
+    "max": 16.8,
+    "frames": 96,
+    "over50": 0
+   },
+   "speed": 4
+  }
+ },
+ "machine": {
+  "cpu": "Apple M1 Max",
+  "chrome": "Chrome/158.0.8127.108",
+  "when": "2026-12-09T02:03"
+ }
+}
