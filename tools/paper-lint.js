@@ -56,6 +56,7 @@ const CONVERTED = [
   'public/tv.js',
   'public/index.html',
   'public/rounds/lobby.*',
+  'public/rounds/census*',
 ];
 // =============================================================================
 
