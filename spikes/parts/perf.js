@@ -52,8 +52,8 @@ async function fonts() {
   const text = style.getPropertyValue('--font-text').trim(), cut = style.getPropertyValue('--font-cut').trim();
   try { await Promise.all([document.fonts.load("700 40px 'Paper Text Shipped'", '1 Marja'), document.fonts.load("900 40px 'Paper Cut Shipped'", 'Scores 1')]); } catch (e) { return 'could not be checked'; }
   const same = (a, b, weight, s) => Math.abs(Paper.textWidth(s, 100, a, weight) - Paper.textWidth(s, 100, b, weight)) < 0.5;
-  return `${same(text, "'Paper Text Shipped'", 700, '1111 Marja') ? 'D-DIN Bold (shipped file)' : 'DIN Alternate Bold (from this device)'}, `
-    + `${same(cut, "'Paper Cut Shipped'", 900, 'Scores 11') ? 'Besley 900 (shipped file)' : 'Superclarendon (from this device)'}`;
+  return `${same(text, "'Paper Text Shipped'", 700, '1111 Marja') ? 'D-DIN Bold (shipped file)' : 'DIN Alternate Bold (this device)'}, `
+    + `${same(cut, "'Paper Cut Shipped'", 900, 'Scores 11') ? 'Besley 900 (shipped file)' : 'Superclarendon (this device)'}`;
 }
 return { box, set, button, mount, watch, heap, fonts };
 })();

@@ -74,7 +74,7 @@ try {
         longest: { drop12: poses.drop.max, moves12: poses.own.max, dropSmooth: smooth.drop.max, movesSmooth: smooth.own.max },
         over50: { drop12: poses.drop.over50, moves12: poses.own.over50, dropSmooth: smooth.drop.over50, movesSmooth: smooth.own.over50 },
         movesMs: poses.ownMs, did: poses.did,
-        canvases: n.canvas.canvases, megapixels: n.canvas.megapixels, canvasMB: n.canvas.megabytes,
+        canvases: n.canvas.canvases, megapixels: n.canvas.megapixels, canvasMB: n.canvas.megabytes, sheets: n.canvas.sheets, sheetMB: n.canvas.sheetMB,
         heapMB: r1(heap.usedMB), nodes: heap.nodes, misfits: n.first.misfits, failed: n.env.failed, problems: p.problems.slice(),
       };
       all.runs[`${c.name} | ${speed}x`] = row;
