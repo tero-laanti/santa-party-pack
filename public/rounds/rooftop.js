@@ -325,7 +325,7 @@
     g.seatLo = g.sx + 82 * u;             // where the seats begin, behind the prow
     g.seatHi = g.sx + 290 * u;            // and end, at the back
     g.prow = [g.sx + 22 * u, g.st + 9 * u];
-    g.perRow = Math.max(1, Math.floor((g.W - g.ex - g.bx + 2) / g.slot));
+    g.perRow = Math.max(1, Math.floor((g.W - g.ex - g.bx - g.slot / 2 + 2) / g.slot));
     return g;
   }
 
@@ -343,8 +343,12 @@
     const backRow = row(back, 1).map((xy) => Object.assign(xy, { back: true }));
     return backRow.concat(row(front, 0));
   }
-  // A place in the snowbank: rows of g.perRow on the bank's roof, the second row above.
-  const slotOf = (g, i) => [g.bx + (i % g.perRow) * g.slot, g.roofTop + 8 - g.T - Math.floor(i / g.perRow) * g.brow];
+  // A place in the snowbank: rows of g.perRow on the bank's roof, the second row above and
+  // half a place over, so no hat of the row in front hides the initials behind.
+  const slotOf = (g, i) => {
+    const row = Math.floor(i / g.perRow);
+    return [g.bx + (i % g.perRow) * g.slot + (row % 2 ? g.slot / 2 : 0), g.roofTop + 8 - g.T - row * g.brow];
+  };
 
   // ---------- The phone view: two things to pick from, and for riders a way off ----------
   // A phone sends { pick: 0|1 }, or { jump: true } (riders with presents in the sack only).
@@ -426,7 +430,7 @@
     api.show(rtRules());
     api.sound('slideLong');
     // While the card is up, the shapes of the roofs to come are traced, so no roof waits for them.
-    setTimeout(() => RtShapes.warm([['sleigh', geo().sw], ['deer', 136], ['box', 72], ['box-b', 60], ['chute', 92],
+    setTimeout(() => RtShapes.warm([['sleigh', geo().sw], ['deer', 136], ['box', 72], ['box-b', 60], ['chute', 120],
       ...['calendar', 'tally', 'ruler', 'deer', 'weight', 'thermometer'].map((n) => [n, symbolSize(n)])]), 900);
     await api.sleep(12000);
 
@@ -455,7 +459,7 @@
       for (const p of crew) Object.assign(st(p), { where: 'sleigh', how: null, sack: 0, ride: 0, news: '' });
       api.show(rtBoard({ ride, eve, label, crew }));
       api.sound('go');
-      for (const p of crew) api.view(p, api.wait(label, eve ? 'All aboard. Presents count double tonight.' : 'All aboard. Your sack is empty.'));
+      for (const p of crew) api.view(p, api.wait(label, eve ? 'All aboard. The piles are double tonight.' : 'All aboard. Your sack is empty.'));
       await api.sleep(3000);
 
       let delivered = [];
@@ -598,7 +602,7 @@
         const lone = alone ? out.right[0].name : '';
         if (out.right.length && last) {
           const n = st(out.right[0]).sack;
-          line = alone ? `${lone} delivers Christmas alone with a third of the pile and banks ${plural(n, 'present')}.`
+          line = alone ? `${lone} delivers Christmas alone and banks ${plural(n, 'present')}.`
             : `${out.right.length} riders deliver Christmas and bank ${plural(n, 'present')} each.`;
         } else if (out.right.length) {
           line = solo ? `${lone} rides on alone and takes a third of the pile, ${plural(share, 'present')}.`
@@ -616,7 +620,7 @@
         const fateLine = fates.length ? `${api.andList(fates)}.` : '';
 
         const newSack = !out.right.length ? null
-          : last ? `${plural(st(out.right[0]).sack, 'present')} each, delivered` : `${plural(st(out.right[0]).sack, 'present')} each`;
+          : `${plural(st(out.right[0]).sack, 'present')} ${alone ? 'in the sack' : 'in each sack'}`;
         // Anything not cut yet is cut now, while nothing moves, and the reveal is laid out.
         if (ahead) ahead.finish();
         const shown2 = rtReveal(root, { out, lucky, line, fate: fateLine, newSack, win: pair.win });
@@ -661,7 +665,7 @@
       const title = delivered.length ? 'Christmas delivered' : 'Empty sleigh';
       const sub = delivered.length
         ? `${delivered.length <= 3 ? api.andList(delivered.map((p) => p.name)) : `${delivered.length} elves`} banked ${plural(n, 'present')}${delivered.length > 1 ? ' each' : ''}.`
-        : `Everyone is in the snowbank. ${ride < RIDES ? 'Back on the sleigh for the next ride.' : 'That was the last ride.'}`;
+        : `Nobody made it over all ${ROOFS} roofs. ${ride < RIDES ? 'Back on the sleigh for the next ride.' : 'That was the last ride.'}`;
       api.show(rtEnd({ ride, title, sub, won: delivered.length > 0, tally: tally.map((p) => ({ p, n: st(p).ride })) }));
       api.sound('start');
       for (const p of everyone) {
@@ -695,14 +699,14 @@
     // Boarding: the ride in cut letters and what it is, and everyone in the sleigh with an
     // empty sack. On Christmas Eve a straw sticker says it pays double.
     function rtBoard(o) {
-      const line = o.eve ? 'The last ride. Every present counts double.' : `All aboard, with up to ${ROOFS} roofs to go.`;
+      const line = o.eve ? 'The last ride. Every pile is twice as big.' : `All aboard, with up to ${ROOFS} roofs to go.`;
       return `<div class="p-scene rt rt-board${o.eve ? ' rt-eve' : ''}" style="--candle-x:30%;--candle-y:40%">
         <p-word class="p-title" seed="41">Rooftop Run</p-word>
         ${Kit.corner(RIDES, o.ride - 1, o.eve ? 'The last ride' : `${RIDES} rides`)}
         <div class="rt-mid">
-          <p-word class="rt-big"${o.eve ? ' paper="straw"' : ''} seed="${60 + o.ride}">${esc(o.label)}</p-word>
+          <p-word class="rt-big" seed="${60 + o.ride}">${esc(o.label)}</p-word>
           <div class="rt-sub p-paint">${esc(line)}</div>
-          ${o.eve ? '<p-sticker class="rt-double" seed="5630" tilt="-3">Pays double</p-sticker>' : ''}
+          ${o.eve ? '<p-sticker class="rt-double" seed="5630" tilt="-3">Double piles</p-sticker>' : ''}
         </div>
         ${rtGround({ riders: o.crew, bankers: [], sack: 0 })}
       </div>`;
@@ -712,9 +716,10 @@
     // with a straw sticker, the most first, in columns of eight.
     function rtEnd(o) {
       const cols = [];
+      const most = o.tally.length ? o.tally[0].n : 0;   // the most banked: cut from straw
       o.tally.forEach((x, i) => {
         const c = Math.floor(i / 8);
-        (cols[c] = cols[c] || []).push(`<p-tag class="small" player="${esc(x.p.pid)}" seed="${8300 + i * 23}"><span class="name" data-fit="34">${esc(x.p.name)}</span><p-sticker seed="${8601 + i}">+${x.n}</p-sticker></p-tag>`);
+        (cols[c] = cols[c] || []).push(`<p-tag class="small" player="${esc(x.p.pid)}"${x.n === most ? ' paper="straw"' : ''} seed="${8300 + i * 23}"><span class="name" data-fit="34">${esc(x.p.name)}</span><p-sticker seed="${8601 + i}">+${x.n}</p-sticker></p-tag>`);
       });
       return `<div class="p-scene rt rt-end" style="--candle-x:30%;--candle-y:40%">
         <p-word class="p-title" seed="41">Rooftop Run</p-word>
@@ -759,7 +764,7 @@
       const roofs = [
         [20, 340, g.roofTop + 36], [300, 830, g.roofTop + 22], [g.bx - 30, g.W - g.bx + 50, g.roofTop],
       ].map(([x, w, top], i) => `<rt-shape class="rt-roof" name="roof" seed="${5200 + i * 7}" style="left:${px(x)};top:${px(top - 26)}" w="${w}" h="${g.floor - top + 26}">${i === 2
-        ? '<p-stamp class="rt-null" tilt="-3" seed="90">/dev/null</p-stamp>' : ''}</rt-shape>`).join('');
+        ? '<span class="rt-bankname">Snowbank</span><p-stamp class="rt-null" tilt="-3" seed="90">/dev/null</p-stamp>' : ''}</rt-shape>`).join('');
       // two reindeer, staggered, and the twine from the prow to their shoulders
       const deer = [[g.ex, g.sb - 140], [g.ex + 78, g.sb - 108]];
       const dk = 136 / 124;
@@ -769,13 +774,13 @@
       const seats = seatsOf(g, o.riders.length);
       const riders = o.riders.map((p, i) => {
         const [x, y] = seats[i];
-        return `<span class="rt-who rt-rider" data-pid="${api.esc(p.pid)}" style="left:${px(x)};top:${px(y)};z-index:${seats[i].back ? 3 : 4}"><p-token player="${api.esc(p.pid)}" on seed="${9100 + i * 13}"></p-token></span>`;
+        return `<span class="rt-who rt-rider" data-pid="${api.esc(p.pid)}" style="left:${px(x)};top:${px(y)};z-index:${seats[i].back ? 4 : 3}"><p-token player="${api.esc(p.pid)}" on seed="${9100 + i * 13}"></p-token></span>`;
       });
       const bankers = o.bankers.map((p, i) => {
         const s = st(p);
         const [x, y] = slotOf(g, i);
         const lies = s.how === 'fell' || s.how === 'late';
-        const chute = s.how === 'jumped' ? `<rt-shape class="rt-chute down" name="chute" size="70" seed="${5400 + i}"></rt-shape>` : '';
+        const chute = s.how === 'jumped' ? `<rt-shape class="rt-chute down" name="chute" seed="${5400 + i}"></rt-shape>` : '';
         return `<span class="rt-who rt-banked rt-${s.how}" data-pid="${api.esc(p.pid)}" style="left:${px(x)};top:${px(y)};z-index:${5 - Math.floor(i / g.perRow)}">${chute}<p-token player="${api.esc(p.pid)}"${lies ? '' : ' on'} seed="${9300 + i * 13}"></p-token></span>`;
       });
       // riders' back row, then the sleigh's body, so the front row sits in it
@@ -813,7 +818,7 @@
       const card = (side, i) => `<div class="rt-slot rt-slot${i}"><p-sheet class="rt-card" seed="${5700 + i}" tilt="${i ? 0.4 : -0.35}">
           <span class="rt-label">${esc(side.label)}</span><span class="rt-val">?</span></p-sheet></div>`;
       // one line, so the riders' hats have the room under it
-      const say = `${h.sack > 0 ? `Pick one, or jump off with ${plural(h.sack, 'present')}.` : 'Pick one. Nobody can jump with an empty sack.'}${h.bankers.length ? ` From the snowbank, a right guess wins ${plural(h.mult, 'present')}.` : ''}`;
+      const say = `${h.sack > 0 ? `Pick one, or jump off with ${plural(h.sack, 'present')}.` : 'Pick one. Nobody can jump with an empty sack.'}${h.bankers.length ? ` Snowbank guesses win ${plural(h.mult, 'present')}.` : ''}`;
       return `<div class="p-scene rt rt-roof${h.eve ? ' rt-eve' : ''}" style="--candle-x:24%;--candle-y:40%">
         <p-word class="p-title" seed="41">${h.eve ? 'Christmas Eve' : 'Rooftop Run'}</p-word>
         ${Kit.corner(ROOFS, h.k, h.eve ? `Roof ${h.k} of ${ROOFS}` : `Ride ${h.ride} of ${RIDES}, roof ${h.k} of ${ROOFS}`)}
@@ -847,7 +852,7 @@
       });
       if (h.sack > 0) {
         for (const who of root.querySelectorAll('.rt-rider')) {
-          jobs.push(() => who.insertAdjacentHTML('afterbegin', `<rt-shape class="rt-chute up" name="chute" size="70" seed="${5450 + jobs.length}" style="opacity:0.001"></rt-shape>`));
+          jobs.push(() => who.insertAdjacentHTML('afterbegin', `<rt-shape class="rt-chute up" name="chute" seed="${5450 + jobs.length}" style="opacity:0.001"></rt-shape>`));
         }
       }
       for (const who of root.querySelectorAll('.rt-banked')) {
@@ -927,13 +932,13 @@
         // The right answer: its straw card is laid over it. The other card goes quiet.
         answer() {
           if (!here()) return;
+          Motion.vanish(say);
           Kit.bring(root.querySelector('.rt-gold'), 0, 'stick');
           const other = root.querySelector(`.rt-slot${1 - d.win} .rt-card`);
           if (other) other.classList.add('rt-quiet');
         },
         line() {
           if (!here()) return;
-          Motion.vanish(say);
           res.style.opacity = '';
           if (fate) { fate.style.opacity = ''; Motion.appear(fate, 3); }
         },
@@ -956,6 +961,8 @@
         // The pile goes into the sacks: each present flies to the sleigh. With nobody right it stays.
         burst() {
           if (!here() || !d.newSack) return;
+          const share = root.querySelector('.rt-share');
+          if (share) Motion.vanish(share, 4);
           const zoom = root.getBoundingClientRect().width / root.offsetWidth || 1;
           const sl = root.querySelector('.rt-sleigh').getBoundingClientRect();
           const tx = sl.left + sl.width * 0.55;
@@ -979,7 +986,7 @@
             if (Math.abs(dx) + Math.abs(dy) < 1) return;
             el.style.left = px(x);
             el.style.top = px(y);
-            el.style.zIndex = seats[i].back ? '3' : '4';
+            el.style.zIndex = seats[i].back ? '4' : '3';
             Motion.from(el, dx, dy, 6);
           });
           const was = root.querySelector('.rt-sack-was');
@@ -1054,10 +1061,10 @@
       cls: 'rt rt-rules',
       title: 'Rooftop Run',
       corner: Kit.corner(RIDES, 0, `${RIDES} rides`),
-      lead: 'Santa is load testing the sleigh, and you are the load.',
+      lead: "Santa is load testing the sleigh, and you're the load.",
       rules: ['Guess right to stay aboard and share the presents.', 'A wrong guess drops you in the snow, sack and all.', "Jump off while you're ahead to keep your sack."],
       stamp: 'LOAD TEST',
-      points: ['Only one right takes a third', 'Last ride pays double'],
+      points: ['A lone survivor takes a third', 'The last ride has double piles'],
       seed: 500,
     });
     const prop = `<div class="rt-team">

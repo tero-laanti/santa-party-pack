@@ -13,7 +13,7 @@
   --rt-seat-row: 54px;      /* the back row of riders sits this much higher than the front */
   --rt-bank-x: 1116px;      /* the first place in the snowbank */
   --rt-slot: 82px;          /* one fallen rider beside the next */
-  --rt-bank-row: 72px;      /* the second row of the snowbank, higher */
+  --rt-bank-row: 110px;     /* the second row of the snowbank, higher, clear of the hats in front */
   --rt-card-label: 46px;    /* the words of an option, on its card */
 }
 
@@ -49,20 +49,27 @@ rt-shape, rt-twine { display: block; position: relative; z-index: 0; box-sizing:
 .rt-ground > * { position: absolute; }
 .rt-twine { left: 0; top: 0; width: 100%; height: 100%; }
 .rt-null { position: absolute; right: 120px; bottom: 6px; }
+/* the snowbank says what it is in ink on its roof, beside the joke */
+.rt-bankname { position: absolute; left: 44px; bottom: 14px; font-size: var(--tv-label); line-height: 1; color: var(--ink); }
 /* what is in each sack, printed in ink on the sleigh, and a straw sticker when it changes */
 .rt-sack { position: absolute; display: flex; align-items: center; justify-content: center; font-size: var(--tv-label); line-height: 1; color: var(--ink); white-space: nowrap; }
-.rt-sack-new { position: absolute; left: 0; right: 0; top: -8px; width: max-content; margin: 0 auto; }
+.rt-sack-new { position: absolute; left: 0; right: 0; top: 16px; width: max-content; margin: 0 auto; }
 /* a player on the sleigh or in the snowbank: a token, and what came with it */
 .rt-who { position: absolute; width: var(--tv-token); height: var(--tv-token); }
 /* the hats are a size smaller here, so two rows of riders keep under the line above */
 .rt-who > p-token { --hat: 1.1; }
 /* the parachute over a rider who jumps, and folded beside them once they are down */
 .rt-chute { position: absolute; }
-.rt-chute.up { width: 92px; left: -13px; bottom: calc(100% + 26px); }
-.rt-chute.down { width: 44px; left: 40px; bottom: -4px; rotate: 68deg; }
+.rt-chute.up { width: 120px; left: -27px; bottom: calc(100% + 20px); }
+.rt-chute.down { width: 54px; left: 40px; bottom: -6px; rotate: 68deg; }
+/* In the snowbank a player is not out of the game: the token keeps its full colour (paper.css
+   dims a token whose hat is off). A rider who fell lies tipped over, with the hat beside. */
+.rt .rt-banked > p-token > .p-dim { opacity: 0; }
+.rt .rt-banked > p-token .p-initials { opacity: 1; }
+.rt-fell > p-token, .rt-late > p-token { rotate: -16deg; }
 /* a rider who dozed off lies on their side */
 .rt-dozed > p-token { rotate: -82deg; }
-.rt-plus { position: absolute; left: 34px; top: -26px; height: 48px; padding: 0 12px; font-size: var(--tv-label); z-index: 2; }
+.rt-plus { position: absolute; left: 2px; top: -44px; height: 48px; padding: 0 12px; font-size: var(--tv-label); z-index: 2; }
 
 /* ---------- TV: the reveal ---------- */
 .rt-later { position: absolute; inset: 0; pointer-events: none; }

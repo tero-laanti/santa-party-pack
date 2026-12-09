@@ -239,7 +239,7 @@ if (RtShapes && typeof Parts !== 'undefined' && typeof customElements !== 'undef
       ? `${plural(sack, 'present')} in your sack. ${riders === 1
         ? `Alone on the sleigh, a right guess is worth a third of the pile, ${plural(more, 'present')}.`
         : `A right guess is worth at least ${plural(more, 'present')}.`}`
-      : `You're in the snowbank. A right guess is worth ${plural(per, 'present')}.`;
+      : `A right guess from the snowbank wins ${plural(per, 'present')}.`;
     const mine = el('div', { class: 'rtp-mine' },
       el('rt-shape', { name: rider ? 'sleigh' : 'snowflake', class: `rtp-icon ${rider ? 'sleigh' : 'flake'}`, seed: rider ? '372' : '373', 'aria-hidden': 'true' }),
       paint('p', 'ph-text', said));
