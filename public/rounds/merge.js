@@ -1,10 +1,40 @@
-// Merry Merge Conflict: the round on the TV. Presents with value tags sit under
-// the tree, and everyone secretly grabs one on their phone. Alone, the present
-// is yours (a fast-forward merge). Two or more on the same present and it rips:
-// MERGE CONFLICT, and nobody gets it. Six grabs. From grab 3 a special present
-// joins, one at a time, and in the last grab the presents are worth 1.5 times
-// as much, up to 400.
+// Merry Merge Conflict: the round on the TV. Presents with price tags lie on the table,
+// and everyone secretly grabs one on their phone. Alone, the present is yours. Two or
+// more on the same present and it rips: MERGE CONFLICT, and nobody gets it. Six grabs.
+// From grab 3 a special present joins, one at a time, and in the last grab the presents
+// are worth 1.5 times as much, up to 400.
+//
+// In paper (plan 5.1), built as Santa's Census is (census.js explains how):
+// - The rules card is the round kit's, with a present that is yours and a present that
+//   tore on the right. The screen's one stamp is on the torn one.
+// - A grab: what is new on a torn birch strip at the top, the presents in a row, each
+//   with a birch price tag, and along the bottom a token for everyone, as the frame's
+//   foot has them: a hat lands on a token when its player has grabbed. While the room
+//   grabs, everything else stays above y 830, so the scene also clears the plan's 250 px
+//   foot. Where the tokens and the count lie comes from the frame's foot itself.
+// - The reveal, one present at a time, with the sounds where they always were: the
+//   grabbers' tokens fly up onto their present. Alone, a straw sticker with the points.
+//   Two or more, the present tears in two for real, and the first tear of a grab stamps
+//   MERGE CONFLICT on the strip. The ? box shows what it held, cut out of paper: a lump
+//   of coal, a sock, a straw star or a folded gem. The Krampus box is a horned mask, and
+//   its force push stamps FORCE PUSH when nothing has torn. A present nobody grabbed is
+//   toned down. Then the head tonttu's spruce note says what the conflicts have cost, and
+//   who scored lie on name tags with their points.
+// - At the end, the best mergers on straw tags, and the pile-up in a spruce note.
+// The pieces of a reveal are cut while the room grabs, one a frame (Kit.ahead), out of
+// sight, and those whose words the reveal decides are cut while it plays.
+// The cut-outs, presents and boxes, and the phone's view are in merge-phone.js, which
+// the TV loads too. The look is merge.css. Every class of its own starts with mg-.
 'use strict';
+
+// The cut-outs (merge-phone.js) are not in index.html: the round loads them.
+const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Promise((resolve) => {
+  const s = document.createElement('script');
+  s.src = 'rounds/merge-phone.js';
+  s.onload = () => resolve(true);
+  s.onerror = () => resolve(false);
+  document.head.append(s);
+});
 
 (() => {
   const GRABS = 6;
@@ -20,7 +50,7 @@
     { shape: 'mixed', special: 'mystery' },
     { shape: 'jackpot', special: 'sack' },
     { shape: 'twins', special: 'krampus' },
-    { shape: 'mixed', final: true, news: `<b>Presents are ${FINAL_SAYS}.</b> Last chance to merge.`, rule: `Every present is ${FINAL_SAYS}.` },
+    { shape: 'mixed', final: true, news: `Presents are ${FINAL_SAYS}. Last chance to merge.`, rule: `Every present is ${FINAL_SAYS}.` },
   ];
 
   // ---------- Values ----------
@@ -53,18 +83,20 @@
     // Small ones and one big one.
     jackpot: (k) => [...SMALL.slice(0, k - 1), 500],
   };
-  // What the ? box can hold.
-  // A small room gets less (see roomScale), so a prize is named by its value.
+  // What the ? box can hold, and the paper cut-out that shows it: coal and the sock from
+  // the shape library (the sock cut from birch, since red is for losses), the star and
+  // the gem cut in straw by merge-phone.js. A small room gets less (see roomScale), so a
+  // prize is named by its value.
   const BOX = [
-    { name: 'coal', icon: '🪨', v: -100 },
-    { name: 'socks', icon: '🧦', v: 0 },
-    { icon: '⭐', v: 300 },
-    { icon: '💎', v: 500 },
+    { name: 'coal', v: -100, cut: '<p-shape name="coal"', w: 100, h: 92 },
+    { name: 'socks', v: 0, cut: '<p-shape name="sock" paper="birch"', w: 100, h: 104 },
+    { v: 300, cut: '<mg-cut name="star"', w: 100, h: 100 },
+    { v: 500, cut: '<mg-cut name="gem"', w: 100, h: 92 },
   ];
   const STEAL = 150; // the Krampus box, grabbed alone: taken from the leader
   const FINE = 50; // the Krampus box, two or more: each of them loses this
   const SACK = 240; // the quorum sack pays each grabber SACK / room size × grabbers (30 × in a room of 8)
-  const COLOURS = 11; // .merge-c0 … .merge-c10 in merge.css
+  const COLOURS = 11; // the eleven cuts of a present (MergeCut.look): no two alike
 
   // Presents: about 0.65 per player, so collisions stay likely and pile-ups grow with the room.
   const count = (n) => Math.max(3, Math.min(11, Math.round(n * 0.65)));
@@ -77,24 +109,360 @@
     const r = a < 100 ? Math.max(10, Math.round(a / 10) * 10) : Math.round(a / 50) * 50;
     return v < 0 ? -r : r;
   };
-  const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const signed = (n) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(n)}` : '0');
-  const width = (k) => [230, 230, 230, 230, 220, 200, 186, 170, 156, 146, 134, 124][k] || 124;
-  // The widest mark under a present ("untouched") is 160 px wide at the TV's
-  // smallest text, so small presents stand further apart and two never touch.
-  const gap = (k) => Math.max(26, 174 - width(k));
 
-  const TREE = `
-    <svg class="merge-tree" viewBox="0 0 600 560" aria-hidden="true">
-      <path d="M300 46L438 206H384L496 346H424L548 494H52L176 346H104L216 206H162Z" fill="#17573f" stroke="#0f3d2e" stroke-width="10" stroke-linejoin="round"/>
-      <path d="M212 236Q300 276 392 226M150 386Q300 440 452 376" fill="none" stroke="#f2b632" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 16"/>
-      <rect x="272" y="494" width="56" height="48" fill="#7b4a22"/>
-      <circle cx="262" cy="170" r="13" fill="#d62839"/><circle cx="350" cy="300" r="15" fill="#6ec6ff"/>
-      <circle cx="226" cy="318" r="14" fill="#f2b632"/><circle cx="398" cy="444" r="16" fill="#d62839"/>
-      <circle cx="190" cy="456" r="15" fill="#6ec6ff"/><circle cx="300" cy="400" r="13" fill="#f6f1e7"/>
-      <path d="M300 6L311 32H339L316 48L325 75L300 59L275 75L284 48L261 32H289Z" fill="#f2b632" class="merge-star"/>
-    </svg>`;
-  const GIT = '<code class="merge-git">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code>';
+  // ---------- Sizes ----------
+  const px = (v) => `${Math.round(v * 10) / 10}px`;
+  const tok = (name, or) => Paper.num(name, or);
+  // How tall the frame's foot is: the tokens and the count lie where its own would.
+  const footH = () => { const f = document.getElementById('foot'); return (f && f.offsetHeight) || 194; };
+  // A present's cut is as wide as this, for a slot of width P: the tall one is narrower.
+  const CUT_W = { cube: 0.92, tall: 0.74, flat: 1, mystery: 0.92, sack: 0.9, krampus: 0.92 };
+  // Words for the table, escaped, and a name with a hyphen in it never broken at the hyphen.
+  const nb = (text) => Parts.esc(text).replace(/ \(/g, '\u00a0(').replace(/\S*-\S*/g, (w) => `<span class="mg-nb">${w}</span>`);
+  const label = (it) => (it.k === 'gift' ? fmt(it.v) : it.k === 'mystery' ? '? box' : it.k === 'sack' ? 'Quorum' : 'Krampus');
+
+  // The row of presents: as big as the room allows, up to --mg-present, each slot as wide
+  // as its present or its price tag. Returns the slots, left to right, in the scene's px.
+  function rowOf(items) {
+    const most = tok('--mg-present', 200);
+    const gap = tok('--mg-gap', 34);
+    const room = tok('--tv-w', 1920) - 2 * tok('--tv-edge-x', 64);
+    const font = Paper.token('--font-text');
+    const tagW = items.map((it) => Paper.textWidth(label(it), tok('--mg-price', 40), font, 700) + tok('--mg-price-pad', 58));
+    const shape = items.map((it) => MergeCut.look(it).name);
+    const lay = (P) => items.map((it, i) => {
+      const sh = MergeCut.get(shape[i]);
+      const w = Math.round(P * CUT_W[shape[i]]);
+      return { name: shape[i], print: MergeCut.look(it).print, w, h: Math.round(w * sh.h / sh.w), slot: Math.max(w, tagW[i]) };
+    });
+    let P = most;
+    let row = lay(P);
+    const total = (r) => r.reduce((s, x) => s + x.slot, 0) + gap * (r.length - 1);
+    while (P > 80 && total(row) > room) { P -= 4; row = lay(P); }
+    let x = (tok('--tv-w', 1920) - total(row)) / 2;
+    for (const r of row) { r.x = x; r.cx = x + r.slot / 2; x += r.slot + gap; }
+    return row;
+  }
+
+  // ---------- The scenes ----------
+  // The rules card (plan 3.2, Kit.rulesCard): three birch tags on one twine. On the right
+  // a present that is yours, with a straw sticker, and a present torn in two with two
+  // tokens on it and the screen's one stamp. The tokens are the room's own.
+  function mgRules(crew, esc) {
+    const html = Kit.rulesCard({
+      cls: 'mg mg-rules',
+      title: 'Merry Merge Conflict',
+      corner: Kit.corner(GRABS, 0, `${GRABS} grabs`),
+      rules: ['Grab a present on your phone.', 'If anyone else grabs it too, it rips.', 'Switch and bluff until the bell.'],
+      seed: 400,
+    });
+    const n = crew.length;
+    const t = (p, seed) => (p ? `<p-token class="mg-demo-tok" player="${esc(p.pid)}" on seed="${seed}"></p-token>` : '');
+    const demo = `<div class="mg-demo" aria-hidden="true">
+      <div class="mg-demo-one">${t(crew[0], 9401)}
+        <div class="mg-demo-box"><mg-cut name="cube" print="1" seed="7301" tilt="-1.5"></mg-cut><p-sticker class="mg-demo-win" seed="8701">+300</p-sticker></div>
+      </div>
+      <div class="mg-demo-two"><div class="mg-demo-toks">${t(crew[1 % n], 9402)}${t(crew[2 % n], 9403)}</div>
+        <div class="mg-demo-box"><mg-cut class="mg-demo-half" name="flat" print="2" half="left" seed="7302" tilt="1"></mg-cut><mg-cut class="mg-demo-half" name="flat" print="2" half="right" seed="7302" tilt="1"></mg-cut></div>
+        <p-stamp class="mg-demo-stamp" tilt="-5" seed="88">MERGE CONFLICT</p-stamp>
+      </div>
+    </div>`;
+    return html.replace(/<\/div>\s*$/, `${demo}</div>`);
+  }
+  // The torn present of the rules card lies torn.
+  const mgRulesAfter = (root) => {
+    const [a, b] = root.querySelectorAll('.mg-demo-half');
+    if (a && a.at) { a.at(-18, 4, -6); b.at(18, -3, 4); }
+  };
+
+  // The final grab is announced on a card of its own.
+  function mgFinal() {
+    return `<div class="p-scene mg mg-final" style="--candle-x:50%;--candle-y:42%">
+      <p-word class="p-title" seed="41">Merry Merge Conflict</p-word>
+      ${Kit.corner(GRABS, GRABS - 1, 'Final grab')}
+      <div class="mg-final-body">
+        <p-word class="mg-final-word" seed="77">Final grab</p-word>
+        <div class="mg-final-say p-paint">Presents are ${FINAL_SAYS}.</div>
+      </div>
+    </div>`;
+  }
+
+  // A grab: the strip, the presents with their price tags, and the room along the bottom.
+  // s = { g, plan, items, news, crew, row }. The two stamps lie in the strip's end out of
+  // sight, and the reveal's pieces come later into .mg-later and the presents' boxes.
+  function mgAsk(s, esc) {
+    const fh = footH();
+    const footTop = tok('--tv-h', 1080) - fh;
+    const n = s.crew.length;
+    const T = tok('--tv-token', 66);
+    const gap = Math.max(6, Math.min(46, (1792 - n * T) / Math.max(1, n - 1)));
+    const floor = tok('--mg-floor', 680);
+    const secs = Paper.textWidth('88 s', tok('--tv-seconds', 48), Paper.token('--font-text'), 700);
+    const slots = s.items.map((it, i) => {
+      const r = s.row[i];
+      return `<div class="mg-slot" style="left:${px(r.x)};top:${px(floor - r.h)};width:${px(r.slot)}">
+        <div class="mg-box" style="width:${px(r.w)};height:${px(r.h)}"><mg-cut class="mg-whole" name="${r.name}" print="${r.print}" seed="${7000 + i * 31}" tilt="${it.tilt}"></mg-cut></div>
+        <p-tag class="mg-price" seed="${3300 + i * 7}">${esc(label(it))}</p-tag>
+      </div>`;
+    }).join('');
+    const tokens = s.crew.map((p, i) => `<p-token player="${esc(p.pid)}" seed="${9100 + i * 13}"${p.online ? '' : ' away'}></p-token>`).join('');
+    return `<div class="p-scene mg mg-ask" style="--candle-x:50%;--candle-y:46%">
+      <p-word class="p-title" seed="41">Merry Merge Conflict</p-word>
+      ${Kit.corner(GRABS, s.g, s.plan.final ? 'Final grab' : `Grab ${s.g} of ${GRABS}`)}
+      <div class="mg-body"><p-sheet class="mg-strip" torn tilt="-0.3" seed="${520 + s.g}"><span class="mg-st">${nb(s.news)}</span><span class="mg-stamps"><p-stamp class="mg-conflict" tilt="-5" seed="88" style="opacity:0.001">MERGE CONFLICT</p-stamp><p-stamp class="mg-push" tilt="-4" seed="89" style="opacity:0.001">FORCE PUSH</p-stamp></span></p-sheet></div>
+      ${slots}
+      <div class="mg-line p-paint" style="top:${px(floor + tok('--mg-line-gap', 88))}"><span class="mg-lt"></span></div>
+      <div class="mg-count p-paint" style="top:${px(footTop - 8)};right:${px(tok('--tv-edge-x', 64) + secs + 44)}">Grabbing opens in a moment.</div>
+      <p-cord class="mg-who" seed="900" style="top:${px(footTop + 104)};--f-gap:${gap.toFixed(1)}px">${tokens}</p-cord>
+      <div class="mg-later"></div>
+    </div>`;
+  }
+
+  // The pieces of the reveal that are known before anyone grabs, cut one a frame while the
+  // room grabs: the halves of every present that can rip, the stickers a present gives,
+  // what the ? box holds, a token for each player to pile on a present, and each player's
+  // name tag for the end of the grab.
+  function mgLaterJobs(root, s, api) {
+    const { esc } = api;
+    const g = { s, halves: [], win: [], loss: [], content: null, piles: new Map(), tags: new Map(), boxes: [...root.querySelectorAll('.mg-box')] };
+    root.mg = g;
+    const later = root.querySelector('.mg-later');
+    const put = (box, html) => { box.insertAdjacentHTML('beforeend', html); return box.lastElementChild; };
+    const sticker = (box, text, seed, loss, cls = '') => put(box, `<p-sticker class="mg-sticker ${cls}" seed="${seed}"${loss ? ' tone="loss"' : ''} style="opacity:0.001">${esc(text)}</p-sticker>`);
+    const jobs = [];
+    s.items.forEach((it, i) => {
+      const r = s.row[i];
+      const box = g.boxes[i];
+      if (it.k !== 'sack') {
+        g.halves[i] = [];
+        for (const half of ['left', 'right']) {
+          jobs.push(() => { g.halves[i].push(put(box, `<mg-cut class="mg-half" name="${r.name === 'mystery' ? 'cube' : r.name}" print="${r.print}" half="${half}" seed="${7000 + i * 31}" tilt="${it.tilt}" style="opacity:0.001"></mg-cut>`)); });
+        }
+      }
+      if (it.k === 'gift') jobs.push(() => { g.win[i] = sticker(box, `+${fmt(it.v)}`, 8700 + i, false); });
+      if (it.k === 'mystery') {
+        const b = s.box;
+        jobs.push(() => {
+          const w = Math.round(r.w * 0.62);
+          g.content = put(box, `${b.cut} class="mg-content" size="${w}" seed="6401" tilt="-8" style="opacity:0.001;left:${px((r.w - w) / 2)};top:${px(r.h - w * b.h / b.w - r.h * 0.05)}"></${b.cut.startsWith('<p-shape') ? 'p-shape' : 'mg-cut'}>`);
+        });
+        if (b.v) jobs.push(() => { (b.v > 0 ? g.win : g.loss)[i] = sticker(box, signed(b.v), 8760, b.v < 0); });
+      }
+      if (it.k === 'krampus') jobs.push(() => { g.loss[i] = sticker(box, `−${s.krampus.fine} each`, 8770, true, 'mg-low'); });
+    });
+    s.crew.forEach((p, k) => {
+      jobs.push(() => { g.piles.set(p.pid, put(later, `<p-token class="mg-pile kit-piled" player="${esc(p.pid)}" on seed="${9300 + k * 17}" style="opacity:0.001"></p-token>`)); });
+      jobs.push(() => {
+        const tag = put(later, `<p-tag class="small mg-res" player="${esc(p.pid)}" seed="${8300 + k * 23}" style="opacity:0.001"><span class="name" data-fit="${tok('--tv-name-small', 40)}">${esc(p.name)}</span><p-sticker seed="${8800 + k}" style="opacity:0.001">+0</p-sticker></p-tag>`);
+        Parts.fitNames(tag);
+        g.tags.set(p.pid, tag);
+      });
+    });
+    jobs.push(() => { g.note = put(later, `<p-sheet class="mg-note" paper="spruce" tilt="0.6" seed="2230" style="opacity:0.001">${esc('No points lost to merge conflicts so far')}</p-sheet>`); });
+    return jobs;
+  }
+
+  // Where the reveal will put everything, once the room has grabbed: the piles of tokens
+  // over their presents (Kit.pile), the stickers whose words only the grab decides, and the
+  // name tags of the end of the grab. Returns the jobs that cut what changed, one a frame.
+  function mgLayout(root, d) {
+    const g = root.mg;
+    const { s } = g;
+    const T = tok('--tv-token', 66);
+    const H = tok('--tv-h', 1080);
+    const ex = tok('--tv-edge-x', 64);
+    const floor = tok('--mg-floor', 680);
+    const body = root.querySelector('.mg-body');
+    const strip = root.querySelector('.mg-strip');
+    const stripBottom = body.offsetTop + strip.offsetTop + strip.offsetHeight;
+    const hatUp = Math.ceil(56 * tok('--kit-hat', 1) - T * 0.04);
+    const base = (i) => floor - s.row[i].h - T * tok('--mg-sink', 0.62);
+    const items = [];
+    d.res.forEach((r, i) => { for (const pid of r.who) if (g.piles.has(pid)) items.push({ v: i, el: g.piles.get(pid) }); });
+    Kit.pile(items, {
+      x: (i) => s.row[i].cx, w: T + tok('--kit-token-gap', 4), lo: ex + T / 2, hi: tok('--tv-w', 1920) - ex - T / 2,
+      pitch: tok('--kit-pitch', 88), room: (i) => base(i) - (stripBottom + hatUp + 12),
+    });
+    for (const it of items) {
+      it.el.style.left = px(it.x - T / 2);
+      it.el.style.top = px(base(it.v) - it.lift);
+      it.el.style.zIndex = String(it.row + 1);
+    }
+    const jobs = [];
+    const fix = (el, text) => { if (el && el.textContent !== text) { el.textContent = text; jobs.push(() => Parts.request(el)); } };
+    d.res.forEach((r, i) => {
+      const it = s.items[i];
+      const box = g.boxes[i];
+      if (it.k === 'mystery' && r.who.length === 1) {
+        // the points it really gave: nobody's total goes under 0
+        const el = g.win[i] || g.loss[i];
+        if (el && r.real) fix(el, signed(r.real));
+        else g.win[i] = g.loss[i] = null;   // nothing to take from a total of 0
+      }
+      if ((it.k === 'sack' && r.look === 'win') || (it.k === 'krampus' && r.look === 'push' && r.amt)) {
+        const text = it.k === 'sack' ? r.mark : `+${fmt(r.amt)}`;
+        jobs.push(() => { box.insertAdjacentHTML('beforeend', `<p-sticker class="mg-sticker" seed="${8780 + i}" style="opacity:0.001">${d.esc(text)}</p-sticker>`); g.win[i] = box.lastElementChild; });
+      }
+    });
+    // The head tonttu's note, where the reveal's line was.
+    fix(g.note, d.note);
+    // Who scored, on name tags in rows of three under the note: as many as two rows hold.
+    const list = d.list;
+    const fit = list.length > 6 ? 5 : 6;
+    g.shownTags = [];
+    list.slice(0, fit).forEach(([pid, dlt]) => {
+      const tag = g.tags.get(pid);
+      if (!tag) return;
+      const st = tag.querySelector('p-sticker');
+      if (st.textContent !== signed(dlt) || (dlt < 0) !== (st.getAttribute('tone') === 'loss')) {
+        st.textContent = signed(dlt);
+        if (dlt < 0) st.setAttribute('tone', 'loss'); else st.removeAttribute('tone');
+        jobs.push(() => Parts.request(st));
+      }
+      g.shownTags.push(tag);
+    });
+    g.more = list.length > fit ? `and ${list.length - fit} more` : '';
+    g.none = list.length ? '' : 'Nobody scored in this grab.';
+    jobs.push(() => mgPlaceTags(root));
+    return jobs;
+  }
+
+  // The name tags of the end of the grab, in rows of three, each row in the middle.
+  function mgPlaceTags(root) {
+    const g = root.mg;
+    const floor = tok('--mg-floor', 680);
+    const W = tok('--tv-w', 1920);
+    const top0 = floor + tok('--mg-tags-gap', 186);
+    const pitch = tok('--mg-tags-pitch', 84);
+    const gap = 70;
+    const sw = (tag) => tag.offsetWidth + 6 + (tag.querySelector('p-sticker') || { offsetWidth: 0 }).offsetWidth;
+    const cells = g.shownTags.map((tag) => ({ el: tag, w: sw(tag) }));
+    if (g.more || g.none) {
+      const later = root.querySelector('.mg-later');
+      later.insertAdjacentHTML('beforeend', `<div class="mg-more p-paint" style="opacity:0.001">${g.more || g.none}</div>`);
+      g.moreEl = later.lastElementChild;
+      cells.push({ el: g.moreEl, w: g.moreEl.offsetWidth });
+    }
+    for (let r = 0; r * 3 < cells.length; r++) {
+      const row = cells.slice(r * 3, r * 3 + 3);
+      let x = (W - (row.reduce((a, c) => a + c.w, 0) + gap * (row.length - 1))) / 2;
+      for (const c of row) {
+        c.el.style.left = px(x);
+        c.el.style.top = px(top0 + r * pitch + (c.el === g.moreEl ? 8 : 0));
+        x += c.w + gap;
+      }
+    }
+    if (g.note) {
+      g.note.style.left = px((W - g.note.offsetWidth) / 2);
+      g.note.style.top = px(floor + tok('--mg-line-gap', 88));
+    }
+  }
+
+  // The reveal of one present. quiet: the host skipped, so everything simply lies where it
+  // ends, with no move.
+  function mgShow(root, i, r, o = {}) {
+    const g = root && root.isConnected && root.mg;
+    if (!g) return;
+    const { s } = g;
+    const it = s.items[i];
+    const quiet = !!o.quiet;
+    const box = g.boxes[i];
+    const whole = box.querySelector('.mg-whole');
+    const slot = box.parentElement;
+    const zoom = root.getBoundingClientRect().width / root.offsetWidth || 1;
+    // the grabbers' tokens leave the bottom row for the present
+    for (const pid of r.who) {
+      const pile = g.piles.get(pid);
+      const foot = root.querySelector(`.mg-who > p-token[player="${CSS.escape(pid)}"]`);
+      if (!pile) continue;
+      pile.style.opacity = '';
+      if (foot && !quiet) {
+        const a = foot.getBoundingClientRect();
+        const b = pile.getBoundingClientRect();
+        Motion.from(pile, (a.left - b.left) / zoom, (a.top - b.top) / zoom, Motion.STEPS.short, { lift: 6 });
+      }
+      if (foot) foot.style.visibility = 'hidden';
+    }
+    const show = (el, lead, move = 'drop') => { if (!el) return; if (quiet) el.style.opacity = ''; else Kit.bring(el, lead, move); };
+    const stamp = (el) => {
+      if (!el || g.stamped) return;
+      g.stamped = true;
+      el.style.opacity = '';
+      if (!quiet) Motion.stamp(el, 3);
+    };
+    const tear = () => {
+      const [a, b] = g.halves[i] || [];
+      if (!a || !b) return;
+      whole.style.visibility = 'hidden';
+      a.style.opacity = '';
+      b.style.opacity = '';
+      if (quiet) { a.at(-22, 3, -5); b.at(22, -4, 3); } else Motion.tear(a, b, { lead: 1 });
+    };
+    const dim = () => { slot.classList.add('mg-none'); };
+    if (r.look === 'rip') {
+      tear();
+      stamp(root.querySelector('.mg-conflict'));
+    }
+    if (it.k === 'mystery') {
+      show(g.content, 2, 'drop');
+      // open, the ? box has the price of what it held
+      const price = slot.querySelector('.mg-price');
+      const v = g.s.box.v;
+      if (price) { price.textContent = v < 0 ? signed(v) : fmt(v); Parts.request(price); }
+    }
+    if (r.look === 'none' || r.look === 'shut') dim();
+    if (r.look === 'win' || r.look === 'push' || (r.look === 'dud' && g.loss[i])) {
+      show(g.win[i] || g.loss[i], 4, 'stick');
+      if (!quiet && r.look !== 'dud') Motion.hop(whole, 2);
+    }
+    if (r.look === 'rip' && it.k === 'krampus') show(g.loss[i], 4, 'stick');
+    if (r.look === 'push') stamp(root.querySelector('.mg-push'));
+    g.done = g.done || new Set();
+    g.done.add(i);
+  }
+
+  // The line under the presents: what just happened.
+  function mgSay(root, text) {
+    const line = root && root.isConnected && root.querySelector('.mg-line');
+    if (!line) return;
+    const words = line.firstElementChild;
+    if (words.dataset.said === text) return;
+    words.dataset.said = text;
+    line.style.fontSize = '';
+    words.innerHTML = nb(text);
+    Kit.fitStrip(line, words, { lines: 2, least: tok('--mg-line-least', 38), leading: 1.15 });
+  }
+
+  // The end of the grab: the line and the bottom row go, the head tonttu's note and the
+  // name tags of who scored come.
+  function mgSum(root) {
+    const g = root && root.isConnected && root.mg;
+    if (!g) return;
+    Motion.vanish(root.querySelector('.mg-line'));
+    Motion.vanish(root.querySelector('.mg-who'));
+    Kit.bring(g.note, 1);
+    g.shownTags.forEach((tag, k) => { Kit.bring(tag, 3 + k); Kit.bring(tag.querySelector('p-sticker'), 6 + k, 'stick'); });
+    if (g.moreEl) { g.moreEl.style.opacity = ''; Motion.appear(g.moreEl, 4 + g.shownTags.length); }
+  }
+
+  // The end of the round: the best mergers on straw tags, what the conflicts cost, and the
+  // biggest pile-up in the head tonttu's note.
+  function mgEnd(o, esc) {
+    const size = o.top.length === 1 ? 'large' : '';
+    const tags = o.top.slice(0, 4).map((p, k) => `<p-tag${size ? ` class="${size}"` : ''} player="${esc(p.pid)}" paper="straw" seed="${8300 + k * 23}"><span class="name" data-fit="${tok('--tv-name-small', 40)}">${esc(p.name)}</span><p-sticker seed="${8611 + k}" paper="birch">+${fmt(o.best)}</p-sticker></p-tag>`).join('');
+    const title = o.top.length > 1 ? 'Best mergers' : o.top.length ? 'Best merger' : 'Everything ripped';
+    return `<div class="p-scene mg mg-end" style="--candle-x:40%;--candle-y:46%">
+      <p-word class="p-title" seed="41">${title}</p-word>
+      ${Kit.corner(GRABS, GRABS, `After ${GRABS} grabs`)}
+      <div class="mg-end-body">
+        ${tags ? `<p-cord class="mg-best" dir="column" seed="8150">${tags}</p-cord>` : ''}
+        <div class="mg-total p-paint">${fmt(o.lost)} points lost to merge conflicts</div>
+        ${o.pile ? `<p-sheet class="mg-endnote" paper="spruce" tilt="-0.5" seed="2231">${esc(o.pile)}</p-sheet>` : ''}
+      </div>
+    </div>`;
+  }
 
   ROUNDS.merge = {
     id: 'merge',
@@ -109,8 +477,9 @@
     kind: 'round',
     async run(api) {
       const { esc } = api;
+      await mgReady;
       if (api.players().length < 2) {
-        api.show('<div class="center-col"><div class="tv-sub">Merry Merge Conflict needs at least two elves. Next round.</div></div>');
+        api.show(`<div class="p-scene mg mg-few"><p-word class="p-title" seed="41">Merry Merge Conflict</p-word><div class="mg-few-say p-paint">Merry Merge Conflict needs at least two elves. Next round.</div></div>`);
         await api.sleep(3500);
         return;
       }
@@ -121,7 +490,7 @@
       const who = (pid) => api.get(pid) || { pid, name: 'an elf', color: '#7a8399', score: 0 };
       const nameList = (pids) => api.andList(pids.map((pid) => who(pid).name));
       // On the TV: up to four names, or a count.
-      const crowd = (pids) => (pids.length > 4 ? `${pids.length} elves` : esc(nameList(pids)));
+      const crowd = (pids) => (pids.length > 4 ? `${pids.length} elves` : nameList(pids));
 
       // Every wait goes through here. It returns false if the host skipped it.
       // When the host ends the game, every sleep has resolved before it starts:
@@ -144,44 +513,8 @@
         return took >= ms * 0.9 - 40;
       };
 
-      // ---------- How a grab looks on the TV ----------
       const what = (it) => (it.k === 'gift' ? `the ${fmt(it.v)}` : it.k === 'mystery' ? 'the ? box'
         : it.k === 'sack' ? 'the quorum sack' : 'the Krampus box');
-      const tag = (it, r) => (it.k === 'gift' ? fmt(it.v) : it.k === 'mystery' ? (!r ? '? box' : r.box.v > 0 ? fmt(r.box.v) : r.box.name)
-        : it.k === 'sack' ? 'Quorum' : 'Krampus');
-      const icon = (it, r) => (it.k === 'mystery' ? (r ? r.box.icon : '?') : it.k === 'sack' ? '🗳️' : it.k === 'krampus' ? '👹' : '');
-      const gift = (it, i, st) => {
-        const r = st.res ? st.res[i] : null;
-        const cls = ['merge-gift', it.k === 'gift' ? `merge-c${it.c}` : `merge-${it.k}`];
-        if (st.enter) cls.push('merge-in');
-        if (r) cls.push(`merge-${r.look}`, r.now ? 'merge-now' : 'merge-done');
-        if (st.drum === i) cls.push('merge-drum');
-        const ic = icon(it, r);
-        const pile = r && r.who.length ? `<div class="merge-pile">${r.who.map((pid) => api.bauble(who(pid))).join('')}</div>` : '';
-        const stamp = r && r.now && r.look === 'rip' ? '<div class="merge-stamp">MERGE<br>CONFLICT</div>'
-          : r && r.now && r.look === 'push' ? '<div class="merge-stamp">FORCE<br>PUSH</div>' : '';
-        return `<div class="${cls.join(' ')}" style="--i:${i};--tilt:${it.tilt}deg">
-          <div class="merge-box">${pile}<i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i>${ic ? `<span class="merge-icon">${ic}</span>` : ''}</div>
-          <div class="merge-tag">${esc(tag(it, r))}</div>
-          ${r ? `<div class="merge-mark">${esc(r.mark)}</div>` : ''}${stamp}
-        </div>`;
-      };
-      const yard = (st) => `
-        <div class="merge${st.plan.final ? ' merge-final' : ''}">
-          <div class="merge-head">
-            <span class="merge-num">${st.plan.final ? 'Final grab' : `Grab ${st.g} of ${GRABS}`}</span>
-            <span class="merge-news">${st.news}</span>
-          </div>
-          <div class="merge-yard">${TREE}
-            <div class="merge-gifts" style="--w:${width(st.items.length)}px;--gap:${gap(st.items.length)}px">${st.items.map((it, i) => gift(it, i, st)).join('')}</div>
-          </div>
-          <div class="merge-foot">${st.foot}</div>
-        </div>`;
-      // Who has grabbed (never what).
-      const crewRow = (crew, seen, text) => `
-        <div class="merge-crew">${crew.map((p) => api.bauble(p, seen.has(p.pid) ? 'merge-on' : '')).join('')}</div>
-        <div class="merge-count">${text}</div>`;
-      const line = (html) => `<div class="merge-line card">${html}</div>`;
 
       // ---------- The presents of one grab ----------
       function layout(plan, n) {
@@ -230,12 +563,12 @@
           const vals = BOX.map((b) => nice(b.v * f));
           for (const p of api.shuffle(crew.filter((q) => q.online)).slice(0, n >= 7 ? 2 : 1)) peekers.add(p.pid);
           const what3 = `coal (${signed(vals[0])}), socks (0), ${fmt(vals[2])} or ${fmt(vals[3])}`;
-          news = `The new <b>? box</b> holds ${what3}.${peekers.size ? ` ${peekers.size === 1 ? 'One of you has' : 'Two of you have'} peeked.` : ''}`;
+          news = `The new ? box holds ${what3}.${peekers.size ? ` ${peekers.size === 1 ? 'One of you has' : 'Two of you have'} peeked.` : ''}`;
           rule = `The ? box holds ${what3}.`;
         } else if (plan.special === 'sack') {
           sack = { q: Math.max(1, Math.ceil(online / 2)), u: Math.max(10, Math.round((SACK * f) / n / 10) * 10) };
-          news = `The <b>quorum sack</b> never rips. If ${sack.q} or more grab it, each gets ${sack.u} for every elf on it.`;
-          rule = `The quorum sack never rips. If ${sack.q} or more grab it, each gets ${sack.u} for every elf on it.`;
+          news = `The quorum sack never rips. If ${sack.q} or more grab it, each gets ${sack.u} for every elf on it.`;
+          rule = news;
         } else if (plan.special === 'krampus') {
           // The leader when the grab starts, ties in random order.
           const ranked = api.shuffle(crew).sort((a, b) => b.score - a.score);
@@ -243,8 +576,8 @@
           const next = ranked[1] && ranked[1].score > 0 ? ranked[1] : null;
           krampus = { steal: nice(STEAL * f), fine: nice(FINE * f), lead: lead && lead.pid, next: next && next.pid };
           const fine = `If it rips, you each lose ${krampus.fine}.`;
-          news = lead ? `Grab the <b>Krampus box</b> alone to steal ${krampus.steal} from ${esc(lead.name)}, the leader. ${fine}`
-            : `Nobody has points yet. The <b>Krampus box</b> has nothing to steal. ${fine}`;
+          news = lead ? `Grab the Krampus box alone to steal ${krampus.steal} from ${lead.name}, the leader. ${fine}`
+            : `Nobody has points yet. The Krampus box has nothing to steal. ${fine}`;
           rule = lead ? `Grab the Krampus box alone to steal ${krampus.steal} from ${lead.name}. ${fine}`
             : `Nobody has points yet. The Krampus box has nothing to steal. ${fine}`;
           if (lead) {
@@ -255,16 +588,17 @@
 
         // 1. The presents appear.
         if (plan.final) {
-          api.show(`
-            <div class="center-col merge-big">
-              <div class="tv-title display">Final grab</div>
-              <div class="merge-bonus">Presents are ${FINAL_SAYS}</div>
-            </div>`);
+          api.show(mgFinal());
           api.sound('start');
           if (!(await wait(2500)) && over) return;
         }
-        const st = { g, plan, items, news };
-        api.show(yard({ ...st, enter: true, foot: crewRow(crew, new Set(), 'Grabbing opens in a moment…') }));
+        const s = { g, plan, items, news, crew, box, krampus, row: rowOf(items) };
+        const root = api.show(mgAsk(s, esc), {
+          after: (scene) => Kit.fitStrip(scene.querySelector('.mg-strip'), '.mg-st', { lines: 2, least: tok('--mg-news-least', 40) }),
+          skip: (scene) => [scene.querySelector('.mg-stamps')],
+        });
+        const ahead = root ? Kit.ahead(root, mgLaterJobs(root, s, api)) : null;
+        const countEl = root && root.querySelector('.mg-count');
         api.sound(plan.special ? 'knock' : 'pop');
         // The phones keep the last result on screen; only the peekers hear something new.
         for (const p of crew) {
@@ -280,8 +614,15 @@
         let open = true;
         const pub = items.map((it) => ({ k: it.k, v: it.k === 'gift' ? it.v : 0, c: it.c }));
         const endAt = Date.now() + seconds * 1000;
-        const counter = () => `<b>${seen.size}</b> of ${crew.length} ${seen.size === 1 ? 'has' : 'have'} grabbed`;
-        const draw = () => api.show(yard({ ...st, foot: crewRow(crew, seen, counter()) }));
+        const counter = () => { if (countEl) countEl.textContent = `${seen.size} of ${crew.length} ${seen.size === 1 ? 'has' : 'have'} grabbed`; };
+        // A hat lands on the token of whoever grabs first.
+        const landHat = (pid) => {
+          const t = root && root.querySelector(`.mg-who > p-token[player="${CSS.escape(pid)}"]`);
+          if (!t || t.hasAttribute('on')) return;
+          t.setAttribute('on', '');
+          t.removeAttribute('away');
+          Parts.painted().then(() => { if (t.isConnected) Motion.land(t._hat); });
+        };
         const ch = api.channel(crew, (p) => ({
           kind: 'grab',
           prompt: plan.final ? 'Final grab' : `Grab ${g} of ${GRABS}`,
@@ -303,15 +644,16 @@
           if (!seen.has(p.pid)) {
             seen.add(p.pid);
             api.sound('lock');
-            draw();
+            counter();
+            landHat(p.pid);
           }
         });
         try {
-          draw();
+          counter();
           api.sound('go');
           api.timer(seconds);
           let full = await wait(seconds * 1000 - 3000);
-          for (let s = 0; full && s < 3; s++) {
+          for (let t = 0; full && t < 3; t++) {
             api.sound('tick');
             full = await wait(1000);
           }
@@ -349,7 +691,7 @@
               else if (pids.length === 1) {
                 add(pids[0], it.v);
                 Object.assign(r, { look: 'win', mark: `+${fmt(it.v)}`, sound: 'unfold',
-                  tv: `${api.bauble(who(pids[0]))} ${crowd(pids)} gets <b class="merge-plus">${fmt(it.v)}</b> points.` });
+                  tv: `${crowd(pids)} gets ${fmt(it.v)} points.` });
               } else {
                 lostNow += it.v;
                 Object.assign(r, { look: 'rip', mark: 'conflict', sound: 'tear',
@@ -360,9 +702,9 @@
               if (!pids.length) r.tv = `Nobody dared. The ? box held ${box.name}.`;
               else if (pids.length === 1) {
                 const real = add(pids[0], box.v);
-                Object.assign(r, { look: box.v > 0 ? 'win' : 'dud', mark: real ? signed(real) : box.name,
+                Object.assign(r, { look: box.v > 0 ? 'win' : 'dud', mark: real ? signed(real) : box.name, real,
                   sound: box.v > 0 ? (box.v >= nice(BOX[3].v * f) ? 'win' : 'unfold') : 'sad',
-                  tv: `${api.bauble(who(pids[0]))} ${crowd(pids)} opens the ? box and finds ${box.name}.${real ? ` <b class="${real < 0 ? 'merge-minus' : 'merge-plus'}">${signed(real)}</b>` : ''}` });
+                  tv: `${crowd(pids)} opens the ? box and finds ${box.name}.${real ? ` ${signed(real)}` : ''}` });
               } else {
                 lostNow += Math.max(0, box.v);
                 Object.assign(r, { look: 'rip', mark: 'conflict', sound: 'tear',
@@ -374,7 +716,7 @@
               else if (k >= sack.q) {
                 for (const pid of pids) add(pid, sack.u * k);
                 Object.assign(r, { look: 'win', mark: `+${fmt(sack.u * k)} each`, sound: 'win',
-                  tv: `Quorum! ${crowd(pids)} opened the sack. <b class="merge-plus">+${fmt(sack.u * k)}</b> each.` });
+                  tv: `Quorum! ${crowd(pids)} opened the sack. +${fmt(sack.u * k)} each.` });
               } else {
                 Object.assign(r, { look: 'shut', mark: 'no quorum', sound: 'sad',
                   tv: `Only ${crowd(pids)} grabbed the sack and it needed ${sack.q}, so it stays shut.` });
@@ -391,21 +733,30 @@
                   robbed.set(victim, amt);
                 }
                 Object.assign(r, { look: 'push', mark: amt ? `+${fmt(amt)}` : 'nothing', sound: 'crash', victim, amt,
-                  tv: amt ? `Force push! ${api.bauble(who(pid))} ${crowd(pids)} takes <b class="merge-plus">${fmt(amt)}</b> from ${esc(who(victim).name)}.`
+                  tv: amt ? `Force push! ${crowd(pids)} takes ${fmt(amt)} from ${who(victim).name}.`
                     : `Force push by ${crowd(pids)}, but there was nothing to take.` });
               } else {
                 let fined = 0;
                 for (const pid of pids) fined -= add(pid, -krampus.fine);
                 lostNow += fined;
                 Object.assign(r, { look: 'rip', mark: `−${krampus.fine} each`, sound: 'tear',
-                  tv: `${GIT}${crowd(pids)} grabbed the Krampus box. <b class="merge-minus">−${krampus.fine}</b> each.` });
+                  tv: `${crowd(pids)} grabbed the Krampus box. −${krampus.fine} each.` });
               }
             }
             if (pids.length >= 2 && it.k !== 'sack' && (!pileUp || pids.length > pileUp.n)) pileUp = { n: pids.length, what: what(it), g };
           }
 
+          // The reveal is laid out now, while nothing moves: what is left to cut ahead is cut,
+          // and what the grab decided is cut while the reveal plays.
+          const list = [...delta].filter(([, d]) => d).sort((a, b) => b[1] - a[1]);
+          const lostThen = lost + lostNow;
+          if (ahead) ahead.finish();
+          const cuts = root && root.isConnected && root.mg ? Kit.ahead(root, mgLayout(root, {
+            res, list, esc, note: lostThen ? `${fmt(lostThen)} points lost to merge conflicts so far` : 'No points lost to merge conflicts so far',
+          })) : null;
+          if (countEl) Motion.vanish(countEl);
+
           // 4. The reveal, one present at a time.
-          const shown = new Array(items.length).fill(null);
           const step = items.length >= 9 ? 1000 : 1200;
           let cut = false;
           for (let k = 0; k < order.length && !cut; k++) {
@@ -413,20 +764,23 @@
             const r = res[i];
             const last = k === order.length - 1;
             if (last) {
-              api.show(yard({ ...st, res: shown, drum: i, foot: line(`And ${what(items[i])}…`) }));
+              mgSay(root, `And ${what(items[i])}…`);
+              const whole = root && root.mg && root.mg.boxes[i] && root.mg.boxes[i].querySelector('.mg-whole');
+              if (whole) Motion.hop(whole, 0, { steps: 4, turn: 9 });
               api.sound('drumroll');
               if (!(await wait(1100))) cut = true;
             }
             if (cut) break;
-            shown[i] = { ...r, now: true };
-            api.show(yard({ ...st, res: shown, foot: line(`${r.tv}${last && !r.who.length ? ' It sits there sadly.' : ''}`) }));
+            mgShow(root, i, r);
+            mgSay(root, `${r.tv}${last && !r.who.length ? ' It sits there sadly.' : ''}`);
             // The last one comes after a drum roll, and its sound ends the roll. When nobody
             // grabbed it, it sits there sadly: the low string.
             if (r.sound || last) api.sound(r.sound || 'sad');
             if (!(await wait(last ? 2000 : r.who.length ? step : 650))) cut = true;
-            shown[i] = r;
           }
           if (over) return;
+          // A skip shows every present as it ended, with no move.
+          if (root && root.mg) for (const i of order) if (!(root.mg.done && root.mg.done.has(i))) mgShow(root, i, res[i], { quiet: true });
 
           // 5. The strip: who scored, and what the conflicts cost so far.
           for (const [pid, d] of delta) {
@@ -461,18 +815,8 @@
             const head = d ? signed(d) : i === undefined ? 'No grab' : res[i].look === 'rip' ? 'Merge conflict' : 'No points';
             ch.update(p, { phase: 'result', head, line: text });
           }
-          const list = [...delta].filter(([, d]) => d).sort((a, b) => b[1] - a[1]);
-          // Two rows at most: ten chips, or nine and "and 5 more". Up to eight
-          // chips have room for a 16-letter name in full, four to a row.
-          const fit = list.length > 10 ? 9 : 10;
-          const chips = list.slice(0, fit).map(([pid, d]) => `<span class="merge-chip${d < 0 ? ' merge-neg' : ''}">${api.bauble(who(pid))}<span class="merge-who">${esc(who(pid).name)}</span><b>${signed(d)}</b></span>`);
-          if (list.length > fit) chips.push(`<span class="merge-chip merge-more">and ${list.length - fit} more</span>`);
-          api.show(yard({
-            ...st,
-            res,
-            news: lost ? `<b>${fmt(lost)}</b> points lost to merge conflicts so far` : 'No points lost to merge conflicts so far',
-            foot: chips.length ? `<div class="merge-chips${chips.length <= 8 ? ' merge-few' : ''}">${chips.join('')}</div>` : line('Nobody scored in this grab.'),
-          }));
+          if (cuts) cuts.finish();
+          mgSum(root);
           api.step(); // the points: a skip meant for the reveal doesn't cut them
           await wait(list.length > 4 ? 4000 : 3200);
         } finally {
@@ -483,23 +827,7 @@
       }
 
       // ---------- The round ----------
-      api.show(`
-        <div class="center-col merge-rules">
-          <div class="card rules">
-            <div>Grab a present on your phone. If anyone else grabs the same one, <b class="minus">it rips</b>.</div>
-            <div>Switch and bluff all you like until the bell.</div>
-          </div>
-          <div class="merge-demo" aria-hidden="true">
-            <div class="merge-demo-one">
-              <div class="merge-gift merge-c0"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#1981f9"><span>A</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
-              <span class="merge-demo-say"><b class="merge-plus">+300</b> alone</span>
-            </div>
-            <div class="merge-demo-two">
-              <div class="merge-gift merge-c1"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#ffc709;color:var(--ink)"><span>J</span></span><span class="bauble" style="--c:#7b30da"><span>L</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
-              <span class="merge-demo-say"><b class="merge-minus">CONFLICT</b> two or more</span>
-            </div>
-          </div>
-        </div>`);
+      api.show(mgRules(api.players(), esc), { after: mgRulesAfter });
       await wait(10000);
 
       for (let g = 1; g <= GRABS && !over; g++) {
@@ -512,13 +840,8 @@
       // The round's best merger, and what the conflicts cost.
       const best = Math.max(0, ...gains.values());
       const top = best > 0 ? [...gains].filter(([, d]) => d === best).map(([pid]) => who(pid)) : [];
-      api.show(`
-        <div class="center-col merge-big">
-          <div class="tv-title display">${top.length > 1 ? 'Best mergers' : top.length ? 'Best merger' : 'Everything ripped'}</div>
-          ${top.length ? `<div class="merge-best">${top.slice(0, 4).map((p) => `<span class="merge-chip">${api.bauble(p)}<span class="merge-who">${esc(p.name)}</span><b>+${fmt(best)}</b></span>`).join('')}</div>` : ''}
-          <div class="merge-total"><b>${fmt(lost)}</b> points lost to merge conflicts</div>
-          ${pileUp ? `<div class="tv-sub">The biggest pile-up was ${pileUp.n} elves on ${pileUp.what} ${pileUp.g === GRABS ? 'in the final grab' : `in grab ${pileUp.g}`}.</div>` : ''}
-        </div>`);
+      const pile = pileUp ? `The biggest pile-up was ${pileUp.n} elves on ${pileUp.what} ${pileUp.g === GRABS ? 'in the final grab' : `in grab ${pileUp.g}`}.` : '';
+      api.show(mgEnd({ top, best, lost, pile }, esc));
       api.sound('win');
       const bestNames = api.andList(top.slice(0, 4).map((p) => p.name));
       for (const p of api.players()) {

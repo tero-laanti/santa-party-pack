@@ -62,6 +62,7 @@ const CONVERTED = [
   'public/rounds/fetch*',
   'public/rounds/tonttu*',
   'public/rounds/stopwatch*',
+  'public/rounds/merge*',
 ];
 // =============================================================================
 
