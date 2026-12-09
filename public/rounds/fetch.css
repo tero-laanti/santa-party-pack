@@ -6,19 +6,20 @@
    part names an fr- class, which wins over its element rule. */
 
 :root {
-  --fr-tree: 540px;        /* the paper spruce, as wide as this; it is 104 / 100 as tall */
-  --fr-candle: 58px;       /* a candle on the tree, flame and all: it is 110 / 60 as tall */
+  --fr-tree: 500px;        /* the paper spruce, as wide as this; it is 104 / 100 as tall */
+  --fr-candle: 72px;       /* a candle on the tree, flame and all: it is 110 / 60 as tall */
   --fr-star: 116px;        /* the straw star on a full tree */
-  --fr-item: 280px;        /* the item, cut out on the right: as tall as this */
-  --fr-item-w: 380px;      /* and never wider than this, so the laptop isn't bigger than the rest */
+  --fr-item: 360px;        /* the item, cut out on the right: as tall as this */
+  --fr-item-noted: 90px;   /* how much smaller it is when the head tonttu's note lies under it */
+  --fr-item-w: 460px;      /* and never wider than this, so the laptop isn't bigger than the rest */
   --fr-floor: 830px;       /* nothing lies lower while the host judges: the foot is under it */
-  --fr-strip: 76px;        /* the item on its strip: a long one is set smaller, to stay one line */
+  --fr-strip: 66px;        /* the item on its strip, as a Census question: a long one is set smaller, to stay one line */
 }
 
 /* ---------- TV: the rules card ---------- */
 /* No lead line: the three tags come up under the title. */
-.fr-rules .kit-steps { top: 250px; }
-.fr-rules .kit-prop { top: 330px; }
+.fr-rules .kit-steps { top: 300px; }
+.fr-rules .kit-prop { top: 340px; }
 
 /* ---------- TV: one item ---------- */
 /* The item on a torn birch strip across the top, as a Census question lies. */
@@ -35,11 +36,12 @@
 .fr-tree > * { position: absolute; left: 0; top: 0; }
 
 /* The item, cut out on the right, and under it what to do. */
-.fr-want { position: absolute; left: 720px; right: var(--tv-edge-x); top: 290px; display: flex; flex-direction: column; align-items: center; }
-.fr-item { flex: none; height: var(--fr-item); margin-top: 6px; }
+.fr-want { position: absolute; left: 700px; right: var(--tv-edge-x); top: 290px; bottom: calc(1080px - var(--fr-floor) + 14px); display: flex; flex-direction: column; align-items: center; }
+.fr-item { flex: none; margin-top: 4px; }   /* fetch.js sizes it from --fr-item */
 /* the head tonttu's note: what the item must not be */
-.fr-note { flex: none; margin-top: 30px; padding: 12px 30px 14px; font-size: var(--tv-note); line-height: 1.2; }
-.fr-say { flex: none; margin-top: 40px; text-align: center; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
+.fr-note { flex: none; margin-top: 22px; padding: 18px 40px 20px; font-size: var(--tv-note); line-height: 1.2; }
+.fr-say { flex: none; margin-top: auto;   /* low, level with the foot of the tree */
+  padding-top: 24px; text-align: center; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
 /* the reveal takes the place of the line about what to do: fetch.js sets its top */
 .fr-later { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .fr-first, .fr-nobody { font-size: var(--tv-seconds); line-height: 1.15; text-align: center; }
@@ -48,13 +50,13 @@
 
 /* ---------- TV: the end ---------- */
 /* The tree where it stood, and on the right the count, the line and who lit the most. */
-.fr-tally { position: absolute; left: 760px; right: var(--tv-edge-x); top: 190px; bottom: var(--tv-edge-y); display: flex; flex-direction: column; align-items: flex-start; }
+.fr-tally { position: absolute; left: 760px; right: var(--tv-edge-x); top: 150px; bottom: var(--tv-edge-y); display: flex; flex-direction: column; align-items: flex-start; }
 .fr-tally.fr-dark { justify-content: center; padding-bottom: 120px; }   /* nobody lit one: the count and the line in the middle */
-.fr-count { display: flex; align-items: flex-end; gap: 34px; }
+.fr-count { display: flex; align-items: baseline; gap: 34px; }
 /* the count, the one big straw thing: its line box is no taller than its figures */
-.fr-num { font-size: 300px; line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }
-.fr-of { font-size: 72px; margin-bottom: 10px; }
-.fr-line { margin: 40px 0 0 8px; font-size: var(--tv-question); line-height: 1.15; }
+.fr-num { font-size: 340px; line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }
+.fr-of { font-size: 72px; }
+.fr-line { margin: 30px 0 0 8px; font-size: var(--tv-question); line-height: 1.15; }
 .fr-best { margin: auto 0; display: flex; flex-direction: column; align-items: flex-start; }
 .fr-label { margin: 0 0 26px 8px; font-size: var(--tv-note); line-height: 1.15; }
 /* one twine that wraps as a big tie needs: the twine runs on past each end, so it keeps in */

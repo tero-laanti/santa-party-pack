@@ -61,8 +61,8 @@ function frTree(n, lit, o = {}) {
       pieces.push(`<p-shape class="fr-candle" name="candle" size="${C}" tilt="${[-1.2, 0.8, -0.5, 1.1, -0.9][k % 5]}" seed="${seed}" style="left:${frPx(x - C / 2)};top:${frPx(foot - C * 106 / 60)}"></p-shape>`);
       return;
     }
-    // the stub: the candle's body, with no flame, as tall as the candle's own
-    pieces.push(`<p-sheet class="fr-stub" paper="snow" lift="1.2" tilt="${[0.6, -0.8, 1, -0.4, 0.7][k % 5]}" seed="${seed + 1}" style="left:${frPx(x - C * 13 / 60)};top:${frPx(foot - C * 64 / 60)};width:${frPx(C * 26 / 60)};height:${frPx(C * 64 / 60)}"></p-sheet>`);
+    // the stub: the candle's body, with no flame, cut from birch in shade so it reads as unlit
+    pieces.push(`<p-sheet class="fr-stub" dull lift="1.2" tilt="${[0.6, -0.8, 1, -0.4, 0.7][k % 5]}" seed="${seed + 1}" style="left:${frPx(x - C * 13 / 60)};top:${frPx(foot - C * 64 / 60)};width:${frPx(C * 26 / 60)};height:${frPx(C * 64 / 60)}"></p-sheet>`);
     if (o.hidden === k) pieces.push(`<p-shape class="fr-candle fr-next" name="candle" size="${C}" tilt="${[-1.2, 0.8, -0.5, 1.1, -0.9][k % 5]}" seed="${seed}" style="opacity:0.001;left:${frPx(x - C / 2)};top:${frPx(foot - C * 106 / 60)}"></p-shape>`);
   });
   const S = frNum('--fr-star', 116);
@@ -84,7 +84,7 @@ function frRules(n) {
     corner: Kit.corner(n, 0, `${n} items`),
     rules: ['Fetch what the TV shows.', 'First to the table by the TV wins.', 'Each find lights a candle.'],
     stamp: 'NO RUNNING',
-    points: [`First to the table +${FETCH_POINTS}`],
+    points: [`+${FETCH_POINTS} a candle`],
     prop: 'spruce',
     seed: 300,
   });
@@ -95,7 +95,8 @@ function frRules(n) {
 // strip's end out of sight, the next candle in the tree, and the rest comes later into
 // .fr-later.
 function frAsk(s, esc) {
-  const C = frNum('--fr-item', 280);
+  // as tall as --fr-item, less the room the head tonttu's note takes when there is one
+  const C = frNum('--fr-item', 360) - (s.item.note ? frNum('--fr-item-noted', 90) : 0);
   const sh = (typeof Shapes !== 'undefined' && Shapes.get(s.item.shape)) || { w: 100, h: 100 };
   const w = Math.round(Math.min(frNum('--fr-item-w', 380), C * sh.w / sh.h));
   return `<div class="p-scene fr fr-ask" style="--candle-x:28%;--candle-y:52%">
@@ -106,8 +107,8 @@ function frAsk(s, esc) {
     </div>
     ${frTree(s.of, s.lit, { hidden: s.i })}
     <div class="fr-want">
-      <p-shape class="fr-item" name="${esc(s.item.shape)}" size="${w}" tilt="${s.i % 2 ? 2 : -2}" seed="${6300 + s.i * 7}"></p-shape>
-      ${s.item.note ? `<p-sheet class="fr-note" paper="spruce" tilt="0.6" seed="${2240 + s.i}">${esc(s.item.note)}</p-sheet>` : ''}
+      <p-shape class="fr-item" name="${esc(s.item.shape)}" size="${w}" tilt="${s.item.shape === 'ornament' ? -14 : s.i % 2 ? 2 : -2}" seed="${6300 + s.i * 7}"></p-shape>
+      ${s.item.note ? `<p-sheet class="fr-note" paper="spruce" tilt="1.4" lift="2.8" seed="${2240 + s.i}">${esc(s.item.note)}</p-sheet>` : ''}
       <div class="fr-say p-paint">First to the table by the TV lights a candle.</div>
       <div class="fr-later"></div>
     </div>
@@ -167,7 +168,8 @@ async function frReveal(root, item, winner, api) {
 function frEnd(o, esc) {
   const size = o.stars.length === 1 ? 'large' : o.stars.length > 4 ? 'small' : '';
   const tags = o.stars.map((p, k) => `<p-tag${size ? ` class="${size}"` : ''} player="${esc(p.pid)}" paper="straw" seed="${8300 + k * 23}"><span class="name" data-fit="${size === 'small' ? 40 : 44}">${esc(p.name)}</span></p-tag>`).join('');
-  const line = o.full ? 'The tree is lit!' : o.lit ? '' : 'The tree stays dark.';
+  const dark = o.of - o.lit;
+  const line = o.full ? 'The tree is lit!' : o.lit ? `${dark} ${dark === 1 ? 'candle stays' : 'candles stay'} dark.` : 'The tree stays dark.';
   return `<div class="p-scene fr fr-end" style="--candle-x:28%;--candle-y:50%">
     <p-word class="p-title" seed="41">Fetch Request</p-word>
     ${Kit.corner(o.of, o.of, `After ${o.of} items`)}
@@ -212,7 +214,7 @@ ROUNDS.fetch = {
       if (!judge) break;
       const s = { item, i, of: items.length, lit: items.map((_, k) => !!lights[k]) };
       const root = api.show(frAsk(s, esc), {
-        after: (scene) => Kit.fitStrip(scene.querySelector('.fr-strip'), '.fr-st', { lines: 1, least: 48 }),
+        after: (scene) => Kit.fitStrip(scene.querySelector('.fr-strip'), '.fr-st', { lines: 1, least: 44 }),
         skip: (scene) => frSkip(scene, i > 0),
       });
       api.sound('go');
