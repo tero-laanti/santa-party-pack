@@ -12,10 +12,10 @@
   --sw-gap: 34px;          /* between two sweaters on a line */
   --sw-walk: 560px;        /* a sweater on the catwalk, two to a screen */
   --sw-walk-four: 400px;   /* four to a screen, from 13 players on */
-  --sw-vote: 200px;        /* a sweater on the vote's rack of eight */
-  --sw-vote-one: 300px;    /* on a rack of four or fewer */
+  --sw-vote: 200px;        /* the widest a sweater gets on the vote's lines of eight */
+  --sw-vote-one: 300px;    /* on a line of four or fewer */
   --sw-result: 170px;      /* a sweater in the results, two columns */
-  --sw-result-one: 230px;  /* one column, four or fewer */
+  --sw-result-one: 210px;  /* one column, four or fewer */
 }
 
 /* ---------- TV: every scene ---------- */
@@ -27,8 +27,6 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .sw-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
 .sw-q p-stamp { flex: none; }
 .sw-say { margin: 30px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
-/* the painted line straight under the title, where a scene has no strip */
-.sw-head { position: absolute; left: var(--tv-edge-x); top: 140px; font-size: var(--tv-seconds); line-height: 1.15; white-space: nowrap; }
 
 /* ---------- TV: the washing line ---------- */
 /* A line of twine across the scene. Each sweater hangs from it by its shoulders, from a
@@ -41,7 +39,7 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .sw-end { flex: none; width: 16px; height: 8px; }
 .sw-at { position: absolute; }
 .sw-slot > sw-sweater, .sw-at > sw-sweater { position: absolute; left: 0; }
-/* the slip pinned on a sweater whose slogan is in */
+/* the label sewn on a sweater whose slogan is in */
 .sw-slip { position: absolute; }
 
 /* ---------- TV: the catwalk ---------- */
@@ -55,11 +53,14 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .sw-tag4 { max-width: 100%; padding: 16px 28px 18px; font-size: var(--tv-note); line-height: 1.2; text-wrap: balance; overflow-wrap: break-word; }
 
 /* ---------- TV: the vote ---------- */
-.sw-page { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 218px; display: grid; justify-items: center; align-items: start; row-gap: 22px; column-gap: 24px; }
-.sw-cell { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-width: 0; }
-.sw-pic { position: relative; flex: none; }
-.sw-pic > sw-sweater { position: absolute; left: 0; top: 0; }
-.sw-num { position: absolute; left: -18px; top: -14px; min-width: 60px; }
+/* A page of washing lines under the strip (swLayVote places them). Each sweater hangs in a
+   stop as wide as its slogan may be, with its number beside it and its slogan under it. */
+.sw-page { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 300px; }
+.sw-vline { position: absolute; left: 0; right: 0; justify-content: center; }
+.sw-vcell { position: relative; flex: none; height: 8px; }
+.sw-vcell > sw-sweater { position: absolute; }
+.sw-num { position: absolute; min-width: 60px; }
+.sw-vunder { position: absolute; left: 0; display: flex; justify-content: center; }
 .sw-tag { max-width: 100%; padding: 8px 18px 10px; font-size: var(--tv-label); line-height: 1.15; text-align: center; text-wrap: balance; overflow-wrap: break-word; }
 .sw-page.sw-one .sw-tag { font-size: var(--tv-name-small); }
 
@@ -67,14 +68,21 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .sw-results { position: absolute; left: calc(var(--tv-edge-x) + 26px); right: var(--tv-edge-x); top: 148px; bottom: var(--tv-edge-y); display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); column-gap: 40px; align-content: start; }
 .sw-results.sw-one { grid-template-columns: 1fr; }
 .sw-result { display: flex; align-items: flex-start; gap: 22px; min-width: 0; padding-top: 6px; }
+.sw-pic { position: relative; flex: none; }
+.sw-pic > sw-sweater { position: absolute; left: 0; top: 0; }
 .sw-result > .sw-pic { margin-top: 4px; }
-.sw-votes { position: absolute; left: -16px; bottom: -16px; }
+/* the votes on a straw sticker under the sweater, over its hem only */
+.sw-mark { position: absolute; left: -20px; right: -20px; top: calc(100% - 18px); display: flex; justify-content: center; }
+.sw-novotes { padding: 6px 16px 8px; font-size: var(--tv-label); line-height: 1.15; white-space: nowrap; }
+/* nobody voted for it: the sweater toned down a little and its slogan dull, the names as they are */
+.sw-unvoted > .sw-pic > sw-sweater { opacity: 0.8; }
 .sw-rosette { position: absolute; left: -30px; top: -24px; width: 70px; }
 .sw-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .sw-st { display: block; }
 .sw-slogan { max-width: 100%; padding: 10px 22px 12px; font-size: var(--tv-name-small); line-height: 1.15; overflow-wrap: break-word; }
 .sw-credit { display: flex; align-items: baseline; gap: 10px; max-width: 100%; min-width: 0; font-size: var(--tv-label); line-height: 1.15; white-space: nowrap; }
 .sw-credit > .sw-by { flex: none; }
+.sw-credit > .sw-hat { flex: none; align-self: center; --hat: 0.62; margin: -6px -2px 0 2px; }
 .sw-credit > .sw-name { flex: 0 1 auto; min-width: 0; font-size: var(--tv-name-small); }
 .sw-result p-stamp { position: absolute; left: 6px; bottom: 10px; z-index: 1; }
 
@@ -83,8 +91,8 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 
 /* paper-lint: phone */
 /* ---------- Phone: the drawing (the view 'draw', drawView in phone.js) ---------- */
-/* The prompt and the clock on a torn strip, the easel as big as the room left, a row of
-   pens, the size of the pen with the wool, the stamps, and Undo beside Done. */
+/* The prompt and the clock on a torn strip, the easel as big as the room left, the tray of
+   tools in use, the tabs that change it, and Undo beside Done. */
 .phone .dw-screen { gap: calc(7px * var(--u)); }
 /* the strip is a little thinner than a question's, for the easel's sake */
 .phone .ph-question.dw-ask { margin-bottom: 0; padding: calc(11px * var(--u)) 16px calc(12px * var(--u)) 18px; }
@@ -101,23 +109,34 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .phone .dw-row .ph-btn { flex: none; width: auto; }
 .phone .dw-row .ph-btn > p-key { height: var(--ph-second-h); }
 .phone .dw-row .ph-btn > p-key[second] { min-width: 0; padding: 0 calc(14px * var(--u)); }
-/* eight pens share the width: each button is as wide as its share, so no tap falls between two */
-.phone .dw-pens { gap: 0; margin: 0 -3px; }
-.phone .dw-pens > .ph-btn { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
-.phone .dw-pens .ph-btn > p-key { width: calc(100% - 5px); max-width: 46px; }
-.phone .dw-swatch { width: calc(22px * var(--u)); height: calc(22px * var(--u)); }
-/* the pen's size, and the four wools at the other end of the row */
-.phone .dw-tools { justify-content: space-between; }
-.phone .dw-wools { display: flex; gap: calc(5px * var(--u)); }
-.phone .dw-wools .ph-btn > p-key { width: calc(46px * var(--u)); }
-.phone .dw-wools p-shape { width: auto; height: calc(28px * var(--u)); }
-.phone .dw-wool-flat { display: block; width: 26px; height: 22px; }
-/* the stamps' size, and the stamps in one row that scrolls sideways */
-.phone .dw-tray { flex: 1 1 auto; min-width: 0; display: flex; gap: calc(5px * var(--u)); overflow-x: auto; overflow-y: hidden; padding: 6px 4px 8px; margin: -6px -4px -8px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.phone .dw-tray::-webkit-scrollbar { display: none; }
-.phone .dw-tray .ph-btn > p-key { width: calc(52px * var(--u)); }
-.phone .dw-tray p-shape { width: auto; height: calc(34px * var(--u)); }
-.phone .dw-pic { display: block; width: 34px; height: 34px; }
+/* the trays: two rows of keys each, in one place as tall as the tallest. The one in use is
+   seen; the others are laid out under it, out of sight, so they are cut as the screen is. */
+.phone .dw-trays { flex: none; display: grid; }
+.phone .dw-tray { grid-area: 1 / 1; display: flex; gap: calc(5px * var(--u)); visibility: hidden; }
+.phone .dw-tray.dw-shown { visibility: visible; }
+.phone .dw-grid { flex: 1 1 auto; min-width: 0; display: grid; gap: calc(5px * var(--u)); grid-auto-rows: var(--ph-second-h); }
+.phone .dw-pens { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.phone .dw-stamps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.phone .dw-wools { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(2 * var(--ph-second-h) + 5px * var(--u)); }
+/* the size beside the pens (Thin, Thick) and beside the stamps (one key, two rows high).
+   It is narrower on a small phone, so that five stamps still get a thumb's width each. */
+.phone .dw-side { flex: none; width: calc(84px - (1 - var(--u)) * 128px); display: grid; gap: calc(5px * var(--u)); grid-auto-rows: var(--ph-second-h); }
+.phone .dw-tray .ph-btn { display: block; width: 100%; height: 100%; min-width: 0; }
+.phone .dw-tray .ph-btn > p-key { width: 100%; height: 100%; min-width: 0; }
+.phone .dw-tray .ph-btn > p-key[second] { padding: 0 4px; }
+.phone .dw-ssize { grid-row: span 2; }
+.phone .dw-ssize > p-key { line-height: 1.1; text-align: center; white-space: normal; }
+.phone .dw-swatch { width: calc(24px * var(--u)); height: calc(24px * var(--u)); }
+/* a wool's little sweater (pd-sweater, sweater-phone.js): a piece as the others are, its height from its width */
+.phone pd-sweater { display: block; position: relative; z-index: 0; box-sizing: border-box; aspect-ratio: 930 / 757; }
+.phone .dw-wools pd-sweater { width: calc(62px * var(--u)); }
+.phone .dw-wools p-shape { width: auto; height: calc(40px * var(--u)); }
+.phone .dw-wool-flat { display: block; width: 36px; height: 30px; }
+.phone .dw-stamps p-shape { width: auto; height: calc(32px * var(--u)); }
+.phone .dw-pic { display: block; width: 32px; height: 32px; }
+/* the tabs that say which tray, 56 px high as the plan has them */
+.phone .dw-tabs .ph-btn { flex: 1 1 0; min-width: 0; }
+.phone .dw-tabs .ph-btn > p-key { width: 100%; height: max(var(--ph-second-h), calc(56px * var(--u))); }
 /* Undo, and Done in the rest of the row */
 .phone .dw-end .ph-btn.ph-send { flex: 1 1 auto; }
 .phone .dw-end .ph-btn > p-key[main] { height: calc(var(--ph-button-h) * var(--u)); }

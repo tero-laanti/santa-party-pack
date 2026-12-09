@@ -286,3 +286,12 @@ const PaperDraw = (() => {
 
   return { BOX, WOOL, piece, prepare, warm, clear, easel };
 })();
+
+// <pd-sweater base seed> A blank sweater cut from wool number base, as wide as CSS makes it:
+// the wool keys of the drawing view. Its height follows its width.
+if (typeof Parts !== 'undefined' && typeof customElements !== 'undefined' && !customElements.get('pd-sweater')) {
+  customElements.define('pd-sweater', class extends Parts.Piece {
+    build() { this.tiltFrom(1); }
+    paint() { this.put(PaperDraw.piece({ tpl: 'sweater', base: Number(this.getAttribute('base')) || 0, ops: [] }, this._w, { seed: this._seed, once: true })); }
+  });
+}

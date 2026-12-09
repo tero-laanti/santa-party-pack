@@ -1112,8 +1112,11 @@ function fitOptions(root, options, view) {
 // ---------- The drawing ----------
 // Ugly Sweater and Chimney Whispers draw here (the view kind 'draw'). The easel is a birch
 // sheet: a sweater lies on it, cut from its wool, or a blank drawing is ink on the sheet
-// itself. The pens are keys with a swatch of their ink on them, the wool is a key with a
-// little sweater cut from it, and each stamp is a key with the paper cut-out it glues on.
+// itself. Under it the tools lie in a tray, two rows of keys, and paper tabs say which tray:
+// Pens, Stamps and Sweater, as many as the drawing has. The pens are keys with a swatch of
+// their ink on them, with Thin and Thick beside them; each stamp is a key with the paper
+// cut-out it glues on, with their size beside them; each wool is a key with a little
+// sweater cut from it. So every key is at least a thumb wide and nothing scrolls.
 // How drawing works is as it always was: the tools, the stamps, undo, the second tap that
 // Done asks for, the timings, and the drawing that goes to the TV (draw.js says what it is).
 // The paper drawing (PaperDraw, rounds/sweater-phone.js), the shapes its stamps are cut
@@ -1189,31 +1192,49 @@ function drawView(view) {
   };
   const pens = Draw.COLORS.map((c, i) => key(el('p-sheet', { class: 'dw-swatch', paper: c, cut: '2', lift: '1.1', seed: String(440 + i) }),
     { kind: '', cls: 'dw-pen', seed: 430 + i, aria: `Pen colour ${i + 1}` }));
-  const wool = blank ? [] : Draw.WOOL.map((c, i) => key(shapes ? el('p-shape', { name: 'sweater', paper: woolPaper[i], seed: String(456 + i) }) : el('i', { class: 'dw-wool-flat', style: `background:${c}` }),
-    { kind: '', cls: 'dw-wool', seed: 450 + i, aria: `Wool colour ${i + 1}` }));
+  // a wool's key holds a blank sweater cut from it (pd-sweater, in sweater-phone.js)
+  const cutWool = typeof customElements !== 'undefined' && customElements.get('pd-sweater');
+  const wool = blank ? [] : Draw.WOOL.map((c, i) => key(cutWool ? el('pd-sweater', { base: String(i), seed: String(456 + i) })
+    : shapes ? el('p-shape', { name: 'sweater', paper: woolPaper[i], seed: String(456 + i) }) : el('i', { class: 'dw-wool-flat', style: `background:${c}` }),
+  { kind: '', cls: 'dw-wool', seed: 450 + i, aria: `Wool colour ${i + 1}` }));
   const stamps = view.stamps === false ? [] : STAMPS.map((s, i) => key(shapes && Shapes.get(s.id)
     ? el('p-shape', { name: s.id, seed: String(470 + i) })
     : el('img', { class: 'dw-pic', src: s.src, alt: '', draggable: 'false' }),
   { kind: '', cls: 'dw-stamp', seed: 460 + i, aria: `${s.label} stamp` }));
   const SIZE_WORDS = ['Small', 'Medium', 'Big'];
-  const sizeKey = key('Thin pen', { cls: 'dw-size', seed: 480 });
-  const stampKey = key(SIZE_WORDS[stampSize], { cls: 'dw-size', seed: 481, aria: `${SIZE_WORDS[stampSize]} stamps` });
+  const thin = key('Thin', { cls: 'dw-size', seed: 480, aria: 'Thin pen' });
+  const thick = key('Thick', { cls: 'dw-size', seed: 484, aria: 'Thick pen' });
+  const stampKey = key(`${SIZE_WORDS[stampSize]} stamps`, { cls: 'dw-size dw-ssize', seed: 481 });
   const undoKey = key('Undo', { cls: 'dw-undo', seed: 482 });
   const button = mainKey('Done', { seed: 483 });
+  // The trays, and a tab for each when there is more than one.
+  const trays = { pens: el('div', { class: 'dw-tray', role: 'group', 'aria-label': 'Pens' }, el('div', { class: 'dw-grid dw-pens' }, ...pens), el('div', { class: 'dw-side' }, thin, thick)) };
+  if (stamps.length) trays.stamps = el('div', { class: 'dw-tray', role: 'group', 'aria-label': 'Stamps' }, el('div', { class: 'dw-grid dw-stamps' }, ...stamps), el('div', { class: 'dw-side' }, stampKey));
+  if (wool.length) trays.wool = el('div', { class: 'dw-tray', role: 'group', 'aria-label': 'Wool' }, el('div', { class: 'dw-grid dw-wools' }, ...wool));
+  const TRAY_WORDS = { pens: 'Pens', stamps: 'Stamps', wool: 'Sweater' };
+  const names = Object.keys(trays);
+  const tabs = names.length > 1 ? names.map((name, i) => key(TRAY_WORDS[name], { cls: 'dw-tab', seed: 486 + i, aria: `${TRAY_WORDS[name]}: show them` })) : [];
+  let tray = 'pens';
   const mark = () => {
     pens.forEach((b, i) => pick(b, stamp === null && i === color));
     stamps.forEach((b, i) => pick(b, STAMPS[i].id === stamp));
     wool.forEach((b, i) => pick(b, i === drawing.base));
+    pick(thin, size === 0);
+    pick(thick, size === 1);
+    tabs.forEach((b, i) => pick(b, names[i] === tray));
+    names.forEach((name) => trays[name].classList.toggle('dw-shown', name === tray));
   };
   pens.forEach((b, i) => b.addEventListener('click', () => { color = i; stamp = null; mark(); }));
   stamps.forEach((b, i) => b.addEventListener('click', () => { stamp = stamp === STAMPS[i].id ? null : STAMPS[i].id; mark(); }));
   wool.forEach((b, i) => b.addEventListener('click', () => { drawing.base = i; mark(); paintNow(); keep(); }));
-  sizeKey.addEventListener('click', () => { size = 1 - size; setLabel(sizeKey, size ? 'Thick pen' : 'Thin pen'); });
+  thin.addEventListener('click', () => { size = 0; mark(); });
+  thick.addEventListener('click', () => { size = 1; mark(); });
   stampKey.addEventListener('click', () => {
     stampSize = (stampSize + 1) % 3;
-    setLabel(stampKey, SIZE_WORDS[stampSize]);
-    stampKey.setAttribute('aria-label', `${SIZE_WORDS[stampSize]} stamps`);
+    setLabel(stampKey, `${SIZE_WORDS[stampSize]} stamps`);
   });
+  // The pens' tab takes the pen up again; the others leave the pen or stamp in use as it is.
+  tabs.forEach((b, i) => b.addEventListener('click', () => { tray = names[i]; if (tray === 'pens') stamp = null; mark(); }));
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
     const unit = (v) => Math.max(0, Math.min(1000, Math.round(v * 1000)));
@@ -1305,14 +1326,14 @@ function drawView(view) {
     submit(false);
   });
 
-  // The easel takes the height the tools leave, and the stamps scroll sideways in one
-  // row, so nothing hides under Done on a short phone.
+  // The easel takes the height the tools leave, so nothing hides under Done on a short
+  // phone. The trays lie in one place: the one in use is seen, the others wait under it,
+  // already cut.
   const root = el('div', { class: 'ph-screen dw-screen' },
     ask,
     box,
-    el('div', { class: 'dw-row dw-pens', role: 'group', 'aria-label': 'Pens' }, ...pens),
-    el('div', { class: 'dw-row dw-tools' }, sizeKey, wool.length ? el('div', { class: 'dw-wools', role: 'group', 'aria-label': 'Wool' }, ...wool) : null),
-    stamps.length ? el('div', { class: 'dw-row dw-stamps' }, stampKey, el('div', { class: 'dw-tray', role: 'group', 'aria-label': 'Stamps', 'data-fit-ok': 'scroll' }, ...stamps)) : null,
+    el('div', { class: 'dw-trays' }, ...names.map((name) => trays[name])),
+    tabs.length ? el('div', { class: 'dw-row dw-tabs' }, ...tabs) : null,
     el('div', { class: 'dw-row dw-end' }, undoKey, button));
   mark();
   // The sheet is as big as the box lets it be, and the drawing is painted again at its size.
