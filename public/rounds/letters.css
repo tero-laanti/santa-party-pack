@@ -1,0 +1,18 @@
+/* Letters to Santa on the TV. The answer cards are in theme.css (.answers and
+   .answer), since Secret Santa from Hell uses them too, and so are the dots of
+   a paged list (.pager). */
+
+.letter { font-size: 64px; }
+.letter .opening { color: var(--ink-2); }
+/* Letters in a big room: up to four endings to a page, each in full on a row of
+   its own, with its number as on the phones. The reveal adds the writer and the
+   votes. The dots after the heading say which page is up. */
+.letters-page { gap: 18px; }
+.letters-page .prompt-card.small { padding: 22px 36px; font-size: 40px; }
+.answers.full { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.answers.full .answer { display: flex; align-items: center; gap: 16px; padding: 16px 26px; font-size: 40px; }
+.answers.full .num { flex: none; margin-right: 0; }
+.answers.full .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.answers.full .by { flex: none; max-width: 360px; margin-top: 0; font-size: 32px; white-space: nowrap; }
+.answers.full .by .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.answers.full .votes { position: static; flex: none; min-width: 64px; }
