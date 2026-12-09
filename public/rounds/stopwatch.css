@@ -1,40 +1,97 @@
-/* Santa's Stopwatch: the phone's pad (stopwatch-phone.js) and the TV scenes (stopwatch.js). */
+/* Santa's Stopwatch in paper: Hold the Candle and Catch the Falling Star. The TV scenes
+   (stopwatch.js) and the phone's pad (stopwatch-phone.js). Sizes and colours come from
+   public/paper/tokens.css, and the rules card, the ruler and the piles from the round kit
+   (paper/round-kit.css). The few that only the stopwatch has are the --sw- tokens below,
+   and stopwatch.js reads them with Paper.num. Every class of its own starts with sw-.
+   This file loads before paper.css, so a rule that changes a part names an sw- class,
+   which wins over its element rule. */
 
-/* ---------- Phone ---------- */
-.pad { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
-.pad { align-self: center; width: min(100%, 340px); aspect-ratio: 1; border: 0; border-radius: 28px; background: var(--night-2); color: var(--snow); font: 600 24px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; box-shadow: inset 0 0 0 4px rgba(246, 241, 231, 0.25); }
-.pad .face { font: 600 54px ui-monospace, Menlo, Consolas, monospace; transition: opacity 0.2s; }
-.pad small { font-size: 18px; color: var(--snow-2); }
-.pad .wick { width: 26px; height: 70px; border-radius: 6px; background: var(--snow); box-shadow: inset -6px 0 0 var(--snow-2); }
-.pad.candle.lit { background: #2a2140; }
-.pad .flame { width: 40px; height: 64px; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; background: radial-gradient(circle at 50% 70%, #fff6c2 0 20%, var(--gold) 45%, #f3722c 80%); box-shadow: 0 0 40px 12px rgba(242, 182, 50, 0.55); animation: flicker 0.18s infinite alternate; }
-@keyframes flicker { to { transform: scale(0.93, 1.06) rotate(2deg); } }
-.pad.star.dark { background: #050d1c; }
-.pad.star.shown { background: var(--gold); color: var(--ink); }
-.pad .big-star { font-size: 160px; line-height: 1; }
-.pad.out { box-shadow: inset 0 0 0 4px var(--gold); }
-/* Short phones: a smaller pad, so the hint under it stays on the screen. */
-@media (max-height: 700px) {
-  .pad { width: min(100%, 300px); }
+:root {
+  --sw-wax-w: 46px;           /* a candle of the room, while the phones answer */
+  --sw-wax-h: 92px;           /* how tall it stands, give or take 12 px */
+  --sw-flame-w: 46px;         /* its tissue flame */
+  --sw-row-clear: 24px;       /* the row of candles stands this far above the plan's 250 px foot */
+  --sw-prop: 340px;           /* the straw star of the rules card, and of no times at all */
+  --sw-band-h: 46px;          /* the straw band of the +50, under the reveal's ruler */
+  --sw-step: 300px;           /* the most room one number of the reveal's ruler gets */
+  --sw-ruler-pad: 56px;       /* the ruler beyond its ends: "700 ms" stays on it */
+  --sw-target-pad: 14px;      /* the target sticker on the ruler, "7.00 s" */
+  --sw-places-top: 176px;     /* the places on twine, and the note beside them */
+  --sw-places-gap: 20px;      /* between two places on large tags */
+  --sw-places-gap-many: 10px; /* four or five places (ties), on ordinary tags */
+  --sw-rank-w: 100px;         /* the column of rosettes and painted ranks, left of the tags */
+  --sw-rosette: 76px;         /* the winner's rosette */
+  --sw-note-w: 746px;         /* the head tonttu's note, right of the places */
 }
 
-/* ---------- TV ---------- */
-.candles { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; max-width: 1600px; }
-/* The TV row of candles. Scoped, since the phone's candle pad has the class candle too. */
-.candles .candle { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 70px; }
-.candles .candle::before { content: ''; width: 34px; height: 90px; border-radius: 8px; background: var(--snow); order: 1; box-shadow: inset -8px 0 0 var(--snow-2); }
-.candles .candle .bauble { font-size: 48px; order: 2; margin-top: 8px; }
-.candles .candle.lit::after { content: ''; position: absolute; top: 4px; width: 34px; height: 58px; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; background: radial-gradient(circle at 50% 70%, #fff6c2 0 20%, var(--gold) 45%, #f3722c 80%); box-shadow: 0 0 34px 10px rgba(242, 182, 50, 0.5); animation: flicker 0.18s infinite alternate; }
-.timeline { position: relative; width: 1500px; height: calc(110px + var(--rows, 1) * var(--lift, 62px)); margin: 18px 0 12px; }
-.timeline .axis { position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; border-radius: 3px; background: var(--snow-2); }
-.timeline .axis span { position: absolute; top: 14px; transform: translateX(-50%); white-space: nowrap; font-size: 30px; line-height: 1.1; color: var(--snow-2); }
-.timeline .mark { position: absolute; top: 0; bottom: 24px; width: 6px; margin-left: -3px; background: var(--gold); border-radius: 3px; }
-.timeline .mark span { position: absolute; top: -40px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 30px; line-height: 1.1; font-weight: 600; color: var(--gold); }
-.timeline .dot { position: absolute; transform: translateX(-50%); animation: pop 0.4s ease-out both; }
-.timeline .dot .bauble { font-size: var(--size, 56px); }
-.podium { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
-.podium .step { display: flex; align-items: center; gap: 14px; padding: 12px 26px; font-size: 36px; animation: pop 0.4s ease-out both; }
-.podium .step .bauble { font-size: 48px; }
-.podium .step b { color: var(--ink); }
-.podium .step i { font-style: normal; color: var(--green); font-weight: 600; }
-.stats { font-size: 30px; color: var(--snow-2); max-width: 1600px; }
+/* paper-lint: tv */
+/* ---------- TV: while the phones answer ---------- */
+/* Hold the Candle: the rules card stands higher, and the room's candles stand under it */
+.sw-ask.sw-is-candle .kit-steps { top: var(--sw-places-top); }
+.sw-ask.sw-is-candle .kit-nums, .sw-ask.sw-is-candle .kit-col p-cord { gap: 34px; }
+/* the candles stand on one line, above the plan's foot */
+.sw-candles { position: absolute; left: 0; right: 0; bottom: calc(var(--tv-foot) + var(--sw-row-clear)); height: 0; }
+.sw-candle { position: absolute; bottom: 0; width: var(--sw-wax-w); }
+/* a twine wick, and over it the tissue flame, out of sight until its player holds */
+.sw-wick { position: absolute; left: calc(50% - 2px); top: -13px; width: 4px; height: 15px; background: var(--twine); }
+.sw-flame { position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); opacity: 0.001; }
+.sw-candle.sw-lit .sw-flame { opacity: 1; }
+.sw-flame > p-shape { display: block; }
+/* the pieces the reveal takes over, cut out of sight */
+.sw-later { position: absolute; inset: 0; pointer-events: none; }
+.sw-later > .sw-rosette { position: absolute; left: 88px; top: 180px; }
+
+/* ---------- TV: the reveal ---------- */
+/* the ruler, and the +50 band under it, printed in ink on straw */
+.sw-band { position: absolute; height: var(--sw-band-h); display: flex; align-items: center; justify-content: center; font: 700 var(--tv-label)/1 var(--font-text); color: var(--ink); white-space: nowrap; }
+.sw-target { position: absolute; height: 50px; padding: 0 var(--sw-target-pad); }
+/* the places: a rosette or a painted rank, then the tag with the name and the time, and
+   the points on a straw sticker beyond it, as on the scoreboard */
+.sw-places { position: absolute; left: var(--tv-edge-x); top: var(--sw-places-top); }
+.sw-marks { position: absolute; left: 0; top: 0; width: var(--sw-rank-w); }
+.sw-mark { height: var(--tv-tag-large-h); margin-bottom: var(--sw-places-gap); display: flex; align-items: center; justify-content: flex-end; }
+.sw-places > p-cord { position: absolute; left: calc(var(--sw-rank-w) + 18px); top: 0; gap: var(--sw-places-gap); }
+.sw-many .sw-mark { height: var(--tv-tag-h); margin-bottom: var(--sw-places-gap-many); }
+.sw-places.sw-many > p-cord { gap: var(--sw-places-gap-many); }
+.sw-rank { font-size: var(--tv-rank); line-height: 1; white-space: nowrap; }
+.sw-rosette { flex: none; }
+/* the head tonttu's note, right of the places */
+.sw-note { position: absolute; right: var(--tv-edge-x); top: var(--sw-places-top); max-width: var(--sw-note-w); padding: 18px 30px 22px; font-size: var(--tv-note); line-height: 1.2; text-wrap: pretty; }
+
+/* ---------- TV: no times at all ---------- */
+.sw-none-note { position: absolute; left: var(--tv-edge-x); top: 330px; max-width: 1000px; padding: 26px 36px 30px; font-size: var(--tv-seconds); line-height: 1.2; }
+.sw-none-candle { position: absolute; right: 330px; top: 360px; width: 92px; height: 300px; }
+.sw-none-candle .sw-wick { left: calc(50% - 3px); top: -22px; width: 6px; height: 24px; }
+.sw-none-star { position: absolute; right: 150px; top: 290px; }
+
+/* paper-lint: phone */
+/* ---------- Phone: the pad ---------- */
+/* the cut shapes the pad needs (stopwatch-phone.js), laid out as a p-shape is */
+sw-shape { display: block; position: relative; z-index: 0; box-sizing: border-box; }
+.sw-prompt { text-align: center; }
+/* Everything under the prompt is one pad: a real button for the thumb, with no face of
+   its own. The candle or the star is the paper you see. */
+.sw-pad {
+  appearance: none; -webkit-appearance: none;
+  position: relative; flex: 1 1 0; min-height: 0; width: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: calc(12px * var(--u));
+  margin: 0; padding: 0 0 calc(8px * var(--u)); border: 0; background: none; color: inherit; font: inherit;
+  cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.sw-pad:focus { outline: none; }
+.sw-pad.out { cursor: default; }
+.sw-stage { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; pointer-events: none; }
+/* what to do, painted under the candle or in the middle of the night, and then your time */
+.sw-say { flex: none; min-height: 1.2em; padding: 0 4px; font-size: calc(var(--ph-button-text) * var(--u)); font-weight: 700; line-height: 1.2; text-align: center; }
+.sw-say.sw-face { font-size: calc(46px * var(--u)); }
+.sw-status { min-height: 2.7em; text-align: center; }
+/* Hold the Candle: a snow candle with a twine wick, and its tissue flame, which burns while you hold */
+.sw-is-candle .sw-flame { flex: none; width: calc(84px * var(--u)); margin-bottom: calc(-4px * var(--u)); opacity: 0.001; }
+.sw-pad.lit .sw-flame { opacity: 1; }
+.sw-is-candle .sw-wick { position: static; flex: none; width: 5px; height: calc(18px * var(--u)); background: var(--twine); }
+.sw-wax { flex: 0 1 calc(330px * var(--u)); min-height: calc(80px * var(--u)); width: calc(104px * var(--u)); }
+/* Catch the Falling Star: the night table, and the straw star lands in the middle of it */
+.sw-is-star .sw-stage { justify-content: center; }
+.sw-star { flex: none; width: min(76%, calc(250px * var(--u))); opacity: 0.001; }
+.sw-pad.shown .sw-star { opacity: 1; }
+.sw-is-star .sw-say { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
