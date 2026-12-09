@@ -201,6 +201,29 @@ function inTv() {
     const text = (S.words(scene || document.body) + (banner && !banner.hidden ? ` [banner] ${S.words(banner)}` : '')).slice(0, 300);
     return { text, fit: S.fit('tv'), h: S.tv().h };
   };
+  // The driver asks, the game moves on, and only then does the driver's next call
+  // arrive: a skip sent on old news would end the wait of a scene that has no
+  // picture yet. (When a question closes, the game waits 700 ms and then shows the
+  // answer. A skip decided in that gap used to land on the answer now and then.)
+  // So the last look and the skip are one step, here in the page.
+  //   still: the scene on the TV must be the one in the last picture (shot), and
+  //          must have stood still for 700 ms.
+  //   not still, for a scene that keeps moving: every wait that is on must have been
+  //          on already when S.mark() was called, before its picture.
+  S.mark = () => { S.marked = new Set(has.naps ? naps : []); return S.marked.size; }; // eslint-disable-line no-undef
+  S.skip = (shot, still) => {
+    const now = S.tv();
+    if (now.ask || now.live !== 0 || !(now.naps > 0)) return 'nothing';
+    if (still ? (now.h !== shot || now.quiet < 700) : [...naps].some((nap) => !S.marked || !S.marked.has(nap))) return 'changed'; // eslint-disable-line no-undef
+    Practice.skip();
+    return 'skipped';
+  };
+  // Closes a question that has been open too long, if it is still the one on.
+  S.close = (id) => {
+    if (!has.pending || !pending || pending.id !== id) return 'gone'; // eslint-disable-line no-undef
+    Practice.skip();
+    return 'closed';
+  };
   return has;
 }
 
@@ -334,9 +357,12 @@ function inPhone() {
   const SENDS = /^(send|done|lock|commit|next|got it|carry on|ok\b|ready|no bet)/i;
   // One move on the screen that is up: fills what is empty, taps once in every group
   // of buttons, and after each tap tries the button that sends. Returns what it did,
-  // or null when there is nothing to do.
-  S.step = () => {
+  // or null when there is nothing to do. view is the id of the view the driver saw
+  // last: when another one has arrived since, the hand waits, so that the new view
+  // gets its picture before anything on it is tapped.
+  S.step = (view) => {
     if (M.busy) return 'busy';
+    if (view !== undefined && typeof shownId !== 'undefined' && shownId !== view) return 'changed'; // eslint-disable-line no-undef
     const veil = $('#veil');
     if (veil && !veil.hidden) return null;
     const main = $('#main') || document.body;
@@ -767,10 +793,10 @@ async function playGame(o, players) {
       if (hand.due && p.quiet >= 150) {
         await shootPhone(round);
         hand.due = false;
-        if (hand.on) { await phone.ev('__shots.step()'); hand.stepAt = Date.now(); }
+        if (hand.on) { await phone.ev(`__shots.step(${JSON.stringify(p.id)})`); hand.stepAt = Date.now(); }
         return true;
       }
-      if (hand.on && !hand.due && !p.busy && Date.now() - hand.stepAt > 500) { await phone.ev('__shots.step()'); hand.stepAt = Date.now(); }
+      if (hand.on && !hand.due && !p.busy && Date.now() - hand.stepAt > 500) { await phone.ev(`__shots.step(${JSON.stringify(p.id)})`); hand.stepAt = Date.now(); }
       return false;
     }
 
@@ -825,7 +851,8 @@ async function playGame(o, players) {
     } else await tv.ev(`Practice.play(${o.rounds ? JSON.stringify(o.rounds) : ''}); 'ok'`);
     hand.on = true;
     const deadline = Date.now() + minutes * 60e3;
-    let askId = null; let askAt = 0; let lastSkip = Date.now(); let wasPlay = false; let finalAt = 0; let hostDone = false;
+    let askId = null; let askAt = 0; let waitSince = 0; let wasPlay = false; let finalAt = 0; let hostDone = false;
+    run.skips = { skipped: 0, changed: 0, nothing: 0 };
     let moved = Date.now(); let lastTvH = null; let lastPhoneH = null;
     while (true) {
       await sleep(80);
@@ -865,16 +892,27 @@ async function playGame(o, players) {
       if (s.ask !== askId) { askId = s.ask; askAt = Date.now(); }
       if (s.ask && Date.now() - askAt > 34000) {
         run.notes.push({ page: 'phone', kind: 'no answer', text: `A question stayed open for 34 seconds in ${name}, so it was closed the way the host's Skip closes one.`, round: roundNow, t: secs() });
-        await tv.ev('Practice.skip(); "ok"');
+        await tv.ev(`__shots.close(${JSON.stringify(s.ask)})`);
         askAt = Date.now();
         continue;
       }
       // Waits and reveals: on to the next one as soon as this one has its pictures.
-      if (hooks.pending && hooks.naps && !shot && !s.ask && s.live === 0 && (s.phase === 'play' || (s.phase === 'final' && !s.done)) && !hand.due
-        && ((s.h === tvShot && s.quiet >= 700) || Date.now() - lastSkip > 7000)) {
-        if (s.h !== tvShot) await shootTv(name, { moving: true });
-        await tv.ev('Practice.skip(); "ok"');
-        lastSkip = Date.now();
+      // A scene that keeps moving through its wait gets a picture as it is after seven
+      // seconds, and then goes the same way. S.skip in the page has the last word.
+      const waiting = hooks.pending && hooks.naps && !s.ask && s.live === 0 && s.naps > 0 && (s.phase === 'play' || (s.phase === 'final' && !s.done));
+      if (!waiting) waitSince = 0;
+      else if (!waitSince) waitSince = Date.now();
+      if (waiting && !shot && !hand.due) {
+        const still = s.h === tvShot && s.quiet >= 700;
+        if (still || Date.now() - waitSince > 7000) {
+          if (!still) {
+            await tv.ev('__shots.mark()');
+            if (s.h !== tvShot) await shootTv(name, { moving: true });
+          }
+          const did = await tv.ev(`__shots.skip(${JSON.stringify(tvShot)}, ${still})`);
+          if (did in run.skips) run.skips[did]++;
+          waitSince = 0;
+        }
       }
     }
     run.random = { tv: await tv.ev('window.__rnd || 0').catch(() => 0), phone: await phone.ev('window.__rnd || 0').catch(() => 0) };
