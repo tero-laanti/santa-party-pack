@@ -1,0 +1,277 @@
+/* Paperitonttu parts: the table and the pieces.
+   Colours, sizes and timings come from tokens.css. Load that first.
+
+   Every piece has a plain look that needs no canvas: a background in its paper
+   colour, with its words on top. parts.js adds .p-painted once the real cut
+   paper is behind the words, and the plain background goes away. A piece that
+   could not be painted keeps the plain look. */
+
+/* ---------- the table: the one background ---------- */
+.p-table {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--night);
+  background-image: var(--table-image, none);
+  color: var(--pale);
+  font: 700 var(--tv-note)/1.2 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* The TV table is always 1920 by 1080 of its own pixels. Parts.fitStage scales it to the window. */
+.p-table.tv { width: var(--tv-w); height: var(--tv-h); transform-origin: 0 0; background-size: 1024px 1024px; }
+/* On a phone the tile is shown at half size, so one pixel of it is one pixel of a 2x screen. */
+.p-table.phone {
+  background-size: 512px 512px;
+  /* sizes that follow the scale of the screen. Words never go under the floor. */
+  --body: max(var(--ph-floor), calc(var(--ph-body) * var(--u)));
+  --question: calc(var(--ph-question) * var(--u));
+  --prompt: calc(var(--ph-prompt) * var(--u));
+  --margin: var(--ph-margin);
+  font-size: var(--body);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* A small phone gets every piece a little smaller. 0.92 is not enough for 360 by 640, so that gets 0.86.
+   .framed is a phone table inside a bigger page, such as the style guide: it says its size with a class. */
+@media (max-width: 374px), (max-height: 700px) { .p-table.phone:not(.framed) { --u: var(--u-small); } }
+@media (max-height: 660px) { .p-table.phone:not(.framed) { --u: var(--u-smallest); } }
+.p-table.phone.small { --u: var(--u-small); }
+.p-table.phone.smallest { --u: var(--u-smallest); }
+
+.p-scene { position: absolute; inset: 0; z-index: 0; }
+/* a phone scene keeps its shadows to itself, so a shadow at the last edge never makes the screen scroll */
+.p-table.phone > .p-scene { overflow: hidden; overflow: clip; }
+
+/* Candlelight is the only gradient: warm near the candle, falling away to the corners.
+   Put <div class="p-candle"></div> last in the table. A scene says where the candle is with
+   --candle-x and --candle-y on its own element, and Parts.show hands them to the table. */
+.p-candle, .p-candle::before { position: absolute; inset: 0; pointer-events: none; }
+.p-candle {
+  z-index: 40;
+  background: radial-gradient(circle at var(--candle-x, 30%) var(--candle-y, 38%), rgba(var(--dark-rgb), 0) 22%, rgba(var(--dark-rgb), 0.34) 78%);
+}
+.p-candle::before {
+  content: '';
+  background: radial-gradient(circle at var(--candle-x, 30%) var(--candle-y, 38%), rgba(var(--candle-rgb), 0.11), rgba(var(--candle-rgb), 0.05) 28%, rgba(var(--candle-rgb), 0) 70%);
+  animation: p-flicker var(--candle-wave) ease-in-out infinite;
+}
+/* one slow wave: the warm light dips by a fifth, which is about 2 % of the brightness of the table */
+@keyframes p-flicker { 0%, 100% { opacity: 1; } 38% { opacity: calc(1 - var(--candle-depth) * 10); } 61% { opacity: calc(1 - var(--candle-depth) * 3); } }
+@media (prefers-reduced-motion: reduce) { .p-candle::before { animation: none; } }
+
+.p-table [hidden] { display: none !important; }
+
+/* ---------- every piece ---------- */
+p-sheet, p-tag, p-sticker, p-token, p-hat, p-word, p-cord, p-chain, p-elf, p-timer, p-stamp, p-himmeli, p-qr, p-key, p-shape {
+  display: block;
+  position: relative;
+  z-index: 0;            /* its canvases sit behind its own words, and above whatever lies under it */
+  box-sizing: border-box;
+}
+.p-shadow, .p-face, .p-dim, .p-thread, .p-twine, .p-print, .p-reach { position: absolute; z-index: -1; pointer-events: none; }
+.p-crisp { image-rendering: pixelated; }
+.p-piece.p-painted, .p-painted .p-seg { background: none; clip-path: none; }
+
+/* painted words, straight on the table */
+.p-paint { color: var(--pale); }
+.soft { color: var(--ink-soft); }
+.p-paint.soft, .p-paint .soft { color: var(--pale-soft); }
+
+/* one figure in its own cell, where scores line up (Parts.digits writes these) */
+.dg { display: inline-block; width: var(--digit); text-align: center; font-style: normal; }
+.dg.sp { width: var(--digit-gap); }
+
+/* ---------- the frame of a TV scene ----------
+   The title is top left in cut letters. Top right is the himmeli of the night over one painted line.
+   The strip along the bottom is where the players sit while phones answer. */
+.p-table.tv .p-title { position: absolute; left: var(--tv-edge-x); top: calc(var(--tv-edge-y) - 22px); }   /* the letters start 44 px down: the line box is taller than they are */
+.p-table.tv .p-corner { position: absolute; right: var(--tv-edge-x); top: var(--tv-edge-y); display: flex; align-items: center; gap: 34px; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
+.p-table.tv .p-foot { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); bottom: var(--tv-edge-y); height: calc(var(--tv-foot) - var(--tv-edge-y)); }
+
+/* ---------- sheet ---------- */
+p-sheet { background: var(--birch); color: var(--ink); }
+p-sheet[paper="straw"], p-sheet[tone="win"] { background: var(--straw); }
+p-sheet[paper="spruce"] { background: var(--spruce); color: var(--pale); }
+p-sheet[paper="lingon"], p-sheet[tone="loss"] { background: var(--lingon); color: var(--pale); }
+p-sheet[paper="night"] { background: var(--night); color: var(--pale); }
+p-sheet[paper="snow"] { background: var(--snow); }
+
+/* ---------- tag ---------- */
+p-tag {
+  display: flex;
+  align-items: center;
+  width: var(--tv-tag-w);
+  height: var(--tv-tag-h);
+  padding: 0 24px 0 46px;
+  --hat: 1.13;
+  font: 700 var(--tv-name)/1 var(--font-text);
+  color: var(--ink);
+  background: var(--birch);
+  white-space: nowrap;
+}
+p-tag[paper="straw"] { background: var(--straw); }
+p-tag > .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: 14px; padding: 0.12em 0; }
+p-tag > .total { flex: none; font-size: var(--tv-total); padding-left: 16px; }
+/* what the round added lies across the end of the tag, in a column of its own */
+p-tag > .plus { position: absolute; left: 100%; top: 0; bottom: 0; width: 116px; display: flex; align-items: center; justify-content: center; }
+/* the same sticker written straight into the tag, with nothing around it */
+p-tag > p-sticker { position: absolute; left: calc(100% + 6px); top: calc(50% - 30px); }
+.p-table.phone p-tag > p-sticker { top: calc(50% - 17px); }
+p-tag > .p-tag-hat { flex: none; --lie-x: -2px; --lie-y: -5px; --lie-k: 1; --hop: 12px; }
+/* eight players or fewer: one cord of taller tags with bigger names */
+p-tag.large { width: var(--tv-tag-large-w); height: var(--tv-tag-large-h); --hat: 1.3; font-size: var(--tv-name-large); padding-left: 52px; }
+/* the small tag: names in the lobby and under a question */
+p-tag.small { display: inline-flex; width: auto; height: var(--tv-tag-small-h); padding: 0 15px 0 36px; --hat: 0.87; font-size: var(--tv-name-small); }
+p-tag.small > .name { flex: none; overflow: visible; margin-left: 11px; }
+/* on a phone a tag is as wide as its place and at least a thumb high */
+.p-table.phone p-tag { width: auto; height: var(--ph-second-h); padding: 0 12px 0 28px; --hat: 0.62; font-size: var(--body); }
+.p-table.phone p-tag > .name { margin-left: 8px; }
+.p-table.phone p-tag > .total { font-size: var(--body); padding-left: 8px; }
+/* a tag that is not counted yet is dim, and brightens by opacity alone */
+.p-dim { opacity: 0; }
+p-tag[off] > .p-dim, p-token:not([on]) > .p-dim, p-token[away] > .p-dim { opacity: 1; }
+p-tag[off] > .name { opacity: 0.62; }
+
+/* ---------- hat ---------- */
+p-hat {
+  width: calc(46px * var(--hat, 1));
+  height: calc(62px * var(--hat, 1));
+  transform-origin: 50% 90.3%;     /* the middle of its lower edge */
+  background: var(--lingon);
+  clip-path: polygon(50% 4%, 96% 96%, 4% 96%);
+}
+
+/* ---------- token ---------- */
+p-token {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tv-token);
+  height: var(--tv-token);
+  --hat: 1.44;
+  font: 700 var(--tv-initial)/1 var(--font-text);
+  color: var(--ink);
+  background: var(--birch);
+  clip-path: circle(50%);
+}
+p-token .p-initials { padding-top: 0.42em; }
+p-token .p-initials.two { font-size: var(--tv-initial-two); letter-spacing: -0.03em; }
+p-token:not([on]) .p-initials, p-token[away] .p-initials { opacity: 0.55; }
+p-token > .p-token-hat {
+  position: absolute;
+  left: calc(50% - 23px * var(--hat) + 1px);
+  top: calc(var(--tv-token) * 0.14 - 56px * var(--hat));
+  --lie-x: 37px; --lie-y: 54px; --lie-k: 0.73; --hop: 16px;
+}
+p-token > .p-token-hat.bobble { top: calc(var(--tv-token) * 0.20 - 56px * var(--hat)); --lie-y: 50px; }
+p-token > .p-token-hat.brim { top: calc(var(--tv-token) * 0.04 - 56px * var(--hat)); --lie-y: 60px; }
+p-token > .p-token-hat.bobble.brim { top: calc(var(--tv-token) * 0.10 - 56px * var(--hat)); --lie-y: 56px; }
+
+/* ---------- sticker ---------- */
+p-sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
+  padding: 0 18px;
+  font: 700 var(--tv-sticker)/1 var(--font-text);
+  color: var(--ink);
+  background: var(--straw);
+  white-space: nowrap;
+}
+/* What a round took away. The only red sticker: red is for losses and for nothing else. */
+p-sticker.loss, p-sticker[tone="loss"] { color: var(--pale); background: var(--lingon); }
+.p-table.phone p-sticker { height: 34px; padding: 0 10px; font-size: var(--body); }
+
+/* ---------- cut letters ---------- */
+p-word {
+  display: inline-block;
+  font: 900 var(--tv-title)/1.15 var(--font-cut);
+  color: var(--birch);
+  white-space: nowrap;
+  --gap: -0.03em;
+}
+p-word[paper="lingon"] { color: var(--lingon); }
+p-word[paper="straw"] { color: var(--straw); }
+.p-letter { display: inline-block; position: relative; z-index: 0; margin-right: var(--gap); }
+.p-space { display: inline-block; width: 0.33em; }
+.p-baseline { display: inline-block; width: 0; height: 0; }
+p-word.p-painted .p-letter { color: transparent; }
+
+/* ---------- cord ---------- */
+p-cord { display: flex; z-index: auto; }   /* its twine lies under every piece of the scene, so a tag can pass over another cord */
+p-cord[dir="column"] { flex-direction: column; }
+
+/* ---------- elves: a chain cut from one folded strip, or one elf on its own ---------- */
+p-chain, p-elf { background: none; }
+p-elf { width: var(--tv-elf); }
+.p-chain-hat { position: absolute; }
+
+/* ---------- timer: the straw strip, one segment a second ---------- */
+p-timer { display: flex; width: var(--tv-timer-w); height: var(--tv-timer-h); }
+.p-seg { position: relative; flex: 1 1 0; background: var(--straw); }
+.p-seg > .p-shadow { z-index: -2; }      /* every shadow under every face, so the strip reads as one piece */
+.p-seg.p-off { z-index: 1; }
+/* the small clock on a phone */
+p-timer[badge] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font: 700 var(--ph-body)/1 var(--font-text);
+  color: var(--ink);
+  background: var(--birch);
+  clip-path: circle(50%);
+}
+
+/* ---------- stamp ---------- */
+p-stamp {
+  display: inline-block;
+  padding: 0.375em 0.55em;
+  font: 700 var(--tv-stamp)/1 var(--font-text);
+  letter-spacing: 0.09em;
+  color: var(--stamp);
+  white-space: nowrap;
+}
+p-stamp.p-painted { color: transparent; }
+.p-table.phone p-stamp { font-size: var(--ph-floor); }
+
+/* ---------- himmeli, join code, shapes ---------- */
+p-himmeli { width: 460px; height: 62px; }
+p-qr { flex: none; }
+p-shape { width: 120px; }
+p-shape:not(.p-painted) { background: var(--birch); }
+
+/* ---------- something to press on a phone ---------- */
+p-key {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(var(--ph-key) * var(--u));
+  height: calc(var(--ph-key) * var(--u));
+  font: 700 calc(var(--ph-button-text) * var(--u))/1 var(--font-text);
+  color: var(--ink);
+  background: var(--birch);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  outline: none;
+}
+/* the one big action of a screen: a straw strip across the whole width */
+p-key[main] { width: auto; height: calc(var(--ph-button-h) * var(--u)); background: var(--straw); }
+/* another action: smaller, and never under 48 px high */
+p-key[second] { width: auto; min-width: 120px; height: var(--ph-second-h); padding: 0 14px; font-size: max(var(--ph-floor), calc(var(--ph-body) * var(--u))); }
+p-key[disabled], p-key[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+/* A key that has the keyboard's attention lies on a strip of pale straw. */
+p-key:focus-visible::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -8px; height: 4px; background: var(--straw-light); }
+/* the minus and the plus of a number, drawn as bars of ink so they are the same weight in both fonts */
+p-key > .p-minus, p-key > .p-plus { position: relative; display: block; width: 30px; height: 30px; }
+p-key > .p-minus::before, p-key > .p-plus::before, p-key > .p-plus::after { content: ''; position: absolute; left: 0; top: 12.4px; width: 30px; height: 5.2px; background: var(--ink); }
+p-key > .p-plus::after { transform: rotate(90deg); }
+
+/* The full stop that tells when a scene reached the glass (Parts.onGlass). It is there for two frames, in a
+   corner, at 6 % of the paint. */
+.p-table.phone .p-mark { font-size: var(--ph-floor); }
+.p-mark { position: absolute; right: 0; bottom: 0; z-index: 0; font: 400 var(--tv-label)/0.3 sans-serif; color: rgba(var(--light-rgb), 0.06); pointer-events: none; -webkit-user-select: none; user-select: none; }
