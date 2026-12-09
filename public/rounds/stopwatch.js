@@ -102,7 +102,7 @@ const STOPWATCH = {
 const swPx = (v) => `${Math.round(v * 10) / 10}px`;
 // The corner, top right: the series the round belongs to. A quick round is one part, so
 // it has no himmeli of its own.
-const swCorner = (M) => `<div class="p-corner"><div class="p-paint">${Parts.esc(M.series)}</div></div>`;
+const stCorner = (M) => `<div class="p-corner"><div class="p-paint">${Parts.esc(M.series)}</div></div>`;
 // A time where it lies on the reveal's ruler, kept to the axis's ends as the old timeline
 // kept it.
 const swVal = (M, ms) => Math.min(M.axis[1], Math.max(M.axis[0], ms));
@@ -120,7 +120,7 @@ function swAsk(M, mode, crew) {
   const html = Kit.rulesCard({
     cls: `sw sw-ask sw-is-${mode}`,
     title: M.name,
-    corner: swCorner(M),
+    corner: stCorner(M),
     lead: M.lead || '',
     rules: M.rules,
     stamp: M.stamp,
@@ -332,7 +332,7 @@ function swBoard(M, d, api, kept) {
   const tag = (res, k) => `<p-tag${g.large ? ' class="large"' : ''} player="${esc(res.pid)}"${res.place === 1 ? ' paper="straw"' : ''} seed="${8300 + k * 23}"><span class="name" data-fit="40">${esc(d.name(res.pid))}</span><b class="total">${esc(M.fmt(res.ms))}</b><p-sticker seed="${8600 + k * 7}">+${res.pts}</p-sticker></p-tag>`;
   const html = `<div class="p-scene sw sw-board sw-is-${d.mode}" style="--candle-x:28%;--candle-y:42%">
     <p-word class="p-title" seed="${43 + M.seed}">${esc(M.title)}</p-word>
-    ${swCorner(M)}
+    ${stCorner(M)}
     ${sameStrip ? slot('ruler', kept.ruler, show(f.ruler)) : show(f.ruler)}
     ${f.band}
     ${M.target ? slot('target', kept && kept.target, show(f.target)) : ''}
@@ -399,7 +399,7 @@ function swNone(M, mode) {
     : `<p-shape class="sw-none-star" name="straw-star" size="${Paper.num('--sw-prop', 340)}" seed="${6400 + M.seed}"></p-shape>`;
   return `<div class="p-scene sw sw-none sw-is-${mode}" style="--candle-x:30%;--candle-y:42%">
     <p-word class="p-title" seed="${41 + M.seed}">${Parts.esc(M.name)}</p-word>
-    ${swCorner(M)}
+    ${stCorner(M)}
     <p-sheet class="sw-none-note" paper="spruce" tilt="0.7" seed="${2214 + M.seed}">No times came in. Call it a rehearsal.</p-sheet>
     ${prop}
   </div>`;

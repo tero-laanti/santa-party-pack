@@ -472,6 +472,27 @@ function lint(repo, opts = {}) {
       stats.cues = cues.length; stats.recorded = recorded.length;
     }
   }
+  // Round scripts share one page, so two of them can't declare the same name at
+  // the top level: the second file would fail to load. The TV page loads tv.js and
+  // the rounds' TV files; the phone page loads phone.js and the *-phone.js files.
+  const roundsDir = path.join(repo, 'public/rounds');
+  if (fs.existsSync(roundsDir)) {
+    const TOP = /^(?:const|let|var|class|(?:async\s+)?function\*?)\s+([A-Za-z_$][\w$]*)/gm;
+    for (const [page, host, pick] of [['TV', 'public/tv.js', (f) => !f.endsWith('-phone.js')], ['phone', 'public/phone.js', (f) => f.endsWith('-phone.js')]]) {
+      const seen = new Map();
+      const scripts = [host, ...fs.readdirSync(roundsDir).filter((f) => f.endsWith('.js') && pick(f)).sort().map((f) => `public/rounds/${f}`)];
+      for (const rel of scripts) {
+        const abs = path.join(repo, rel);
+        if (!fs.existsSync(abs)) continue;
+        const src = fs.readFileSync(abs, 'utf8');
+        for (const m of src.matchAll(TOP)) {
+          const first = seen.get(m[1]);
+          if (first && first !== rel) add(rel, 1 + count(src.slice(0, m.index), '\n'), 'globals', `${m[1]} is already declared at the top of ${first}, on the same ${page} page: give one of them its round's own prefix`);
+          else if (!first) seen.set(m[1], rel);
+        }
+      }
+    }
+  }
   const inOrder = (a, b) => a.file.localeCompare(b.file) || a.line - b.line;
   findings.sort(inOrder);
   sizes.sort(inOrder);
