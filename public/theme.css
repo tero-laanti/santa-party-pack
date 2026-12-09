@@ -589,16 +589,6 @@ body.tv { overflow: hidden; background: #050d1c; }
 .card.rules b.minus { color: var(--red); }
 .plus { color: var(--green); font-weight: 600; }
 
-.checks { display: grid; grid-template-columns: repeat(3, 520px); gap: 30px; }
-.check { padding: 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 30px; line-height: 1.25; animation: pop 0.45s ease-out both; }
-.check h3 { margin: 0; font-size: 36px; color: var(--green-2); }
-.check .ornament { width: 110px; height: 130px; }
-.check .ornament.big { width: 170px; height: 200px; }
-.check code { font: 600 30px ui-monospace, Menlo, Consolas, monospace; }
-.twins { display: flex; align-items: center; gap: 12px; text-align: left; }
-/* A name in a list goes onto the next line whole, and only breaks inside if it's wider than the card. */
-.check .nm { display: inline-block; max-width: 100%; }
-
 .race { flex: 1; display: flex; flex-direction: column; gap: 20px; }
 .race-head b { color: var(--gold); }
 .badge { display: inline-block; margin-left: 16px; padding: 4px 18px; border-radius: 999px; background: var(--snow); color: var(--ink); font-size: 30px; font-weight: 600; }
