@@ -184,8 +184,10 @@ function ltReveal(page, k, pages, entries, api) {
 function ltNone(title, line, esc) {
   return `<div class="p-scene lt lt-none" style="--candle-x:30%;--candle-y:44%">
     <p-word class="p-title" seed="${title === 'Letters to Santa' ? 41 : 43}">${esc(title)}</p-word>
-    <p-sheet class="lt-note" paper="spruce" tilt="0.6" seed="2206">${esc(line)}</p-sheet>
-    <p-shape class="lt-prop" name="envelope" size="380" tilt="-4" seed="7790"></p-shape>
+    <div class="lt-nothing">
+      <p-sheet class="lt-note" paper="spruce" tilt="0.6" seed="2206">${esc(line)}</p-sheet>
+      <p-shape class="lt-prop" name="envelope" size="300" tilt="-4" seed="7790"></p-shape>
+    </div>
   </div>`;
 }
 

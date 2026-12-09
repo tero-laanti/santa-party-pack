@@ -68,6 +68,7 @@
 .lt-rosette { position: absolute; right: 8px; top: -30px; }
 
 /* ---------- TV: no letters, or no votes ---------- */
-/* the head tonttu's note says so, and an envelope lies beside it */
-.lt-note { position: absolute; left: var(--tv-edge-x); top: 330px; max-width: 1180px; padding: 40px 54px 44px; font-size: var(--tv-seconds); line-height: 1.25; }
-.lt-prop { position: absolute; right: 190px; top: 330px; }
+/* the head tonttu's note says so, and an envelope lies beside it, in the middle of the table */
+.lt-nothing { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 168px; bottom: 120px; display: flex; align-items: center; gap: 72px; }
+.lt-note { flex: 0 1 auto; max-width: 820px; padding: 40px 54px 44px; font-size: var(--tv-seconds); line-height: 1.25; text-wrap: balance; }
+.lt-prop { flex: none; }
