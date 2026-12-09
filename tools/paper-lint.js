@@ -53,6 +53,9 @@ const CONVERTED = [
   'public/phone.js',
   'public/rounds/lobby-phone.js',
   'public/practice.*',
+  'public/tv.js',
+  'public/index.html',
+  'public/rounds/lobby.*',
 ];
 // =============================================================================
 

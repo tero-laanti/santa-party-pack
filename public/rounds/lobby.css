@@ -9,5 +9,4 @@
 .orn-small .ornament { width: 76px; height: 90px; }
 .phone .hash { text-align: center; font: 600 34px ui-monospace, Menlo, Consolas, monospace; color: var(--gold); }
 .phone .radar { text-align: center; font-size: 17px; line-height: 1.35; }
-.phone .option .effect { flex: none; max-width: 40%; font-size: 13px; color: var(--ink-2); text-align: right; }
 .chip.again { align-self: center; }
