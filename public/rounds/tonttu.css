@@ -33,10 +33,10 @@
 .tt-rules .kit-rule { padding-right: 34px; }
 
 /* ---------- TV: the missions are live ---------- */
-.tt-live-body { position: absolute; left: var(--tv-edge-x); top: 250px; width: 1200px; display: flex; flex-direction: column; align-items: flex-start; }
+.tt-live-body { position: absolute; left: var(--tv-edge-x); top: 330px; width: 1200px; display: flex; flex-direction: column; align-items: flex-start; }
 .tt-big { font-size: var(--tt-big); line-height: 1.1; }
 .tt-say { margin: 40px 0 0 8px; font-size: var(--tv-seconds); line-height: 1.2; text-wrap: balance; }
-.tt-live .tt-prop { top: 330px; }
+.tt-live .tt-prop { top: 390px; }
 
 /* ---------- TV: too few to deal ---------- */
 .tt-few-note { position: absolute; left: var(--tv-edge-x); top: 300px; max-width: 1300px; padding: 40px 56px 46px; font-size: var(--tv-seconds); line-height: 1.25; text-wrap: balance; }
@@ -75,7 +75,6 @@
 .tt-fold.tt-shown .tt-open { opacity: 1; }
 .tt-fold.tt-shown .tt-shut { opacity: 0; }
 .tt-in { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(10px * var(--u)); }
-.tt-open .tt-soft { font-size: var(--body); color: var(--ink-soft); }
 .tt-open .tt-word-ph { font: 900 calc(40px * var(--u))/1.1 var(--font-cut); color: var(--ink); overflow-wrap: anywhere; }
 .tt-open .tt-to { overflow-wrap: anywhere; text-wrap: balance; }
 .tt-shut p-stamp { flex: none; }

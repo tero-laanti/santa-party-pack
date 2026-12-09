@@ -102,13 +102,14 @@ function ttCircle(agents) {
 
 // One page of the debrief: the heads of the three columns, then a row for each mission.
 // The stickers of the missions that were done are cut with the page, and brought in after it.
-// The tags are as wide as the longest name of the page needs, from --tt-tag-least to
+// The tags are as wide as the longest name of the debrief needs (o.all: every row of every
+// page, so the columns stay put from page to page), from --tt-tag-least to
 // --tt-tag-most, and the word gets the rest. A name longer than that is set smaller (data-fit).
 function ttDebrief(rows, o, api) {
   const { esc } = api;
   const font = Paper.token('--font-text');
   const size = Paper.num('--tt-name', 48);
-  const names = rows.flatMap((p) => { const t = api.get(p.mission.target); return [p.name, t ? t.name : 'Someone who left']; });
+  const names = (o.all || rows).flatMap((p) => { const t = api.get(p.mission.target); return [p.name, t ? t.name : 'Someone who left']; });
   const need = Math.max(...names.map((n) => Paper.textWidth(n, size, font, 700))) + Paper.num('--tt-tag-pad', 134);
   const tagW = Math.round(Math.min(Paper.num('--tt-tag-most', 590), Math.max(Paper.num('--tt-tag-least', 420), need)));
   const tag = (p, k) => (p
@@ -183,7 +184,7 @@ async function missionDebrief(api) {
   const { later, flush } = Kit.beats();
   for (let page = 0; page < pages; page++) {
     const rows = order.slice(page * per, (page + 1) * per);
-    const root = api.show(ttDebrief(rows, { first: page * per, of: agents.length, won }, api), {
+    const root = api.show(ttDebrief(rows, { first: page * per, of: agents.length, won, all: order }, api), {
       skip: (scene) => [...scene.querySelectorAll('.tt-done')],
     });
     if (page === 0) api.sound('drumroll');

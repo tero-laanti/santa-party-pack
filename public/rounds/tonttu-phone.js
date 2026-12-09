@@ -20,7 +20,6 @@ VIEWS.mission = (view) => {
   const note = el('div', { class: 'tt-fold hold', role: 'button', tabindex: '0', 'aria-label': 'Hold to see your secret mission' }, shut, open);
   const show = () => {
     words.replaceChildren(
-      el('p', { class: 'tt-soft', text: 'Your secret mission' }),
       el('p', { class: 'tt-to', text: `Get ${view.target} to say` }),
       el('p', { class: 'tt-word-ph', text: view.word }));
     note.classList.add('tt-shown');
