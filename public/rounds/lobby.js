@@ -2,7 +2,7 @@
 // a pack starts, before the first round.
 // The room's average ornament, the hash collisions (+50 each, or the closest
 // pair if there are none) and the Snowflake Server, whose answers were rarest (+100).
-// The lobby itself is in tv.js, and its questions on the phone are deckView in phone.js.
+// The lobby itself is in tv.js, and its questions on the phone in lobby-phone.js.
 'use strict';
 
 async function ornamentCheck(api) {

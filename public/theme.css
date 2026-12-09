@@ -533,14 +533,6 @@ body.tv { overflow: hidden; background: #050d1c; }
 .secret-card { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-size: 20px; width: 100%; }
 .secret-card .hint { color: var(--ink-2); }
 .secret-card .word { font-size: 40px; font-weight: 600; color: var(--green-2); line-height: 1.1; overflow-wrap: anywhere; }
-.orn-big { align-self: center; }
-.orn-big .ornament { width: 180px; height: 212px; }
-.orn-small { align-self: center; }
-.orn-small .ornament { width: 76px; height: 90px; }
-.phone .hash { text-align: center; font: 600 34px ui-monospace, Menlo, Consolas, monospace; color: var(--gold); }
-.phone .radar { text-align: center; font-size: 17px; line-height: 1.35; }
-.phone .option .effect { flex: none; max-width: 40%; font-size: 13px; color: var(--ink-2); text-align: right; }
-.chip.again { align-self: center; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .phone .hint.strong { color: var(--snow); font-weight: 600; font-size: 18px; }
 

@@ -1,6 +1,17 @@
-/* Ornament Hash, the lobby game: the check that closes it on the TV (lobby.js).
-   The lobby scene and the phone's questions are in theme.css. */
+/* Ornament Hash, the lobby game: the phone's questions (lobby-phone.js) and the
+   check that closes it on the TV (lobby.js). The lobby scene itself is in theme.css. */
 
+/* ---------- Phone ---------- */
+.orn-big { align-self: center; }
+.orn-big .ornament { width: 180px; height: 212px; }
+.orn-small { align-self: center; }
+.orn-small .ornament { width: 76px; height: 90px; }
+.phone .hash { text-align: center; font: 600 34px ui-monospace, Menlo, Consolas, monospace; color: var(--gold); }
+.phone .radar { text-align: center; font-size: 17px; line-height: 1.35; }
+.phone .option .effect { flex: none; max-width: 40%; font-size: 13px; color: var(--ink-2); text-align: right; }
+.chip.again { align-self: center; }
+
+/* ---------- TV ---------- */
 .checks { display: grid; grid-template-columns: repeat(3, 520px); gap: 30px; }
 .check { padding: 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 30px; line-height: 1.25; animation: pop 0.45s ease-out both; }
 .check h3 { margin: 0; font-size: 36px; color: var(--green-2); }
