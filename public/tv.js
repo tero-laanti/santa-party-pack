@@ -1,7 +1,7 @@
 // The TV page runs the whole party: it owns the players, the scores and the
 // round in play. Phones only show the view the TV sends them and answer it.
 //
-// A round (see games.js and more-games.js) is an object with id, name, blurb,
+// A round (see games.js and the files in rounds/) is an object with id, name, blurb,
 // mins, on (plays by default), kind (a 'round' gets a scoreboard after it, and a
 // 'quick' one a shorter title card) and run(api). Optional: series, a small
 // heading above the name on the title card ("Santa's Stopwatch"), and intro, a

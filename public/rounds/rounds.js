@@ -10,6 +10,9 @@
 //                  live(view, player): the live events a test player sends, as
 //                    a list of [ms after the view opens, value].
 //   VIEWS[kind]  (phone) shows a view of that kind, using the helpers in phone.js.
+// shared.js has what several rounds use on the TV. lobby.js and lobby-phone.js
+// are parts of the lobby game, which is no round: tv.js calls ornamentCheck by
+// name, and the phone's questions are the view kind 'deck'.
 'use strict';
 
 const ROUNDS = {};

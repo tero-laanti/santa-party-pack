@@ -1,7 +1,7 @@
 // The phone is a thin screen: it joins a room, shows whichever view the TV
-// sends (wait, deck, text, choice, draw, mission, census, pad, tap, break) and
-// sends the answer back. Around the view it shows who you are, your secret
-// mission, and for the host the controls.
+// sends (wait, text, choice, draw, intro, break, and the kinds that the files in
+// rounds/ add) and sends the answer back. Around the view it shows who you are,
+// your secret mission, and for the host the controls.
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);

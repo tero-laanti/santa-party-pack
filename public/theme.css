@@ -511,7 +511,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .phone .break .btn { margin-top: 6px; padding: 24px 18px; font-size: 26px; }
 .phone .break .hint { text-wrap: balance; }
 
-/* ---------- Phone: secret missions, host sheets, the new views ---------- */
+/* ---------- Phone: secret missions and host sheets ---------- */
 .phone .bar .mission { flex: none; padding: 6px 10px; font-size: 14px; font-weight: 600; background: var(--gold); color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .hostbar .chip.go { background: var(--green); font-weight: 600; }
 .hostbar .chip:disabled { opacity: 0.5; }
@@ -536,7 +536,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .phone .hint.strong { color: var(--snow); font-weight: 600; font-size: 18px; }
 
-/* ---------- TV: the new rounds ---------- */
+/* ---------- TV: the banner and the rules card ---------- */
 .banner { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 18px; max-width: 1700px; padding: 18px 34px; border-radius: 26px; background: var(--gold); color: var(--ink); font-size: 36px; font-weight: 500; line-height: 1.25; box-shadow: 0 8px 0 var(--gold-2), 0 20px 60px rgba(0, 0, 0, 0.5); }
 .banner.pop { animation: drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .banner .spy { font-size: 64px; }
@@ -548,5 +548,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 .card.rules b.minus { color: var(--red); }
 .plus { color: var(--green); font-weight: 600; }
 
+/* The chips on a rules card. Six rounds use them, whatever the name says:
+   stopwatch, census, fetch, Large Elf Model, memory and rooftop. */
 .llm-rules .llm-chips { display: flex; flex-wrap: wrap; gap: 14px; }
 .llm-chip { padding: 6px 24px; border-radius: 999px; background: var(--snow-2); font-size: 38px; font-weight: 600; }

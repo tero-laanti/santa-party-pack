@@ -174,7 +174,7 @@ When the round ends, the game stops on the scores. The TV adds a card that says 
 
 1. A few days before, pick the computer. Your own laptop works best, with Node 16 or newer and the rights to allow incoming connections. Pack its charger and an HDMI adapter.
 2. Pick the network. The venue's own Wi-Fi works if the phones can reach the laptop on it, which guest Wi-Fi often blocks. Otherwise bring a travel router, ideally with internet. A phone hotspot only works for small groups.
-3. Rehearse alone on the practice page, in its own tab. Check that the venue has the things Fetch Request asks for (`FETCH_ITEMS` in `public/more-games.js`).
+3. Rehearse alone on the practice page, in its own tab. Check that the venue has the things Fetch Request asks for (`FETCH_ITEMS` in `public/rounds/fetch.js`).
 4. Test at the venue, on the party network, with the party laptop. Turn the VPN off, let node through the firewall (on Windows, tick Public as well as Private), check that the address under the QR code is on the party network, and join with a phone that has mobile data off.
 5. Put the Wi-Fi name and "turn mobile data off" on a sign by the TV. Latecomers can join from the small QR code on the title cards and scoreboards.
 6. On the night, plug the laptop in, turn on Do Not Disturb, close Slack and Teams, join the party Wi-Fi and turn the VPN off. On a Mac, start the server with `caffeinate -di node server/server.js` to keep the screen awake.
@@ -194,23 +194,23 @@ On Slopfest, every phone has to get past the Cloudflare Access sign-in, so make 
 
 ## Change the words
 
-These lists are in `public/more-games.js`:
+Each round keeps its lists in its own file in `public/rounds/`:
 
-- `MISSION_WORDS` are the secret words for missions. Pick harmless, concrete words that work in Finnish and English, and leave out anything the room says anyway, such as work tools, tech and Christmas. Keep them out of the text the rounds show, or reading the TV aloud would complete a mission.
-- `FETCH_ITEMS` is what Fetch Request asks for, up to ten items, in random order. The host has `FETCH_SECONDS` to judge each one.
-- `CENSUS_QUESTIONS` are the census questions, and each game asks `CENSUS_COUNT` of them. Keep them harmless, since a count of none or all gives everyone's answer away.
-- `ELF_CALLERS` holds the four callers of the Large Elf Model, with each one's message, Santa's opening and the words the NPCs guess.
-
-`public/games.js` has the openings of Letters to Santa in `LETTERS`, each with an example ending for the answer box. Its `BOT_SLOGANS`, `SCENES`, `BOT_WISHES` and `BOT_CATCHES` are what test players write, and the first three also show up on the phones as Santa's idea.
+- `MISSION_WORDS` in `tonttu.js` are the secret words for missions. Pick harmless, concrete words that work in Finnish and English, and leave out anything the room says anyway, such as work tools, tech and Christmas. Keep them out of the text the rounds show, or reading the TV aloud would complete a mission.
+- `FETCH_ITEMS` in `fetch.js` is what Fetch Request asks for, up to ten items, in random order. The host has `FETCH_SECONDS` to judge each one.
+- `CENSUS_QUESTIONS` in `census.js` are the census questions, and each game asks `CENSUS_COUNT` of them. Keep them harmless, since a count of none or all gives everyone's answer away.
+- `ELF_CALLERS` in `lem.js` holds the four callers of the Large Elf Model, with each one's message, Santa's opening and the words the NPCs guess.
+- `LETTERS` in `letters.js` has the openings of Letters to Santa, each with an example ending for the answer box.
+- `BOT_SLOGANS` in `sweater.js`, `SCENES` in `chain.js`, and `BOT_WISHES` and `BOT_CATCHES` in `wishes.js` are what test players write, and the first three also show up on the phones as Santa's idea.
 
 The Ornament Hash questions are `CARDS` in `public/ornament.js`. Keep six of them, one for each part of the ornament.
 
-The rounds in `public/rounds/` keep their content in their own file, and each fact has its source in a comment next to it:
+In these rounds, each fact has its source in a comment next to it:
 
 - `PAIRS` in `rooftop.js` are the two things on each roof.
 - `QUESTIONS` in `casino.js` are the numbers to guess.
 - `DERBY_CATS` in `derby.js` are the riders' question categories.
-- `SCENES` in `memory.js` are the pictures, with the questions each one can ask.
+- `SCENES` in `memory.js` (not the list of the same name in `chain.js`) are the pictures, with the questions each one can ask.
 - `PLAN` and `MIXED` in `merge.js` say what each grab adds and what the presents are worth.
 
 Keep the mission words out of these too. After changing any text, run `node tools/voice-lint.js` from the repository root. It flags any mission word on screen, and the habits that make text read as machine-written, such as a middle dot between two facts.
@@ -220,25 +220,27 @@ If a line breaks a rule on purpose, put `voice-ok` and the reason in a comment o
 ## How it fits together
 
 - `public/index.html` and `public/tv.js` are the TV. The TV page holds all the game state, from the players and their scores to the missions and the round in play.
-- `public/phone.html` and `public/phone.js` are the phones. A phone only shows the view the TV sends it and sends the answer back. The views are wait, deck (the lobby game), text, choice, draw, mission, census, pad, tap, intro and break (the wait between two rounds that the host asked for), plus the kinds the rounds in `public/rounds/` add.
+- `public/phone.html` and `public/phone.js` are the phones. A phone only shows the view the TV sends it and sends the answer back. The views in `phone.js` are wait, text, choice, draw, intro and break (the wait between two rounds that the host asked for). The files in `public/rounds/` add the rest.
 - `server/server.js` relays messages between the TV and the phones in a room, and keeps no game state. For local runs it also serves `public/`, and `/lan.json` tells the TV the join address.
-- `public/games.js` lists the rounds in play order (`GAMES`) and holds the original four. `public/more-games.js` holds the next ones, and `public/rounds/` the newest. Each round is an object with an `id`, a `name`, a `blurb`, its `mins`, `on` if it plays by default, a `kind` and `run(api)`. A `'round'` gets the scores after it, a `'quick'` one gets a shorter title card and no scores, and Undercover Tonttu is `'missions'`. `run` is an async function built from `api.show` (put a scene on the TV), `api.ask` (ask the phones and collect the answers), `api.sleep` (a wait the host can skip), `api.score`, `api.votePay`, `api.award` and `api.sound`. Gift Race Condition and Merry Merge Conflict use `api.channel` for live taps. The comment at the top of `tv.js` lists them all.
+- `public/games.js` lists the rounds in play order (`GAMES`). Each round has a file of its own in `public/rounds/`, named after its `id`, with two exceptions: `stopwatch.js` is both Hold the Candle (`candle`) and Catch the Falling Star (`star`), and `lem.js` is Large Elf Model, whose `id` is `elf`. Each round is an object with an `id`, a `name`, a `blurb`, its `mins`, `on` if it plays by default, a `kind` and `run(api)`. A `'round'` gets the scores after it, a `'quick'` one gets a shorter title card and no scores, and Undercover Tonttu is `'missions'`. `run` is an async function built from `api.show` (put a scene on the TV), `api.ask` (ask the phones and collect the answers), `api.sleep` (a wait the host can skip), `api.score`, `api.votePay`, `api.award` and `api.sound`. Gift Race Condition and Merry Merge Conflict use `api.channel` for live taps. The comment at the top of `tv.js` lists them all.
   - `intro` (optional) is the round's story, a list of plain-text paragraphs. The TV and the phones show it after the title card, for about as long as it takes to read, and the (i) in the round picker opens it. Without one, the (i) shows the blurb.
   - `series` (optional) is a small heading above the name on the title card, such as "Santa's Stopwatch".
   - `final: true` (optional) marks the pack's final, which is Letters to Santa. It plays last wherever `GAMES` lists it, and its title card and story carry a "Double points" label, so its `run` has to pay double.
   - `api.votePay(base, voters)` is what one vote pays in a round the room votes in, as in `api.votePay(100, ballots.size)`. It scales the base down in a room of more than 10 voters and rounds it to the nearest 5. A new round with a vote should pay with it.
   - `api.award(title, pid, detail)` puts an award on the final board, as in `api.award('Ugliest sweater', pid, '5 votes')`. Each title is given once per game. A round calls it once for each tied winner, and winners in the same run of a round share the award. A later run of a round replaces it. The board shows the last 8.
   - `api.wait(title, text, tone)` is a view that only tells a phone something, as in `api.view(p, api.wait('Shipped!', 'Everyone gets 100 points.', 'win'))`. A result gives the tone `'win'` or `'loss'`, and the phone shows it as a gold card or as a dark card with a red edge. Without a tone the title decides: one that starts with +N is a win, and one that starts with −N, or reads No votes, No points, Too slow or Time's up, is a loss. `'plain'` is neither, whatever the title says.
-- `public/rounds/` holds rounds as plug-ins. `<id>.js` is the round on the TV, `<id>-phone.js` adds the phone views it needs (a round that only uses the built-in views has none), and `<id>.css` is its look. `rounds/rounds.js` loads first on both pages and has the three places they register in.
+- `public/rounds/` holds the rounds as plug-ins. `<id>.js` is the round on the TV, `<id>-phone.js` adds the phone views it needs (a round that only uses the built-in views has none), and `<id>.css` is its look, if it has one of its own. `rounds/rounds.js` loads first on both pages and has the three places they register in.
   - `ROUNDS[id]` (TV) is the round itself. Add it to `GAMES` in `games.js` to play it.
   - `KINDS[kind]` (TV) is a new phone view kind. `clean(value, view)` checks an answer from a phone and returns it cleaned, or `undefined` to drop it. `bot(view, player)` answers for a test player, and the optional `live(view, player)` lists a test player's live messages as `[[ms, value], …]`.
   - `VIEWS[kind]` (phone) draws that view kind on the phone.
 
-  The kinds they add are `grab` (Merry Merge Conflict), `pair` (Rooftop Run), `bet` (Korvatunturi's Casino), and `carrots` and `quiz` (Reindeer Derby). Memory Leak uses the built-in `choice`, so it has no phone file. To add a round, put its tags next to the others, with the TV script and the CSS in `public/index.html` and the phone script and the CSS in `public/phone.html`.
+  The kinds they add are `mission` (Undercover Tonttu), `tap` (Gift Race Condition), `pad` (Santa's Stopwatch), `census` (Santa's Census), `grab` (Merry Merge Conflict), `pair` (Rooftop Run), `bet` (Korvatunturi's Casino), and `carrots` and `quiz` (Reindeer Derby). The first four have no `KINDS` entry yet: `tv.js` still checks the answers of `mission`, `pad` and `census` itself, and a `tap` reaches its round through `api.channel`. The other rounds use the built-in views, so they have no phone file. To add a round, put its tags next to the others, with the TV script and the CSS in `public/index.html` and the phone script and the CSS in `public/phone.html`.
+
+  `rounds/shared.js` has the helpers that several rounds use on the TV: the numbered vote and the pages of a long list. `rounds/lobby.js`, `lobby-phone.js` and `lobby.css` are the parts of Ornament Hash that work like a round: the check that closes the lobby game, and its questions on the phone (the view kind `deck`).
 - `public/ornament.js` is Ornament Hash. The TV and the phones both load it.
 - `public/practice.html` and `public/practice.js` are the practice page. It shows the TV (`index.html?practice`, the same test mode as `?test`) and a phone in frames, and drives the TV through the `Practice` object at the end of `tv.js`.
 - `public/draw.js` draws and checks drawings. A drawing travels as a list of strokes and stamps, not as a picture.
-- `public/theme.css` is the shared look. Text the room has to read on the TV is 30 px or larger, here and in each round's CSS, and a new round should keep to that. The letters on a player's bauble are a mark, so they can be smaller.
+- `public/theme.css` is the shared look, with what several rounds use, such as the answer cards and the rules card. Text the room has to read on the TV is 30 px or larger, here and in each round's CSS, and a new round should keep to that. The letters on a player's bauble are a mark, so they can be smaller.
 - `public/vendor/` holds the QR code library (qrcode-generator, MIT) and the fonts (Fredoka, OFL, and Mountains of Christmas, Apache 2.0), each with its licence. No page loads anything from another site.
 - `tools/voice-lint.js` checks the words on screen. See [Change the words](#change-the-words).
 
