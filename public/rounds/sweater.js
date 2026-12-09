@@ -346,16 +346,18 @@ function swVotePage(list, k, o) {
 }
 // Lays a page of the vote out: its lines under the strip, each sweater as wide as the page
 // lets it be (o.W at most) and centred in its stop, the number beside its left sleeve, the
-// slogan under it. The page stays above y 822, clear of the foot at its full 250 px: when
+// slogan under it. The page stays above y 828, clear of the foot at its full 250 px: when
 // its slogans take more lines, its sweaters are cut smaller. Call it again when a page that
 // is cut a sweater at a time gets another.
 function swLayVote(page, scene) {
   if (!page || !page.isConnected) return;
   const body = scene && scene.querySelector('.sw-body');
-  const top = body ? body.offsetTop + body.offsetHeight + 40 : 300;
+  const top = body ? body.offsetTop + body.offsetHeight + 30 : 290;
+  const bottom = 828;
   const cords = [...page.querySelectorAll('.sw-vline')];
   const gap = 24;
-  const between = 30;   // from a line's lowest slogan to the pegs of the next line
+  const under = 8;      // from a sweater's hem to its slogan
+  const between = 20;   // from a line's lowest slogan to the pegs of the next line
   const most = Math.max(...cords.map((c) => Number(c.dataset.n) || 1));
   // the twine runs on about 50 px past the end stops, and stays inside the edges
   const cellW = Math.floor(Math.min(520, (page.clientWidth - 2 * (SW_END + gap) - (most - 1) * gap - 100) / most));
@@ -363,11 +365,12 @@ function swLayVote(page, scene) {
   // the slogans first: their tags are as wide as their words, up to the stop
   const tagH = cords.map((c) => {
     let h = 0;
-    for (const under of c.querySelectorAll('.sw-vunder')) { under.style.width = `${cellW}px`; h = Math.max(h, under.offsetHeight); }
+    for (const box of c.querySelectorAll('.sw-vunder')) { box.style.width = `${cellW}px`; h = Math.max(h, box.offsetHeight); }
     return h;
   });
-  const room = 822 - top - (cords.length - 1) * between - tagH.reduce((a, b) => a + b, 0) - cords.length * 16;
-  const W = Math.max(120, Math.min(Number(page.dataset.w) || 200, Math.floor((room / cords.length - 4) / 0.955 * 930 / 757)));
+  // a line is 4 px of shoulder over the twine, 0.955 of a sweater under it, and its slogans
+  const room = bottom - top - (cords.length - 1) * between - tagH.reduce((a, b) => a + b, 0) - cords.length * (4 + under);
+  const W = Math.max(120, Math.min(Number(page.dataset.w) || 200, Math.floor(room / cords.length / 0.955 * 930 / 757)));
   const H = swHigh(W);
   const lift = Math.round(4 - H * 0.045);   // the shoulders are on the twine
   let y = 0;
@@ -385,11 +388,11 @@ function swLayVote(page, scene) {
       if (sweater) Object.assign(sweater.style, { left: `${x}px`, top: `${lift}px` });
       const num = cell.querySelector('.sw-num');
       if (num) Object.assign(num.style, { left: `${Math.max(0, x - 74)}px`, top: `${Math.round(lift + H * 0.3)}px` });
-      const under = cell.querySelector('.sw-vunder');
-      if (under) under.style.top = `${lift + H + 12}px`;
+      const tag = cell.querySelector('.sw-vunder');
+      if (tag) tag.style.top = `${lift + H + under}px`;
     }
     if (cord._built) Parts.request(cord);
-    y += lift + H + 12 + tagH[r] + between;
+    y += lift + H + under + tagH[r] + between;
   });
 }
 // Adds the cells of list to page, each on its line, and lays the page out again.
