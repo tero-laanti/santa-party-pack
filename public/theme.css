@@ -556,18 +556,6 @@ body.tv { overflow: hidden; background: #050d1c; }
 .card.rules b.minus { color: var(--red); }
 .plus { color: var(--green); font-weight: 600; }
 
-.fetch { flex: 1; display: flex; align-items: center; justify-content: center; gap: 70px; }
-.tree { width: 520px; height: 624px; flex: none; }
-.tree .glow { filter: drop-shadow(0 0 14px rgba(255, 240, 180, 0.9)); }
-/* A fixed width, so the tree stays put from one item to the next. */
-.wanted { box-sizing: border-box; width: 1000px; padding: 40px 60px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; animation: pop 0.4s ease-out; }
-.wanted .icon { font-size: 200px; line-height: 1; }
-.wanted .what { font-size: 76px; font-weight: 600; line-height: 1.1; }
-.wanted .what .bauble { font-size: 70px; vertical-align: middle; }
-.wanted .note { font-size: 54px; font-weight: 700; color: var(--red); }
-.wanted .small { font-size: 32px; color: var(--ink-2); }
-.wanted .plus { font-size: 60px; }
-
 /* ---------- Large Elf Model: Joulupukin Kuuma Linja ---------- */
 /* The caller's message on the left with Santa's reply under it, and the model's
    side panel on the right. --land is when the room's word drops into the reply. */

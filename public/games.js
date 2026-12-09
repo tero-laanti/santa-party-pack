@@ -16,7 +16,7 @@ const GAMES = [
   ROUNDS.candle,
   ROUNDS.rooftop,
   MORE.elf,
-  MORE.fetch,
+  ROUNDS.fetch,
   ROUNDS.casino,
   ROUNDS.wishes,
   ROUNDS.star,
