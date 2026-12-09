@@ -107,9 +107,9 @@ const swCorner = (M) => `<div class="p-corner"><div class="p-paint">${Parts.esc(
 // kept it.
 const swVal = (M, ms) => Math.min(M.axis[1], Math.max(M.axis[0], ms));
 // The head tonttu's note keeps what belongs together on one line: a number and its unit,
-// "12 of 16", "half a second" and "+50 each". Its text-wrap then keeps the last line from
-// being one of them alone.
-const swKeep = (text) => text.replace(/(\d) (s|ms)\b/g, '$1\u00a0$2').replace(/(\d) of (\d)/g, '$1\u00a0of\u00a0$2').replace(/half a second/g, 'half\u00a0a\u00a0second').replace(/\+50 each/g, '+50\u00a0each');
+// "12 of 16", and "half a second, +50 each" with the words before "+50 each", so that is
+// never alone on the last line.
+const swKeep = (text) => text.replace(/(\d) (s|ms)\b/g, '$1\u00a0$2').replace(/(\d) of (\d)/g, '$1\u00a0of\u00a0$2').replace(/half a second/g, 'half\u00a0a\u00a0second').replace(/, \+50 each/g, ',\u00a0+50\u00a0each');
 
 // ---------- While the phones answer ----------
 
