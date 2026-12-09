@@ -888,13 +888,18 @@ function showBreak(board = true, pop = false, phones = true) {
   const starts = next ? 'starts' : 'come';
   const when = boss ? `${what} ${starts} when ${boss.name} says so.` : `${what} ${starts} after the break.`;
   // After the last round the top three are covered, as on the final board.
-  const onTv = !next && scored ? 'The top 3 stay covered until the host says so.' : `${what} ${starts} when the host says so.`;
+  const onTv = !next && scored ? 'The top three places stay covered until the host says so.' : `${what} ${starts} when the host says so.`;
+  // The missions that are still open, as the plan has it.
+  const open = agents.length - done;
+  const missions = !agents.length ? ''
+    : open ? `${open} secret ${open === 1 ? 'mission is' : 'missions are'} still open`
+      : agents.length === 1 ? 'The secret mission is done' : `All ${agents.length} secret missions are done`;
   const root = $('#scene').firstElementChild;
   if (root && $('#scene').classList.contains('paper')) {
     const old = root.querySelector(':scope > .br-slip');
     if (old) old.remove();
     root.classList.add('on-break');
-    root.insertAdjacentHTML('beforeend', `<div class="br-slip"><p-sheet seed="${pop ? 650 : 651}" tilt="-0.8"><b>Glögi break.</b> ${esc(onTv)}${agents.length ? `<span class="soft">${done} of ${agents.length} secret ${agents.length === 1 ? 'mission' : 'missions'} done</span>` : ''}</p-sheet></div>`);
+    root.insertAdjacentHTML('beforeend', `<div class="br-slip"><p-sheet seed="${pop ? 650 : 651}" tilt="-0.8"><b>Glögi break.</b> ${esc(onTv)}${missions ? `<span class="soft">${missions}</span>` : ''}</p-sheet></div>`);
     const slip = root.querySelector(':scope > .br-slip > p-sheet');
     Parts.fitNames(root);
     if (pop) Parts.painted().then(() => { if (slip.isConnected) Motion.drop(slip, board ? 14 : 0); });
@@ -1773,12 +1778,20 @@ function fitForBeat(root) {
   }
 }
 // A name that is too wide for its place even at 34 px (no space to break at, such as
-// sixteen W's) goes onto two lines: on a tag, or on a step of the finale.
+// sixteen W's) goes onto two lines: on a tag, or on a step of the finale. A name with
+// no space is cut in half, and the first half ends in a hyphen, so that it reads as one
+// name on two lines and not as two names.
 function twoLines(root) {
   const range = document.createRange();
   for (const el of root.querySelectorAll('p-tag > .name[data-fit], .fn-who > .nw[data-fit]')) {
     range.selectNodeContents(el);
-    if (range.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.5) el.classList.add('two');
+    if (range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5) continue;
+    el.classList.add('two');
+    const chars = [...el.textContent.trim()];
+    if (chars.length > 1 && !chars.some((ch) => /\s/.test(ch))) {
+      const cut = Math.ceil(chars.length / 2);
+      el.innerHTML = `<span class="half">${esc(chars.slice(0, cut).join(''))}</span><span class="half">${esc(chars.slice(cut).join(''))}</span>`;
+    }
   }
 }
 // Everyone on the board, in two cords above eight, with shared places for ties.
@@ -1969,7 +1982,7 @@ function podium(list, place) {
     return `<div class="fn-step" style="left:${x}px;--step-h:${h}px">
       <div class="fn-elves${elves.length > 1 ? ' two' : ''}">${elves.map((p, i) => `<p-elf player="${esc(p.pid)}"${i % 2 ? ' turned' : ''}></p-elf>`).join('')}</div>
       <p-sheet class="fn-block"${n === 1 ? ' paper="straw"' : ''} seed="${700 + n}" tilt="0">
-        <p-word class="fn-place" paper="night" seed="${710 + n}">${ordinal(n)}</p-word>
+        <b class="fn-place">${ordinal(n)}</b>
         <span class="fn-who">${who.slice(0, 2).map((w) => `<span class="nw" data-fit="34">${esc(w.name)}</span>`).join('')}${who.length > 2 ? `<span class="nw">and ${who.length - 2} more</span>` : ''}</span>
       </p-sheet>
     </div>`;

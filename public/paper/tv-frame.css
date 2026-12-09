@@ -18,7 +18,7 @@
 #scene.paper > .p-scene { overflow: hidden; }
 /* The foot is as tall as the old foot and the old string of lights together, so an
    old scene keeps the 886 px it was laid out in. */
-#foot { position: relative; z-index: 2; flex: none; display: block; height: 194px; margin-top: auto; padding: 0; gap: 0; }
+#foot { position: relative; z-index: 2; flex: none; display: block; height: 234px; margin-top: auto; padding: 0; gap: 0; }
 #keys { z-index: 41; font-weight: 400; line-height: normal; }
 
 /* ---------- the foot, while phones answer ---------- */
@@ -96,6 +96,7 @@
 .ck-elves { display: flex; justify-content: center; align-items: flex-end; min-height: 250px; padding-top: 92px; } /* room for the tallest hats */
 .ck-elves p-elf { width: 170px; }
 .ck-elves.two p-elf { width: 150px; }
+.ck-elves.three p-elf { width: 128px; }
 .ck-rows { align-self: stretch; display: flex; flex-direction: column; gap: 2px; }
 .ck-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .ck-row > :first-child { text-align: left; } /* a tie, "Accept all or Reject non-essential", goes onto two lines */
@@ -147,7 +148,8 @@ p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overfl
 .br-slip p-sheet { max-width: 1500px; padding: 16px 36px 18px; font-size: var(--tv-note); line-height: 1.2; text-align: center; }
 .br-slip p-sheet b { font-weight: inherit; }
 .br-slip p-sheet .soft { display: block; font-size: var(--tv-label); }
-.on-break > .p-title, .on-break > .p-corner { visibility: hidden; }
+.on-break > .p-title, .on-break > .p-corner, .on-break .sb-this { visibility: hidden; } /* the slip takes their place */
+.sb p-tag > .total { text-align: right; } /* a total pinned to its widest keeps to the right edge */
 
 /* ---------- the finale ---------- */
 .p-scene > .awards.later { position: absolute; width: 0; height: 0; padding: 0; }
@@ -157,11 +159,13 @@ p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overfl
 .fn-elves p-elf { width: 170px; }
 .fn-elves.two p-elf { width: 136px; }
 .fn-block { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16px 10px 10px; gap: 8px; text-align: center; }
-.fn-place { font-size: 72px; }
+.fn-place { font-family: var(--font-cut); font-weight: 900; font-size: 72px; line-height: 1; color: var(--ink); }
 /* a name a line, as big as the step allows, and on two lines when even 34 px is too wide */
 .fn-who { align-self: stretch; display: flex; flex-direction: column; font-size: 40px; line-height: 1.12; }
-.fn-who > .nw { display: block; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; }
+.fn-who > .nw { display: block; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; padding: 0.12em 0; margin: -0.12em 0; } /* room for the ring of an Å */
 .fn-who > .nw.two { white-space: normal; overflow-wrap: anywhere; }
+.two > .half { display: block; white-space: nowrap; }
+.two > .half:first-child::after { content: "-"; }
 /* in an award a name goes onto the next line whole, and breaks inside only when it is wider than the line */
 .fn-names .nw { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 #scene .fn-awards { position: absolute; right: var(--tv-edge-x); top: 168px; width: 820px; height: 850px; padding: 0; display: block; animation: none; }
@@ -173,6 +177,7 @@ p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overfl
 .fn-what > span { display: block; overflow: hidden; white-space: nowrap; }
 .fn-winners { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 40px; line-height: 1.12; }
 .fn-winners p-hat { flex: none; --hat: 0.9; }
+.fn-winners > p-hat:last-of-type { margin-right: 12px; } /* a hat's tip can hang past its box */
 .fn-names { flex: 0 1 auto; min-width: 0; }
 .fn-detail { margin-top: 4px; font-size: var(--tv-label); line-height: 1.2; }
 

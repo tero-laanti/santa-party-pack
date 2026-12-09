@@ -40,7 +40,7 @@ async function ornamentCheck(api) {
     const what = a === null ? q.a.filter((_, k) => counts[i][k] === most).join(' or ') : q.a[a];
     return `<div class="ck-row"><span>${esc(what)}</span><span class="soft">${most} of ${done.length}</span></div>`;
   }).join('');
-  const elves = (list, cls = '') => `<div class="ck-elves${list.length > 1 ? ' two' : ''} ${cls}">${list.slice(0, 2).map((p, i) => `<p-elf player="${esc(p.pid)}"${i % 2 ? ' turned' : ''}></p-elf>`).join('')}</div>`;
+  const elves = (list, cls = '') => `<div class="ck-elves${list.length > 2 ? ' three' : list.length > 1 ? ' two' : ''} ${cls}">${list.slice(0, 3).map((p, i) => `<p-elf player="${esc(p.pid)}"${i % 2 ? ' turned' : ''}></p-elf>`).join('')}</div>`;
   // A list of names breaks between names, not inside one.
   const names = (list) => api.andList(list.map((p) => `<span class="ck-nm">${esc(p.name)}</span>`));
   api.show(`<div class="p-scene ck" style="--candle-x:50%;--candle-y:42%">
