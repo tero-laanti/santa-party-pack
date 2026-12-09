@@ -115,7 +115,7 @@ p.ph-error:empty { min-height: 0; }
 .ph-cut.small { font-size: calc(30px * var(--u)); }
 .ph-cut.left { text-align: left; }
 /* a title too long for cut letters is painted */
-.ph-title { flex: none; font-size: calc(32px * var(--u)); line-height: 1.15; text-align: center; text-wrap: balance; padding: 0 2px; }
+.ph-title { flex: none; font-size: calc(32px * var(--u)); line-height: 1.15; text-align: center; text-wrap: balance; overflow-wrap: anywhere; padding: 0 2px; }   /* a name of sixteen W's breaks rather than runs off */
 
 /* keys in a column: the lobby answers, the choices */
 .ph-keys { flex: none; display: flex; flex-direction: column; gap: calc(12px * var(--u)); }
