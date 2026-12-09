@@ -65,7 +65,24 @@ function art(cls, html) {
 }
 const firstChar = (s) => (Array.from(String(s).trim())[0] || '?').toUpperCase();
 const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
-const bauble = (p) => el('span', { class: 'bauble', style: `--c:${p.color}` }, el('span', { text: firstChar(p.name) }));
+// The letters on a bauble come from the TV, which knows who shares an initial.
+const lettersOf = (p) => String(p.initial || '').trim().slice(0, 24) || firstChar(p.name);
+const isTwo = (letters) => (typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter().segment(letters)] : Array.from(letters)).length > 1;
+// The colour of those letters: dark on a light colour, light on a dark one (as on the TV).
+function inkOn(color) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || ''));
+  if (!m) return 'var(--snow)';
+  const hex = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? 'var(--ink)' : 'var(--snow)';
+}
+const bauble = (p) => {
+  const letters = lettersOf(p);
+  return el('span', { class: `bauble${isTwo(letters) ? ' two' : ''}`, style: `--c:${p.color};color:${inkOn(p.color)}` }, el('span', { text: letters }));
+};
 
 function screen(...children) {
   // A host bar that went away during the last question gives its space back now.
@@ -248,7 +265,9 @@ const sheetData = (h) => JSON.stringify(h ? [h.phase, h.people, h.agents, h.play
 function showBars(m) {
   $('#bar').hidden = false;
   $('#me-bauble').style.setProperty('--c', m.color);
-  $('#me-initial').textContent = m.initial || '?';
+  $('#me-bauble').style.color = inkOn(m.color);
+  $('#me-bauble').classList.toggle('two', isTwo(lettersOf(m)));
+  $('#me-initial').textContent = lettersOf(m);
   $('#me-name').textContent = m.name;
   // Your points, with your place under them, once anyone has points.
   $('#me-points').textContent = m.rank ? String(m.score) : '';
@@ -567,9 +586,14 @@ function render(view) {
   viewTimer = null;
   if (view.kind !== 'deck') deckBits = null;
   if (view.kind === 'wait') {
-    screen(el('div', { class: 'center' },
-      el('h1', { class: 'big display', text: view.title }),
-      el('p', { class: 'hint', text: view.text || '' })));
+    // A result that went well is a gold card, one that didn't a dark card with a
+    // red edge. Anything else is plain, as before.
+    const tone = view.tone === 'win' || view.tone === 'loss' ? view.tone : '';
+    const lines = [
+      el('h1', { class: `big display${tone && String(view.title).length <= 8 ? ' short' : ''}`, text: view.title }),
+      el('p', { class: 'hint', text: view.text || '' }),
+    ];
+    screen(el('div', { class: 'center' }, ...(tone ? [el('div', { class: `result ${tone}` }, ...lines)] : lines)));
   } else if (view.kind === 'deck') deckView(view);
   else if (view.kind === 'text') textView(view);
   else if (view.kind === 'choice') choiceView(view);

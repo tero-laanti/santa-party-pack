@@ -27,6 +27,17 @@
 //                                  ('Best sweater', pid, '5 votes'). One per title:
 //                                  winners tied in one run of a round share it.
 //   api.sound(name)                play a cue (see Sound below)
+//   api.wait(title, text, tone)    a view that only tells a phone something. A
+//                                  result says how it went with tone 'win' or
+//                                  'loss', and the phone shows the two apart.
+//                                  Without a tone, a title that starts with +N
+//                                  is a win and one with −N a loss (see toneOf);
+//                                  'plain' is neither.
+//   api.bauble(player)             the player's bauble as HTML: their colour, with
+//                                  the letters that tell them apart from the others
+//   api.letters(player), api.ink(colour)  those letters, and the colour to write
+//                                  them in on a player's colour, for a round that
+//                                  draws its own shape instead of a bauble
 // api.ask also takes { seconds, onLive, botLines } (see ask below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
 // drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
@@ -54,9 +65,9 @@ const ordinal = (n) => {
 };
 // The first character as a person sees it, so an emoji or a flag stays whole.
 const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
+const chars = (s) => (segmenter ? [...segmenter.segment(String(s))].map((x) => x.segment) : Array.from(String(s)));
 function initial(name) {
-  const s = String(name).trim();
-  const first = segmenter ? (segmenter.segment(s)[Symbol.iterator]().next().value || {}).segment : Array.from(s)[0];
+  const first = chars(String(name).trim())[0];
   return first ? first.toUpperCase() : '?';
 }
 // Names come from phones: drop control characters and stacked accents, and keep them short.
@@ -64,11 +75,61 @@ function cleanName(raw) {
   return String(raw || '').normalize('NFC').replace(/\p{C}/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1')
     .replace(/\s+/g, ' ').trim().slice(0, 16) || 'Elf';
 }
+// The letters on each player's bauble. One letter, unless two players share it.
+// Then a name in two parts shows both initials (Anna-Kaisa M is AM, Jack Frost is
+// JF) and a one-word name its first two letters (Aino is Ai, Anna is An). If those
+// are taken too, the second letter is the next one in the name that is free, or
+// a number. Whoever joined first chooses first, so a newcomer changes nobody's
+// second letter. list: [{ pid, name }] in joining order. Returns a Map of pid -> letters.
+function lettersFor(list) {
+  const fits = (c) => /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(c);
+  const groups = new Map();
+  for (const p of list) {
+    const first = initial(p.name);
+    if (!groups.has(first)) groups.set(first, []);
+    groups.get(first).push(p);
+  }
+  const out = new Map();
+  for (const [first, group] of groups) {
+    if (group.length === 1) { out.set(group[0].pid, first); continue; }
+    const taken = new Set();
+    for (const p of group) {
+      const parts = String(p.name).trim().split(/[\s-]+/).filter(Boolean);
+      const last = parts.length > 1 ? chars(parts[parts.length - 1]).find(fits) : '';
+      const options = [
+        ...(last ? [first + last.toUpperCase()] : []),
+        ...chars(parts[0] || '').slice(1).filter(fits).map((c) => first + c.toLowerCase()),
+        ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => first + n),
+      ];
+      const mine = options.find((t) => !taken.has(t.toUpperCase())) || first;
+      taken.add(mine.toUpperCase());
+      out.set(p.pid, mine);
+    }
+  }
+  return out;
+}
 
+// Sixteen colours a room can tell apart and name: red, blue, yellow, green, orange,
+// purple, pink and turquoise, then brown, grey, lime, sky, magenta, lavender, tan
+// and teal. They differ in lightness as well as hue (which also helps anyone who
+// mixes up red and green), so a bauble's letters are dark on a light colour: see
+// inkOn. Players get them in this order, and the first eight are the furthest apart.
 const COLORS = [
-  '#d62839', '#1f9d55', '#f2a20c', '#3a86ff', '#c9184a', '#2ec4b6', '#9b5de5', '#f3722c',
-  '#577590', '#90be6d', '#b5179e', '#bc6c25', '#4cc9f0', '#588157', '#e5383b', '#7209b7',
+  '#c33347', '#1981f9', '#ffc709', '#40ae1f', '#ff6c00', '#7b30da', '#ff79c0', '#02b9c1',
+  '#905a01', '#8c8c8c', '#a3f379', '#94cdff', '#a62295', '#b094f6', '#d0af8b', '#047c77',
 ];
+// The colour of the letters on a player's colour: dark on a light one, light on a dark one.
+function inkOn(color) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || ''));
+  if (!m) return 'var(--snow)';
+  const hex = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  // Above this brightness the dark ink has more contrast than the snow.
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? 'var(--ink)' : 'var(--snow)';
+}
 const BOT_NAMES = ['Rudolph', 'Blitzen', 'Mrs Claus', 'Frosty', 'Tonttu', 'Grinch', 'Comet', 'Vixen',
   'Dasher', 'Cupid', 'Prancer', 'Jack Frost', 'Gingerbread', 'Olaf', 'Donner'];
 const BOT_LINES = [
@@ -143,15 +204,43 @@ fit();
 
 function show(html) { $('#scene').innerHTML = html; }
 
+// The letters on p's bauble (see lettersFor), worked out again whenever the
+// players or their names have changed. Someone who has left keeps a plain initial.
+let lettersKey = '';
+let lettersNow = new Map();
+function lettersOf(p) {
+  const key = [...players.values()].map((q) => `${q.pid}\n${q.name}`).join('\n');
+  if (key !== lettersKey) {
+    lettersKey = key;
+    lettersNow = lettersFor([...players.values()]);
+  }
+  const live = players.get(p.pid);
+  return (live && live.name === p.name && lettersNow.get(p.pid)) || initial(p.name);
+}
 function bauble(p, cls = '') {
-  return `<span class="bauble ${cls}" style="--c:${p.color}"><span>${esc(initial(p.name))}</span></span>`;
+  const letters = lettersOf(p);
+  return `<span class="bauble ${cls}${chars(letters).length > 1 ? ' two' : ''}" style="--c:${p.color};color:${inkOn(p.color)}"><span>${esc(letters)}</span></span>`;
 }
 
+// Who has answered: a name tag for everyone asked, lit once their answer is in.
+// The tags take one row or two, with every name whole. When sixteen long names
+// would need a third row, they go into columns that cut the longest names
+// (#who.tight in theme.css). Once the room is hurried along, only the ones the TV
+// is still waiting for stay up.
 function renderWho(job) {
-  if (!job) { $('#who').innerHTML = ''; return; }
+  const who = $('#who');
+  who.classList.remove('tight');
+  if (!job) { who.innerHTML = ''; return; }
+  const tag = (p, cls) => `<span class="one ${cls}">${bauble(p)}<span class="nm">${esc(p.name)}</span></span>`;
   const waiting = job.hurried ? job.expect.filter((p) => !job.answers.has(p.pid) && p.online) : [];
-  $('#who').innerHTML = job.expect.map((p) => bauble(p, job.answers.has(p.pid) ? 'done' : '')).join('') +
-    (waiting.length ? `<span class="waiting">Waiting for ${esc(andList(waiting.map((p) => p.name)))}</span>` : '');
+  const n = waiting.length ? waiting.length + 1 : job.expect.length;
+  who.style.setProperty('--cols', n > 5 ? Math.ceil(n / 2) : n);
+  who.innerHTML = waiting.length
+    ? `<span class="waiting">Waiting for</span>${waiting.map((p) => tag(p, 'late')).join('')}`
+    : job.expect.map((p) => tag(p, job.answers.has(p.pid) ? 'done' : '')).join('');
+  // A third row starts two tag heights below the first.
+  const first = who.firstElementChild;
+  if (first) who.classList.toggle('tight', who.lastElementChild.offsetTop - first.offsetTop > 1.5 * first.offsetHeight);
 }
 
 let timerAnim = null;
@@ -467,7 +556,21 @@ function onMessage(m) {
 }
 
 // ---------- Phone views ----------
-const waitView = (title, text) => ({ kind: 'wait', title, text });
+// A wait view tells a phone something. When it's a result, the phone shows a win
+// and a loss differently (tone 'win' or 'loss'). A round can say which it means.
+// Without that, the title decides: +N is a win, and −N or one of the titles
+// below is a loss. 'plain' is neither, whatever the title says.
+const LOSS_TITLES = new Set(['No votes', 'No points', 'Too slow', "Time's up"]);
+function toneOf(title) {
+  const t = String(title).trim();
+  if (/^\+\d/.test(t)) return 'win';
+  if (/^[−-]\d/.test(t) || LOSS_TITLES.has(t)) return 'loss';
+  return '';
+}
+function waitView(title, text, tone) {
+  const t = tone === 'win' || tone === 'loss' ? tone : tone === 'plain' ? '' : toneOf(title);
+  return t ? { kind: 'wait', title, text, tone: t } : { kind: 'wait', title, text };
+}
 
 function setView(p, view) {
   p.view = view;
@@ -488,7 +591,7 @@ function aboutMe(p) {
     // Who the host can hand over to: the other people here, not the NPCs.
     const people = [...players.values()].filter((q) => q.online && !q.bot && q !== p)
       .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
-      .map((q) => ({ pid: q.pid, name: q.name, color: q.color }));
+      .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q) }));
     host = phase === 'lobby'
       ? {
         people,
@@ -514,12 +617,12 @@ function aboutMe(p) {
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
-          .map((q) => ({ pid: q.pid, name: q.name, color: q.color })),
+          .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q) })),
       };
   }
   const board = onBoard();
   return {
-    name: p.name, initial: initial(p.name), color: p.color, score: p.score,
+    name: p.name, initial: lettersOf(p), color: p.color, score: p.score,
     // From the scores as they are now, so it's never a scoreboard behind.
     rank: board.includes(p) && board.some((q) => q.score > 0) ? placeIn(board, p) : '',
     mission: m ? { target: target ? target.name : 'your target', word: m.word, done: m.done } : null,
@@ -1075,7 +1178,7 @@ function refreshLobby() {
       <div class="row grow" id="lobby">
         <div class="card join">
           <h2 class="display">Join on your phone</h2>
-          <canvas id="qr" width="300" height="300"></canvas>
+          <canvas id="qr" width="480" height="480"></canvas>
           <div class="url" id="join-url"></div>
           <div class="url-warn" id="join-warn" hidden>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</div>
           <div class="lbl">Room code</div>
@@ -1105,12 +1208,14 @@ function refreshLobby() {
     : 'Welcome to the pikkujoulut. Scan the code to join.';
   $('#lobby-sound').textContent = Sound.on || Sound.muted ? '' : 'Click anywhere on this screen to turn the sound on.';
   const crowd = $('#crowd');
-  crowd.classList.toggle('many', list.length > 10);
+  // Up to eight: each ornament above its bauble and name. More: side by side, four
+  // to a row, so sixteen names fit at a size the room can read (the hash codes make way).
+  crowd.classList.toggle('many', list.length > 8);
   crowd.innerHTML = list.map((p) => `
     <div class="elf ${lobbyShown.has(p.pid) ? '' : 'new'}">
       ${Ornament.svg(p.orn)}
-      <span class="tagname">${bauble(p)}<span>${esc(p.name)}</span></span>
-      <small>${p === host ? '<span class="host-tag">Host</span>' : ''}${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</small>
+      <span class="tagname">${bauble(p)}<span class="nm">${esc(p.name)}</span></span>
+      <small>${p === host ? '<span class="host-tag">Host</span>' : ''}<span class="hash">${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</span></small>
     </div>`).join('');
   for (const p of list) lobbyShown.add(p.pid);
   $('#hash-news').innerHTML = hashNews(list);
@@ -1278,7 +1383,7 @@ function scoreboard(title) {
 function makeApi() {
   return {
     players: inPlay, all: () => [...players.values()], host: vip,
-    ask, esc, sleep: nap, shuffle, pick, bauble, initial, ordinal, andList, speak, banner,
+    ask, esc, sleep: nap, shuffle, pick, bauble, initial, letters: lettersOf, ink: inkOn, ordinal, andList, speak, banner,
     show: (html) => { if (!ending) show(html); },
     channel,
     step: () => { if (!ending) nextStep(); },
@@ -1472,7 +1577,8 @@ async function finale() {
   if (card) { card.classList.remove('later'); Sound.play('bell'); }
   // Now the host can leave the board: the host's phone hears it with this view.
   finaleDone = true;
-  for (const p of active()) setView(p, waitView('Hyvää joulua', `You came ${inWords(p.rank)} with ${p.score} points.`));
+  // The winner's phone goes gold, and so does each phone that shares first place.
+  for (const p of active()) setView(p, waitView('Hyvää joulua', `You came ${inWords(p.rank)} with ${p.score} points.`, p.score > 0 && /^=?1st\b/.test(p.rank) ? 'win' : 'plain'));
 }
 
 // The host leaves the final board for the lobby, where a new game can start.

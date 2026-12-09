@@ -80,6 +80,9 @@
   const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
   const signed = (n) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(n)}` : '0');
   const width = (k) => [230, 230, 230, 230, 220, 200, 186, 170, 156, 146, 134, 124][k] || 124;
+  // The widest mark under a present ("untouched") is 160 px wide at the TV's
+  // smallest text, so small presents stand further apart and two never touch.
+  const gap = (k) => Math.max(26, 174 - width(k));
 
   const TREE = `
     <svg class="merge-tree" viewBox="0 0 600 560" aria-hidden="true">
@@ -170,7 +173,7 @@
             <span class="merge-news">${st.news}</span>
           </div>
           <div class="merge-yard">${TREE}
-            <div class="merge-gifts" style="--w:${width(st.items.length)}px;--gap:${st.items.length > 6 ? 18 : 26}px">${st.items.map((it, i) => gift(it, i, st)).join('')}</div>
+            <div class="merge-gifts" style="--w:${width(st.items.length)}px;--gap:${gap(st.items.length)}px">${st.items.map((it, i) => gift(it, i, st)).join('')}</div>
           </div>
           <div class="merge-foot">${st.foot}</div>
         </div>`;
@@ -457,7 +460,8 @@
             ch.update(p, { phase: 'result', head, line: text });
           }
           const list = [...delta].filter(([, d]) => d).sort((a, b) => b[1] - a[1]);
-          // Two rows at most: ten chips, or nine and "and 5 more".
+          // Two rows at most: ten chips, or nine and "and 5 more". Up to eight
+          // chips have room for a 16-letter name in full, four to a row.
           const fit = list.length > 10 ? 9 : 10;
           const chips = list.slice(0, fit).map(([pid, d]) => `<span class="merge-chip${d < 0 ? ' merge-neg' : ''}">${api.bauble(who(pid))}<span class="merge-who">${esc(who(pid).name)}</span><b>${signed(d)}</b></span>`);
           if (list.length > fit) chips.push(`<span class="merge-chip merge-more">and ${list.length - fit} more</span>`);
@@ -465,7 +469,7 @@
             ...st,
             res,
             news: lost ? `<b>${fmt(lost)}</b> points lost to merge conflicts so far` : 'No points lost to merge conflicts so far',
-            foot: chips.length ? `<div class="merge-chips">${chips.join('')}</div>` : line('Nobody scored in this grab.'),
+            foot: chips.length ? `<div class="merge-chips${chips.length <= 8 ? ' merge-few' : ''}">${chips.join('')}</div>` : line('Nobody scored in this grab.'),
           }));
           api.step(); // the points: a skip meant for the reveal doesn't cut them
           await wait(list.length > 4 ? 4000 : 3200);
@@ -480,16 +484,16 @@
       api.show(`
         <div class="center-col merge-rules">
           <div class="card rules">
-            <div>Grab a present on your phone. If anyone else grabs the same one, <b>it rips</b>.</div>
+            <div>Grab a present on your phone. If anyone else grabs the same one, <b class="minus">it rips</b>.</div>
             <div>Switch and bluff all you like until the bell.</div>
           </div>
           <div class="merge-demo" aria-hidden="true">
             <div class="merge-demo-one">
-              <div class="merge-gift merge-c0"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#3a86ff"><span>A</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
+              <div class="merge-gift merge-c0"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#1981f9"><span>A</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
               <span class="merge-demo-say"><b class="merge-plus">+300</b> alone</span>
             </div>
             <div class="merge-demo-two">
-              <div class="merge-gift merge-c1"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#f2a20c"><span>J</span></span><span class="bauble" style="--c:#9b5de5"><span>L</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
+              <div class="merge-gift merge-c1"><div class="merge-box"><div class="merge-pile"><span class="bauble" style="--c:#ffc709;color:var(--ink)"><span>J</span></span><span class="bauble" style="--c:#7b30da"><span>L</span></span></div><i class="merge-body"></i><i class="merge-lid"></i><i class="merge-bow"></i></div></div>
               <span class="merge-demo-say"><b class="merge-minus">CONFLICT</b> two or more</span>
             </div>
           </div>
@@ -518,8 +522,8 @@
       for (const p of api.players()) {
         const mine = gains.get(p.pid) || 0;
         api.view(p, top.includes(p)
-          ? api.wait('Best merger!', `You gained ${fmt(mine)} points in this round.`)
-          : api.wait(mine ? `${signed(mine)} this round` : 'No points this round', top.length ? `${bestNames} gained the most.` : 'Look at the TV.'));
+          ? api.wait('Best merger!', `You gained ${fmt(mine)} points in this round.`, 'win')
+          : api.wait(mine ? `${signed(mine)} this round` : 'No points this round', top.length ? `${bestNames} gained the most.` : 'Look at the TV.', mine > 0 ? 'win' : 'loss'));
       }
       await wait(6500);
     },

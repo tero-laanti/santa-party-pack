@@ -860,7 +860,7 @@ ROUNDS.memory = {
           const a = got.get(p.pid);
           api.view(p, a === undefined ? api.wait('Too slow', `The answer was ${inText(answer)}.`)
             : a === q.answer ? api.wait(`+${POINTS}`, `Right, the answer was ${inText(answer)}.`)
-              : api.wait('Not quite', `The answer was ${inText(answer)}. You said ${inText(q.options[a])}.`));
+              : api.wait('Not quite', `The answer was ${inText(answer)}. You said ${inText(q.options[a])}.`, 'loss'));
         }
         await api.sleep(4000);
       }
@@ -907,8 +907,8 @@ ROUNDS.memory = {
       const p = api.get(h.pid);
       if (!p) continue;
       api.view(p, leaks.includes(h)
-        ? api.wait('Biggest memory leak!', `You remembered ${h.right} of ${h.of}, for ${h.right * POINTS} points.`)
-        : api.wait(`${h.right} of ${h.of} right`, h.right ? `You got ${h.right * POINTS} points. Look at the TV.` : 'Look at the TV.'));
+        ? api.wait('Biggest memory leak!', `You remembered ${h.right} of ${h.of}, for ${h.right * POINTS} points.`, 'win')
+        : api.wait(`${h.right} of ${h.of} right`, h.right ? `You got ${h.right * POINTS} points. Look at the TV.` : 'Look at the TV.', h.right ? 'win' : 'loss'));
     }
     await api.sleep(Math.min(12000, 7000 + list.length * 300));
   },

@@ -74,7 +74,8 @@ VIEWS.grab = (view) => {
     if (phase === 'result') {
       const h = String(view.head || '');
       head.textContent = h;
-      head.className = h.startsWith('+') ? 'merge-ph-up' : h.startsWith('−') || h === 'Merge conflict' ? 'merge-ph-down' : '';
+      // A gain is a gold card and a loss a dark card with a red edge, as on the other result screens.
+      result.className = `merge-ph-res${h.startsWith('+') ? ' merge-ph-up' : h.startsWith('−') || h === 'Merge conflict' ? ' merge-ph-down' : ''}`;
       text.textContent = String(view.line || '');
     }
   }

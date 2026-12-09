@@ -249,8 +249,8 @@
   };
 
   // ---------- The TV ----------
-  const W = 1030; // px of the reveal's axis
-  const COL = { who: 360, bet: 150, out: 190, gap: 16 }; // who: room for a 16-letter name
+  const W = 970; // px of the reveal's axis
+  const COL = { who: 360, bet: 180, out: 220, gap: 16 }; // who: room for a 16-letter name. bet and out: seven figures at 30 px
 
   // Where values sit on the reveal's axis: log for counts, linear for years.
   function makeAxis(q, rows) {

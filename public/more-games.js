@@ -66,6 +66,9 @@ async function missionDebrief(api) {
   const agents = api.all().filter((p) => p.mission);
   if (!agents.length) return;
   const won = agents.filter((p) => p.mission.done).length;
+  // A row shows a name whole when it has room. In a full row the long names
+  // give way, so the word is never cut.
+  const who = (name) => `<span class="who ${name.length > 10 ? 'long' : ''}">${esc(name)}</span>`;
   api.show(`
     <div class="center-col">
       <div class="tv-title display" style="font-size:90px">Mission debrief</div>
@@ -74,8 +77,8 @@ async function missionDebrief(api) {
         ${agents.map((p, i) => {
           const t = api.get(p.mission.target);
           return `<div class="card line ${p.mission.done ? 'won' : ''}" style="animation-delay:${i * 0.12}s">
-            ${api.bauble(p)}<span class="who">${esc(p.name)}</span><span class="to">→</span>
-            ${t ? api.bauble(t) : ''}<span class="who">${esc(t ? t.name : '?')}</span>
+            ${api.bauble(p)}${who(p.name)}<span class="to">→</span>
+            ${t ? api.bauble(t) : ''}${who(t ? t.name : '?')}
             <span class="word">"${esc(p.mission.word)}"</span><span class="mark">${p.mission.done ? '✓' : '✗'}</span>
           </div>`;
         }).join('')}
@@ -85,7 +88,7 @@ async function missionDebrief(api) {
     const t = api.get(p.mission.target);
     api.view(p, api.wait('Mission debrief', p.mission.done
       ? `You got ${t ? t.name : 'your target'} to say it. Not bad.`
-      : `Your target was ${t ? t.name : 'someone who left early'}, and the word was "${p.mission.word}".`));
+      : `Your target was ${t ? t.name : 'someone who left early'}, and the word was "${p.mission.word}".`, p.mission.done ? 'win' : 'loss'));
   }
   api.sound('drumroll');
   await api.sleep(Math.min(16000, 7000 + agents.length * 500));
@@ -116,7 +119,8 @@ async function ornamentCheck(api) {
   for (const p of twins) api.score(p.pid, 50);
   for (const p of flakes) api.score(p.pid, 100);
 
-  const names = (list) => esc(api.andList(list.map((p) => p.name)));
+  // A list of names breaks between names, not inside one.
+  const names = (list) => api.andList(list.map((p) => `<span class="nm">${esc(p.name)}</span>`));
   const pair = groups.length
     ? groups.slice(0, 3).map((g) => `<div class="twins">${Ornament.svg(g[0].orn)}<span>${names(g)}<br><code>${Ornament.hash(g[0].orn)}</code></span></div>`).join('')
     : `<div class="twins">${Ornament.svg(near.a.orn)}${Ornament.svg(near.b.orn)}<span>${names([near.a, near.b])}<br>${near.d} ${near.d === 1 ? 'bit' : 'bits'} apart</span></div>`;
@@ -151,7 +155,7 @@ async function ornamentCheck(api) {
       api.view(p, api.wait('+150', `You're in ${groups.length ? 'a hash collision' : 'the closest pair'}, and your answers were the rarest in the room. ${hash}`));
       continue;
     }
-    api.view(p, api.wait(twin ? (groups.length ? 'Hash collision! +50' : 'Closest pair! +50') : flake ? 'Snowflake Server! +100' : 'Hash collision check', hash));
+    api.view(p, api.wait(twin ? (groups.length ? 'Hash collision! +50' : 'Closest pair! +50') : flake ? 'Snowflake Server! +100' : 'Hash collision check', hash, twin || flake ? 'win' : 'plain'));
   }
   api.sound('swish');
   setTimeout(() => api.sound('swish'), 3000);
@@ -217,7 +221,8 @@ const RACE = {
           <div class="sleigh ${look}">
             <div class="load">${commits.map((c, i) => {
               const p = api.get(c.pid);
-              return `<div class="present ${i === commits.length - 1 ? 'new' : ''}" style="--c:${p ? p.color : '#999'}"><span>${esc(p ? api.initial(p.name) : '?')}</span></div>`;
+              const color = p ? p.color : '#999';
+              return `<div class="present ${i === commits.length - 1 ? 'new' : ''}" style="--c:${color};color:${api.ink(color)}"><span>${esc(p ? api.letters(p) : '?')}</span></div>`;
             }).join('')}</div>
             <svg viewBox="0 0 420 150" aria-hidden="true">
               <path d="M30 18H300Q348 18 360 62L370 98H64Q30 98 30 66Z" fill="#d62839" stroke="#8f1622" stroke-width="6"/>
@@ -374,7 +379,7 @@ const RACE = {
     draw();
     api.sound(shipped ? 'fanfare' : 'sad');
     for (const q of crew) {
-      api.view(q, api.wait(shipped ? 'Shipped!' : 'Partial rollout', pts ? `Everyone gets ${pts} points.` : 'No points this time.'));
+      api.view(q, api.wait(shipped ? 'Shipped!' : 'Partial rollout', pts ? `Everyone gets ${pts} points.` : 'No points this time.', shipped ? 'win' : pts ? 'plain' : 'loss'));
     }
     await api.sleep(4000);
     api.show(`
@@ -539,7 +544,7 @@ function stopwatch(mode) {
       api.sound('fanfare');
       for (const r of results) {
         api.view(api.get(r.pid), api.wait(r.pts ? `+${r.pts}` : M.fmt(r.ms),
-          `${r.pts ? M.fmt(r.ms) : 'That'} puts you ${api.ordinal(r.place)} of ${results.length}.`));
+          `${r.pts ? M.fmt(r.ms) : 'That'} puts you ${api.ordinal(r.place)} of ${results.length}.`, r.pts ? 'win' : 'loss'));
       }
       await api.sleep(9000);
     },
@@ -799,7 +804,7 @@ const FETCH = {
           </div>
         </div>`);
       for (const p of crew) {
-        api.view(p, api.wait(winner === p ? `+${FETCH_POINTS}` : winner ? `${winner.name} was first` : 'Nobody brought it', winner === p ? 'You lit a bulb on the tree!' : 'Look at the TV.'));
+        api.view(p, api.wait(winner === p ? `+${FETCH_POINTS}` : winner ? `${winner.name} was first` : 'Nobody brought it', winner === p ? 'You lit a bulb on the tree!' : 'Look at the TV.', winner === p ? 'win' : winner ? 'loss' : 'plain'));
       }
       await api.sleep(3500);
     }
@@ -1109,7 +1114,7 @@ async function elfHotline(api, timers) {
         for (const p of crew) {
           if (!api.get(p.pid)) continue;
           const [title, text] = note(p.pid);
-          api.view(p, api.wait(title, text));
+          api.view(p, api.wait(title, text, scorers.includes(p.pid) ? 'win' : 'loss'));
         }
       };
       later(ELF_LAND_MS + 100, tell);
