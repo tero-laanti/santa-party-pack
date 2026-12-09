@@ -57,7 +57,7 @@ function grFew() {
 // and what the race pays stuck on the last, and the sleigh on the right. The race is in the
 // same scene: its line of news waits out of sight, and its pieces are cut into .gr-later
 // while the rules are up (grJobs).
-function grScene(target, seconds) {
+function grScene(target, seconds, crew = []) {
   const card = Kit.rulesCard({
     cls: 'gr gr-race',
     title: 'Gift Race Condition',
@@ -68,7 +68,9 @@ function grScene(target, seconds) {
     points: ['Shipped +200', 'With a lock +100', 'Best try +10 a present'],
     stampInk: true,
     propHtml: `<p-shape class="kit-prop gr-prop" name="gr-sleigh" seed="2402" size="${Paper.num('--gr-rules-prop', 560)}"></p-shape>`,
+    // who is in along the bottom, as the frame's own row: a hat goes on as its present is loaded
     more: `<div class="gr-news p-paint" style="opacity:0.001"></div>
+    ${Kit.whoRow(crew, { cls: 'gr-who' })}
     <div class="gr-later"></div>`,
   });
   return card;
@@ -261,11 +263,13 @@ function grStage(root, crew, api) {
       say('');
       requestAnimationFrame(() => requestAnimationFrame(begin));
     },
-    // A new attempt: the load and the stamp are cleared off the sleigh and the slip.
+    // A new attempt: the load and the stamp are cleared off the sleigh and the slip, and the
+    // hats off the row of who is in.
     attempt(n, line) {
       if (!here()) return;
       begin();
       for (const pid of g.presents.keys()) home(pid);
+      for (const t of root.querySelectorAll('.gr-who > p-token[on]')) t.removeAttribute('on');
       g.on = [];
       hidden(g.conflictStamp);
       g.lines.replaceChildren();
@@ -301,6 +305,8 @@ function grStage(root, crew, api) {
       g.num.text = String(k);
       line(k, who);
       say(news);
+      const tok = root.querySelector(`.gr-who > p-token[player="${CSS.escape(pid)}"]`);
+      if (tok && !tok.hasAttribute('on')) { tok.setAttribute('on', ''); Parts.painted().then(() => { if (tok.isConnected && tok._hat) Motion.land(tok._hat); }); }
     },
     // Two taps together: present k, loaded by pid and tapped for again by who (whose pid is
     // also), tears in two with a hat on each half, the sleigh rocks and the rest of the load
@@ -590,7 +596,7 @@ ROUNDS.race = {
     }, 1000);
 
     // The rules, with the race cut out of sight behind them.
-    const root = api.show(grScene(target, CAP / 1000), {
+    const root = api.show(grScene(target, CAP / 1000, crew), {
       after: grWrapRules,
       skip: (scene) => [scene.querySelector('.gr-news'), scene.querySelector('.gr-later')],
     });

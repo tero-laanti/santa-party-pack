@@ -228,6 +228,25 @@ const Kit = (() => {
     return { html, x, left, width, step };
   }
 
+  // Who is in the room, for a round of a live view (api.channel), whose foot the frame leaves
+  // empty: a token on a cord for each player, where the frame's own row lies while phones
+  // answer, and as it looks there. crew: the players. o = { cls, seed (900), on: the pids
+  // whose hat is on }. Markup to put in the scene; Kit.footTop() is where the foot begins,
+  // for words that go above the row (the frame's count lies at footTop - 8).
+  const footTop = () => {
+    const f = document.getElementById('foot');
+    return Paper.num('--tv-h', 1080) - ((f && f.offsetHeight) || 194);
+  };
+  function whoRow(crew, o = {}) {
+    const esc = Parts.esc;
+    const n = crew.length;
+    const T = Paper.num('--tv-token', 66);
+    const gap = Math.max(6, Math.min(46, (1792 - n * T) / Math.max(1, n - 1)));
+    const on = o.on || new Set();
+    const tokens = crew.map((p, i) => `<p-token player="${esc(p.pid)}" seed="${9100 + i * 13}"${on.has(p.pid) ? ' on' : ''}${p.online === false ? ' away' : ''}></p-token>`).join('');
+    return `<p-cord class="kit-who${o.cls ? ` ${o.cls}` : ''}" seed="${o.seed || 900}" style="top:${footTop() + 104}px;--f-gap:${gap.toFixed(1)}px">${tokens}</p-cord>`;
+  }
+
   // The rules card (plan 3.2), a whole scene: the round's name, its corner, one painted lead
   // line, then the rules on birch tags threaded on one twine, a straw numeral beside each.
   // The one stamp of the screen goes on the first tag, the points are straw stickers stuck
@@ -262,5 +281,5 @@ const Kit = (() => {
   </div>`;
   }
 
-  return { beats, ahead, hug, bring, corner, keep, fitStrip, pile, spot, ruler, rulesCard };
+  return { beats, ahead, hug, bring, corner, keep, fitStrip, pile, spot, ruler, rulesCard, whoRow, footTop };
 })();

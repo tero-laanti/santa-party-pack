@@ -106,8 +106,7 @@
   // ---------- Sizes ----------
   const px = (v) => `${Math.round(v * 10) / 10}px`;
   const tok = (name, or) => Paper.num(name, or);
-  // How tall the frame's foot is: the tokens and the count lie where its own would.
-  const footH = () => { const f = document.getElementById('foot'); return (f && f.offsetHeight) || 194; };
+  // The tokens and the count lie where the frame's own would (Kit.whoRow, Kit.footTop).
   // A present's cut is as wide as this, for a slot of width P: the tall one is narrower.
   const CUT_W = { cube: 0.92, tall: 0.74, flat: 1, mystery: 0.92, sack: 0.9, krampus: 0.92 };
   // Words for the table, escaped, and a name with a hyphen in it never broken at the hyphen.
@@ -184,11 +183,7 @@
   // s = { g, plan, items, news, crew, row }. The two stamps lie in the strip's end out of
   // sight, and the reveal's pieces come later into .mg-later and the presents' boxes.
   function mgAsk(s, esc) {
-    const fh = footH();
-    const footTop = tok('--tv-h', 1080) - fh;
-    const n = s.crew.length;
-    const T = tok('--tv-token', 66);
-    const gap = Math.max(6, Math.min(46, (1792 - n * T) / Math.max(1, n - 1)));
+    const footTop = Kit.footTop();
     const floor = tok('--mg-floor', 680);
     const secs = Paper.textWidth('88 s', tok('--tv-seconds', 48), Paper.token('--font-text'), 700);
     const slots = s.items.map((it, i) => {
@@ -198,7 +193,6 @@
         <p-tag class="mg-price" seed="${3300 + i * 7}">${esc(label(it))}</p-tag>
       </div>`;
     }).join('');
-    const tokens = s.crew.map((p, i) => `<p-token player="${esc(p.pid)}" seed="${9100 + i * 13}"${p.online ? '' : ' away'}></p-token>`).join('');
     return `<div class="p-scene mg mg-ask" style="--candle-x:50%;--candle-y:46%">
       <p-word class="p-title" seed="41">Merry Merge Conflict</p-word>
       ${Kit.corner(GRABS, s.g, s.plan.final ? 'Final grab' : `Grab ${s.g} of ${GRABS}`)}
@@ -206,7 +200,7 @@
       ${slots}
       <div class="mg-line p-paint" style="top:${px(floor + tok('--mg-line-gap', 88))}"><span class="mg-lt"></span></div>
       <div class="mg-count p-paint" style="top:${px(footTop - 8)};right:${px(tok('--tv-edge-x', 64) + secs + 44)}">Grabbing opens in a moment.</div>
-      <p-cord class="mg-who" seed="900" style="top:${px(footTop + 104)};--f-gap:${gap.toFixed(1)}px">${tokens}</p-cord>
+      ${Kit.whoRow(s.crew, { cls: 'mg-who' })}
       <div class="mg-later"></div>
     </div>`;
   }

@@ -71,8 +71,6 @@
 .mg-nb { white-space: nowrap; }
 /* who has grabbed, where the frame's foot says who is in: its words and its row of tokens */
 .mg-count { position: absolute; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
-.mg-who { position: absolute; left: 0; right: 0; justify-content: center; gap: var(--f-gap, 46px); }
-.mg-who p-token { --hat: 1.22; }
 
 /* The pieces of the reveal, cut out of sight while the room grabs. merge.js puts each one
    where it lands. */
