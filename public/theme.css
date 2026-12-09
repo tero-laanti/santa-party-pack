@@ -553,7 +553,7 @@ body.tv { overflow: hidden; background: #050d1c; }
 @media (max-height: 700px) {
   .nums.many { grid-template-columns: repeat(9, 1fr); gap: 6px; }
 }
-.pad, .commit { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.pad { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .pad { align-self: center; width: min(100%, 340px); aspect-ratio: 1; border: 0; border-radius: 28px; background: var(--night-2); color: var(--snow); font: 600 24px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; box-shadow: inset 0 0 0 4px rgba(246, 241, 231, 0.25); }
 .pad .face { font: 600 54px ui-monospace, Menlo, Consolas, monospace; transition: opacity 0.2s; }
 .pad small { font-size: 18px; color: var(--snow-2); }
@@ -569,13 +569,6 @@ body.tv { overflow: hidden; background: #050d1c; }
 @media (max-height: 700px) {
   .pad { width: min(100%, 300px); }
 }
-.commit { align-self: center; width: min(78vw, 320px); aspect-ratio: 1; border-radius: 50%; border: 0; font: 600 40px var(--font-ui); color: var(--snow); background: #5b6478; box-shadow: 0 10px 0 #343b4a; }
-.commit.ready { background: var(--green); box-shadow: 0 10px 0 var(--green-2); }
-.commit.ready:active { transform: translateY(8px); box-shadow: 0 2px 0 var(--green-2); }
-.commit.done { background: var(--gold); color: var(--ink); box-shadow: 0 10px 0 var(--gold-2); }
-.commit.locked { background: #3a4a6a; font-size: 70px; }
-.commit.conflict { background: var(--red); box-shadow: 0 10px 0 var(--red-2); font-size: 32px; animation: shake 0.4s; }
-@keyframes shake { 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
 
 /* ---------- TV: the new rounds ---------- */
 .banner { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 18px; max-width: 1700px; padding: 18px 34px; border-radius: 26px; background: var(--gold); color: var(--ink); font-size: 36px; font-weight: 500; line-height: 1.25; box-shadow: 0 8px 0 var(--gold-2), 0 20px 60px rgba(0, 0, 0, 0.5); }
@@ -588,32 +581,6 @@ body.tv { overflow: hidden; background: #050d1c; }
 .card.rules b { color: var(--green-2); }
 .card.rules b.minus { color: var(--red); }
 .plus { color: var(--green); font-weight: 600; }
-
-.race { flex: 1; display: flex; flex-direction: column; gap: 20px; }
-.race-head b { color: var(--gold); }
-.badge { display: inline-block; margin-left: 16px; padding: 4px 18px; border-radius: 999px; background: var(--snow); color: var(--ink); font-size: 30px; font-weight: 600; }
-.race-main { flex: 1; display: flex; align-items: flex-end; gap: 60px; }
-.sleigh { position: relative; width: 640px; flex: none; display: flex; flex-direction: column; align-items: center; }
-.sleigh svg { width: 640px; height: 229px; display: block; }
-.sleigh .load { width: 470px; margin-bottom: -46px; margin-right: 60px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 6px; min-height: 80px; }
-.present { --c: var(--red); position: relative; width: 72px; height: 72px; border-radius: 8px; background: var(--c); color: var(--snow); font-size: 32px; font-weight: 600; display: flex; align-items: center; justify-content: center; box-shadow: inset -6px -6px 0 rgba(0, 0, 0, 0.18); }
-.present::before { content: ''; position: absolute; left: 30px; top: 0; bottom: 0; width: 12px; background: rgba(246, 241, 231, 0.7); }
-.present span { position: relative; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
-.present.new { animation: drop 0.35s ease-in both; }
-@keyframes drop { from { transform: translateY(-260px); opacity: 0.3; } }
-.sleigh.tipped .load { transform-origin: 100% 100%; animation: tip 1.3s ease-in forwards; }
-@keyframes tip { 30% { transform: rotate(-8deg); } to { transform: rotate(75deg) translate(120px, 260px); opacity: 0; } }
-.sleigh.shipped { animation: fly 2.6s ease-in 0.4s forwards; }
-@keyframes fly { to { transform: translate(1300px, -640px) rotate(-14deg); } }
-.race-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 22px; padding-bottom: 20px; }
-.counter { font-size: 70px; font-weight: 600; color: var(--snow-2); }
-.counter b { font-size: 200px; line-height: 0.9; color: var(--gold); }
-.news { min-height: 100px; font-size: 38px; line-height: 1.25; }
-.news b { color: var(--gold); }
-.terminal { margin: 0; padding: 18px 24px; border-radius: 14px; background: #02060f; color: #7ee787; font: 30px/1.35 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.notes { padding: 40px 60px; display: flex; flex-direction: column; gap: 14px; font-size: 40px; text-align: left; font-family: ui-monospace, Menlo, Consolas, monospace; }
-.notes h3 { margin: 0 0 10px; font: 700 54px var(--font-ui); color: var(--green-2); }
-.notes .plus { font-family: var(--font-ui); }
 
 .candles { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; max-width: 1600px; }
 /* The TV row of candles. Scoped, since the phone's candle pad has the class candle too. */

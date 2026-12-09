@@ -8,7 +8,7 @@
 
 const GAMES = [
   ROUNDS.tonttu,
-  MORE.race,
+  ROUNDS.race,
   ROUNDS.sweater,
   ROUNDS.merge,
   ROUNDS.memory,
