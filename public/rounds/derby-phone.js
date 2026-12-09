@@ -180,8 +180,12 @@ if (typeof VIEWS !== 'undefined') {
     const bets = valid(saved) ? saved.slice() : new Array(n).fill(0);
     let locked = false;
     let retry = null;
-    // The riders' hats, as the TV has them.
-    if (typeof knowPlayers === 'function') knowPlayers(riders.filter((r) => r.pid).map((r) => ({ pid: r.pid, name: r.name, color: r.color, initial: r.initial })));
+    // The riders' hats, cut as each answered in the lobby, as the TV has them. (The frame's
+    // knowPlayers leaves out the answers, so every hat would be a plain one.)
+    if (paper) {
+      const me = Paper.players.get('me');
+      Paper.setPlayers([...(me ? [me] : []), ...riders.filter((r) => r.pid).map((r) => ({ pid: r.pid, name: r.name, color: r.color, letters: r.initial, answers: r.answers ?? null }))]);
+    }
     const badge = clockBadge(view);
     const status = statusLine(366);
     const say = (text, calm) => status.say(text, calm);

@@ -442,7 +442,7 @@ async function derbyRace(api, timers) {
     const height = n <= 4 ? 376 : Math.max(430, n * 46);
     const pitch = Math.min(112, height / n);
     const tagH = Math.round(Math.max(40, Math.min(86, pitch - 14)));
-    const deerW = Math.round(Math.min(170, pitch * 1.75));
+    const deerW = Math.round(Math.min(170, pitch * 1.6));
     const runFrom = TRACK.left + TRACK.tagW + 56;
     return {
       n, pitch, tagH, deerW, deerH: deerW * 92 / 124, runFrom,
@@ -478,9 +478,10 @@ async function derbyRace(api, timers) {
     <p-sheet class="dy-goal" seed="707" tilt="0.25" style="left:${px(TRACK.finish - 13)};height:${px(g.height + 20)}"></p-sheet>
   </div>`;
   // The head of a heat scene: the category's cut-out, a line in cut letters and painted lines.
-  const headOf = (cat, word, lines, seed) => `<div class="dy-head">
+  const headOf = (cat, word, lines, seed, over) => `<div class="dy-head">
       ${cut(cat.shape, 170, seed, 'dy-head-icon')}
       <div class="dy-head-text">
+        ${over ? `<div class="dy-line dy-over p-paint">${esc(over)}</div>` : ''}
         <p-word class="dy-word" seed="${seed + 1}">${esc(word)}</p-word>
         ${lines.map((t) => `<div class="dy-line p-paint">${esc(t)}</div>`).join('')}
       </div>
@@ -496,7 +497,7 @@ async function derbyRace(api, timers) {
       ? ['A few of you ride in each heat.', 'Riders answer three quick questions.', 'The rest bet carrots on the winner.']
       : ['You all ride a reindeer.', 'Answer three quick questions.', 'Most right wins. Faster breaks ties.'],
     stamp: 'TRY-OUTS',
-    points: bets ? [`Right +${DERBY.perRight}`, `Win +${DERBY.winBonus}`, `Carrot won +${DERBY.carrot}`] : [`Right +${DERBY.perRight}`, `Win +${DERBY.winBonus}`],
+    points: bets ? [`Right answer +${DERBY.perRight}`, `Heat win +${DERBY.winBonus}`, `Each carrot won +${DERBY.carrot}`] : [`Right answer +${DERBY.perRight}`, `Heat win +${DERBY.winBonus}`],
     seed: 300,
   }).replace(/\s*<\/div>\s*$/, `\n    ${cut('deer', 440, 911, 'kit-prop dy-prop')}\n  </div>`);
 
@@ -505,7 +506,7 @@ async function derbyRace(api, timers) {
     return `<div class="p-scene dy dy-paddock" style="--candle-x:30%;--candle-y:40%">
       ${title}${corner(h, `Heat ${h + 1} of ${heats.length}`)}
       ${headOf(cat, cat.name, [bets ? 'Riders, the questions come to your phones. Everyone else, get your carrots ready.'
-        : 'Riders, the questions come to your phones. Faster answers break ties.'], 600 + h * 10)}
+        : 'Riders, the questions come to your phones. Faster answers break ties.'], 600 + h * 10, 'The questions are about')}
       ${track(lanes, g, false)}
     </div>`;
   };
@@ -527,7 +528,7 @@ async function derbyRace(api, timers) {
     return `<div class="p-scene dy dy-bets" style="--candle-x:30%;--candle-y:40%">
       ${title}${corner(h, `Heat ${h + 1} of ${heats.length}`)}
       <div class="dy-body">
-        <p-sheet class="dy-strip" torn tilt="-0.3" seed="${511 + h}">${cut(cat.shape, 76, 520 + h, 'dy-strip-icon')}<span class="dy-st">Place your bets</span><p-stamp class="dy-closed" tilt="-5" seed="91" style="opacity:0.001">BETS CLOSED</p-stamp></p-sheet>
+        <p-sheet class="dy-strip" torn tilt="-0.3" seed="${511 + h}"><span class="dy-st">Carrots on each rider</span><p-stamp class="dy-closed" tilt="-5" seed="91" style="opacity:0.001">BETS CLOSED</p-stamp></p-sheet>
         <div class="dy-say p-paint">Up to ${DERBY.carrots} carrots each, on your phone. The odds move as you bet.</div>
       </div>
       ${rows}
@@ -595,7 +596,7 @@ async function derbyRace(api, timers) {
   // ----- A leg: the head while the riders answer, and the reveal cut ahead, out of sight -----
   const legHtml = (h, i, cat, lanes) => `<div class="p-scene dy dy-leg" style="--candle-x:30%;--candle-y:40%">
       ${title}${corner(h, `Heat ${h + 1} of ${heats.length}`)}
-      ${headOf(cat, `Leg ${i + 1} of ${DERBY.legs}`, [cat.name, "The riders have the question on their phones. You'll see it after."], 630 + i * 10)}
+      ${headOf(cat, `Leg ${i + 1} of ${DERBY.legs}`, [`Questions about ${cat.name}`, "The riders have the question on their phones. You'll see it after."], 630 + i * 10)}
       ${track(lanes, geo(lanes.length), true)}
       <div class="dy-later"></div>
     </div>`;
@@ -711,7 +712,7 @@ async function derbyRace(api, timers) {
       const l = lanes[i];
       const win = result.winners.includes(i);
       const pts = l.right * DERBY.perRight + (win ? DERBY.winBonus : 0);
-      const mk = Math.min(40, tagH * 0.55);
+      const mk = Math.min(46, tagH * 0.56);
       return `<div class="dy-rx" style="top:${px(r * pitch)};height:${tagH}px">
         <span class="dy-place p-paint">${api.ordinal(place)}</span>
         <span class="dy-marks" aria-label="${l.right} of ${DERBY.legs} right">${l.picks.map((pk, j) => cut(pk.ok ? 'dot' : 'torn', mk, 1200 + r * 7 + j, 'dy-mark')).join('')}</span>
@@ -765,7 +766,7 @@ async function derbyRace(api, timers) {
       </div>`;
     const awards = [];
     if (tipsters.length) awards.push(award(cut('carrot', 60, 1301, 'fn-rosette dy-award-carrot'), 'Best tipster', tipsters, `${plural(best, 'carrot', 'carrots')} won${tipsters.length > 1 ? ' each' : ''}`, 0));
-    if (fastest) awards.push(award('<p-shape class="fn-rosette" name="rosette" size="86" seed="7311"></p-shape>', 'Fastest reindeer', [fastest], `On ${fastest.deer}, right in ${secs(fastest.ms)}`, 1));
+    if (fastest) awards.push(award('<p-shape class="fn-rosette" name="rosette" size="86" seed="7311"></p-shape>', 'Fastest reindeer', [fastest], `One right answer in ${secs(fastest.ms)}, on ${fastest.deer}`, 1));
     const rows = champions.map((c, n) => `<div class="dy-champ">
         <span class="dy-champh p-paint">Heat ${c.heat}</span>${cut(c.cat.shape, 70, 1320 + n, 'dy-champ-icon')}
         <p-cord class="dy-ccord" seed="${8170 + n}">${c.lanes.map((l) => tagOf(l, { h: 86, name: 40, w: 640, paper: 'straw' })).join('')}</p-cord>
@@ -859,7 +860,7 @@ async function derbyRace(api, timers) {
         kind: 'carrots',
         prompt: `Bet up to ${DERBY.carrots} carrots on the winner`,
         heat: h + 1, heats: heats.length, cat: cat.name, shape: cat.shape, max: DERBY.carrots, jackpot,
-        riders: lanes.map((l) => ({ pid: l.pid, name: l.name, color: l.color, deer: l.deer, initial: api.letters(l) })),
+        riders: lanes.map((l) => ({ pid: l.pid, name: l.name, color: l.color, deer: l.deer, initial: api.letters(l), answers: (rider(l) || {}).answers ?? null })),
       };
       const got = await api.ask(bettors, () => view, { seconds: DERBY.betS, onLive });
       open = false;

@@ -19,6 +19,7 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 .dy-head-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .dy-word { font-size: 96px; }
 .dy-line { font-size: var(--tv-note); line-height: 1.2; text-wrap: balance; }
+.dy-over { margin-bottom: -6px; }
 
 /* ---------- TV: the track ---------- */
 /* a lane of twine for each rider, through the rider's tag and a post for each stride */
@@ -55,7 +56,6 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 /* ---------- TV: the strip at the top of the bets and the photo finish ---------- */
 .dy-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
 .dy-strip { display: flex; align-items: center; gap: 30px; min-height: 118px; padding: 14px 40px 14px 34px; font-size: var(--tv-question); line-height: 1.2; }
-.dy-strip-icon { flex: none; }
 .dy-st { flex: 0 1 auto; min-width: 0; text-wrap: balance; }
 .dy-strip p-stamp { flex: none; }
 .dy-result { align-self: stretch; }
@@ -94,22 +94,26 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 .dy-results { position: absolute; left: var(--tv-edge-x); top: 300px; width: 1150px; }
 .dy-rcord { position: absolute; left: 110px; top: 0; gap: var(--dy-gap); }
 .dy-rx { position: absolute; left: 0; right: 0; }
-.dy-place, .dy-marks, .dy-rx .dy-time, .dy-pts { position: absolute; top: 50%; transform: translateY(-50%); }
+.dy-place, .dy-marks, .dy-rx .dy-time { position: absolute; top: 50%; transform: translateY(-50%); }
+/* a sticker is a piece, turned by its own transform: it is centred by its height (60 px) */
+.dy-pts { position: absolute; top: calc(50% - 30px); }
 .dy-place { left: 0; width: 96px; font-size: var(--tv-rank); line-height: 1; }
 .dy-marks { left: 740px; display: flex; align-items: center; gap: 8px; }
 .dy-rx .dy-time { left: 880px; width: 130px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
-.dy-pts { left: 1030px; }
+.dy-pts { left: 1034px; }
 /* the bets paid out, on a birch sheet */
-.dy-pay { position: absolute; left: 1240px; right: var(--tv-edge-x); top: 300px; padding: 22px 26px 24px; font-size: 38px; line-height: 1.2; }
+.dy-pay { position: absolute; left: 1220px; right: var(--tv-edge-x); top: 300px; padding: 22px 22px 24px; font-size: 38px; line-height: 1.2; }
+.dy-paytop { text-wrap: pretty; }
 .dy-paytop + .dy-paytop { margin-top: 14px; }
 .dy-dh { margin-top: 14px; }
 /* the dark horse's sticker, stuck on the corner of the sheet */
-.dy-dhs { position: absolute; right: -22px; top: -34px; }
+.dy-dhs { position: absolute; right: 14px; top: -36px; }
+.dy-pay:has(> .dy-dhs) { padding-top: 34px; }   /* the first line clears the sticker */
 .dy-backers { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; font-size: 38px; line-height: 1.15; }
 .dy-backers.dy-many { gap: 0; font-size: var(--tv-label); }
-.dy-backer { display: flex; align-items: center; gap: 14px; min-height: 48px; }
+.dy-backer { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .dy-backers.dy-many .dy-backer { min-height: 42px; }
-.dy-backer p-hat { flex: none; --hat: 0.62; }
+.dy-backer p-hat { flex: none; --hat: 0.62; margin-right: 6px; }   /* a hat's tip hangs past its box */
 .dy-bname { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
 .dy-bpts { flex: none; white-space: nowrap; }
 
