@@ -40,11 +40,12 @@
 
 :root {
   /* ---------- Still open: one token each ---------- */
-  /* Hats. sixteen-striped: today's sixteen colours, and players 9 to 16 also wear
-     two pale stripes. sixteen: the same colours, no stripes. eight-striped: the
-     plan's eight colours, plain for players 1 to 8 and striped for 9 to 16.
-     Try with ?hats=sixteen-striped, ?hats=sixteen or ?hats=eight-striped. */
-  --hat-set: sixteen-striped;
+  /* Hats. sixteen: today's sixteen colours, one a player in the order they joined.
+     What else a hat has (stripes, a patch, a brim, its shape) comes from the lobby
+     answers, in doll.js. The old sets are still there for the hats board of the
+     style guide: ?hats=sixteen-striped or ?hats=eight-striped stripe a hat that
+     has no answers behind it from the ninth on. */
+  --hat-set: sixteen;
   /* Motion. mix: landings, stamps and drops in 12 poses a second, slides smooth.
      12 and 24: everything in that many poses a second. smooth: nothing stepped.
      Try with ?motion=mix, ?motion=12, ?motion=24 or ?motion=smooth. */

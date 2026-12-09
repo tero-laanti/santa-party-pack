@@ -281,8 +281,11 @@ function dimOver(polys) {
   return s.c;
 }
 
-/* <p-hat player | colour striped shape="bobble" brim lying tilt> A hat. The hat carries a player's colour.
-   player: that player's hat. Or colour: any colour, or a paper's name. striped: two pale stripes.
+/* <p-hat player | answers | colour striped shape brim lying tilt> A hat. The hat carries a player's colour.
+   player: that player's hat, cut as they answered (doll.js). answers="0211021": the hat of those answers.
+   Or colour: any colour, or a paper's name. striped: two pale stripes; pattern="patch": a patch.
+   shape: plain, bobble, tall or nightcap (tall when nothing says). brim: a snow brim; brim="down": pulled down.
+   On a token or a tag it is cut small: a nightcap hangs higher, clear of the face.
    lying: not on yet, so it lies on its side beside its owner (--lie-x, --lie-y and --lie-k say where).
    Its size comes from its box, 46 by 62 times --hat. The middle of its lower edge is its origin. */
 class PHat extends Piece {
@@ -290,13 +293,18 @@ class PHat extends Piece {
   attributeChangedCallback() { if (this._built) { this.pose(); this.style.transform = this.rest(); request(this); } }
   build() {
     const p = Paper.players.get(this.getAttribute('player') || '');
-    const h = p ? p.hat : {};
+    const h = p ? p.hat : {}, mine = !!p || this.hasAttribute('answers');
+    const lk = Doll.look(this.hasAttribute('answers') ? this.getAttribute('answers') : Doll.answersOf(p), this.getAttribute('alt'));
+    const brim = this.getAttribute('brim'), small = this.classList.contains('p-token-hat') || this.classList.contains('p-tag-hat');
     this._o = {
       colour: this.getAttribute('colour') || h.colour || 'lingon',
-      striped: this.hasAttribute('striped') || !!h.striped,
-      bobble: this.hasAttribute('shape') ? this.getAttribute('shape') === 'bobble' : !!h.bobble,
-      brim: this.hasAttribute('brim') || !!h.brim,
+      look: lk,
+      shape: this.getAttribute('shape') || (mine ? lk.shape : 'tall'),
+      pattern: this.hasAttribute('striped') ? 'stripes' : this.getAttribute('pattern') || (mine ? lk.pattern : h.striped ? 'stripes' : 'plain'),
+      brim: brim === null ? lk.brim : brim === 'down' ? 'down' : 'snow',
       wideStripes: this.hasAttribute('wide'),
+      fit: small ? 'small' : 'full',
+      side: this.classList.contains('p-tag-hat') ? -1 : 1,
     };
     this.pose();
   }
@@ -306,12 +314,15 @@ class PHat extends Piece {
     this._down = 74 + R.sym(8);
     this._tilt = this.hasAttribute('lying') ? this._down : this._up;
   }
+  // The hat as classes, so CSS can seat it: its shape, and brim or down.
+  get kinds() { const o = this._o; return [o.shape, o.brim !== 'none' ? 'brim' : '', o.brim === 'down' ? 'down' : ''].filter(Boolean); }
   // A hat that is not on yet lies on its side beside its owner, a little smaller.
   restFor(lying) { return lying ? `translate(var(--lie-x, 0px), var(--lie-y, 0px)) rotate(${this._down.toFixed(2)}deg) scale(var(--lie-k, 0.75))` : `rotate(${this._up.toFixed(2)}deg)`; }
   rest() { return this.restFor(this.hasAttribute('lying')); }
   paint() {
-    const k = this._w / 46;
-    const made = Paper.hatLayers({ ...this._o, k, x: 23 * k, y: 56 * k, seed: this._seed + 745, lift: env.kind === 'phone' ? 1 : 1.5 * Math.min(1.2, Math.max(0.6, k)), ao: this.classList.contains('p-tag-hat') ? 0.24 : 0.1, aoBlur: Math.max(1.6, 4 * Math.min(1, k)), edge: Math.min(env.edge, k * 1.25 * env.edge) });
+    // on a token or a tag the hat is cut a size smaller than its box, so it stays as big as it always was there
+    const u = this._w / 46, k = u * (this._o.fit === 'small' ? 0.8 : 1);
+    const made = Doll.hat({ ...this._o, side: this._side || this._o.side, k, x: 23 * u, y: 56 * u, seed: this._seed + 745, lift: env.kind === 'phone' ? 1 : 1.5 * Math.min(1.2, Math.max(0.6, k)), ao: this.classList.contains('p-tag-hat') ? 0.24 : 0.1, aoBlur: Math.max(1.6, 4 * Math.min(1, k)), edge: Math.min(env.edge, k * 1.25 * env.edge) });
     this.put(Paper.paintPiece(made.layers, this.light()));
   }
 }
@@ -328,12 +339,13 @@ class PToken extends Piece {
   }
   build() {
     const pid = this.getAttribute('player') || '', p = Paper.players.get(pid) || { letters: '?', hat: {} };
+    const lk = Doll.look(Doll.answersOf(p));
     const letters = document.createElement('span');
     letters.className = 'p-initials' + ([...p.letters].length > 1 ? ' two' : '');
     letters.textContent = p.letters;
     const hat = document.createElement('p-hat');
     hat.setAttribute('player', pid);
-    hat.className = 'p-token-hat' + (p.hat.bobble ? ' bobble' : '') + (p.hat.brim ? ' brim' : '');
+    hat.className = ['p-token-hat', lk.shape, lk.brim !== 'none' ? 'brim' : '', lk.brim === 'down' ? 'down' : ''].filter(Boolean).join(' ');
     if (!this.hasAttribute('on')) hat.setAttribute('lying', '');
     this._hat = hat;
     this.append(letters, hat);
@@ -479,8 +491,9 @@ class PCord extends Piece {
   }
 }
 
-/* <p-chain count players hats> A chain of elves cut from one folded strip. Its width comes from CSS,
-   and its height follows. players="1 2 3" cuts each elf by its player's cut and gives it that player's hat.
+/* <p-chain count players hats alt> A chain of tonttus cut from one folded strip. Its width comes from CSS,
+   and its height follows. players="1 2 3" cuts each one as its player answered and gives it that player's hat.
+   alt="hood:night": cut them all with one of the other tries for a look (Doll.ALTERNATIVES).
    hats="11" puts plain lingonberry hats on the first eleven, as the Census does.
    chain.hat(i) is the hat of elf i, for motion. chain.feet is where each elf stands. */
 class PChain extends Piece {
@@ -488,7 +501,9 @@ class PChain extends Piece {
   attributeChangedCallback() { if (this._built && this._hats) this.dress(); }
   plainHat(hat) { hat.setAttribute('colour', 'lingon'); }
   pids() { return (this.getAttribute('players') || '').split(/\s+/).filter(Boolean); }
-  cuts() { return this._pids.map((pid) => { const p = Paper.players.get(pid); return p && p.cut ? p.cut : null; }); }
+  // Each doll's look (doll.js), and the colour of its hat, which a scarf is cut from too.
+  looks() { const alt = this.getAttribute('alt'); return this._pids.map((pid) => { const p = Paper.players.get(pid); return p ? Doll.look(Doll.answersOf(p), alt) : null; }); }
+  colours() { return this._pids.map((pid) => { const p = Paper.players.get(pid); return p ? p.hat.colour : 'lingon'; }); }
   hat(i) { return this._hats[i]; }
   // turned: the first elf faces the other way, as every second elf of a chain does.
   get first() { return this.hasAttribute('turned') ? 1 : 0; }
@@ -518,7 +533,7 @@ class PChain extends Piece {
   }
   paint() {
     const k = this._w / (Paper.CW * this._n);
-    const ch = Paper.chainLayers({ n: this._n, k, feats: this.cuts(), seed: this._seed + 511, first: this.first });
+    const ch = Doll.chain({ n: this._n, k, looks: this.looks(), colours: this.colours(), seed: this._seed + 511, first: this.first });
     const [lx, ly] = this.light();
     // the raised folds throw a wider shadow than the folds that touch the table
     const made = Paper.paintPiece(ch.layers, [lx, ly]);
@@ -537,6 +552,7 @@ class PChain extends Piece {
       const R = RNG(this._seed + 5600 + i * 7), [hx, hy] = ch.head(i), hk = k * (this._pids.length ? 1 : 1.05);
       h.style.width = `${46 * hk}px`; h.style.height = `${62 * hk}px`;
       h.style.left = `${hx + R.sym(2 * k) - 23 * hk}px`; h.style.top = `${hy + R.sym(2 * k) - 56 * hk}px`;
+      h._side = ch.side(i);   // a nightcap flops the way its doll faces
       if (!h.hidden) request(h);
     });
     this._feet = Array.from({ length: this._n }, (_, i) => ch.feet(i));
@@ -656,23 +672,22 @@ class PQr extends Piece {
   }
 }
 
-/* <p-elf player | bits hat turned> One elf, cut on its own. player: that player's cut and hat.
-   turned: it faces the other way, so a row of elves can alternate as a folded chain does.
-   bits="010010": a cut without a player, in the order trousers, star, buttons, beard, bobble hat, snow brim.
-   hat: a plain lingonberry hat when there is no player. Its width comes from CSS, and its height follows. */
+/* <p-elf player | answers hat colour alt turned> One tonttu, cut on its own. player: cut as that player
+   answered, with their hat. answers="0211021": cut as those answers say, without a player ("02-1---" while
+   some are still out). The old bits="010010" still work. hat: give it its hat, in colour (lingonberry when
+   nothing says). alt="chest:raisin": cut one of the other tries for a look (Doll.ALTERNATIVES).
+   turned: it faces the other way, so a row of them can alternate as a folded chain does.
+   Its width comes from CSS, and its height follows. */
 class PElf extends PChain {
   pids() { const pid = this.getAttribute('player'); return pid !== null && Paper.players.has(pid) ? [pid] : []; }
-  bits() { return [...(this.getAttribute('bits') || '')].map((b) => b === '1'); }
-  cuts() {
-    if (this._pids.length) return super.cuts();
-    const b = this.bits();
-    return b.length ? [{ trousers: b[0], star: b[1], buttons: b[2], beard: b[3] }] : [];
-  }
+  answers() { return this.hasAttribute('answers') ? Doll.read(this.getAttribute('answers')) : this.hasAttribute('bits') ? Doll.fromBits(this.getAttribute('bits')) : null; }
+  looks() { if (this._pids.length) return super.looks(); const a = this.answers(); return a ? [Doll.look(a, this.getAttribute('alt'))] : []; }
+  colours() { return this._pids.length ? super.colours() : [this.getAttribute('colour') || 'lingon']; }
   plainHat(hat) {
-    const b = this.bits();
     hat.setAttribute('colour', this.getAttribute('colour') || 'lingon');
-    if (b[4]) hat.setAttribute('shape', 'bobble');
-    if (b[5]) hat.setAttribute('brim', '');
+    const a = this.answers();
+    if (a) hat.setAttribute('answers', Doll.code(a));
+    if (this.hasAttribute('alt')) hat.setAttribute('alt', this.getAttribute('alt'));
   }
   build() {
     this.setAttribute('count', '1');

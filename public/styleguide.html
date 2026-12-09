@@ -230,6 +230,7 @@ p-key.ph-mission { width: 70px; min-width: 0; height: var(--ph-second-h); paddin
 <main id="table" class="p-table"></main>
 <script src="vendor/qrcode.js"></script>
 <script src="paper/paper.js"></script>
+<script src="paper/doll.js"></script>
 <script src="paper/shapes.js"></script>
 <script src="paper/parts.js"></script>
 <script src="paper/motion.js"></script>
@@ -308,7 +309,7 @@ function players() {
     <p-cord dir="column" seed="8100">${rows.map((r, i) => scoreTag(r, { first: i === 0 })).join('')}</p-cord>
   </div>
   <p-tag class="large pl-large" player="3" seed="8269"><span class="name" data-fit="40">${esc(list[2].name)}</span><b class="total">${dg(1290)}</b></p-tag>
-  <div class="pl-elves"><p-elf player="4" seed="3"></p-elf><p-elf turned player="5" seed="4"></p-elf><p-elf bits="010010" hat seed="5"></p-elf><p-chain count="5" hats="3" seed="1"></p-chain></div>
+  <div class="pl-elves"><p-elf player="4" seed="3"></p-elf><p-elf turned player="5" seed="4"></p-elf><p-elf answers="0102010" hat seed="5"></p-elf><p-chain count="5" hats="3" seed="1"></p-chain></div>
 </div>`;
 }
 
@@ -431,7 +432,7 @@ function lobby() {
     <p-word class="lb-code" paper="lingon" seed="71" lift="1.7" style="left:${textX - 2}px">${ROOM}</p-word>
     <div class="lb-fi" style="left:${textX}px">Onko täällä kilttejä lapsia?</div>
   </p-sheet>
-  <p-sheet class="lb-note" paper="spruce" tilt="1.4" seed="2203"><p>Answer six questions on your phone to cut out your elf.</p><p>Pirkko-Liisa and Päivi cut out the same elf. 50 points each.</p></p-sheet>
+  <p-sheet class="lb-note" paper="spruce" tilt="1.4" seed="2203"><p>Answer seven questions on your phone to cut out your elf.</p><p>Pirkko-Liisa and Päivi cut out the same elf.</p></p-sheet>
   <p-sheet class="lb-slip" tilt="-1.8" seed="610"><p-stamp tilt="1.4" seed="90">HASH COLLISION</p-stamp></p-sheet>
   <p-chain class="lb-chain" players="${list.map((p) => p.pid).join(' ')}" seed="0" tilt="0.15" style="left:${chainX}px;top:${(few ? 700 : 688) + down}px;width:${chainW}px"></p-chain>
   <div class="lb-rows" style="top:${(few ? 888 : 846) + down}px">${rows.map((r, ri) => `<p-cord loose seed="${6500 + ri * 19}" style="top:${ri * pitch}px">${r.join('')}</p-cord>`).join('')}</div>

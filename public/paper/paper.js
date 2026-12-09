@@ -494,122 +494,11 @@ function sheetShape(w, h, R, o = {}) {
     : [[0, R.sym(j) + j], [w - R.range(0, 2 * j), 0], [w, h - R.range(0, 2 * j)], [R.range(0, 2 * j), h]];
   return { polys: [snip(pts, R, { bite: o.bite || 150, wob: o.wob ?? Math.min(0.9, j), jit: c ? Math.min(0.9, j) : j })] };
 }
-// An elf's hat, cut and set down by hand. Tall with a bent tip, or short with a bobble.
-// Its origin is the middle of its lower edge. Returns the layers of one piece.
-function hatLayers(o) {
-  const R = RNG(o.seed || 740), k = o.k || 1, bobble = !!o.bobble;
-  let pts, bw, hg, tip;
-  if (bobble) {
-    bw = R.range(21, 23.5); hg = R.range(30, 35); const lean = R.sym(4);
-    pts = [[-bw, 4], [-bw * 0.3, 6.5], [bw * 0.4, 6], [bw, 3], [bw * 0.8 + lean * 0.3, -hg * 0.5], [bw * 0.42 + lean * 0.7, -hg * 0.86], [lean + 3, -hg], [lean - 4, -hg * 0.98], [-bw * 0.5 + lean * 0.7, -hg * 0.82], [-bw * 0.84 + lean * 0.3, -hg * 0.46]];
-    tip = [lean, -hg];
-  } else {
-    bw = R.range(19.5, 23); hg = R.range(46, 58); const lean = R.sym(8), bend = (R() < 0.5 ? -1 : 1) * R.range(5, 11);
-    pts = [[-bw, 4], [-bw * 0.3, 6.5], [bw * 0.4, 6], [bw, 3], [bw * 0.6 + lean * 0.3, -hg * 0.42], [lean + bend * 0.7, -hg * 0.84], [lean + bend * 1.7, -hg], [lean - bend * 0.15, -hg * 0.8], [-bw * 0.52 + lean * 0.3, -hg * 0.4]];
-    tip = [lean + bend * 1.5, -hg];
-  }
-  const cone = snip(pts.map((p) => [p[0] * k, p[1] * k]), R, { bite: 60 * k, wob: 0.8 * k, jit: (bobble ? 1.1 : 1.3) * k });
-  bw *= k; hg *= k; tip = [tip[0] * k, tip[1] * k];
-  const stripeRot = R.sym(4), edge = o.edge;
-  const ox = o.x || 0, oy = o.y || 0, X0 = -bw - 20, XW = 2 * bw + 40;
-  const stripes = o.striped ? (g) => {
-    g.save(); g.translate(ox, oy); g.rotate(stripeRot * DEG);
-    const wide = o.wideStripes ? 1.25 : 1;
-    for (const t of (bobble ? [0.36, 0.74] : [0.25, 0.53])) {
-      const yy = -hg * t, th = hg * (bobble ? 0.18 : 0.14) * wide;
-      const snow = sheet('snow');
-      if (snow) { g.save(); g.scale(1 / env.scale, 1 / env.scale); g.fillStyle = snow; g.fillRect(X0 * env.scale, (yy - th / 2) * env.scale, XW * env.scale, th * env.scale); g.restore(); }
-      else { g.fillStyle = FLAT.snow; g.fillRect(X0, yy - th / 2, XW, th); }
-      g.fillStyle = rgba('--shade-rgb', 0.28); g.fillRect(X0, yy + th / 2 - 0.4, XW, Math.max(1, 1.3 * k));
-      g.fillStyle = rgba('--light-rgb', 0.35); g.fillRect(X0, yy - th / 2 - 0.5, XW, Math.max(0.8, 1 * k));
-    }
-    g.restore();
-  } : null;
-  const seed = o.seed || 740;
-  const layers = [{ polys: [cone], paper: o.colour, lift: o.lift ?? 1.8, ao: o.ao ?? 0.1, aoBlur: o.aoBlur ?? 4, seed: seed + 1, wave: 0.07, inside: stripes, edge }];
-  if (o.brim) {
-    const w2 = bw + 1.5 * k;
-    const brim = snip([[-w2, -3 * k], [w2, -4 * k], [w2 + 1.5 * k, 6.5 * k], [-w2 - 1 * k, 7.5 * k]], R, { bite: 30 * k, wob: 0.6 * k, jit: 0.8 * k });
-    layers.push({ polys: place([brim], 0, 0, R.sym(3)), paper: 'snow', lift: 1.1, ao: 0.08, aoBlur: 3, seed: seed + 2, wave: 0.03, edge });
-  }
-  if (bobble) {
-    const ball = snip(circlePts(0, 0, 7.2 * k, 11), R, { bite: 100, wob: 0, jit: 0.7 * k });
-    layers.push({ polys: place([ball], tip[0], tip[1] - 3 * k, R.sym(20)), paper: 'snow', lift: 1.2, ao: 0.08, aoBlur: 3, seed: seed + 3, wave: 0.03, edge });
-  }
-  if (ox || oy) for (const l of layers) l.polys = place(l.polys, ox, oy);
-  return { layers, bw, hg, tip: [tip[0] + ox, tip[1] + oy] };
-}
-
-/* ---------- the paper elf ---------- */
-// One doll in its cell of a folded chain, 108 wide and 152 tall before scaling.
-// f is the cut the six lobby answers decide, or null for the plain, nameless doll.
+/* ---------- the paper tonttu ----------
+   One doll is CW wide and DOLL_H tall before scaling, in its cell of a folded chain.
+   The tonttu itself, its hat and the chain it is cut in are in doll.js, which adds
+   Paper.hatLayers and Paper.chainLayers. */
 const CW = 108, DOLL_H = 152;
-function dollCell(g, cx, flip, v, f) {
-  g.save(); g.translate(cx, 0); if (flip) g.scale(-1, 1);
-  const hw = CW / 2 + 0.8, lg = v.leg, n = v.hx * 0.6;
-  g.beginPath(); g.ellipse(1.5 + v.hx, 19 + v.hy, 16.5 * v.hs, 18.5 * v.hs, 0.08 + v.ht, 0, Math.PI * 2); g.fill();
-  let P;
-  if (!f || !f.trousers) {
-    const hem = 33 * v.hem;
-    P = [[-6 + n, 33], [7 + n, 33], [8, 40], [16, 42 + v.sh], [hw, 52], [hw, 65], [19, 58 + v.sh], [hem, 106 + v.hemY], [20 + lg, 107], [21 + lg, 137], [29 + lg + v.boot, 139], [30 + lg + v.boot, 150], [5 + lg, 150], [6 + lg * 0.5, 109],
-      [-5 - lg * 0.5, 109], [-4 - lg, 150 - v.foot], [-27 - lg, 150 - v.foot], [-26 - lg, 141], [-19 - lg, 138], [-18 - lg, 107], [-hem, 106 - v.hemY], [-17, 58 - v.sh], [-hw, 64], [-hw, 51], [-15, 42 - v.sh], [-7 + n, 40]];
-  } else {
-    P = [[-6 + n, 33], [7 + n, 33], [8, 40], [16, 42 + v.sh], [hw, 52], [hw, 65], [19, 58 + v.sh], [20, 90], [26, 95 + v.hemY], [25 + lg, 137], [33 + lg + v.boot, 139], [34 + lg + v.boot, 150], [8 + lg, 150], [4, 114],
-      [-3, 114], [-7 - lg, 150 - v.foot], [-32 - lg, 150 - v.foot], [-31 - lg, 141], [-24 - lg, 138], [-25, 95 - v.hemY], [-19, 90], [-17, 58 - v.sh], [-hw, 64], [-hw, 51], [-15, 42 - v.sh], [-7 + n, 40]];
-  }
-  g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill();
-  if (f) {   // the holes the scissors leave: a heart or a star, a belt or two buttons
-    g.globalCompositeOperation = 'destination-out';
-    g.beginPath();
-    if (f.star) { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4.4 : 10.5; g[i ? 'lineTo' : 'moveTo'](0.5 + Math.cos(a) * r, 66 + Math.sin(a) * r); } g.closePath(); }
-    else { g.moveTo(0.5, 76); g.lineTo(-9.5, 65.5); g.lineTo(-9, 59.5); g.lineTo(-4.8, 57.3); g.lineTo(0.5, 61); g.lineTo(5.8, 57.3); g.lineTo(10, 59.5); g.lineTo(10.5, 65.5); g.closePath(); }
-    g.fill();
-    g.beginPath();
-    if (f.buttons) { g.arc(0.5, 85, 3.3, 0, 7); g.moveTo(4, 95.5); g.arc(0.5, 95.5, 3.3, 0, 7); }
-    else { const bw = f.trousers ? 14 : 20; g.rect(-bw + 0.5, 86, bw * 2, 4.4); }
-    g.fill();
-    g.globalCompositeOperation = 'source-over';
-  }
-  g.restore();
-}
-const dollVary = (R) => ({ hx: R.sym(2.2), hy: R.sym(1.6), hs: R.range(0.95, 1.06), ht: R.sym(0.25), sh: R.sym(1.3), hem: R.range(0.93, 1.07), hemY: R.sym(1.6), leg: R.sym(1.6), boot: R.sym(2.2), foot: R.range(0, 2) });
-// A chain of dolls cut from one folded strip, as the layers of one piece, with where each head and foot is.
-function chainLayers(o) {
-  const n = o.n, k = o.k || 1, seed = o.seed || 511, R = RNG(seed);
-  const vary = []; for (let i = 0; i < n; i++) vary.push(dollVary(R));
-  const feats = o.feats || [];
-  const odd = (i) => (i + (o.first || 0)) % 2 === 1;   // o.first: 1 if the first doll is one that faces the other way
-  let polys = trace((g) => { g.scale(k, k); for (let i = 0; i < n; i++) dollCell(g, CW / 2 + i * CW, odd(i), vary[i], feats[i] || null); }, CW * n * k, DOLL_H * k, { scale: o.traceScale || (k < 0.7 ? 4 : 2), eps: o.eps ?? (k < 0.7 ? 0.5 : 1.1) });
-  const jj = Math.min(0.5, 0.5 * k);
-  polys = polys.map((p) => p.map((q) => [q[0] + R.sym(jj), q[1] + R.sym(jj)]));
-  const cw = CW * k, edge = Math.min(env.edge, Math.max(0.3, k) * env.edge);
-  const at = (i, ux, uy) => [(CW / 2 + i * CW + (odd(i) ? -ux : ux)) * k, uy * k];
-  const layers = [{
-    polys, paper: o.paper || 'birch', lift: 2.2 * Math.max(0.5, k), ao: 0.12, seed: seed + 1, grainRot: 90, wave: 0, edge,
-    inside: (g) => {
-      for (let i = 0; i < n; i++) {   // each panel leans the other way, so the candle lights one and not the next
-        const x0 = i * cw, up = !odd(i);
-        const gr = g.createLinearGradient(x0, 0, x0 + cw, 0);
-        if (up) { gr.addColorStop(0, rgba('--shade-rgb', 0.08)); gr.addColorStop(0.5, rgba('--light-rgb', 0.05)); gr.addColorStop(1, rgba('--light-rgb', 0.2)); }
-        else { gr.addColorStop(0, rgba('--shade-rgb', 0.04)); gr.addColorStop(0.6, rgba('--shade-rgb', 0.13)); gr.addColorStop(1, rgba('--shade-rgb', 0.22)); }
-        g.fillStyle = gr; g.fillRect(x0, -5 * k, cw, 165 * k);
-      }
-      for (let i = 1; i < n; i++) {   // the creases
-        const x0 = i * cw, mountain = odd(i);
-        g.fillStyle = mountain ? rgba('--light-rgb', 0.7) : rgba('--shade-rgb', 0.4); g.fillRect(x0 - 0.6 * k, 40 * k, 1.2 * k, 40 * k);
-      }
-    },
-  }];
-  // what goes on top of an elf: braids of straw, or a beard of white paper
-  feats.forEach((f, i) => {
-    if (!f) return;
-    const Rh = RNG(seed + 5200 + i * 11), v = vary[i], flip = odd(i) ? -1 : 1, [ox, oy] = at(i, 0, 0);
-    const put = (pts, paper, lift) => layers.push({ polys: [snip(pts.map((p) => [ox + p[0] * flip * k, oy + p[1] * k]), Rh, { bite: 26 * k, wob: 0.5 * k, jit: 0.6 * k })], paper, lift, ao: 0.08, aoBlur: 3, seed: seed + 5200 + i * 11 + pts.length, wave: 0.04, edge: Math.min(env.edge, k * env.edge) });
-    if (f.beard) put([[-13 + v.hx, 24], [-6 + v.hx, 29], [1.5 + v.hx, 30.5], [9 + v.hx, 29], [16 + v.hx, 24], [13.5 + v.hx, 37], [9 + v.hx, 41], [7 + v.hx, 46.5], [3 + v.hx, 48], [1.2 + v.hx, 54.5], [-1.5 + v.hx, 48], [-5.5 + v.hx, 47], [-7 + v.hx, 41.5], [-11.5 + v.hx, 38]], 'snow', 1.3);
-    else for (const sd of [-1, 1]) put([[sd * 14 + 1.5 + v.hx, 20], [sd * 20 + 1.5, 26], [sd * 16 + 1.5, 32], [sd * 22 + 1.5, 38], [sd * 17 + 1.5, 44], [sd * 23 + 1.5, 50], [sd * 19.5 + 1.5, 57], [sd * 25 + 1.5, 62], [sd * 15 + 1.5, 62], [sd * 17.5 + 1.5, 55], [sd * 12.5 + 1.5, 49], [sd * 16.5 + 1.5, 43], [sd * 11.5 + 1.5, 37], [sd * 15.5 + 1.5, 31], [sd * 10.5 + 1.5, 26]], 'straw', 1.2);
-  });
-  return { layers, cw, vary, head: (i) => at(i, 1.5 + vary[i].hx, 11), feet: (i) => at(i, 0, 152), raised: (i) => !odd(i) };
-}
 
 /* ---------- a rubber stamp: thin in places, heavy in others ---------- */
 // Printed into the paper, so it has no shadow. It fills the box w by h that CSS gave the
@@ -671,24 +560,22 @@ function hatFor(n, set = hatSet) {
 const seatOf = (colour) => sixteen().indexOf(String(colour).toLowerCase());
 
 /* ---------- the players a piece can name with player="..." ----------
-   A player here is { pid, name, letters, seat, hat: { colour, striped, bobble, brim },
-   cut: { trousers, star, buttons, beard } }. setPlayers takes the game's own
-   players too: { pid, name, color, letters }. The seat, and with it the hat,
-   comes from seat, or from color, or from the place in the list. bits, six
-   digits, cuts the doll: trousers, star, buttons, beard, bobble hat, snow brim.
-   A player with no bits has joined but not answered: the elf stays plain (cut is null). */
+   A player here is { pid, name, letters, seat, hat: { colour }, answers }. setPlayers takes the
+   game's own players too: { pid, name, color, letters }. The seat, and with it the hat colour,
+   comes from seat, or from color, or from the place in the list. answers are what the player
+   said in the lobby: seven answers, each 0, 1, 2 or null, or a code such as "0211021" (doll.js
+   reads them). A player who has not answered yet has a plain tonttu. The old six digits, bits,
+   still work: doll.js turns them into answers. */
 const players = new Map();
 let playerList = [];
 function asPlayer(p, n) {
-  const bits = typeof p.bits === 'string' ? [...p.bits].map(Number) : (p.bits || []);
-  const on = (i) => bits[i] === 1;
   const found = p.seat ?? (p.color ? seatOf(p.color) : -1), seat = found >= 0 ? found : n;
   const name = String(p.name ?? '');
   return {
     ...p, pid: String(p.pid ?? p.id ?? n), name, seat,
     letters: p.letters || name.slice(0, 1).toUpperCase(),
-    hat: { ...hatFor(seat), bobble: on(4), brim: on(5), ...(p.hat || {}) },
-    cut: p.cut !== undefined ? p.cut : bits.length ? { trousers: on(0), star: on(1), buttons: on(2), beard: on(3) } : null,
+    hat: { ...hatFor(seat), ...(p.hat || {}) },
+    answers: p.answers ?? p.code ?? null,
   };
 }
 function setPlayers(list) {
@@ -705,7 +592,7 @@ return {
   tiles, loadTiles, prepare, sheetMegapixels, tableImage, setGrain, get grain() { return grainLevel; },
   polyPath, bbox, place, snip, circlePts, rdpClosed, trace, outline, textWidth, get tracedGlyphs() { return tracedGlyphs; },
   env, setup, lightVec, lightIn, surface, shadowOf, paintPiece, wire, twine, knot, straw, himmeliUnit,
-  tagShape, sheetShape, hatLayers, chainLayers, stampCanvas, qrRows, qrCanvas, CW, DOLL_H,
+  tagShape, sheetShape, sheet, stampCanvas, qrRows, qrCanvas, CW, DOLL_H,
   HAT_SETS, hatColours, hatFor, seatOf, setHats, get hats() { return hatSet; }, players, setPlayers,
 };
 })();
