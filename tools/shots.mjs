@@ -829,7 +829,7 @@ async function playGame(o, players) {
     let moved = Date.now(); let lastTvH = null; let lastPhoneH = null;
     while (true) {
       await sleep(80);
-      if (Date.now() > deadline) { failure = `the game did not return to the lobby in ${Math.round(minutes)} minutes (it stopped in ${roundNow})`; break; }
+      if (Date.now() > deadline) { failure = `the game did not return to the lobby in ${Math.round(minutes)} minute${Math.round(minutes) === 1 ? '' : 's'} (it stopped in ${roundNow})`; break; }
       const s = await tv.ev('__shots.tv()');
       if (s.phase === 'play') wasPlay = true;
       if (wasPlay && s.phase === 'lobby') {
@@ -844,7 +844,7 @@ async function playGame(o, players) {
       const name = s.phase === 'final' ? 'final' : s.phase === 'lobby' ? 'lobby' : s.board ? 'scores' : s.round ? (idOf.get(s.round) || s.round) : 'debrief';
       if (name !== roundNow) { roundNow = name; log(name); }
       if (s.h !== lastTvH || hand.seen !== lastPhoneH) { lastTvH = s.h; lastPhoneH = hand.seen; moved = Date.now(); }
-      if (Date.now() - moved > 150e3) { failure = `nothing changed on the TV or the phone for 150 seconds (in ${roundNow})`; break; }
+      if (Date.now() - moved > 150e3) { failure = `the game did not return to the lobby: nothing changed on the TV or the phone for 150 seconds (in ${roundNow})`; break; }
       // The final board stays until Back to lobby: let the winners and the awards come up, then go back.
       if (s.phase === 'final') {
         if (!finalAt) finalAt = Date.now();
@@ -894,6 +894,7 @@ async function playGame(o, players) {
   run.seconds = secs();
   run.fit = { findings: fitN, places: summary.length, pictures: entries.filter((e) => findingsOf(e).length).length };
   run.ok = !run.errors.length && run.returned && !(o.strict && (run.warnings.length || fitN));
+  run.why = whyNot(run, o, fitN);
   run.summary = [`${tvN} TV scenes`, `${phoneN} phone screens at ${home.name} and ${away.name}`, `${run.sheets.length} contact sheets`,
     `fit-check: ${fitN} findings in ${summary.length} places`, `console: ${run.errors.length} errors, ${run.warnings.length} warnings${run.known.length ? ` (${run.known.length} known let through)` : ''}`,
     run.returned ? 'back in the lobby' : 'NOT back in the lobby', `${Math.round(run.seconds)} s`];
@@ -907,8 +908,18 @@ async function playGame(o, players) {
     for (const [why, n] of byLine) log(`let through ${n} times: ${why}`);
   }
   if (summary.length) console.log(run.fitText.split('\n').slice(0, 14).map((l) => `${tag}      | ${l}`).join('\n') + (summary.length > 12 ? `\n${tag}      | … all of it is in ${path.join(out, 'fit.txt')}` : ''));
-  log(`${run.ok ? 'PASS' : 'FAIL'}  ${path.join(out, 'index.html')}`);
+  log(`${run.ok ? 'PASS' : 'FAIL'}  ${path.join(out, 'index.html')}${run.why}`);
   return run.ok ? 0 : 1;
+}
+
+// Why a run failed, in a few words, for the last line it prints.
+function whyNot(run, o, fitN) {
+  const why = [];
+  const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  if (run.errors.length) why.push(many(run.errors.length, 'error'));
+  if (o.strict && run.warnings.length) why.push(`${many(run.warnings.length, 'warning')}, which --strict counts`);
+  if (o.strict && fitN) why.push(`${many(fitN, 'fit-check finding')}, which --strict counts`);
+  return why.length ? `  (${why.join('; ')})` : '';
 }
 
 // The rounds of the default pack, asked of the game itself.
@@ -993,6 +1004,7 @@ async function shootPage(o, file = o.page, expect = null) {
   const fitN = Object.values(results).reduce((a, fit) => a + (fit ? fit.findings.length : 0), 0);
   run.seconds = Math.round((Date.now() - t0) / 100) / 10;
   run.ok = !run.errors.length && !(o.strict && (run.warnings.length || fitN));
+  run.why = whyNot(run, o, fitN);
   run.summary = [`${entries.length} pictures at 1920x1080, 360x640 and 390x844`, `fit-check: ${fitN} findings`, `console: ${run.errors.length} errors, ${run.warnings.length} warnings`, `${Math.round(run.seconds)} s`];
   fs.writeFileSync(path.join(out, 'fit.txt'), `${run.fitText}\n`);
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ ...run, fitText: undefined, fit: results, shots: entries }, null, 1));
@@ -1000,7 +1012,7 @@ async function shootPage(o, file = o.page, expect = null) {
   if (!expect) {
     console.log(`${tag} ${run.summary.join(', ')}`);
     if (fitN) console.log(run.fitText.split('\n').slice(0, 30).map((l) => `${tag}      | ${l}`).join('\n'));
-    console.log(`${tag} ${run.ok ? 'PASS' : 'FAIL'}  ${path.join(out, 'index.html')}`);
+    console.log(`${tag} ${run.ok ? 'PASS' : 'FAIL'}  ${path.join(out, 'index.html')}${run.why}`);
   }
   return { code: run.ok ? 0 : 1, results, run };
 }
