@@ -429,9 +429,11 @@
     // ---------- Rules ----------
     api.show(rtRules());
     api.sound('slideLong');
-    // While the card is up, the shapes of the roofs to come are traced, so no roof waits for them.
-    setTimeout(() => RtShapes.warm([['sleigh', geo().sw], ['deer', 136], ['box', 72], ['box-b', 60], ['chute', 120],
-      ...['calendar', 'tally', 'ruler', 'deer', 'weight', 'thermometer'].map((n) => [n, symbolSize(n)])]), 900);
+    // While the card is up and still, the shapes of the roofs to come are traced, one a step,
+    // so no roof waits for them and no move of the card does either.
+    const warm = [['sleigh', geo().sw], ['deer', 136], ['box', 72], ['box-b', 60], ['chute', 120], ['chute', 54],
+      ...['calendar', 'tally', 'ruler', 'deer', 'weight', 'thermometer'].map((n) => [n, symbolSize(n)])];
+    warm.forEach((one, i) => later(2400 + i * 150, () => RtShapes.warm([one])));
     await api.sleep(12000);
 
     // A new pair for each roof: easy ones first, harder ones as the pile grows.
