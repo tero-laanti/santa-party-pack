@@ -216,7 +216,8 @@ const MergeCut = (() => {
   return { LIB, get, layers, look, FORMS };
 })();
 
-if (typeof VIEWS !== 'undefined' && typeof paperScreen === 'function') {
+// The TV has VIEWS too, and never shows this one.
+if (typeof VIEWS !== 'undefined') {
   VIEWS.grab = (view) => {
     const id = view.id;
     const items = Array.isArray(view.items) ? view.items : [];

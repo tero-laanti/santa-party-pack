@@ -6,9 +6,9 @@
    so a rule that changes a part names an mg- class, which wins over its element rule. */
 
 :root {
-  --mg-present: 200px;     /* the widest a present's slot gets: fewer presents are no bigger */
+  --mg-present: 230px;     /* the widest a present's slot gets: fewer presents are no bigger */
   --mg-gap: 34px;          /* the least room between two slots */
-  --mg-floor: 680px;       /* the presents stand on this line, their price tags under it */
+  --mg-floor: 690px;       /* the presents stand on this line, their price tags under it */
   --mg-sink: 0.62;         /* the lowest token of a pile lies this much of a token over its present's top */
   --mg-price: 40px;        /* the words on a price tag */
   --mg-price-pad: 58px;    /* a price tag beyond its words: the hole end and the other end */
@@ -68,6 +68,7 @@ mg-cut { display: block; position: relative; z-index: 0; box-sizing: border-box;
 /* What just happened, painted under the presents. */
 .mg-line { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); font-size: var(--tv-note); line-height: 1.15; text-align: center; }
 .mg-lt { display: block; text-wrap: balance; }
+.mg-nb { white-space: nowrap; }
 /* who has grabbed, where the frame's foot says who is in: its words and its row of tokens */
 .mg-count { position: absolute; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
 .mg-who { position: absolute; left: 0; right: 0; justify-content: center; gap: var(--f-gap, 46px); }
@@ -84,9 +85,9 @@ mg-cut { display: block; position: relative; z-index: 0; box-sizing: border-box;
 .mg-more { font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
 
 /* ---------- TV: the end ---------- */
-.mg-end-body { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 190px; bottom: var(--tv-edge-y); display: flex; flex-direction: column; align-items: flex-start; gap: 44px; }
-.mg-best { margin-left: 50px; gap: 26px; }
-.mg-total { margin-left: 8px; font-size: var(--tv-question); line-height: 1.15; }
+.mg-end-body { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 170px; bottom: var(--tv-edge-y); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; padding-bottom: 30px; }
+.mg-best { margin-right: 120px; gap: 26px; }   /* the stickers lie beside the tags: the two stand in the middle together */
+.mg-total { font-size: var(--tv-question); line-height: 1.15; }
 .mg-endnote { padding: 18px 40px 20px; font-size: var(--tv-note); line-height: 1.2; }
 
 /* too few to play */

@@ -119,6 +119,8 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
   const footH = () => { const f = document.getElementById('foot'); return (f && f.offsetHeight) || 194; };
   // A present's cut is as wide as this, for a slot of width P: the tall one is narrower.
   const CUT_W = { cube: 0.92, tall: 0.74, flat: 1, mystery: 0.92, sack: 0.9, krampus: 0.92 };
+  // Words for the table, escaped, and a name with a hyphen in it never broken at the hyphen.
+  const nb = (text) => Parts.esc(text).replace(/\S*-\S*/g, (w) => `<span class="mg-nb">${w}</span>`);
   const label = (it) => (it.k === 'gift' ? fmt(it.v) : it.k === 'mystery' ? '? box' : it.k === 'sack' ? 'Quorum' : 'Krampus');
 
   // The row of presents: as big as the room allows, up to --mg-present, each slot as wide
@@ -209,7 +211,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
     return `<div class="p-scene mg mg-ask" style="--candle-x:50%;--candle-y:46%">
       <p-word class="p-title" seed="41">Merry Merge Conflict</p-word>
       ${Kit.corner(GRABS, s.g, s.plan.final ? 'Final grab' : `Grab ${s.g} of ${GRABS}`)}
-      <div class="mg-body"><p-sheet class="mg-strip" torn tilt="-0.3" seed="${520 + s.g}"><span class="mg-st">${esc(s.news)}</span><span class="mg-stamps"><p-stamp class="mg-conflict" tilt="-5" seed="88" style="opacity:0.001">MERGE CONFLICT</p-stamp><p-stamp class="mg-push" tilt="-4" seed="89" style="opacity:0.001">FORCE PUSH</p-stamp></span></p-sheet></div>
+      <div class="mg-body"><p-sheet class="mg-strip" torn tilt="-0.3" seed="${520 + s.g}"><span class="mg-st">${nb(s.news)}</span><span class="mg-stamps"><p-stamp class="mg-conflict" tilt="-5" seed="88" style="opacity:0.001">MERGE CONFLICT</p-stamp><p-stamp class="mg-push" tilt="-4" seed="89" style="opacity:0.001">FORCE PUSH</p-stamp></span></p-sheet></div>
       ${slots}
       <div class="mg-line p-paint" style="top:${px(floor + tok('--mg-line-gap', 88))}"><span class="mg-lt"></span></div>
       <div class="mg-count p-paint" style="top:${px(footTop - 8)};right:${px(tok('--tv-edge-x', 64) + secs + 44)}">Grabbing opens in a moment.</div>
@@ -420,9 +422,10 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
     const line = root && root.isConnected && root.querySelector('.mg-line');
     if (!line) return;
     const words = line.firstElementChild;
-    if (words.textContent === text) return;
+    if (words.dataset.said === text) return;
+    words.dataset.said = text;
     line.style.fontSize = '';
-    words.textContent = text;
+    words.innerHTML = nb(text);
     Kit.fitStrip(line, words, { lines: 2, least: tok('--mg-line-least', 38), leading: 1.15 });
   }
 
