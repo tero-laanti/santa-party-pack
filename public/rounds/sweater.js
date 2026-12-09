@@ -35,10 +35,11 @@ const swReady = typeof PaperDraw !== 'undefined' ? Promise.resolve(true) : new P
 
 // The drawings of the round on the table, by the number a sweater's data-i names.
 const SW_DRAWINGS = [];
-// <sw-sweater data-i seed once> One of this round's sweaters, cut whole by PaperDraw. Its
-// width comes from CSS and its height follows. With no data-i it is a blank cut from birch,
-// for a sweater that is still a secret. once: it is the only one of its size, so the cut is
-// not kept for another.
+// <sw-sweater data-i seed pegs once> One of this round's sweaters, cut whole by PaperDraw.
+// Its width comes from CSS and its height follows. With no data-i it is a blank cut from
+// birch, for a sweater that is still a secret: the blanks come in three cuts, so a line of
+// them costs three cuts and copies. pegs: it hangs on a washing line by two straw pegs, cut
+// with it. once: it is the only one of its size, so the cut is not kept for another.
 if (typeof Parts !== 'undefined' && !customElements.get('sw-sweater')) {
   customElements.define('sw-sweater', class extends Parts.Piece {
     build() { this.tiltFrom(1.2); }
@@ -46,7 +47,7 @@ if (typeof Parts !== 'undefined' && !customElements.get('sw-sweater')) {
       if (typeof PaperDraw === 'undefined') return;
       const i = this.getAttribute('data-i');
       const drawing = i === null ? null : SW_DRAWINGS[Number(i)] || null;
-      this.put(PaperDraw.piece(drawing, this._w, { seed: this._seed, once: this.hasAttribute('once') }));
+      this.put(PaperDraw.piece(drawing, this._w, { seed: drawing ? this._seed : 7100 + (this._seed % 3), pegs: this.hasAttribute('pegs'), once: this.hasAttribute('once') }));
     }
   });
 }
@@ -120,19 +121,35 @@ function swCount(onCount) {
   look();
   return () => mo.disconnect();
 }
-// Brings the pieces of root's slots in, one slot for each answer in, once the scene has
-// arrived: a sweater and its pegs, or a slip. Returns what stops it.
-function swAsAnswered(root, pieces) {
+// The piece a slot of the washing line gets for an answer: what is 'sweater' (a blank one,
+// with its pegs) or 'slip'. They are cut while the room answers, one a frame (swAhead), out
+// of sight. swPut puts it in its slot if it is not there yet, and says whether it just did.
+const swPiece = (slot, what) => slot.querySelector(what === 'slip' ? '.sw-slip' : 'sw-sweater');
+function swPut(slot, what) {
+  if (!slot || swPiece(slot, what)) return false;
+  const seed = 7100 + Number(slot.dataset.s || 0) * 7;
+  slot.insertAdjacentHTML('beforeend', what === 'slip'
+    ? `<p-sheet class="sw-slip" paper="straw" cut="3" seed="${seed + 43}" tilt="${seed % 2 ? 7 : -6}" style="opacity:0.001"></p-sheet>`
+    : swHung({ seed, hidden: true }));
+  swSize(slot, Number(slot.dataset.w));
+  return true;
+}
+// While the room answers: each slot's piece is cut ahead (on ahead, the scene's swAhead),
+// and one comes in for each answer in, once the scene has arrived. Returns what stops it.
+function swAsAnswered(root, what, ahead) {
   if (!root) return () => {};
   let stop = () => {};
   let over = false;
   const slots = [...root.querySelectorAll('.sw-slot')];
+  for (const slot of slots) ahead.add(() => swPut(slot, what));
   Promise.resolve(root.arrived).then((r) => {
     if (!r || over) return;
     stop = swCount((from, to) => {
       for (let k = from; k < Math.min(to, slots.length); k++) {
+        const slot = slots[k];
         const lead = (k - from) * 3;
-        pieces(slots[k]).forEach((p, j) => Kit.bring(p, lead + (j ? 3 + j : 0), j ? 'stick' : 'drop'));
+        const go = () => { const p = swPiece(slot, what); if (p && slot.isConnected) Kit.bring(p, lead, what === 'slip' ? 'stick' : 'drop'); };
+        if (swPut(slot, what)) Parts.painted().then(go); else go();
       }
     });
   });
@@ -148,27 +165,19 @@ function swCorner(root, done, line) {
 
 // ---------- The washing line ----------
 // A sweater on the line hangs in a stop 8 px high, which the twine runs through: hung by
-// its shoulders, with a straw peg on each. swSize gives it its size. o: { i: its drawing
-// (none for a blank), seed, hidden, once, slip: a slip to pin on it later }.
+// its shoulders, with a straw peg on each (cut with the sweater). swSize gives it its size.
+// o: { i: its drawing (none for a blank), seed, hidden, once }.
 function swHung(o) {
-  const hide = o.hidden ? ' style="opacity:0.001"' : '';
-  return `<sw-sweater${o.i === undefined ? '' : ` data-i="${o.i}"`} seed="${o.seed}"${o.once ? ' once' : ''}${hide}></sw-sweater>`
-    + `<p-sheet class="sw-peg" paper="straw" cut="1" seed="${o.seed + 41}" tilt="-4"${hide}></p-sheet>`
-    + `<p-sheet class="sw-peg" paper="straw" cut="1" seed="${o.seed + 42}" tilt="5"${hide}></p-sheet>`
-    + (o.slip ? `<p-sheet class="sw-slip" paper="straw" cut="3" seed="${o.seed + 43}" tilt="${o.seed % 2 ? 7 : -6}" style="opacity:0.001"></p-sheet>` : '');
+  return `<sw-sweater${o.i === undefined ? '' : ` data-i="${o.i}"`} seed="${o.seed}" pegs${o.once ? ' once' : ''}${o.hidden ? ' style="opacity:0.001"' : ''}></sw-sweater>`;
 }
 // The sizes and places inside a stop W px wide. Returns the sweater's height.
 function swSize(stop, W) {
   const H = swHigh(W);
   const top = Math.round(4 - H * 0.045);   // the shoulders are on the twine
   stop.style.width = `${W}px`;
+  stop.dataset.w = String(W);
   const sweater = stop.querySelector('sw-sweater');
   if (sweater) { sweater.style.width = `${W}px`; sweater.style.top = `${top}px`; }
-  const pw = Math.max(9, Math.round(W * 0.045));
-  const ph = Math.round(pw * 2.8);
-  stop.querySelectorAll('.sw-peg').forEach((peg, k) => {
-    Object.assign(peg.style, { width: `${pw}px`, height: `${ph}px`, left: `${Math.round(W * (k ? 0.71 : 0.29) - pw / 2)}px`, top: `${Math.round(4 - ph * 0.45)}px` });
-  });
   const slip = stop.querySelector('.sw-slip');
   if (slip) Object.assign(slip.style, { width: `${Math.round(W * 0.3)}px`, height: `${Math.round(W * 0.13)}px`, left: `${Math.round(W * 0.6)}px`, top: `${Math.round(top + H * 0.6)}px` });
   return H;
@@ -177,13 +186,14 @@ function swSize(stop, W) {
 // so each line has a small stop at each end, and the twine runs on past both end sweaters.
 const SW_END = 16;
 const swEnd = '<div class="p-stop sw-end"></div>';
-// n sweaters on one line, or on two from six on: the markup, which swLay sizes.
+// n slots on one line, or on two from six on: the markup, which swLay sizes. o.hung: a blank
+// sweater hangs in each from the start; without it the slots are empty, for swPut.
 function swLinesHtml(n, o = {}) {
   const lines = n <= 5 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
   let k = 0;
   return lines.map((count, l) => `<p-cord class="sw-line" seed="${7400 + l}">${swEnd}${Array.from({ length: count }, () => {
     const s = k++;
-    return `<div class="p-stop sw-slot">${swHung({ seed: 7100 + s * 7, hidden: o.hidden, slip: o.slip })}</div>`;
+    return `<div class="p-stop sw-slot" data-s="${s}">${o.hung ? swHung({ seed: 7100 + s * 7 }) : ''}</div>`;
   }).join('')}${swEnd}</p-cord>`).join('');
 }
 // The lines take the room between the words above them and y 830, the top of the foot
@@ -216,7 +226,8 @@ function swLay(root) {
 const swTitle = '<p-word class="p-title" seed="61">Ugly Sweater</p-word>';
 
 // 1. The room knits (the plan's tv-answering, with a washing line in the middle). The
-//    sweaters wait out of sight on the line, and one is pegged up for each drawing in.
+//    blank sweaters are cut out of sight while the room knits, and one is pegged up on the
+//    line for each drawing in.
 function swKnitScene(n) {
   return `<div class="p-scene sw sw-knit" style="--candle-x:24%;--candle-y:40%">
     ${swTitle}
@@ -224,7 +235,7 @@ function swKnitScene(n) {
       <p-sheet class="sw-q" torn tilt="-0.3" seed="7001"><span class="sw-qt">Knit the ugliest Christmas sweater you can.</span><p-stamp tilt="-5" seed="91">DRAFT</p-stamp></p-sheet>
       <div class="sw-say p-paint">Draw on your phone and add stamps. Then someone else writes the slogan.</div>
     </div>
-    ${swLinesHtml(Math.max(1, n), { hidden: true })}
+    ${swLinesHtml(Math.max(1, n))}
   </div>`;
 }
 // Not enough sweaters: the head tonttu's line on a spruce note.
@@ -243,7 +254,7 @@ function swSloganScene(n) {
       <p-sheet class="sw-q" torn tilt="0.3" seed="7003"><span class="sw-qt">Someone knitted this for you. Give it a slogan.</span><p-stamp tilt="-5" seed="92">MARKETING</p-stamp></p-sheet>
       <div class="sw-say p-paint">The sweater is on your phone.</div>
     </div>
-    ${swLinesHtml(n, { slip: true })}
+    ${swLinesHtml(n, { hung: true })}
   </div>`;
 }
 
@@ -376,9 +387,10 @@ function swResultScene(pages, o) {
     ${swResultPage(pages[0], 0, o)}
   </div>`;
 }
-// A slogan on its sheet takes two lines at most: a long one is set smaller, down to 34 px.
+// A slogan that does not fit on one line is set smaller, down to 34 px, so that a result
+// with two lines of slogan and two credits still fits its row.
 function swFitSlogans(root) {
-  for (const sheet of root.querySelectorAll('.sw-slogan')) Kit.fitStrip(sheet, '.sw-st', { lines: 2, least: swTok('--tv-label', 34), leading: 1.15 });
+  for (const sheet of root.querySelectorAll('.sw-slogan')) Kit.fitStrip(sheet, '.sw-st', { lines: 1, least: swTok('--tv-label', 34), leading: 1.15 });
 }
 
 ROUNDS.sweater = {
@@ -401,9 +413,8 @@ ROUNDS.sweater = {
     const crew = api.players();
     const knit = api.show(swKnitScene(crew.length), {
       after: (scene) => { Kit.fitStrip(scene.querySelector('.sw-q'), '.sw-qt'); swLay(scene); },
-      skip: (scene) => [...scene.querySelectorAll('.sw-slot')],
     });
-    const pegging = swAsAnswered(knit, (slot) => [slot.querySelector('sw-sweater'), ...slot.querySelectorAll('.sw-peg')]);
+    const pegging = swAsAnswered(knit, 'sweater', knit && swAhead(knit));
     let drawn;
     try {
       drawn = await api.ask(crew,
@@ -429,16 +440,15 @@ ROUNDS.sweater = {
     //    the sweaters are cut ahead at the sizes the catwalk, the vote and the results hang them.
     const slog = api.show(swSloganScene(n), {
       after: (scene) => { Kit.fitStrip(scene.querySelector('.sw-q'), '.sw-qt'); swLay(scene); },
-      skip: (scene) => [...scene.querySelectorAll('.sw-slip')],
     });
+    const ahead = slog && swAhead(slog);
+    const pinning = swAsAnswered(slog, 'slip', ahead);
     if (slog) {
-      const ahead = swAhead(slog);
       ahead.add(() => PaperDraw.warm());
-      items.slice(0, walk.four ? 4 : 1).forEach((item, i) => ahead.add(() => PaperDraw.prepare(item.drawing, walk.W, { seed: swSeed(i) })));
+      items.slice(0, walk.four ? 4 : 1).forEach((item, i) => ahead.add(() => PaperDraw.prepare(item.drawing, walk.W, { seed: swSeed(i), pegs: true })));
       items.forEach((item, i) => ahead.add(() => PaperDraw.prepare(item.drawing, voteW, { seed: swSeed(i) })));
       items.forEach((item, i) => ahead.add(() => PaperDraw.prepare(item.drawing, resultW, { seed: swSeed(i) })));
     }
-    const pinning = swAsAnswered(slog, (slot) => [slot.querySelector('.sw-slip')]);
     const passed = new Map(items.map((item, i) => [items[(i + 1) % items.length].pid, item]));
     let slogans;
     try {
@@ -463,7 +473,7 @@ ROUNDS.sweater = {
     const lookOf = (i) => root && root.querySelector(`.sw-look[data-n="${i}"]`);
     const cutLook = (i) => {
       if (!walkAhead || i >= n) return;
-      if (!walk.four || i >= 4) walkAhead.add(() => PaperDraw.prepare(items[i].drawing, walk.W, { seed: swSeed(i) }));
+      if (!walk.four || i >= 4) walkAhead.add(() => PaperDraw.prepare(items[i].drawing, walk.W, { seed: swSeed(i), pegs: true }));
       walkAhead.add(() => {
         if (!root.isConnected || lookOf(i)) return;
         root.insertAdjacentHTML('beforeend', swLook(items[i], i, walk, { esc, hidden: true }));

@@ -155,26 +155,37 @@ const PaperDraw = (() => {
       { polys: [collar], paper, tone: shade(0.2), lift: 1.2, ao: 0.08, aoBlur: 3, seed: seed + 2, grainRot: 90, wave: 0.03 },
     ];
   }
+  // The two straw pegs that hold a sweater on a washing line, over its shoulders, where the
+  // twine runs 34 units under the top of its box. Each is a hair turned.
+  function pegs(k, seed) {
+    const R = Paper.RNG(seed + 7);
+    const pw = Math.max(9 / k, 42), ph = pw * 2.8, y = BOX.y + 34;
+    const peg = (x, turn) => Paper.snip(Paper.place([[[-pw / 2, -ph * 0.45], [pw / 2, -ph * 0.45], [pw / 2, ph * 0.55], [-pw / 2, ph * 0.55]]], (x - BOX.x) * k, (y - BOX.y) * k, turn, k)[0], R, { bite: 60, wob: 0.3, jit: 0.25 });
+    return { polys: [peg(BOX.x + 0.29 * BOX.w, -4 + R.sym(1.5)), peg(BOX.x + 0.71 * BOX.w, 5 + R.sym(1.5))], paper: 'straw', lift: 1.8, ao: 0.1, aoBlur: 3, seed: seed + 3, grainRot: 90 };
+  }
   // A sweater cut whole, as the TV hangs it: the drawing on its body and the collar over
-  // it. W is its width in css px; its height is W * BOX.h / BOX.w. A blank one (no drawing)
-  // is cut from birch, for a sweater whose drawing is still a secret. Cut once for each
-  // drawing and width, and copied after that. Returns { face, shadow }, as a piece puts them.
+  // it, and with withPegs the pegs that hold it on a line. W is its width in css px; its
+  // height is W * BOX.h / BOX.w. A blank one (no drawing) is cut from birch, for a sweater
+  // whose drawing is still a secret. Cut once for each drawing, width and seed, and copied
+  // after that. Returns { face, shadow }, as a piece puts them.
   let cut = new WeakMap();
   const blanks = new Map();
-  function render(drawing, W, seed, scale) {
+  function render(drawing, W, seed, scale, withPegs) {
     const k = W / BOX.w;
-    const made = Paper.paintPiece(layers(woolOf(drawing), k, seed, (g) => {
+    const list = layers(woolOf(drawing), k, seed, (g) => {
       if (drawing && drawing.tpl !== 'blank') ops(g, drawing, k, BOX.x, BOX.y, scale);
       ribbing(g, k);
-    }), light(), { scale });
-    return made;
+    });
+    if (withPegs) list.push(pegs(k, seed));
+    return Paper.paintPiece(list, light(), { scale });
   }
-  function stored(drawing, W, seed, scale) {
-    const key = `${Math.round(W)}|${seed}|${scale}`;
+  const keyOf = (W, o) => `${Math.round(W)}|${o.seed || 1}|${o.scale || Paper.env.scale}|${o.pegs ? 'pegs' : ''}`;
+  function stored(drawing, W, o) {
+    const key = keyOf(W, o);
     let byKey = drawing ? cut.get(drawing) : blanks;
     if (!byKey) { byKey = new Map(); cut.set(drawing, byKey); }
     let made = byKey.get(key);
-    if (!made) { made = render(drawing, Math.round(W), seed, scale); byKey.set(key, made); }
+    if (!made) { made = render(drawing, Math.round(W), o.seed || 1, o.scale || Paper.env.scale, !!o.pegs); byKey.set(key, made); }
     return made;
   }
   const copy = (c) => {
@@ -188,18 +199,18 @@ const PaperDraw = (() => {
   // The canvases for a piece to put on: copies, since a piece gives its canvases back when it
   // leaves. o.once: the piece is the only one of this size, so it takes the cut itself and
   // nothing is kept (a sweater alone on the catwalk is big).
+  // o: { seed, scale, pegs, once }.
   function piece(drawing, W, o = {}) {
-    const seed = o.seed || 1, scale = o.scale || Paper.env.scale;
-    const made = stored(drawing, W, seed, scale);
+    const made = stored(drawing, W, o);
     if (o.once) {
       const byKey = drawing ? cut.get(drawing) : blanks;
-      if (byKey) byKey.delete(`${Math.round(W)}|${seed}|${scale}`);
+      if (byKey) byKey.delete(keyOf(W, o));
       return made;
     }
     return { face: copy(made.face), shadow: copy(made.shadow) };
   }
-  // Cuts a sweater ahead of time, so that the piece only copies it.
-  function prepare(drawing, W, o = {}) { stored(drawing, W, o.seed || 1, o.scale || Paper.env.scale); }
+  // Cuts a sweater ahead of time, so that the piece only copies it. o as for piece.
+  function prepare(drawing, W, o = {}) { stored(drawing, W, o); }
   // Traces the stamps' shapes ahead of time: the first stamp of each kind is cut from it.
   function warm(ids) { for (const id of ids || (typeof STAMPS !== 'undefined' ? STAMPS.map((s) => s.id) : [])) refOf(id); }
   // Lets go of every cut that was kept: the round is over, and its pieces have their own.

@@ -32,7 +32,8 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 
 /* ---------- TV: the washing line ---------- */
 /* A line of twine across the scene. Each sweater hangs from it by its shoulders, from a
-   stop 8 px high that the twine runs through, with a straw peg on each shoulder. */
+   stop 8 px high that the twine runs through, with a straw peg on each shoulder (the
+   pegs are cut with the sweater). */
 .sw-line { position: absolute; left: 0; right: 0; justify-content: center; }
 .sw-wline { position: absolute; left: 0; width: 100%; height: 8px; display: block; }
 .sw-stop { position: absolute; top: 0; height: 8px; }
@@ -40,7 +41,6 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .sw-end { flex: none; width: 16px; height: 8px; }
 .sw-at { position: absolute; }
 .sw-slot > sw-sweater, .sw-at > sw-sweater { position: absolute; left: 0; }
-.sw-peg { position: absolute; }
 /* the slip pinned on a sweater whose slogan is in */
 .sw-slip { position: absolute; }
 
