@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone, the Census guess, Paperitonttu sketch</title>
+<style>
+  html, body { margin: 0; background: #0b1020; }
+  #stage { width: 390px; height: 844px; background: #1d2a4d; }
+  canvas, #stage img { display: block; width: 390px; height: 844px; }
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="c" width="1170" height="2532">
+  Henna, 930 points, 10th of 16. Mission.
+  Question 4 of 5, 18 seconds left. Have you ever said "it works on my machine"? Anonymous.
+  Your answer is in. Nobody sees it. Change answer.
+  How many of the 16 of you said yes? 11 of 16. Buttons: one fewer, one more. Send guess.
+</canvas>
+</div>
+<script src="engine.js"></script>
+<script src="cast.js"></script>
+<script>
+(() => {
+'use strict';
+/* One phone, 390 by 844 CSS pixels, drawn at three device pixels to one, the way an iPhone shows it. */
+const W = 390, H = 844;
+const t0 = performance.now();
+if (!Paper.setup(document.getElementById('c'), { W, H, S: 3, edge: 0.45, fallback: 'phone-census.png', light: { x: -150, y: -300, h: 800 } })) return;
+const { RNG, DEG, piece, snip, circlePts, ink, paint, measure, cutWord, cutWidth, stamp, chain, hat, candle } = Paper;
+const ctx = Paper.ctx;
+const me = CAST[9];   // Henna: the aurora hat with stripes
+
+/* --- who you are, how you are doing, and the folded note with your mission --- */
+hat(35, 66, me.colour, { k: 0.86, striped: me.striped, bobble: me.bobble, brim: me.brim, seed: 5745, rot: -5, lift: 1, ao: 0.08, aoBlur: 3, edge: 0.4 });
+paint(me.name, 64, 61, 27, { alpha: 0.95 });
+paint('930', 292, 50, 27, { align: 'right', alpha: 0.95 });
+paint('10th of 16', 292, 71, 15.5, { align: 'right', alpha: 0.82 });
+{
+  const R = RNG(40);
+  const w = 70, h = 46, f = 12;
+  const pts = snip([[0, 1], [w - f, 0], [w, f], [w, h - 1], [1, h]], R, { bite: 60, wob: 0.3, jit: 0.5 });
+  const P = piece({ polys: [pts], x: 306, y: 28, rot: 1.6, paper: 'birch', lift: 1.2, ao: 0.14, aoBlur: 4, seed: 41, grainRot: 0, wave: 0.05,
+    inside: (g) => {   // folded once, low down, and one corner turned over
+      const fy = h * 0.74;
+      g.fillStyle = 'rgba(40,30,70,0.11)'; g.fillRect(0, fy, w, h - fy);
+      g.fillStyle = 'rgba(30,22,50,0.35)'; g.fillRect(0, fy - 0.25, w, 0.5);
+      g.fillStyle = 'rgba(255,252,240,0.75)'; g.fillRect(0, fy + 0.25, w, 0.4);
+    } });
+  ctx.save(); P.T(); ink('Mission', w / 2 - 3, 23.5, 16, { align: 'center' }); ctx.restore();
+  const flap = snip([[w - f, 0], [w - f + 0.6, f - 0.4], [w, f]], R, { bite: 60, wob: 0, jit: 0.3 });
+  piece({ polys: [flap], x: 306, y: 28, rot: 1.6, paper: 'birch', tone: 'rgba(70,60,90,0.16)', lift: 0.5, ao: 0.1, aoBlur: 1.5, cast: 0.3, seed: 43, wave: 0 });
+}
+
+/* --- where we are, and how long is left --- */
+paint('Question 4 of 5', 16, 119, 18, { alpha: 0.9 });
+{
+  const R = RNG(50);
+  const P = piece({ polys: [snip(circlePts(0, 0, 22, 20), R, { bite: 200, wob: 0, jit: 0.4 })], x: 352, y: 112, rot: R.sym(10), paper: 'birch', lift: 1.1, ao: 0.14, aoBlur: 4, seed: 51, wave: 0.04 });
+  ctx.save(); Paper.base(352, 112); ink('18 s', 0, 6.2, 17.5, { align: 'center' }); ctx.restore();
+}
+
+/* --- the question, on a strip torn from the survey --- */
+{
+  const R = RNG(301);
+  const x = 12, y = 140, w = 366, h = 104;
+  const run = (a, b) => { const o = []; const n = Math.round(Math.abs(b[0] - a[0]) / 70); for (let i = 1; i < n; i++) { const t = (i + R.sym(0.3)) / n; o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + R.sym(0.4)]); } return o; };
+  const tl = [0, 1], tr = [w - 2, 0], br = [w - 4, h + 0.6], bl = [1.4, h - 0.6];
+  const tear = [];   // the right end is torn, not cut
+  let drift = 0;
+  for (let yy = 1.4; yy < h; yy += R.range(1.1, 2.8)) { drift = drift * 0.8 + R.sym(1.1); tear.push([w - 3 + drift + Math.sin(yy / 6) * 1.4, yy]); }
+  const pts = [tl, ...run(tl, tr), tr, ...tear, br, ...run(br, bl), bl];
+  const P = piece({ polys: [pts], x, y, rot: -0.5, paper: 'birch', lift: 1.5, curl: 0.1, curlPivot: [0, 0], ao: 0.18, aoBlur: 6, seed: 302, grainRot: 0, wave: 0.045,
+    inside: (g) => {   // where it tore, the white inside of the sheet shows
+      g.save(); g.lineJoin = 'round';
+      g.strokeStyle = 'rgba(255,254,248,0.55)'; g.lineWidth = 3.4; g.beginPath(); [tr, ...tear, br].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1.5; g.beginPath(); [tr, ...tear, br].forEach((p, i) => i ? g.lineTo(p[0] + R.sym(0.5), p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      g.restore();
+    } });
+  ctx.save(); P.T();
+  ink('Have you ever said', 18, 44, 26);
+  ink('"it works on my machine"?', 18, 80, 26);
+  stamp('ANONYMOUS', 296, 27, { rot: -5.5, size: 13.5, track: 1.4, seed: 88 });
+  ctx.restore();
+}
+
+/* --- your own answer is already in, folded shut --- */
+{
+  const R = RNG(60);
+  const w = 196, h = 62;
+  const pts = snip([[0, 1], [w, 0], [w + 0.8, h - 0.6], [0.6, h]], R, { bite: 70, wob: 0.3, jit: 0.5 });
+  const P = piece({ polys: [pts], x: 14, y: 262, rot: 0.5, paper: 'birch', tone: 'rgba(60,66,100,0.10)', lift: 1.1, ao: 0.14, aoBlur: 4, seed: 61, grainRot: 0, wave: 0.03,
+    inside: (g) => {
+      g.fillStyle = 'rgba(40,30,70,0.09)'; g.fillRect(0, h / 2, w + 2, h / 2);
+      g.fillStyle = 'rgba(30,22,50,0.35)'; g.fillRect(0, h / 2 - 0.25, w + 2, 0.5);
+      g.fillStyle = 'rgba(255,252,240,0.75)'; g.fillRect(0, h / 2 + 0.25, w + 2, 0.4);
+    } });
+  ctx.save(); P.T();
+  ink('Your answer is in.', 13, 24, 17.5);
+  ink('Nobody sees it.', 13, 51, 17.5, { alpha: 0.8 });
+  ctx.restore();
+  const bw = 138, bh = 48;
+  const b = snip([[5, 0], [bw - 5, 0], [bw, 5], [bw, bh - 5], [bw - 5, bh], [5, bh], [0, bh - 5], [0, 5]], R, { bite: 60, wob: 0.3, jit: 0.4 });
+  const B = piece({ polys: [b], x: 238, y: 270, rot: -1.2, paper: 'birch', lift: 1.5, ao: 0.16, aoBlur: 4, seed: 63, grainRot: 0, wave: 0.05 });
+  ctx.save(); B.T(); ink('Change answer', bw / 2, bh / 2 + 6, 17.5, { align: 'center' }); ctx.restore();
+}
+
+/* --- the guess: put a hat on as many as you think said yes --- */
+paint('How many of the 16 of you', 16, 364, 24, { alpha: 0.95 });
+paint('said yes?', 16, 394, 24, { alpha: 0.95 });
+const GUESS = 11;
+{
+  const K = 44 / 108;
+  [0, 1].forEach((row) => {
+    const ch = chain({ n: 8, k: K, x: 19, y: 436 + row * 90, rot: row ? -0.2 : 0.2, seed: 511 + row * 40, traceScale: 5, eps: 0.5 });
+    for (let i = 0; i < 8; i++) {
+      const n = row * 8 + i;
+      if (n >= GUESS) continue;
+      const R = RNG(5600 + n * 7);
+      const [hx, hy] = ch.head(i);
+      const last = n === GUESS - 1;   // the hat just put down has not settled yet
+      hat(hx + R.sym(0.8), hy + R.sym(0.8) - (last ? 1 : 0), 'lingon', { k: K * 1.05, seed: 740 + n * 5, rot: last ? -13 : R.sym(9), lift: last ? 2.2 : 0.8, ao: last ? 0.16 : 0.08, aoBlur: last ? 3 : 1.6, edge: 0.3 });
+    }
+  });
+}
+
+/* --- one fewer, the number, one more --- */
+{
+  const R = RNG(70);
+  const key = (x, y, sign, seed) => {
+    const s = 72, c = 8;
+    const pts = snip([[c, 0], [s - c, 0], [s, c], [s, s - c], [s - c, s], [c, s], [0, s - c], [0, c]], R, { bite: 60, wob: 0.4, jit: 0.5 });
+    const P = piece({ polys: [pts], x, y, rot: R.sym(1.6), paper: 'birch', lift: 1.7, ao: 0.18, aoBlur: 5, seed, grainRot: 0, wave: 0.05 });
+    ctx.save(); P.T(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(27,27,27,0.9)';
+    ctx.fillRect(s / 2 - 15, s / 2 - 2.6, 30, 5.2); if (sign > 0) ctx.fillRect(s / 2 - 2.6, s / 2 - 15, 5.2, 30);
+    ctx.restore();
+  };
+  key(26, 622, -1, 71);
+  key(292, 622, 1, 73);
+  const o = { paper: 'straw', eps: 1.2, bite: 60, wob: 0.5, jit: 0.4, tilt: 2.6, dy: 1, gap: 1.5, lift: 1.9, ao: 0.18, alignCentre: true, edge: 0.5 };
+  cutWord(String(GUESS), 195, 690, 104, { ...o, seed: 907 });
+  paint('of 16', 195, 718, 19, { align: 'center', alpha: 0.9 });
+}
+
+/* --- send it --- */
+{
+  const R = RNG(80);
+  const w = 362, h = 64;
+  const pts = snip([[0, 1.5], [w, 0], [w + 1, h - 1], [1.2, h]], R, { bite: 80, wob: 0.4, jit: 0.6 });
+  const P = piece({ polys: [pts], x: 14, y: 742, rot: -0.4, paper: 'straw', lift: 2, ao: 0.2, aoBlur: 6, seed: 81, grainRot: 0, wave: 0.06 });
+  ctx.save(); P.T(); ink('Send guess', w / 2, h / 2 + 9, 26, { align: 'center' }); ctx.restore();
+}
+
+/* --- candlelight --- */
+candle(180, 330, { r: 900, warm: 0.26, dx: 40, edge: 'rgb(186,186,208)' });
+ctx.getImageData(0, 0, 1, 1);   // makes the browser finish painting, so the time below is honest
+console.log(`sheets ${Paper.setup.sheetsMs} ms, whole picture ${Math.round(performance.now() - t0)} ms`);
+})();
+</script>
+</body>
+</html>

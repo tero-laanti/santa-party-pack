@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV lobby with 12 players, Paperitonttu sketch</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: #1d2a4d; }
+  canvas, #stage img { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="c" width="1920" height="1080">
+  Santa's Party Pack. 12 in the room. Aino starts the game.
+  Join on your phone: 192.168.1.23:3030, room code KLMN. Onko täällä kilttejä lapsia?
+  Answer six questions on your phone to cut out your elf.
+  Hash collision. Noora and Henna cut out the same elf. 50 points each.
+  In the room: Aino, Antti, Jari, Sanna, Riikka, Mikko, Kaisa, Laura, Noora, Henna, Olli and Marja-Liisa.
+</canvas>
+</div>
+<script src="engine.js"></script>
+<script src="cast.js"></script>
+<script src="qr.js"></script>
+<script>
+(() => {
+'use strict';
+const W = 1920, H = 1080;
+/* fit the stage to the window when it is not exactly 1920 by 1080 */
+const fit = () => { const s = Math.min(innerWidth / W, innerHeight / H); document.getElementById('stage').style.transform = (Math.abs(s - 1) < 0.002) ? '' : `scale(${s})`; };
+fit(); addEventListener('resize', fit);
+
+const t0 = performance.now();
+if (!Paper.setup(document.getElementById('c'), { W, H, S: 1, fallback: 'tv-lobby.png' })) return;
+const { RNG, piece, snip, ink, pale, paint, cutWord, stamp, wire, twine, knot, chain, hair, hat, tagPlan, tagDraw, overHole, qr, candle } = Paper;
+const ctx = Paper.ctx;
+
+/* Twelve have joined. The last two are still answering, so their dolls are still plain. */
+const cast = CAST.slice(0, 12).map((p, i) => i >= 10 ? { ...p, cut: null, bobble: false, brim: false } : p);
+
+/* --- the name of the game, and who is here --- */
+{
+  const o = { eps: 1.7, bite: 400, wob: 0, jit: 0.5, tilt: 3, dy: 2.5, gap: -2.5 };
+  let x = cutWord("Santa's", 64, 102, 82, { ...o, seed: 41 });
+  x = cutWord('Party', x + 27, 103, 82, { ...o, seed: 43 });
+  cutWord('Pack', x + 27, 102, 82, { ...o, seed: 47 });
+}
+paint('12 in the room.', 1856, 80, 54, { align: 'right', alpha: 0.94 });
+paint('Aino starts the game.', 1856, 130, 40, { align: 'right', alpha: 0.86 });
+
+/* --- how to join: the one sheet that lies square, so the code stays crisp --- */
+{
+  const R = RNG(120);
+  const x = 64, y = 140, w = 1040, h = 507;
+  const pts = snip([[0, 2], [w - 3, 0], [w, h - 3], [3, h]], R, { bite: 170, wob: 0.9, jit: 1.2 });
+  const P = piece({ polys: [pts], x, y, rot: 0, paper: 'birch', lift: 3, curl: 0.1, curlPivot: [0, 0], ao: 0.2, aoBlur: 12, seed: 121, grainRot: 0, wave: 0.035 });
+  ctx.save(); P.T();
+  qr(QR_ROWS, 36, 36, 435);                       // 29 modules of 15 pixels, with 36 pixels of quiet paper around
+  ink('Join on your phone', 519, 94, 48);
+  ink('192.168.1.23:3030', 519, 170, 54);
+  ink('Room code', 519, 244, 38, { alpha: 0.72 });
+  ink('Onko täällä kilttejä lapsia?', 519, 456, 34, { alpha: 0.72 });
+  ctx.restore();
+  cutWord('KLMN', x + 517, y + 378, 120, { paper: 'lingon', seed: 71, eps: 1.6, bite: 400, wob: 0, jit: 0.6, tilt: 2.4, dy: 2.5, gap: 9, lift: 1.7 });
+}
+
+/* --- the head tonttu's note, and the stamp for two elves that came out the same --- */
+{
+  const R = RNG(2203);
+  const w = 640, h = 322, rot = 1.4;
+  const pts = snip([[0, 3], [w, 0], [w + 3, h - 2], [2, h]], R, { bite: 150, wob: 0.9, jit: 1.6 });
+  const P = piece({ polys: [pts], x: 1200, y: 196, rot, paper: 'spruce', lift: 2.6, curl: 0.4, curlPivot: [0, 0], ao: 0.18, aoBlur: 9, seed: 2204, grainRot: 0, wave: 0.07 });
+  ctx.save(); P.T();
+  pale('Answer six questions on your', 30, 74, 40);
+  pale('phone to cut out your elf.', 30, 124, 40);
+  pale('Noora and Henna cut out the', 30, 214, 40);
+  pale('same elf. 50 points each.', 30, 264, 40);
+  ctx.restore();
+  const R2 = RNG(610), sw = 352, sh = 72;
+  const [sx, sy] = P.toWorld(w - sw + 44, h - 34);
+  const scrap = snip([[0, 3], [sw, 0], [sw - 4, sh], [5, sh - 2]], R2, { bite: 120, wob: 0.8, jit: 1.2 });
+  const Q = piece({ polys: [scrap], x: sx, y: sy, rot: -3.2, paper: 'birch', lift: 2.6, curl: -0.4, curlPivot: [0, 0], ao: 0.18, seed: 611, grainRot: 0 });
+  ctx.save(); Q.T(); stamp('HASH COLLISION', sw / 2, sh / 2 + 1, { rot: 1.4, size: 32, track: 3, seed: 90 }); ctx.restore();
+}
+
+/* --- everyone in the room: one chain, one fold each, cut by six answers --- */
+const K = 1.2;
+const ch = chain({ n: 12, k: K, x: 180, y: 708, rot: 0.15, feats: cast.map(p => p.cut), seed: 511 });
+cast.forEach((p, i) => { if (p.cut) hair(ch, i, p.cut, 5200 + i * 11); });
+cast.forEach((p, i) => {
+  const R = RNG(5600 + i * 7);
+  const [hx, hy] = ch.head(i);
+  hat(hx + R.sym(2), hy + R.sym(2), p.colour, { k: K, striped: p.striped, bobble: p.bobble, brim: p.brim, seed: 5700 + i * 5, rot: R.sym(8) });
+});
+
+/* --- their names, on tags threaded on two lengths of twine --- */
+{
+  const size = 40, rows = [[], []];
+  cast.forEach((p, i) => {
+    const R = RNG(6100 + i * 13);
+    const [fx, fy] = ch.feet(i);
+    const level = i % 2, o = { size, seed: 6200 + i * 17 };
+    const w = tagPlan(p, 0, 0, o).w;
+    rows[level].push(tagPlan(p, fx - w / 2 + R.sym(4), fy + 13 + level * 72 + R.sym(2.5), o));
+  });
+  rows.forEach((tags, ri) => {
+    const R = RNG(6500 + ri * 19);
+    const start = [tags[0].x - 38 + R.sym(3), tags[0].holeW[1] + R.sym(2)];
+    const route = [[start[0] - 13, start[1] + R.sym(4)], start];
+    tags.forEach((t, i) => {
+      const nextY = i < tags.length - 1 ? tags[i + 1].holeW[1] : t.holeW[1] + R.sym(5);
+      route.push(t.holeW, [t.rightW[0], nextY + R.sym(1.2)]);
+    });
+    const last = route[route.length - 1];
+    const end = [last[0] + R.range(44, 70), last[1] + R.sym(6)];
+    route.push(end, [end[0] + 14, end[1] + R.sym(5)]);
+    const cord = wire(route, R);
+    twine(cord, { seed: 6600 + ri });
+    knot(start[0], start[1], R); knot(end[0], end[1], R);
+    tags.forEach((t, ti) => { tagDraw(t); overHole(cord, t, { seed: 6700 + ri * 20 + ti }); });
+  });
+}
+
+/* --- candlelight: warm over the join sheet, falling away to the corners --- */
+candle(640, 430, { r: 1500, warm: 0.3 });
+ctx.getImageData(0, 0, 1, 1);   // makes the browser finish painting, so the time below is honest
+console.log(`sheets ${Paper.setup.sheetsMs} ms, whole picture ${Math.round(performance.now() - t0)} ms`);
+})();
+</script>
+</body>
+</html>

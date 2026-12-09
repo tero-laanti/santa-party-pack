@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV while 16 phones answer, Paperitonttu sketch</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: #1d2a4d; }
+  canvas, #stage img { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="c" width="1920" height="1080">
+  Santa's Census, question 4 of 5. Have you ever said "it works on my machine"? Anonymous. 18 seconds left.
+  Answer on your phone, then guess how many of the 16 of you said yes.
+  11 of 16 are in: Aino, Antti, Jari, Sanna, Mikko, Kaisa, Laura, Henna, Marja-Liisa, Juha and Ville.
+  Still to answer: Riikka, Noora, Olli, Emilia and Teemu.
+</canvas>
+</div>
+<script src="engine.js"></script>
+<script src="cast.js"></script>
+<script>
+(() => {
+'use strict';
+const W = 1920, H = 1080;
+/* fit the stage to the window when it is not exactly 1920 by 1080 */
+const fit = () => { const s = Math.min(innerWidth / W, innerHeight / H); document.getElementById('stage').style.transform = (Math.abs(s - 1) < 0.002) ? '' : `scale(${s})`; };
+fit(); addEventListener('resize', fit);
+
+const t0 = performance.now();
+if (!Paper.setup(document.getElementById('c'), { W, H, S: 1, fallback: 'tv-answering.png' })) return;
+const { RNG, DEG, piece, snip, ink, paint, cutWord, stamp, wire, twine, knot, himmeli, chain, hat, token, candle } = Paper;
+const ctx = Paper.ctx;
+
+/* --- round title and position --- */
+{
+  const o = { eps: 1.7, bite: 400, wob: 0, jit: 0.5, tilt: 3, dy: 2.5, gap: -2.5 };
+  const x = cutWord("Santa's", 64, 102, 82, { ...o, seed: 41 });
+  cutWord('Census', x + 27, 103, 82, { ...o, seed: 43 });
+}
+{
+  const R = RNG(4406);
+  for (let i = 0; i < 5; i++) himmeli(1342 + i * 46, 70 + R.sym(1.5), 46, 62, R, i < 4);
+}
+paint('Question 4 of 5', 1856, 87, 44, { align: 'right', alpha: 0.92 });
+
+/* --- the question, on a strip torn from the survey --- */
+{
+  const R = RNG(301);
+  const x = 50, y = 138, w = 1816, h = 118;
+  const run = (a, b) => { const o = []; const n = Math.round(Math.abs(b[0] - a[0]) / 200); for (let i = 1; i < n; i++) { const t = (i + R.sym(0.3)) / n; o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + R.sym(1.1)]); } return o; };
+  const tl = [0, 3], tr = [w - 4, 0], br = [w - 10, h + 2], bl = [4, h - 2];
+  const tear = [];
+  let drift = 0;
+  for (let yy = 4; yy < h; yy += R.range(3, 8)) { drift = drift * 0.8 + R.sym(3.2); tear.push([w - 7 + drift + Math.sin(yy / 15) * 4, yy]); }
+  const pts = [tl, ...run(tl, tr), tr, ...tear, br, ...run(br, bl), bl];
+  const P = piece({ polys: [pts], x, y, rot: -0.32, paper: 'birch', lift: 2.6, curl: 0.1, curlPivot: [0, 0], ao: 0.18, aoBlur: 10, seed: 302, grainRot: 0, wave: 0.045,
+    inside: (g) => {
+      g.save(); g.lineJoin = 'round';
+      g.strokeStyle = 'rgba(255,254,248,0.55)'; g.lineWidth = 9; g.beginPath(); [tr, ...tear, br].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 4; g.beginPath(); [tr, ...tear, br].forEach((p, i) => i ? g.lineTo(p[0] + R.sym(1.5), p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      g.restore();
+    } });
+  ctx.save(); P.T();
+  ink('Have you ever said "it works on my machine"?', 46, 83, 66, { track: 0.6 });
+  stamp('ANONYMOUS', 1618, 60, { rot: -5.5, size: 42, seed: 88 });
+  ctx.restore();
+}
+
+/* --- the time left: a strip of straw that loses one notch a second. 30 at the start, 18 now. --- */
+{
+  const R = RNG(520);
+  const x0 = 64, y0 = 300, seg = 50, hh = 30, total = 30, left = 18;
+  // where the strip used to reach
+  ctx.save(); Paper.base(); ctx.strokeStyle = 'rgba(240,229,207,0.3)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+  ctx.strokeRect(x0 + left * seg + 6, y0 + 1, (total - left) * seg - 6, hh - 2); ctx.restore();
+  const top = [[0, 0]], bot = [];
+  for (let i = 1; i < left; i++) { top.push([i * seg - 5, R.sym(0.6)], [i * seg, 7 + R.sym(0.8)], [i * seg + 5, R.sym(0.6)]); }
+  top.push([left * seg + R.sym(1.5), R.sym(1)]);
+  bot.push([left * seg + R.sym(2.5), hh + R.sym(1)], [0, hh + R.sym(1)]);
+  piece({ polys: [[...top, ...bot]], x: x0, y: y0, rot: 0.1, paper: 'straw', lift: 1.8, ao: 0.14, aoBlur: 6, seed: 521, grainRot: 0, wave: 0.04 });
+  // the last pieces snipped off have not been swept away yet
+  [[26, 20, 24], [78, -14, -37], [150, 30, 63]].forEach(([dx, dy, rot], i) => {
+    const pts = snip([[0, 0], [seg - 7, 1], [seg - 5, hh], [2, hh - 1]], R, { bite: 60, wob: 0.4, jit: 0.8 });
+    piece({ polys: [pts], x: x0 + left * seg + dx, y: y0 + dy, rot, paper: 'straw', lift: 1.2 + i * 0.5, ao: 0.1, aoBlur: 4, seed: 530 + i, wave: 0.05, tone: 'rgba(40,40,80,0.10)' });
+  });
+  paint('18 s', 1856, y0 + 31, 48, { align: 'right', alpha: 0.94 });
+}
+
+/* --- what to do --- */
+paint('Answer on your phone, then guess how many of the 16 of you said yes.', 64, 438, 48, { alpha: 0.94 });
+
+/* --- the head count waits: sixteen dolls, no hats yet --- */
+chain({ n: 16, k: 1, x: 96, y: 500, rot: 0.25, seed: 511 });
+
+/* --- who is in: your hat goes on when your answer arrives --- */
+{
+  const R = RNG(900);
+  const IN = new Set(['Aino', 'Antti', 'Jari', 'Sanna', 'Mikko', 'Kaisa', 'Laura', 'Henna', 'Marja-Liisa', 'Juha', 'Ville']);
+  paint('11 of 16 are in.', 64, 786, 44, { alpha: 0.92 });
+  const y = 930, pitch = 112, xs = CAST.map((p, i) => 120 + i * pitch);
+  const cord = wire([[48, y + 4 + R.sym(3)], ...xs.map(x => [x, y + 3 + R.sym(2.5)]), [1872, y + 4 + R.sym(3)]], R);
+  twine(cord, { seed: 901 });
+  CAST.forEach((p, i) => {
+    const on = IN.has(p.name), x = xs[i] + R.sym(3), yy = y + R.sym(3);
+    token(x, yy, p, { k: 1.22, seed: 9100 + i * 13, dim: !on, bare: !on, hatRot: R.sym(7) });
+    // a hat that is not on yet lies beside its owner
+    if (!on) hat(x + 38, yy + 30, p.colour, { k: 1.05, striped: p.striped, bobble: p.bobble, brim: p.brim, seed: 9300 + i * 5, rot: 74 + R.sym(8), lift: 1.2 });
+  });
+}
+
+/* --- candlelight --- */
+candle(420, 480, { r: 1500, warm: 0.3 });
+ctx.getImageData(0, 0, 1, 1);   // makes the browser finish painting, so the time below is honest
+console.log(`sheets ${Paper.setup.sheetsMs} ms, whole picture ${Math.round(performance.now() - t0)} ms`);
+})();
+</script>
+</body>
+</html>

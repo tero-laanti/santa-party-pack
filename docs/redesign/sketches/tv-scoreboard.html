@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV scoreboard with 16 players, Paperitonttu sketch</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: #1d2a4d; }
+  canvas, #stage img { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="c" width="1920" height="1080">
+  Scores so far, after round 5 of 10.
+  1st Sanna 1480, +240 this round. 2nd Aino 1410, +120. =3rd Mikko 1290, +170. =3rd Riikka 1290, +220.
+  5th Jari 1180, +70. 6th Kaisa 1150, +190. 7th Antti 1090, +50. 8th Laura 1020, +140.
+  9th Noora 980, +100. 10th Henna 930, +270. 11th Olli 870, +20. 12th Marja-Liisa 820, +150.
+  13th Emilia 760. 14th Juha 690, +120. 15th Teemu 610, +50. 16th Ville 540, +170.
+</canvas>
+</div>
+<script src="engine.js"></script>
+<script src="cast.js"></script>
+<script>
+(() => {
+'use strict';
+const W = 1920, H = 1080;
+/* fit the stage to the window when it is not exactly 1920 by 1080 */
+const fit = () => { const s = Math.min(innerWidth / W, innerHeight / H); document.getElementById('stage').style.transform = (Math.abs(s - 1) < 0.002) ? '' : `scale(${s})`; };
+fit(); addEventListener('resize', fit);
+
+const t0 = performance.now();
+if (!Paper.setup(document.getElementById('c'), { W, H, S: 1, fallback: 'tv-scoreboard.png' })) return;
+const { RNG, piece, snip, ink, paint, measure, cutWord, wire, twine, knot, himmeli, tagPlan, tagDraw, overHole, candle } = Paper;
+const ctx = Paper.ctx;
+
+/* After round 5 of 10, Santa's Census. Total, and what this round added. */
+const SCORES = { Sanna: [1480, 240], Aino: [1410, 120], Mikko: [1290, 170], Riikka: [1290, 220], Jari: [1180, 70], Kaisa: [1150, 190], Antti: [1090, 50], Laura: [1020, 140],
+  Noora: [980, 100], Henna: [930, 270], Olli: [870, 20], 'Marja-Liisa': [820, 150], Emilia: [760, 0], Juha: [690, 120], Teemu: [610, 50], Ville: [540, 170] };
+const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const table = CAST.map(p => ({ p, total: SCORES[p.name][0], plus: SCORES[p.name][1] })).sort((a, b) => b.total - a.total);
+table.forEach((r, i) => {
+  const place = table.findIndex(o => o.total === r.total) + 1;
+  r.rank = (table.filter(o => o.total === r.total).length > 1 ? '=' : '') + ordinal(place);
+});
+
+/* --- what this is --- */
+{
+  const o = { eps: 1.7, bite: 400, wob: 0, jit: 0.5, tilt: 3, dy: 2.5, gap: -2.5 };
+  let x = cutWord('Scores', 64, 102, 82, { ...o, seed: 41 });
+  x = cutWord('so', x + 27, 103, 82, { ...o, seed: 43 });
+  cutWord('far', x + 27, 102, 82, { ...o, seed: 47 });
+}
+/* the himmeli of the night: one more unit for every round played */
+{
+  const R = RNG(4406);
+  for (let i = 0; i < 10; i++) himmeli(1000 + i * 46, 70 + R.sym(1.5), 46, 62, R, i < 5);
+}
+paint('After round 5 of 10', 1856, 87, 44, { align: 'right', alpha: 0.92 });
+
+/* --- sixteen tags on two cords, best at the top --- */
+const TAG_W = 620, TAG_H = 86, PITCH = 106, TOP = 204, NAME = 50, NUM = 52;
+[0, 1].forEach((col) => {
+  const x0 = 64 + col * 936, R = RNG(8100 + col * 31);
+  const rows = table.slice(col * 8, col * 8 + 8);
+  paint('this round', x0 + 784, 180, 34, { align: 'center', alpha: 0.8 });
+  const tags = rows.map((r, i) => {
+    const first = col === 0 && i === 0;
+    return tagPlan(r.p, x0 + 106 + R.sym(3), TOP + i * PITCH + R.sym(2), { size: NAME, h: TAG_H, w: TAG_W + R.sym(4), seed: 8200 + col * 300 + i * 23, rot: R.sym(0.9),
+      paper: first ? 'straw' : 'birch',
+      print: (t) => ink(String(r.total), t.w - 24, t.h / 2 + NUM * 0.355, NUM, { align: 'right' }) });
+  });
+  // the cord runs down through every hole
+  const top = [tags[0].holeW[0] + R.sym(3), TOP - 40], route = [[top[0] + R.sym(4), top[1] - 13], top];
+  tags.forEach((t, i) => { route.push(t.holeW, [t.holeW[0] + R.sym(2.5), t.y + t.h + 9]); });
+  const end = [tags[7].holeW[0] + R.sym(4), tags[7].y + TAG_H + 34];
+  route.push(end, [end[0] + R.sym(5), end[1] + 14]);
+  const cord = wire(route, R);
+  twine(cord, { seed: 8400 + col });
+  knot(top[0], top[1], R); knot(end[0], end[1], R);
+  tags.forEach((t, i) => {
+    const r = rows[i];
+    paint(r.rank, x0 + 88, t.y + TAG_H / 2 + 15, 42, { align: 'right', alpha: 0.92 });
+    tagDraw(t);
+    overHole(cord, t, { vertical: true, seed: 8500 + col * 20 + i });
+    if (r.plus > 0) {   // what the round just played added, on a sticker of straw
+      const txt = '+' + r.plus, size = 40, w = measure(txt, size) + 36, h = 60, c = 9;
+      const pts = snip([[c, 0], [w - c, 0], [w, c], [w, h - c], [w - c, h], [c, h], [0, h - c], [0, c]], R, { bite: 100, wob: 0.5, jit: 0.9 });
+      const P = piece({ polys: [pts], x: x0 + 784 - w / 2 + R.sym(4), y: t.y + TAG_H / 2 - h / 2 + R.sym(3), rot: R.sym(3.5), paper: 'straw', lift: 1.8, ao: 0.12, aoBlur: 5, seed: 8600 + col * 20 + i, grainRot: 0, wave: 0.05 });
+      ctx.save(); P.T(); ink(txt, w / 2, h / 2 + size * 0.355, size, { align: 'center' }); ctx.restore();
+    }
+  });
+});
+
+/* --- candlelight: warm over the leaders, falling away to the corners --- */
+candle(560, 400, { r: 1500, warm: 0.3 });
+ctx.getImageData(0, 0, 1, 1);   // makes the browser finish painting, so the time below is honest
+console.log(`sheets ${Paper.setup.sheetsMs} ms, whole picture ${Math.round(performance.now() - t0)} ms`);
+})();
+</script>
+</body>
+</html>
