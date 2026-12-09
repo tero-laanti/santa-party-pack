@@ -58,6 +58,39 @@ if (typeof Parts !== 'undefined' && !customElements.get('sw-sweater')) {
 // A sweater is 930 by 757 units of a drawing: its height follows its width.
 const swHigh = (w) => Math.round(w * 757 / 930);
 const swTok = (name, or) => Paper.num(name, or);
+// A slip whose words wrap is as wide as its longest line, not as wide as the room it was
+// given. Only a slip of two lines or more changes, and only if its lines stay as they were.
+function swHug(sheet) {
+  if (!sheet || !sheet.isConnected) return;
+  const was = sheet.style.width;
+  sheet.style.width = '';
+  const lines = new Map();
+  const range = document.createRange();
+  const walk = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+    if (!t.nodeValue.trim()) continue;
+    range.selectNodeContents(t);
+    for (const r of range.getClientRects()) {
+      if (!r.width) continue;
+      const k = Math.round(r.top / 8);
+      const l = lines.get(k) || [Infinity, -Infinity];
+      lines.set(k, [Math.min(l[0], r.left), Math.max(l[1], r.right)]);
+    }
+  }
+  if (lines.size > 1) {
+    // the TV may be scaled to its window: the lines are measured on the screen, the slip in px
+    const scale = sheet.getBoundingClientRect().width / sheet.offsetWidth || 1;
+    const widest = Math.max(...[...lines.values()].map(([a, b]) => b - a)) / scale;
+    const cs = getComputedStyle(sheet);
+    const w = Math.ceil(widest + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 2;
+    if (w < sheet.offsetWidth - 2) {
+      const h = sheet.offsetHeight;
+      sheet.style.width = `${w}px`;
+      if (sheet.offsetHeight > h) sheet.style.width = '';
+    }
+  }
+  if (sheet.style.width !== was && sheet._built) Parts.request(sheet);
+}
 const swSeed = (i) => 7300 + i;   // the same cut at every size, from the catwalk to the results
 
 // ---------- Pieces that come later ----------
@@ -340,6 +373,30 @@ function swVoteCell(item, items, esc) {
 }
 // The lines of a page: up to four on one, more on two, the first line the longer.
 const swVoteRows = (list) => (list.length <= 4 ? [list] : [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))]);
+const SW_GAP = 24;   // between the stops of a line
+// How wide a stop of a line of `most` is: the twine runs on about 50 px past the end stops,
+// and stays inside the edges.
+const swCellW = (page, most) => Math.floor(Math.min(520, (page.clientWidth - 2 * (SW_END + SW_GAP) - (most - 1) * SW_GAP - 100) / most));
+// The room the vote's pages of two lines give each line's slogans, the same on every page, so
+// the lines don't move when the page turns: the tallest slogan that line holds on any page,
+// set once as plain text at the width its stop has. A page of four or fewer is one line of
+// its own and keeps its own room.
+function swVoteRoom(scene, pages, esc) {
+  const two = pages.filter((list) => list.length > 4);
+  if (two.length < 2 || !scene) return null;
+  const most = Math.max(...two.map((list) => Math.max(...swVoteRows(list).map((row) => row.length))));
+  const probe = document.createElement('div');
+  probe.className = 'sw-page';
+  probe.style.visibility = 'hidden';
+  scene.append(probe);
+  const cellW = swCellW(probe, most);
+  // all of them at once, so the page is laid out once to measure them
+  probe.innerHTML = two.map((list) => swVoteRows(list).map((row, r) => row.map((item) => `<div class="sw-vunder" data-r="${r}" style="width:${cellW}px"><div class="sw-tag" style="box-sizing:border-box">${esc(item.slogan || 'No slogan')}</div></div>`).join('')).join('')).join('');
+  const tagH = [0, 0];
+  for (const box of probe.children) tagH[box.dataset.r] = Math.max(tagH[box.dataset.r], box.offsetHeight);
+  probe.remove();
+  return { most, tagH };
+}
 function swVotePage(list, k, o) {
   const cells = (row) => (o.cells === false ? '' : row.map((item) => swVoteCell(item, o.items, o.esc)).join(''));
   return `<div class="sw-page${list.length <= 4 ? ' sw-one' : ''}" data-k="${k}" data-w="${o.W}"${o.hidden ? ' style="opacity:0.001"' : ''}>${swVoteRows(list).map((row, r) => `<p-cord class="sw-vline" seed="${7600 + k * 2 + r}" data-n="${row.length}">${swEnd}${cells(row)}${swEnd}</p-cord>`).join('')}</div>`;
@@ -347,25 +404,34 @@ function swVotePage(list, k, o) {
 // Lays a page of the vote out: its lines under the strip, each sweater as wide as the page
 // lets it be (o.W at most) and centred in its stop, the number beside its left sleeve, the
 // slogan under it. The page stays above y 828, clear of the foot at its full 250 px: when
-// its slogans take more lines, its sweaters are cut smaller. Call it again when a page that
-// is cut a sweater at a time gets another.
+// its slogans take more lines, its sweaters are cut smaller. A page of two lines takes the
+// room the scene keeps for every such page (swVoteRoom, as scene._swRoom). Call it again
+// when a page that is cut a sweater at a time gets another.
 function swLayVote(page, scene) {
   if (!page || !page.isConnected) return;
   const body = scene && scene.querySelector('.sw-body');
   const top = body ? body.offsetTop + body.offsetHeight + 30 : 290;
   const bottom = 828;
   const cords = [...page.querySelectorAll('.sw-vline')];
-  const gap = 24;
+  const gap = SW_GAP;
   const under = 8;      // from a sweater's hem to its slogan
   const between = 20;   // from a line's lowest slogan to the pegs of the next line
-  const most = Math.max(...cords.map((c) => Number(c.dataset.n) || 1));
-  // the twine runs on about 50 px past the end stops, and stays inside the edges
-  const cellW = Math.floor(Math.min(520, (page.clientWidth - 2 * (SW_END + gap) - (most - 1) * gap - 100) / most));
+  const shared = cords.length > 1 && scene && scene._swRoom;
+  const most = Math.max(shared ? shared.most : 1, ...cords.map((c) => Number(c.dataset.n) || 1));
+  const cellW = swCellW(page, most);
   page.style.top = `${top}px`;
-  // the slogans first: their tags are as wide as their words, up to the stop
-  const tagH = cords.map((c) => {
-    let h = 0;
-    for (const box of c.querySelectorAll('.sw-vunder')) { box.style.width = `${cellW}px`; h = Math.max(h, box.offsetHeight); }
+  // the slogans first: each tag as wide as its longest line, up to the stop
+  const tagH = cords.map((c, r) => {
+    let h = shared ? shared.tagH[r] || 0 : 0;
+    for (const box of c.querySelectorAll('.sw-vunder')) {
+      // a tag is fitted once at the width of its stop: a page cut a sweater at a time fits only the new one
+      if (box.dataset.w !== String(cellW)) {
+        box.style.width = `${cellW}px`;
+        box.dataset.w = String(cellW);
+        swHug(box.firstElementChild);
+      }
+      h = Math.max(h, box.offsetHeight);
+    }
     return h;
   });
   // a line is 4 px of shoulder over the twine, 0.955 of a sweater under it, and its slogans
@@ -454,10 +520,13 @@ function swResultScene(pages, o) {
     ${swResultPage(pages[0], 0, o)}
   </div>`;
 }
-// A slogan that does not fit on one line is set smaller, down to 34 px, so that a result
-// with two lines of slogan and two credits still fits its row.
+// A slogan may take two lines at its size; one that needs more is set smaller, down to 34 px.
+// A slogan of two lines is as wide as its longer line.
 function swFitSlogans(root) {
-  for (const sheet of root.querySelectorAll('.sw-slogan')) Kit.fitStrip(sheet, '.sw-st', { lines: 1, least: swTok('--tv-label', 34), leading: 1.15 });
+  for (const sheet of root.querySelectorAll('.sw-slogan')) {
+    Kit.fitStrip(sheet, '.sw-st', { lines: 2, least: swTok('--tv-label', 34), leading: 1.15 });
+    swHug(sheet);
+  }
 }
 
 ROUNDS.sweater = {
@@ -579,7 +648,11 @@ ROUNDS.sweater = {
     const stopPages = turnPages(pages.length, (k) => {
       if (k === 0 && !rack) {
         rack = api.show(swVoteScene(pages, items, esc), {
-          after: (scene) => { Kit.fitStrip(scene.querySelector('.sw-q'), '.sw-qt'); swLayVote(scene.querySelector('.sw-page'), scene); },
+          after: (scene) => {
+            Kit.fitStrip(scene.querySelector('.sw-q'), '.sw-qt');
+            scene._swRoom = swVoteRoom(scene, pages, esc);
+            swLayVote(scene.querySelector('.sw-page'), scene);
+          },
         });
         if (rack && pages.length > 1) {
           const ahead = swAhead(rack);

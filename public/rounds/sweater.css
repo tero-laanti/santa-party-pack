@@ -65,7 +65,9 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .sw-page.sw-one .sw-tag { font-size: var(--tv-name-small); }
 
 /* ---------- TV: the results ---------- */
-.sw-results { position: absolute; left: calc(var(--tv-edge-x) + 26px); right: var(--tv-edge-x); top: 148px; bottom: var(--tv-edge-y); display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); column-gap: 40px; align-content: start; }
+.sw-results { position: absolute; left: calc(var(--tv-edge-x) + 26px); right: var(--tv-edge-x); top: 148px; bottom: var(--tv-edge-y); display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); grid-auto-flow: column; column-gap: 40px; align-content: start; }
+/* (the ranking runs down the left column, then down the right, so the sweaters nobody voted
+   for end up together under the slip that says so) */
 /* up to four: one column in the middle of the room, not huddled in its top left corner */
 .sw-results.sw-one { grid-template-columns: fit-content(1200px); justify-content: center; align-content: center; }
 .sw-result { display: flex; align-items: flex-start; gap: 22px; min-width: 0; padding-top: 6px; }
@@ -80,7 +82,7 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .sw-rosette { position: absolute; left: -30px; top: -24px; width: 70px; }
 .sw-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .sw-st { display: block; }
-.sw-slogan { max-width: 100%; padding: 10px 22px 12px; font-size: var(--tv-name-small); line-height: 1.15; overflow-wrap: break-word; }
+.sw-slogan { max-width: 100%; padding: 8px 22px 10px; font-size: var(--tv-name-small); line-height: 1.15; overflow-wrap: break-word; }
 .sw-credit { display: flex; align-items: baseline; gap: 10px; max-width: 100%; min-width: 0; font-size: var(--tv-label); line-height: 1.15; white-space: nowrap; }
 .sw-credit > .sw-by { flex: none; }
 /* a hat that leans hangs its bobble past its box: the name keeps clear of it */
@@ -127,7 +129,9 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .phone .dw-tray .ph-btn > p-key { width: 100%; height: 100%; min-width: 0; }
 .phone .dw-tray .ph-btn > p-key[second] { padding: 0 4px; }
 .phone .dw-ssize { grid-row: span 2; }
-.phone .dw-ssize > p-key { line-height: 1.1; text-align: center; white-space: normal; }
+.phone .dw-ssize > p-key { align-content: center; row-gap: 3px; line-height: 1.1; text-align: center; white-space: normal; }
+/* "Stamp size" over the size in use, in the soft ink (ph-soft) */
+.phone .dw-ssize .dw-cap { font-size: var(--ph-floor); }
 .phone .dw-swatch { width: calc(24px * var(--u)); height: calc(24px * var(--u)); }
 /* a wool's little sweater (pd-sweater, sweater-phone.js): a piece as the others are, its height from its width */
 .phone pd-sweater { display: block; position: relative; z-index: 0; box-sizing: border-box; aspect-ratio: 930 / 757; }

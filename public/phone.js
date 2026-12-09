@@ -1204,7 +1204,8 @@ function drawView(view) {
   const SIZE_WORDS = ['Small', 'Medium', 'Big'];
   const thin = key('Thin', { cls: 'dw-size', seed: 480, aria: 'Thin pen' });
   const thick = key('Thick', { cls: 'dw-size', seed: 484, aria: 'Thick pen' });
-  const stampKey = key(`${SIZE_WORDS[stampSize]} stamps`, { cls: 'dw-size dw-ssize', seed: 481 });
+  // the stamps' size, which a tap changes: what it is over the size in use
+  const stampKey = key([el('span', { class: 'dw-cap ph-soft', text: 'Stamp size' }), el('span', { class: 'ph-lab', text: SIZE_WORDS[stampSize] })], { cls: 'dw-size dw-ssize', seed: 481 });
   const undoKey = key('Undo', { cls: 'dw-undo', seed: 482 });
   const button = mainKey('Done', { seed: 483 });
   // The trays, and a tab for each when there is more than one.
@@ -1231,7 +1232,7 @@ function drawView(view) {
   thick.addEventListener('click', () => { size = 1; mark(); });
   stampKey.addEventListener('click', () => {
     stampSize = (stampSize + 1) % 3;
-    setLabel(stampKey, `${SIZE_WORDS[stampSize]} stamps`);
+    setLabel(stampKey, SIZE_WORDS[stampSize]);
   });
   // The pens' tab takes the pen up again; the others leave the pen or stamp in use as it is.
   tabs.forEach((b, i) => b.addEventListener('click', () => { tray = names[i]; if (tray === 'pens') stamp = null; mark(); }));
