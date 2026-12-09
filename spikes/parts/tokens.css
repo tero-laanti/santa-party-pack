@@ -1,0 +1,109 @@
+/* Paperitonttu tokens, spike S2. Every colour, size and timing the parts use
+   is named here (rule 10 of the plan, section 7.1). */
+
+/* One face per role. The installed font is used where the device has it
+   (Macs and iPhones), and the shipped open-licence file everywhere else.
+   Apple's own font files are never copied: local() only asks the device. */
+@font-face {
+  font-family: 'Paper Text';
+  font-weight: 700;
+  font-display: block;
+  src: local('DIN Alternate Bold'), local('DINAlternate-Bold'),
+       url('../fonts/d-din/D-DIN-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Paper Cut';
+  font-weight: 900;
+  font-display: block;
+  src: local('Superclarendon Black'), local('Superclarendon-Black'),
+       local('Superclarendon Bold'), local('Superclarendon-Bold'),
+       url('../fonts/besley/Besley%5Bwght%5D.ttf') format('truetype');
+}
+/* The same two roles from the shipped files only. ?fallback switches to these,
+   so a layout can be checked on a Mac with the fonts everyone else will see. */
+@font-face {
+  font-family: 'Paper Text Shipped';
+  font-weight: 700;
+  font-display: block;
+  src: url('../fonts/d-din/D-DIN-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Paper Cut Shipped';
+  font-weight: 900;
+  font-display: block;
+  src: url('../fonts/besley/Besley%5Bwght%5D.ttf') format('truetype');
+}
+
+:root {
+  /* the five papers, snow for trims, and the two materials */
+  --night: #1d2a4d;
+  --birch: #f0e5cf;
+  --straw: #dba640;
+  --lingon: #ba3230;
+  --spruce: #2f5d3a;
+  --snow: #fbf8f0;
+  --twine: #b08d55;
+  --twine-dark: #74592f;
+  --twine-light: #e2c892;
+  --straw-dark: #9c6f1e;
+  --straw-light: #ffeeb0;
+
+  /* words: ink on light paper, pale paint on dark paper */
+  --ink: rgba(27, 27, 27, 0.92);
+  --ink-soft: rgba(27, 27, 27, 0.72);
+  --pale: rgba(244, 236, 216, 0.95);
+  --pale-soft: rgba(244, 236, 216, 0.84);
+  --stamp: #aa2224;
+
+  /* a face that has not answered yet, and the wall around a phone on a laptop */
+  --dim: rgba(40, 48, 90, 0.45);
+  --wall: #0b1020;
+
+  /* type */
+  --font-text: 'Paper Text', 'Arial Narrow', Arial, sans-serif;
+  --font-cut: 'Paper Cut', Rockwell, Georgia, serif;
+  --digit: 0.54em;            /* one figure's cell where scores line up: D-DIN has no same-width figures */
+
+  /* TV sizes, on the 1920 by 1080 stage */
+  --tv-edge-x: 64px;
+  --tv-edge-y: 44px;
+  --tv-title: 82px;
+  --tv-question: 66px;
+  --tv-name: 50px;            /* names on scoreboard tags */
+  --tv-name-small: 40px;      /* names on lobby and who-is-in tags, the floor for a name */
+  --tv-total: 52px;
+  --tv-note: 44px;
+  --tv-rank: 42px;
+  --tv-sticker: 40px;
+  --tv-label: 34px;           /* the smallest thing meant to be read on the TV */
+  --tv-initial: 38px;
+  --tv-initial-two: 34px;     /* the plan said 33: nothing goes under 34 */
+  --tv-tag-w: 620px;
+  --tv-tag-h: 86px;
+  --tv-tag-small-h: 66px;
+  --tv-token: 66px;
+
+  /* phone sizes, in CSS px at 390 wide. --u shrinks them on a 360 by 640 phone. */
+  --u: 1;
+  --ph-margin: 14px;
+  --ph-header: 84px;
+  --ph-body: 17.5px;
+  --ph-question: 26px;
+  --ph-prompt: 24px;
+  --ph-button-h: 64px;
+  --ph-button-text: 26px;
+  --ph-second-h: 48px;
+  --ph-key: 72px;
+
+  /* motion: stop motion on twos */
+  --step: 83.333ms;
+  --drop-steps: 5;
+  --drop-gap-steps: 2;
+  --scene-max: 1600ms;
+  --land-steps: 3;
+  --slide-steps: 9;
+}
+html.fallback {
+  --font-text: 'Paper Text Shipped', 'Arial Narrow', Arial, sans-serif;
+  --font-cut: 'Paper Cut Shipped', Rockwell, Georgia, serif;
+}

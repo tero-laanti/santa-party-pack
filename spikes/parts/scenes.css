@@ -1,0 +1,132 @@
+/* The scenes the spikes build from the parts: where each piece lies.
+   TV scenes are laid out on the 1920 by 1080 stage, after the sketches. */
+
+html, body { margin: 0; height: 100%; background: var(--wall); }
+body.tv-page { overflow: hidden; }
+
+/* ---------- the frame every TV scene shares ---------- */
+.tv-title { position: absolute; left: var(--tv-edge-x); top: 22px; }
+.tv-himmeli { position: absolute; left: 977px; top: 39px; }
+.tv-himmeli.five { left: 1319px; width: 230px; }
+.tv-where { position: absolute; right: var(--tv-edge-x); top: 44px; font-size: var(--tv-note); line-height: 1.15; }
+
+/* ---------- scoreboard: sixteen tags on two cords ---------- */
+.sb-col { position: absolute; top: 0; width: 860px; height: 1080px; }
+.sb-col-0 { left: 64px; }
+.sb-col-1 { left: 1000px; }
+.sb-this { position: absolute; left: 684px; width: 200px; top: 150px; text-align: center; font-size: var(--tv-label); line-height: 1.15; color: var(--pale-soft); }
+.sb-ranks { position: absolute; left: 0; top: 204px; width: 88px; }
+.sb-rank { height: var(--tv-tag-h); margin-bottom: 20px; display: flex; align-items: center; justify-content: flex-end; font-size: var(--tv-rank); line-height: 1; white-space: nowrap; box-sizing: border-box; }
+.sb-col > p-cord { position: absolute; left: 106px; top: 204px; gap: 20px; }
+.sb-plus { position: absolute; left: var(--tv-tag-w); top: 0; bottom: 0; width: 116px; display: flex; align-items: center; justify-content: center; }
+/* eight players or fewer: one cord, and room beside it for the slip that lets people join late */
+.sb-one .sb-col-0 { left: 330px; }
+.late-slip { position: absolute; right: 64px; bottom: 60px; width: 590px; height: 247px; font-size: var(--tv-label); line-height: 1; white-space: nowrap; }
+.late-slip p-qr { position: absolute; left: 22px; top: 22px; }
+.late-slip > div, .late-slip > p-word { position: absolute; left: 252px; }
+.late-how { top: 34px; }
+.late-url { top: 82px; }
+.late-lbl { top: 138px; color: var(--ink-soft); }
+.late-slip > p-word { top: 168px; font-size: 62px; --gap: 0.06em; }
+
+/* ---------- while phones answer ---------- */
+.an-question { position: absolute; left: 50px; top: 138px; width: 1816px; height: 118px; display: flex; align-items: center; padding: 0 46px; font-size: var(--tv-question); line-height: 1; letter-spacing: 0.01em; white-space: nowrap; }
+.an-question .q { flex: 1 1 auto; }
+.an-question p-stamp { flex: none; margin-right: 24px; }
+.an-timer { position: absolute; left: 64px; top: 300px; }
+.an-seconds { position: absolute; right: var(--tv-edge-x); top: 289px; font-size: 48px; line-height: 1.15; }
+.an-do { position: absolute; left: var(--tv-edge-x); top: 394px; font-size: 48px; line-height: 1.15; }
+.an-chain { position: absolute; left: 96px; top: 500px; width: 1728px; }
+/* who is in: the count, and under it one piece for every player */
+.an-in { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; flex-direction: column; gap: 18px; }
+.an-count { margin-left: var(--tv-edge-x); font-size: var(--tv-note); line-height: 1.15; }
+/* as names on tags: up to three lengths of twine, every name whole */
+.an-who.tags { margin: 0 134px 0 110px; flex-wrap: wrap; gap: 6px 26px; }
+.an-who.tags.tight { gap: 6px 12px; margin: 0 124px 0 104px; }
+.an-who.tags.tighter { --tv-name-small: var(--tv-label); }
+/* as the plan drew it: sixteen faces with initials on one length of twine */
+.an-in.tokens { bottom: 117px; gap: 105px; }
+.an-who.tokens { margin-left: 87px; gap: 46px; }
+
+/* ---------- lobby ---------- */
+.lb-count { position: absolute; right: var(--tv-edge-x); top: 28px; font-size: 54px; line-height: 1.15; }
+.lb-host { position: absolute; right: var(--tv-edge-x); top: 92px; font-size: 40px; line-height: 1.15; color: var(--pale-soft); }
+.lb-join { position: absolute; left: 64px; top: 140px; width: 1040px; height: 507px; }
+.lb-join p-qr { position: absolute; left: 36px; top: 36px; }
+.lb-how, .lb-url, .lb-lbl, .lb-fi { position: absolute; left: 519px; white-space: nowrap; line-height: 1; }
+.lb-how { top: 56px; font-size: 48px; }
+.lb-url { top: 128px; font-size: 54px; }
+.lb-lbl { top: 214px; font-size: 38px; color: var(--ink-soft); }
+.lb-code { position: absolute; left: 517px; top: 254px; font-size: 120px; --gap: 0.075em; }
+.lb-fi { top: 430px; font-size: var(--tv-label); color: var(--ink-soft); }
+.lb-note { position: absolute; left: 1200px; top: 196px; width: 640px; height: 322px; padding: 34px 30px 0; font-size: 40px; line-height: 50px; }
+.lb-note p { margin: 0 0 40px; }
+.lb-slip { position: absolute; left: 1532px; top: 468px; width: 352px; height: 72px; display: grid; place-items: center; }
+.lb-slip p-stamp { font-size: 32px; }
+/* sixteen elves are 108 px wide and their names go on three lengths of twine */
+.lb-chain { position: absolute; left: 96px; top: 688px; width: 1728px; }
+.lb-rows { position: absolute; left: 0; top: 846px; width: 1920px; }
+.lb-rows p-cord { position: absolute; left: 0; width: 1920px; height: 62px; }
+.lb-rows p-tag.small { position: absolute; top: 0; height: 62px; }
+/* twelve or fewer are 130 px wide, on two lengths */
+.lb.twelve .lb-chain { left: 180px; top: 700px; width: 1555px; }
+.lb.twelve .lb-rows { top: 888px; }
+.lb.twelve .lb-rows p-cord, .lb.twelve .lb-rows p-tag.small { height: var(--tv-tag-small-h); }
+/* QR test B: 16 px modules with the same 36 px of quiet paper, on a sheet 29 px taller */
+.lb.m16 .lb-join { height: 536px; }
+.lb.m16 .lb-how, .lb.m16 .lb-url, .lb.m16 .lb-lbl, .lb.m16 .lb-fi { left: 548px; }
+.lb.m16 .lb-code { left: 546px; }
+.lb.m16 .lb-fi { top: 459px; }
+.lb.m16 .lb-chain { top: 729px; }
+.lb.m16 .lb-rows { top: 917px; }
+/* QR test C: 16 px modules on the plan's sheet, with 21 px of quiet paper */
+.lb.tight .lb-join p-qr { left: 22px; top: 22px; }
+
+/* ---------- the phone: one column, one decision ---------- */
+.ph {
+  position: relative; inset: auto; min-height: 100%;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+  padding: 0 var(--ph-margin) max(calc(14px * var(--u)), env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  touch-action: manipulation;
+}
+/* who you are, how you are doing, and the folded note with your mission */
+.ph-head { flex: none; display: flex; align-items: flex-end; gap: 9px; height: calc(var(--ph-header) * var(--u)); padding: 0 0 calc(9px * var(--u)) 1px; box-sizing: border-box; }
+.ph-me-hat { flex: none; --hat: 0.86; margin-bottom: calc(2px * var(--u)); }
+.ph-me { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(27px * var(--u)); line-height: 1.15; padding-bottom: calc(6px * var(--u)); }
+.ph-score { flex: none; margin-right: 5px; text-align: right; line-height: 1.1; white-space: nowrap; }
+.ph-score b { display: block; font-size: calc(27px * var(--u)); }
+.ph-score small { display: block; font-size: 16px; color: var(--pale-soft); }
+.ph-mission { flex: none; width: 70px; height: 48px; display: grid; place-items: center; font-size: 16px; line-height: 1; padding: 0 4px 6px 0; }
+.ph-meta { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(44px * var(--u)); padding: 0 2px; font-size: calc(18px * var(--u)); }
+.ph-question { flex: none; padding: calc(17px * var(--u)) 18px calc(19px * var(--u)); font-size: calc(var(--ph-question) * var(--u)); line-height: 1.38; margin: 0 -2px; }
+.ph-question p-stamp { float: right; font-size: 14px; margin: calc(-9px * var(--u)) -8px 0 4px; }
+.ph-mine { flex: none; display: flex; align-items: center; justify-content: space-between; }
+.ph-slip { width: 196px; height: calc(62px * var(--u)); padding: 0 13px; display: flex; flex-direction: column; justify-content: space-around; line-height: 1; white-space: nowrap; }
+.ph-change { min-width: 138px; height: var(--ph-second-h); padding: 0 12px; display: grid; place-items: center; white-space: nowrap; }
+.ph-prompt { flex: none; margin: 0; padding: 0 2px; font-size: calc(var(--ph-prompt) * var(--u)); line-height: 1.25; text-wrap: balance; }
+.ph-dolls { flex: none; display: flex; flex-direction: column; gap: calc(26px * var(--u)); padding: calc(18px * var(--u)) 5px 0; }
+.ph-guess { flex: none; position: relative; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 12px; height: calc(104px * var(--u)); }
+.ph-key { width: calc(var(--ph-key) * var(--u)); height: calc(var(--ph-key) * var(--u)); display: grid; place-items: center; }
+.ph-key i { position: relative; display: block; width: 30px; height: 30px; }
+.ph-key i::before, .ph-key i.plus::after { content: ''; position: absolute; left: 0; top: 12.4px; width: 30px; height: 5.2px; background: var(--ink); }
+.ph-key i.plus::after { transform: rotate(90deg); }
+.ph-number { position: absolute; left: 0; right: 0; top: calc(-18px * var(--u)); text-align: center; pointer-events: none; }
+.ph-number p-word { font-size: calc(104px * var(--u)); line-height: 1; --gap: 0.015em; }
+.ph-of { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: calc(19px * var(--u)); line-height: 1; pointer-events: none; }
+.ph-send { flex: none; height: calc(var(--ph-button-h) * var(--u)); display: grid; place-items: center; font-size: calc(var(--ph-button-text) * var(--u)); line-height: 1; }
+.ph [role="button"] { cursor: pointer; }
+
+/* A phone 360 wide or 700 tall or less: every piece at 0.92 of its size, as the plan says. */
+@media (max-width: 374px), (max-height: 700px) {
+  :root { --u: 0.92; }
+  .ph-slip { width: 180px; }
+}
+/* 660 tall or less: the plan's 0.92 is not enough for this screen (it needs 669 px), so 0.86 here. */
+@media (max-height: 660px) {
+  :root { --u: 0.86; }
+  .ph-head { height: 66px; }
+  .ph-dolls { gap: 18px; }
+}

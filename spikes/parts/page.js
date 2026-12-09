@@ -1,0 +1,92 @@
+/* What every S2 scene page does: start the parts, show the scene named on
+   <body>, time it, move it, and write the numbers in the corner readout.
+
+   Switches in the address:
+     ?fallback     the shipped fonts only (D-DIN Bold and Besley)
+     ?hats=now     today's 16 hat colours (plan: 8 colours and stripes; both: 16 and stripes)
+     ?flat         plain paper colours, no grain.  ?grain=50  grain at 50 %
+     ?shadows=1    one shadow for each piece in place of three
+     ?dpr=1        phone canvases at 1 device pixel (2 is the cap)
+     ?motion=24    24 poses a second.  ?motion=0  smooth
+     ?auto=0       show the scene and stop: no second showing, no moves
+     ?bare         no readout */
+(async () => {
+'use strict';
+const Q = Paper.QUERY, body = document.body, kind = body.dataset.kind, name = body.dataset.scene;
+const table = document.querySelector('.p-table');
+const opts = JSON.parse(body.dataset.opts || '{}');
+for (const [k, v] of Q) if (['who', 'count', 'qr', 'stage', 'me', 'guess', 'timing', 'late'].includes(k)) opts[k] = /^\d+$/.test(v) ? Number(v) : v;
+const round = (n) => Math.round(n);
+const numbers = { scene: name, kind, opts, view: `${innerWidth}x${innerHeight} @${devicePixelRatio}` };
+const Spike = window.Spike = { ready: false, numbers };
+
+Cast.use(Q.get('hats') || 'plan');
+Parts.define();
+if (kind === 'tv') Scenes.fitStage(table);
+if (Q.has('motion')) Motion.mode = Number(Q.get('motion'));
+if (!Q.has('bare')) Perf.mount(kind === 'phone');
+
+function census() {
+  const c = Parts.census(table);
+  numbers.canvas = { pieces: c.pieces, canvases: c.canvases, megapixels: Math.round(c.megapixels * 100) / 100, megabytes: Math.round(c.megabytes * 10) / 10 };
+  Perf.set('canvas', `${c.canvases} canvases for ${c.pieces} pieces, ${c.megapixels.toFixed(2)} megapixels, ${c.megabytes.toFixed(1)} MB${kind === 'phone' ? ' (limit 4 MP)' : ''}`, kind === 'phone' && c.megapixels > 4);
+  const h = Perf.heap();
+  numbers.heapMB = h;
+  Perf.set('heap', h === null ? 'this browser does not say' : `${h} MB of script memory`);
+}
+function showLine() {
+  const f = numbers.first, a = numbers.again;
+  Perf.set('show', `first ${round(f.shown)} ms after ${round(numbers.start)} ms for sheets and fonts${a ? `, again ${round(a.shown)} ms` : ''} (limit 300). ${f.pieces} pieces cut in ${round(f.cut)} ms`, (a ? a.shown : f.shown) > 300);
+  if (f.misfits.length) Perf.set('fit', f.misfits.join('; '), true);
+}
+const startOpts = () => (name === 'scoreboard' && !opts.stage ? { ...opts, stage: 'after' } : opts);
+
+/* Shows the scene again from nothing, as a change of scene in the game would. */
+Spike.again = async (o) => {
+  const r = await Scenes.show(table, name, o || startOpts());
+  numbers.again = { shown: r.shown, cut: r.cut, pieces: r.pieces };
+  Spike.scene = r.scene;
+  showLine(); census();
+  return numbers.again;
+};
+/* The scene drops in piece by piece, and then makes its own moves. Frames are watched all the way. */
+Spike.move = async (o = {}) => {
+  const start = name === 'scoreboard' ? { ...opts, stage: 'before' } : opts;
+  const r = await Scenes.show(table, name, start);
+  Spike.scene = r.scene;
+  let w = Perf.watch();
+  const drop = await Motion.scene(r.scene);
+  const dropFrames = w.stop();
+  w = Perf.watch();
+  const t0 = performance.now();
+  const did = Scenes.MOVES[name] ? await Scenes.MOVES[name](r.scene, { hold: 1000, ...o }) : {};
+  const moveFrames = w.stop();
+  numbers.move = { mode: Motion.mode, dropMs: round(drop.ms), dropPieces: drop.pieces, drop: dropFrames, own: moveFrames, ownMs: round(performance.now() - t0), did };
+  const worst = Math.max(dropFrames.max, moveFrames.max);
+  Perf.set('frames', `longest ${dropFrames.max} ms while ${drop.pieces} pieces dropped in (${round(drop.ms)} ms), ${moveFrames.max} ms in the scene's own moves, at ${Motion.mode || 'smooth'}${Motion.mode ? ' poses a second' : ''} (limit 50)`, worst > 50);
+  census();
+  return numbers.move;
+};
+
+const t0 = performance.now();
+await Parts.start({ kind, table });
+numbers.start = performance.now() - t0;
+const first = await Scenes.show(table, name, startOpts());
+Spike.scene = first.scene;
+numbers.first = { shown: first.shown, cut: first.cut, pieces: first.pieces, misfits: first.misfits };
+numbers.env = { scale: Paper.env.scale, grain: Paper.grain, shadows: Paper.env.shadows, hats: Cast.palette, failed: Parts.stats.failed };
+Perf.set('page', `${name}${opts.who ? ' (' + opts.who + ')' : ''}, ${numbers.view}, canvases at ${Paper.env.scale}x, grain ${round(Paper.grain * 100)} %, ${Paper.env.shadows} shadows, hats: ${Cast.palette}`);
+showLine(); census();
+Perf.fonts().then((f) => { numbers.fonts = f; Perf.set('fonts', f); });
+Perf.button('show again', () => Spike.again());
+Perf.button('move', () => Spike.move());
+Spike.ready = true;
+
+if (Q.get('auto') !== '0') {
+  await Motion.wait(700);
+  await Spike.again();
+  await Motion.wait(500);
+  await Spike.move();
+}
+Spike.done = true;
+})();

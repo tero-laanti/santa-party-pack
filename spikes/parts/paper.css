@@ -1,0 +1,217 @@
+/* Paperitonttu parts, spike S2. The frame and the pieces.
+   Colours, sizes and timings come from tokens.css.
+
+   Every piece has a plain look that needs no canvas: a background in its paper
+   colour, with its words on top. parts.js adds .p-painted once the real cut
+   paper is behind the words, and the plain background goes away. */
+
+/* ---------- the table: the one background ---------- */
+.p-table {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--night);
+  background-image: var(--table-image, none);
+  color: var(--pale);
+  font: 700 var(--tv-note)/1.2 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.p-table.tv { width: 1920px; height: 1080px; transform-origin: 0 0; background-size: 1024px 1024px; }
+/* On a phone the tile is shown at half size, so one pixel of it is one pixel of a 2x screen. */
+.p-table.phone { background-size: 512px 512px; font-size: calc(var(--ph-body) * var(--u)); }
+.p-scene { position: absolute; inset: 0; z-index: 0; }
+
+/* Candlelight is the only gradient: warm near the candle, falling away to the corners. */
+.p-candle, .p-candle::before { position: absolute; inset: 0; pointer-events: none; }
+.p-candle {
+  z-index: 40;
+  background: radial-gradient(circle at var(--candle-x, 30%) var(--candle-y, 38%), rgba(6, 8, 40, 0) 22%, rgba(6, 8, 40, 0.34) 78%);
+}
+.p-candle::before {
+  content: '';
+  background: radial-gradient(circle at var(--candle-x, 30%) var(--candle-y, 38%), rgba(255, 206, 140, 0.11), rgba(255, 200, 140, 0.05) 28%, rgba(255, 200, 140, 0) 70%);
+  animation: p-flicker 4.2s ease-in-out infinite;
+}
+@keyframes p-flicker { 0%, 100% { opacity: 1; } 38% { opacity: 0.8; } 61% { opacity: 0.94; } }
+@media (prefers-reduced-motion: reduce) { .p-candle::before { animation: none; } }
+
+[hidden] { display: none !important; }
+
+/* ---------- every piece ---------- */
+p-sheet, p-tag, p-sticker, p-token, p-hat, p-word, p-cord, p-chain, p-timer, p-stamp, p-himmeli, p-qr {
+  display: block;
+  position: relative;
+  z-index: 0;            /* its canvases sit behind its own words, and above whatever lies under it */
+  box-sizing: border-box;
+}
+.p-shadow, .p-face, .p-dim, .p-thread, .p-twine, .p-print, .p-reach { position: absolute; z-index: -1; pointer-events: none; }
+.p-crisp { image-rendering: pixelated; }
+.p-piece.p-painted, .p-painted .p-seg { background: none; clip-path: none; }
+
+/* painted words, straight on the table */
+.p-paint { color: var(--pale); }
+.soft { color: var(--ink-soft); }
+.p-paint.soft, .p-paint .soft { color: var(--pale-soft); }
+
+/* one figure in its own cell, where scores line up */
+.dg { display: inline-block; width: var(--digit); text-align: center; font-style: normal; }
+
+/* ---------- sheet ---------- */
+p-sheet { background: var(--birch); color: var(--ink); }
+p-sheet[paper="straw"] { background: var(--straw); }
+p-sheet[paper="spruce"] { background: var(--spruce); color: var(--pale); }
+p-sheet[paper="lingon"] { background: var(--lingon); color: var(--pale); }
+
+/* ---------- tag ---------- */
+p-tag {
+  display: flex;
+  align-items: center;
+  width: var(--tv-tag-w);
+  height: var(--tv-tag-h);
+  padding: 0 24px 0 46px;
+  --hat: 1.13;
+  font: 700 var(--tv-name)/1 var(--font-text);
+  color: var(--ink);
+  background: var(--birch);
+  white-space: nowrap;
+}
+p-tag[paper="straw"] { background: var(--straw); }
+p-tag > .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: 14px; padding: 0.12em 0; }
+p-tag > .total { flex: none; font-size: var(--tv-total); padding-left: 16px; }
+p-tag > .p-tag-hat { flex: none; --lie-x: -2px; --lie-y: -5px; --lie-k: 1; --hop: 12px; }
+/* the small tag: names in the lobby and under a question */
+p-tag.small { display: inline-flex; width: auto; height: var(--tv-tag-small-h); padding: 0 15px 0 36px; --hat: 0.87; font-size: var(--tv-name-small); }
+p-tag.small > .name { flex: none; overflow: visible; margin-left: 11px; }
+/* a tag that is not counted yet is dim, and brightens by opacity alone */
+.p-dim { opacity: 0; }
+p-tag[off] > .p-dim, p-token:not([on]) > .p-dim { opacity: 1; }
+p-tag[off] > .name { opacity: 0.62; }
+
+/* ---------- hat ---------- */
+p-hat {
+  width: calc(46px * var(--hat, 1));
+  height: calc(62px * var(--hat, 1));
+  transform-origin: 50% 90.3%;     /* the middle of its lower edge */
+  background: var(--lingon);
+  clip-path: polygon(50% 4%, 96% 96%, 4% 96%);
+}
+
+/* ---------- token ---------- */
+p-token {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tv-token);
+  height: var(--tv-token);
+  --hat: 1.44;
+  font: 700 var(--tv-initial)/1 var(--font-text);
+  color: var(--ink);
+  background: var(--birch);
+  clip-path: circle(50%);
+}
+p-token .p-initials { padding-top: 0.42em; }
+p-token .p-initials.two { font-size: var(--tv-initial-two); letter-spacing: -0.03em; }
+p-token:not([on]) .p-initials { opacity: 0.55; }
+p-token > .p-token-hat {
+  position: absolute;
+  left: calc(50% - 23px * var(--hat) + 1px);
+  top: calc(var(--tv-token) * 0.14 - 56px * var(--hat));
+  --lie-x: 37px; --lie-y: 54px; --lie-k: 0.73; --hop: 16px;
+}
+p-token > .p-token-hat.bobble { top: calc(var(--tv-token) * 0.20 - 56px * var(--hat)); --lie-y: 50px; }
+p-token > .p-token-hat.brim { top: calc(var(--tv-token) * 0.04 - 56px * var(--hat)); --lie-y: 60px; }
+p-token > .p-token-hat.bobble.brim { top: calc(var(--tv-token) * 0.10 - 56px * var(--hat)); --lie-y: 56px; }
+
+/* ---------- sticker ---------- */
+p-sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
+  padding: 0 18px;
+  font: 700 var(--tv-sticker)/1 var(--font-text);
+  color: var(--ink);
+  background: var(--straw);
+  white-space: nowrap;
+}
+
+/* ---------- cut letters ---------- */
+p-word {
+  display: inline-block;
+  font: 900 var(--tv-title)/1.15 var(--font-cut);
+  color: var(--birch);
+  white-space: nowrap;
+  --gap: -0.03em;
+}
+p-word[paper="lingon"] { color: var(--lingon); }
+p-word[paper="straw"] { color: var(--straw); }
+.p-letter { display: inline-block; position: relative; z-index: 0; margin-right: var(--gap); }
+.p-space { display: inline-block; width: 0.33em; }
+.p-baseline { display: inline-block; width: 0; height: 0; }
+p-word.p-painted .p-letter { color: transparent; }
+
+/* ---------- cord ---------- */
+p-cord { display: flex; z-index: auto; }   /* its twine lies under every piece of the scene, so a tag can pass over another cord */
+p-cord[dir="column"] { flex-direction: column; }
+
+/* ---------- chain of dolls ---------- */
+.p-chain-hat { position: absolute; }
+
+/* ---------- timer: the straw strip, one segment a second ---------- */
+p-timer { display: flex; width: 1500px; height: 30px; }
+.p-seg { position: relative; flex: 1 1 0; background: var(--straw); }
+.p-seg > .p-shadow { z-index: -2; }      /* every shadow under every face, so the strip reads as one piece */
+.p-seg.p-off { z-index: 1; }
+p-timer[badge] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font: 700 17.5px/1 var(--font-text);
+  color: var(--ink);
+  background: var(--birch);
+  clip-path: circle(50%);
+}
+
+/* ---------- stamp ---------- */
+p-stamp {
+  display: inline-block;
+  padding: 0.375em 0.55em;
+  font: 700 42px/1 var(--font-text);
+  letter-spacing: 0.09em;
+  color: var(--stamp);
+  white-space: nowrap;
+}
+p-stamp.p-painted { color: transparent; }
+
+/* ---------- himmeli, QR ---------- */
+p-himmeli { width: 460px; height: 62px; }
+
+/* ---------- the small readout in the corner of every spike page ---------- */
+.perf {
+  position: fixed;
+  z-index: 1000;
+  left: 6px;
+  bottom: 6px;
+  max-width: min(94vw, 560px);
+  padding: 6px 8px;
+  background: rgba(8, 10, 24, 0.86);
+  color: #f4ecd8;
+  font: 400 11px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.perf.top { top: 6px; bottom: auto; }
+.perf.tucked { max-height: 1.35em; overflow: hidden; opacity: 0.7; }
+.perf b { color: #dba640; font-weight: 400; }
+.perf .bad { color: #ff9a8a; }
+.perf button { margin: 4px 6px 0 0; padding: 3px 8px; border: 1px solid #dba640; background: none; color: #dba640; font: inherit; }
+.perf.tucked button { display: none; }
+
+/* ---------- a phone page: the table is the whole screen, or a phone-sized frame on a laptop ---------- */
+body.phone-page { display: flex; justify-content: center; overflow: hidden; }
+body.phone-page .p-table.phone { width: 100%; height: 100%; height: 100dvh; max-width: 430px; max-height: 932px; }
+/* a screen too short for the scene scrolls. Nothing is squeezed until it overlaps. */
+body.phone-page .p-table.phone { overflow-x: hidden; overflow-y: auto; }
