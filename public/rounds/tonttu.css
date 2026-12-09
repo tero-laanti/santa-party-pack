@@ -1,25 +1,81 @@
-/* Undercover Tonttu: the mission card on the phone (tonttu-phone.js) and the
-   debrief on the TV (tonttu.js). The base of the card, .secret-card, is in
-   theme.css with the phone's Mission chip, which shows the same card. */
+/* Undercover Tonttu in paper: the TV scenes (tonttu.js) and the phone's mission card
+   (tonttu-phone.js). Sizes and colours come from public/paper/tokens.css, and the rules
+   card from the round kit (paper/round-kit.css). The few that only this round has are the
+   --tt- tokens below. Every class of its own starts with tt-. This file loads before
+   paper.css, so a rule that changes a part names a tt- class, which wins over its element
+   rule. The frame keeps the rest of the missions: the Mission note in the phone's header,
+   the host's sheet that pays one, the slip on the TV when one is done, and the count of
+   open missions on the break's slip. */
 
-/* ---------- Phone ---------- */
-.secret-card.hold { min-height: 200px; justify-content: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; cursor: pointer; }
-.secret-card .eye { font-size: 64px; }
+:root {
+  --tt-blank: 190px;       /* a blank on the mission note, where a name and a word go */
+  --tt-tag-least: 420px;   /* a tag in the debrief is as wide as the page's longest name needs, */
+  --tt-tag-most: 590px;    /* between these two (tonttu.js sets --tt-tag-w on the scene) */
+  --tt-tag-pad: 134px;     /* a tag beyond its name: the hole, the hat and the ends */
+  --tt-tag-w: 500px;
+  --tt-tag-h: 76px;
+  --tt-overhang: 112px;    /* a done mission's sticker, past the end of its note */
+  --tt-name: 48px;         /* names in the debrief */
+  --tt-gap: 30px;          /* between the columns of the debrief */
+  --tt-twine: 52px;        /* the twine runs on past the first tag's hole: it keeps inside the edge */
+  --tt-big: 132px;         /* "The missions are live", in cut letters */
+}
 
-/* ---------- TV ---------- */
-/* A column is as wide as its fullest row. One column, for up to eight missions, is
-   860 px at least and has room for every name whole. Two columns share the screen:
-   their rows are a little tighter, and each column is 700 px at least, so one with
-   short rows leaves the other room for long names. */
-.debrief { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, max-content)); gap: 12px 24px; }
-.debrief .line { display: flex; align-items: center; gap: 12px; padding: 8px 20px; font-size: 30px; animation: pop 0.35s ease-out both; min-width: 860px; }
-.debrief[style*="--cols:2"] .line { gap: 10px; padding: 8px 16px; min-width: 700px; }
-.debrief .bauble { font-size: 42px; }
-.debrief .who { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-/* The word is never cut. In a full row the long names give way to it. */
-.debrief .who.long { flex: 0 1 auto; min-width: 0; }
-.debrief .to { color: var(--ink-2); }
-.debrief .word { flex: 1 0 auto; text-align: right; color: var(--night-2); font-weight: 600; white-space: nowrap; overflow-wrap: normal; }
-.debrief .mark { flex: none; width: 40px; text-align: center; font-weight: 700; color: var(--ink-2); }
-.debrief .won { background: var(--gold); }
-.debrief .won .mark { color: var(--green-2); }
+/* ---------- TV: the mission note, on the deal and when the missions are live ---------- */
+/* a folded birch note lying on the right, with the blanks still empty and the stamp on it */
+.tt-prop { position: absolute; right: 110px; top: 372px; }
+.tt-note { display: flex; flex-direction: column; justify-content: center; gap: 30px; width: 470px; height: 330px; padding: 20px 40px 40px 48px; font-size: var(--tv-note); line-height: 1.1; white-space: nowrap; }
+.tt-line { display: flex; align-items: baseline; gap: 16px; }
+/* a blank is a printed ink line on the note */
+.tt-blank { display: inline-block; width: var(--tt-blank); height: 0; border-bottom: 4px solid var(--ink-soft); }
+.tt-note p-stamp { position: absolute; right: 34px; bottom: 26px; }
+/* the rules make room for the note: the twine keeps left of it */
+.tt-rules .kit-rule { padding-right: 34px; }
+
+/* ---------- TV: the missions are live ---------- */
+.tt-live-body { position: absolute; left: var(--tv-edge-x); top: 330px; width: 1200px; display: flex; flex-direction: column; align-items: flex-start; }
+.tt-big { font-size: var(--tt-big); line-height: 1.1; }
+.tt-say { margin: 40px 0 0 8px; font-size: var(--tv-seconds); line-height: 1.2; text-wrap: balance; }
+.tt-live .tt-prop { top: 390px; }
+
+/* ---------- TV: too few to deal ---------- */
+.tt-few-note { position: absolute; left: var(--tv-edge-x); top: 300px; max-width: 1300px; padding: 40px 56px 46px; font-size: var(--tv-seconds); line-height: 1.25; text-wrap: balance; }
+
+/* ---------- TV: the debrief ---------- */
+/* Three columns: the agent's tag and the target's tag on one twine, and the word on a
+   folded note. The heads are painted over them, each over the start of its column. */
+.tt-heads { position: absolute; left: calc(var(--tv-edge-x) + var(--tt-twine)); top: 150px; display: grid; grid-template-columns: calc(var(--tt-tag-w) + var(--tt-gap)) calc(var(--tt-tag-w) + var(--tt-gap)) auto; font-size: var(--tv-label); line-height: 1.1; color: var(--pale-soft); }
+.tt-heads > span { padding-left: 46px; }
+.tt-heads > span:last-child { padding-left: 26px; }
+.tt-rows { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 210px; display: flex; flex-direction: column; gap: 22px; }
+.tt-row { display: flex; align-items: center; gap: var(--tt-gap); }
+.tt-pair { flex: none; gap: var(--tt-gap); margin-left: var(--tt-twine); }
+.tt-tag { width: var(--tt-tag-w); height: var(--tt-tag-h); padding: 0 24px 0 46px; --hat: 1.02; font-size: var(--tt-name); }
+.tt-gone { color: var(--ink-soft); }
+/* the word on its note, as long as the word; a done mission's sticker lies across its end */
+.tt-word { position: relative; flex: 0 1 auto; min-width: 0; display: flex; align-items: center; height: var(--tt-tag-h); padding: 0 26px; font-size: var(--tv-note); line-height: 1; white-space: nowrap;
+  max-width: calc(var(--tv-w) - 2 * var(--tv-edge-x) - var(--tt-twine) - 2 * var(--tt-tag-w) - 2 * var(--tt-gap) - var(--tt-overhang)); }
+/* a long word on a narrow note is set smaller (data-fit), never cut */
+.tt-wt { flex: 1 1 auto; min-width: 0; overflow: hidden; padding: 0.06em 0 0; }
+.tt-done { position: absolute; left: calc(100% - 18px); top: -14px; }
+
+/* ---------- Phone: your secret mission ---------- */
+/* The note takes the room the rest leaves. Folded, it is as big as its upper half, stamped;
+   while you hold it, the open note unfolds from the fold and shows your target and your
+   word. tonttu-phone.js cuts both at once and shows one or the other. */
+.tt-mission .tt-hold { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: calc(4px * var(--u)) 0; }
+.tt-fold {
+  position: relative; width: 100%; height: 100%; max-height: calc(340px * var(--u));
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; cursor: pointer;
+}
+.tt-fold:focus { outline: none; }
+.tt-shut, .tt-open { position: absolute; left: 0; right: 0; top: 0; display: flex; padding: calc(16px * var(--u)) 18px calc(20px * var(--u)); text-align: center; color: var(--ink); font-size: var(--prompt); line-height: 1.25; }
+.tt-shut { height: 50%; }
+.tt-open { bottom: 0; opacity: 0; }
+.tt-fold.tt-shown .tt-open { opacity: 1; }
+.tt-fold.tt-shown .tt-shut { opacity: 0; }
+.tt-in { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(10px * var(--u)); }
+.tt-open .tt-word-ph { font: 900 calc(40px * var(--u))/1.1 var(--font-cut); color: var(--ink); overflow-wrap: anywhere; }
+.tt-open .tt-to { overflow-wrap: anywhere; text-wrap: balance; }
+.tt-shut p-stamp { flex: none; }
+.tt-mission .tt-hint { flex: none; text-align: center; }
