@@ -107,8 +107,8 @@ ROUNDS.census = {
             : `${closest === 0 ? 'Bullseye! ' : ''}The room guessed ${avg.toFixed(1)} on average. It was ${yes}.`}</div>
         </div>`);
       api.sound('drumroll');
-      steps.forEach((s) => later(s * 1000, () => api.sound('tick')));
-      later((total + 0.6) * 1000, () => api.sound(closest === 0 ? 'fanfare' : 'swish'));
+      steps.forEach((s) => later(s * 1000, () => api.sound('pop')));
+      later((total + 0.6) * 1000, () => api.sound(closest === 0 ? 'win' : 'reveal'));
       const notes = [];
       for (const g of pins) {
         const pts = [100, 50, 20][g.d] || 0;
@@ -150,7 +150,7 @@ ROUNDS.census = {
           You guessed ${worst.avg.toFixed(1)} on average. It was ${worst.yes} of ${worst.of}.</div>
         ${best.length ? `<div class="tv-sub"><b>${esc(api.andList(best.map((p) => p.name)))}</b> read the room best, with ${top} points.</div>` : ''}
       </div>`);
-    api.sound('fanfare');
+    api.sound('win');
     await api.sleep(8000);
   },
 };

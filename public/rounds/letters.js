@@ -51,7 +51,7 @@ ROUNDS.letters = {
             <div class="tv-sub">Letter ${i + 1} of ${entries.length}</div>
             <div class="card prompt-card letter"><span class="opening">${esc(letter)}</span> ${esc(entries[i].text)}</div>
           </div>`);
-      api.sound('swish');
+      api.sound('slide');
       await api.sleep(Math.min(6000, 2500 + entries[i].text.length * 40));
     }
 
@@ -120,7 +120,7 @@ ROUNDS.letters = {
       api.score(e.pid, e.votes * per);
       if (e.win) api.award?.('Best letter', e.pid, `${e.votes} ${e.votes === 1 ? 'vote' : 'votes'}`);
     }
-    api.sound('fanfare');
+    api.sound('win');
     const voted = entries.filter((e) => e.votes > 0).sort((a, b) => b.votes - a.votes || entries.indexOf(a) - entries.indexOf(b));
     const reveal = many ? inPages(voted, 4) : [];
     if (!many) api.show(cards(true));

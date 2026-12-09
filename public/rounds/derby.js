@@ -631,7 +631,7 @@ async function derbyRace(api, timers) {
         <div class="derby-note">${bettors.length ? 'Riders, the questions come to your phones. Everyone else, get your carrots ready.'
           : 'Riders, the questions come to your phones. Faster answers break ties.'}</div>
       </div>`);
-    api.sound('bell');
+    api.sound('start');
     for (const l of lanes) {
       const p = rider(l);
       if (p) api.view(p, api.wait(`You ride ${l.deer}`, bettors.length ? `The category is ${cat.name}. The others bet on you, then your three questions come.`
@@ -679,7 +679,7 @@ async function derbyRace(api, timers) {
       hush();
       const totals = derbyTotals(bets.map(([, b]) => b), lanes.length);
       api.show(toteHtml(lanes, bets.map(([, b]) => b), jackpot, 'Bets closed', sub, true));
-      api.sound('lock');
+      api.sound('stamp');
       lanes.forEach((l, i) => {
         const p = rider(l);
         if (p) api.view(p, api.wait(`${plural(totals[i], 'carrot', 'carrots')} on ${l.deer}`, totals[i] ? 'Your first question comes now. Faster answers break ties.'
@@ -727,7 +727,7 @@ async function derbyRace(api, timers) {
         }
       }
       api.show(revealHtml(i, text, options, right, lanes));
-      api.sound('swish');
+      api.sound('slide');
       const anyRight = lanes.some((l) => l.picks[i].ok);
       later(1200, () => {
         api.sound(anyRight ? 'bell' : 'sad');
@@ -741,7 +741,7 @@ async function derbyRace(api, timers) {
         const standing = lanes.map((l) => `${l.deer} ${l.right}`).join(', ');
         for (const p of others()) api.view(p, api.wait(stakeTitle(p), `Right answers after leg ${i + 1}: ${standing}.`));
       });
-      if (anyRight) later(2000, () => api.sound('pop'));
+      if (anyRight) later(2000, () => api.sound('slide'));
       await api.sleep(DERBY.revealMs);
     }
     hush();
@@ -757,7 +757,7 @@ async function derbyRace(api, timers) {
     if (result.winners.length) champions.push({ heat: h + 1, cat, lanes: result.winners.map((w) => lanes[w]) });
     api.show(finishHtml(h, lanes, result, bettors.length > 0, last));
     api.sound('drumroll');
-    later(1100, () => api.sound(result.winners.length ? 'fanfare' : 'sad'));
+    later(1100, () => api.sound(result.winners.length ? 'win' : 'sad'));
     const winDeer = api.andList(result.winners.map((w) => lanes[w].deer));
     lanes.forEach((l, i) => {
       const p = rider(l);
@@ -786,7 +786,7 @@ async function derbyRace(api, timers) {
 
   // ----- The winners' enclosure -----
   api.show(finaleHtml());
-  api.sound('fanfare');
+  api.sound('win');
   for (const p of api.players()) {
     const pts = earned.get(p.pid) || 0;
     api.view(p, api.wait('Derby over', pts ? `You earned ${pts} points in the derby.` : 'No points this time. The reindeer thank you for the carrots.', pts ? 'win' : 'loss'));

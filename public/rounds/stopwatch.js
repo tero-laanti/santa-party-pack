@@ -146,7 +146,7 @@ function stopwatch(mode) {
         const over = col.offsetTop + col.offsetHeight - (scene.clientHeight - parseFloat(getComputedStyle(scene).paddingBottom));
         if (over > 0) board(stack(Math.max(120, first.rows * first.lift - over)));
       }
-      api.sound('fanfare');
+      api.sound('win');
       for (const r of results) {
         api.view(api.get(r.pid), api.wait(r.pts ? `+${r.pts}` : M.fmt(r.ms),
           `${r.pts ? M.fmt(r.ms) : 'That'} puts you ${api.ordinal(r.place)} of ${results.length}.`, r.pts ? 'win' : 'loss'));

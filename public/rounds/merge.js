@@ -260,12 +260,12 @@
               <div class="tv-title display">Final grab</div>
               <div class="merge-bonus">Presents are ${FINAL_SAYS}</div>
             </div>`);
-          api.sound('fanfare');
+          api.sound('start');
           if (!(await wait(2500)) && over) return;
         }
         const st = { g, plan, items, news };
         api.show(yard({ ...st, enter: true, foot: crewRow(crew, new Set(), 'Grabbing opens in a moment…') }));
-        api.sound(plan.special ? 'start' : 'swish');
+        api.sound(plan.special ? 'knock' : 'pop');
         // The phones keep the last result on screen; only the peekers hear something new.
         for (const p of crew) {
           if (peekers.has(p.pid)) api.view(p, api.wait('Psst…', `The ? box holds ${box.name}. Keep it to yourself, or don't.`));
@@ -319,7 +319,7 @@
           api.timer(0);
           if (over) return;
           api.step(); // the reveal: a skip meant for the grab doesn't cut it
-          api.sound('bell');
+          api.sound('timeUp');
           for (const p of crew) ch.update(p, { phase: 'closed' });
 
           // 3. Who got what. Worked out on a copy of the scores (no total goes
@@ -348,11 +348,11 @@
               if (!pids.length) r.tv = `Nobody grabbed ${what(it)}.`;
               else if (pids.length === 1) {
                 add(pids[0], it.v);
-                Object.assign(r, { look: 'win', mark: `+${fmt(it.v)}`, sound: 'allIn',
+                Object.assign(r, { look: 'win', mark: `+${fmt(it.v)}`, sound: 'unfold',
                   tv: `${api.bauble(who(pids[0]))} ${crowd(pids)} gets <b class="merge-plus">${fmt(it.v)}</b> points.` });
               } else {
                 lostNow += it.v;
-                Object.assign(r, { look: 'rip', mark: 'conflict', sound: 'crash',
+                Object.assign(r, { look: 'rip', mark: 'conflict', sound: 'tear',
                   tv: `${crowd(pids)} grabbed ${what(it)}. Nobody gets it.` });
               }
             } else if (it.k === 'mystery') {
@@ -361,11 +361,11 @@
               else if (pids.length === 1) {
                 const real = add(pids[0], box.v);
                 Object.assign(r, { look: box.v > 0 ? 'win' : 'dud', mark: real ? signed(real) : box.name,
-                  sound: box.v > 0 ? (box.v >= nice(BOX[3].v * f) ? 'fanfare' : 'allIn') : 'sad',
+                  sound: box.v > 0 ? (box.v >= nice(BOX[3].v * f) ? 'win' : 'unfold') : 'sad',
                   tv: `${api.bauble(who(pids[0]))} ${crowd(pids)} opens the ? box and finds ${box.name}.${real ? ` <b class="${real < 0 ? 'merge-minus' : 'merge-plus'}">${signed(real)}</b>` : ''}` });
               } else {
                 lostNow += Math.max(0, box.v);
-                Object.assign(r, { look: 'rip', mark: 'conflict', sound: 'crash',
+                Object.assign(r, { look: 'rip', mark: 'conflict', sound: 'tear',
                   tv: `${crowd(pids)} grabbed the ? box. It held ${box.name}.` });
               }
             } else if (it.k === 'sack') {
@@ -373,7 +373,7 @@
               if (!k) r.tv = 'Nobody grabbed the quorum sack.';
               else if (k >= sack.q) {
                 for (const pid of pids) add(pid, sack.u * k);
-                Object.assign(r, { look: 'win', mark: `+${fmt(sack.u * k)} each`, sound: 'fanfare',
+                Object.assign(r, { look: 'win', mark: `+${fmt(sack.u * k)} each`, sound: 'win',
                   tv: `Quorum! ${crowd(pids)} opened the sack. <b class="merge-plus">+${fmt(sack.u * k)}</b> each.` });
               } else {
                 Object.assign(r, { look: 'shut', mark: 'no quorum', sound: 'sad',
@@ -397,7 +397,7 @@
                 let fined = 0;
                 for (const pid of pids) fined -= add(pid, -krampus.fine);
                 lostNow += fined;
-                Object.assign(r, { look: 'rip', mark: `−${krampus.fine} each`, sound: 'crash',
+                Object.assign(r, { look: 'rip', mark: `−${krampus.fine} each`, sound: 'tear',
                   tv: `${GIT}${crowd(pids)} grabbed the Krampus box. <b class="merge-minus">−${krampus.fine}</b> each.` });
               }
             }
@@ -420,7 +420,9 @@
             if (cut) break;
             shown[i] = { ...r, now: true };
             api.show(yard({ ...st, res: shown, foot: line(`${r.tv}${last && !r.who.length ? ' It sits there sadly.' : ''}`) }));
-            if (r.sound) api.sound(r.sound);
+            // The last one comes after a drum roll, and its sound ends the roll. When nobody
+            // grabbed it, it sits there sadly: the low string.
+            if (r.sound || last) api.sound(r.sound || 'sad');
             if (!(await wait(last ? 2000 : r.who.length ? step : 650))) cut = true;
             shown[i] = r;
           }
@@ -517,7 +519,7 @@
           <div class="merge-total"><b>${fmt(lost)}</b> points lost to merge conflicts</div>
           ${pileUp ? `<div class="tv-sub">The biggest pile-up was ${pileUp.n} elves on ${pileUp.what} ${pileUp.g === GRABS ? 'in the final grab' : `in grab ${pileUp.g}`}.</div>` : ''}
         </div>`);
-      api.sound('fanfare');
+      api.sound('win');
       const bestNames = api.andList(top.slice(0, 4).map((p) => p.name));
       for (const p of api.players()) {
         const mine = gains.get(p.pid) || 0;

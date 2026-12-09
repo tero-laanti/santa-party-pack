@@ -347,7 +347,7 @@
             <div class="card cas-rung"><div class="cas-ri">${icon(b)}</div><div class="cas-rn">${b.name}</div><div class="cas-rm">${multText(b)}</div></div>`).join('')}
           </div>
         </div>`);
-      api.sound('bell');
+      api.sound('slideLong');
       await api.sleep(RULES_MS);
 
       for (let i = 0; i < questions.length; i++) {
@@ -474,8 +474,8 @@
           api.sound('drumroll');
           const big = rows.some((r) => r.hit && r.bet > 0 && r.bar <= 1);
           const any = rows.some((r) => r.hit && r.bet > 0);
-          later(T * 1000, () => api.sound('bell'));
-          later(T * 1000 + 700, () => api.sound(big ? 'fanfare' : any ? 'pop' : 'sad'));
+          later(T * 1000, () => api.sound('reveal'));
+          later(T * 1000 + 700, () => api.sound(big ? 'win' : any ? 'bell' : 'sad'));
         } else {
           api.show(`
             <div class="center-col cas cas-none">
@@ -484,7 +484,7 @@
               <div class="cas-pill still">It's <b>${esc(say)}</b></div>
               <div class="cas-fact">${esc(fact)}</div>
             </div>`);
-          api.sound('swish');
+          api.sound('slide');
         }
 
         // Each phone gets its own result.
@@ -559,7 +559,7 @@
             </div>
           </div>`);
         api.sound('drumroll');
-        later(1500, () => api.sound('fanfare'));
+        later(1500, () => api.sound('win'));
         for (const p of api.players()) api.view(p, api.wait('Calibration report', 'Look at the TV.'));
         await api.sleep(12000);
         hush();
@@ -590,7 +590,7 @@
           </div>` : '<div class="tv-sub">Nobody sat down at the table.</div>'}
           ${board.length > shown.length ? `<div class="cas-more">and ${board.length - shown.length} more</div>` : ''}
         </div>`);
-      api.sound('fanfare');
+      api.sound('win');
       for (const p of api.players()) {
         const r = board.find((x) => x.pid === p.pid);
         api.view(p, r

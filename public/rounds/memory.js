@@ -805,7 +805,7 @@ ROUNDS.memory = {
             <div class="mem-freed"><b>Garbage collected</b><code>0 bytes reachable</code></div>
           </div>
         </div>`);
-      api.sound('crash');
+      api.sound('tear');
       await api.sleep(2200);
 
       const qs = M.questionsFor(scene, i === scenes.length - 1, game);
@@ -852,7 +852,7 @@ ROUNDS.memory = {
               <div class="mem-who">${right.map((pid) => api.get(pid)).filter(Boolean).map((p) => api.bauble(p)).join('')}</div>
             </div>
           </div>`);
-        api.sound(!said ? 'swish' : right.length * 2 >= said ? 'bell' : right.length ? 'pop' : 'sad');
+        api.sound(!said ? 'slide' : right.length * 2 >= said ? 'bell' : right.length ? 'pop' : 'sad');
         // "A star" reads as "a star" in a sentence; "JOY" and "3:00" stay as they are.
         // "Nothing" stays a quoted label, because "You said nothing" reads as no answer.
         const inText = (o) => (o === 'Nothing' ? '"Nothing"' : /^[A-Z](?:[a-z]|\s)/.test(o) ? o[0].toLowerCase() + o.slice(1) : o);
@@ -902,7 +902,7 @@ ROUNDS.memory = {
         </div>
         <div class="mem-verdict">${verdict.join('<br>')}</div>
       </div>`);
-    api.sound('fanfare');
+    api.sound('win');
     for (const h of list) {
       const p = api.get(h.pid);
       if (!p) continue;

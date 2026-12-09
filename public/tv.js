@@ -26,7 +26,7 @@
 //   api.award(title, pid, detail)  an award for the final board, such as
 //                                  ('Best sweater', pid, '5 votes'). One per title:
 //                                  winners tied in one run of a round share it.
-//   api.sound(name)                play a cue (see Sound below)
+//   api.sound(name)                play a cue: paper/sounds/README.md lists them
 //   api.wait(title, text, tone)    a view that only tells a phone something. A
 //                                  result says how it went with tone 'win' or
 //                                  'loss', and the phone shows the two apart.
@@ -271,68 +271,13 @@ function banner(html, ms = 8000) {
   bannerTimer = setTimeout(() => { strip.hidden = true; }, ms);
 }
 
-// ---------- Sound: short cues made with WebAudio, no files ----------
-// Browsers only allow sound after someone clicks or presses a key on the page.
-const Sound = (() => {
-  let ctx = null;
-  function unlock() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!ctx) {
-      ctx = new AC();
-      // The lobby's "click to turn the sound on" goes away once the sound is on,
-      // whether the context starts running at once or only after resume().
-      ctx.onstatechange = () => { if (phase === 'lobby') refreshLobby(); };
-    }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  }
-  function note(freq, at, dur, type = 'triangle', vol = 0.16) {
-    const t = ctx.currentTime + at;
-    const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    amp.gain.setValueAtTime(0.0001, t);
-    amp.gain.exponentialRampToValueAtTime(vol, t + 0.015);
-    amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(amp).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + dur + 0.05);
-  }
-  const C5 = 523.25, D5 = 587.33, E5 = 659.25, G5 = 783.99, A5 = 880, C6 = 1046.5, B4 = 493.88;
-  const CUES = {
-    join: () => { note(G5, 0, 0.12); note(C6, 0.08, 0.2); },
-    start: () => [C5, E5, G5, C6].forEach((f, i) => note(f, i * 0.12, 0.3)),
-    tick: () => note(1400, 0, 0.06, 'square', 0.05),
-    allIn: () => { note(E5, 0, 0.12, 'sine', 0.2); note(A5, 0.1, 0.3, 'sine', 0.2); },
-    timeUp: () => { note(G5, 0, 0.15); note(C5, 0.15, 0.35); },
-    swish: () => note(C6, 0, 0.18, 'sine', 0.08),
-    drumroll: () => { for (let i = 0; i < 16; i++) note(110 + (i % 2) * 8, i * 0.06, 0.07, 'square', 0.04 + i * 0.004); },
-    fanfare: () => [[C5, 0], [E5, 0.15], [G5, 0.3], [C6, 0.45], [G5, 0.75], [C6, 0.9]]
-      .forEach(([f, t]) => note(f, t, t >= 0.9 ? 0.7 : 0.18, 'sawtooth', 0.09)),
-    // The opening of a well-known carol, in the public domain.
-    jingle: () => [E5, E5, E5, E5, E5, E5, E5, G5, C5, D5, E5]
-      .forEach((f, i) => note(f, [0, 0.2, 0.4, 0.7, 0.9, 1.1, 1.4, 1.6, 1.8, 2.0, 2.2][i], i === 10 ? 0.6 : 0.16, 'triangle', 0.12)),
-    sad: () => { note(G5, 0, 0.25); note(B4, 0.25, 0.5); },
-    pop: () => note(A5, 0, 0.09, 'sine', 0.14),
-    crash: () => { note(330, 0, 0.12, 'sawtooth', 0.12); note(196, 0.1, 0.2, 'sawtooth', 0.12); note(98, 0.26, 0.5, 'square', 0.09); },
-    bell: () => { note(C6, 0, 0.9, 'sine', 0.16); note(C6 * 1.5, 0.02, 0.6, 'sine', 0.05); },
-    go: () => { note(G5, 0, 0.1, 'square', 0.08); note(G5, 0.16, 0.1, 'square', 0.08); note(C6, 0.32, 0.45, 'square', 0.1); },
-    lock: () => note(300, 0, 0.05, 'square', 0.05),
-  };
-  let muted = false; // only the practice page mutes
-  return {
-    unlock,
-    get on() { return !muted && !!ctx && ctx.state === 'running'; },
-    get muted() { return muted; },
-    mute(flag) {
-      muted = !!flag;
-      if (muted) { try { speechSynthesis.cancel(); } catch {} }
-      if (phase === 'lobby') refreshLobby();
-    },
-    play(name) { try { if (!muted && ctx && ctx.state === 'running' && CUES[name]) CUES[name](); } catch {} },
-  };
-})();
+// ---------- Sound ----------
+// The cues are in paper/sound.js, which index.html loads before this file. A cue
+// plays its recording from paper/sounds/ when there is one, and the beep it always
+// had when there isn't (paper/sounds/README.md). Browsers only allow sound after
+// someone clicks or presses a key on the page: the lobby asks for that click, and
+// its "click to turn the sound on" goes away once the sound is on.
+Sound.onchange = () => { if (phase === 'lobby') refreshLobby(); };
 
 // Reads words aloud on the TV and calls onWord(i) as each one comes up. A voice
 // that reports word boundaries leads the way; otherwise the words light up at a
@@ -758,7 +703,7 @@ async function takeBreak(up = false, on = []) {
   save(); // a reload from here on comes back to the break
   nextStep(); // a step of its own, so a Skip meant for the scores doesn't end the break
   showBreak(!up, true);
-  Sound.play('bell');
+  Sound.play('start');
   await wait;
   onBreak = null;
   // No phone comes back to a break that's over, after a nap or a reload of its
@@ -1100,7 +1045,7 @@ function completeMission(pid) {
   const target = players.get(p.mission.target);
   banner(`<span class="spy">🕵</span><span><b>Mission complete!</b> ${bauble(p)} ${esc(p.name)} got
     ${esc(target ? target.name : 'their target')} to say "${esc(p.mission.word)}" <span class="plus">+${MISSION_POINTS}</span></span>`);
-  Sound.play('fanfare');
+  Sound.play('win');
   if (p.view) setView(p, p.view);
   const host = vip();
   if (host && host !== p && host.view) setView(host, host.view);
@@ -1207,6 +1152,7 @@ function refreshLobby() {
     ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Join on a phone to start the game.'}`
     : 'Welcome to the pikkujoulut. Scan the code to join.';
   $('#lobby-sound').textContent = Sound.on || Sound.muted ? '' : 'Click anywhere on this screen to turn the sound on.';
+  Sound.bed(phase === 'lobby'); // the lobby's music: it starts once the sound is on
   const crowd = $('#crowd');
   // Up to eight: each ornament above its bauble and name. More: side by side, four
   // to a row, so sixteen names fit at a size the room can read (the hash codes make way).
@@ -1435,6 +1381,7 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
   const list = GAMES.filter((g) => (Array.isArray(ids) ? ids.includes(g.id) : g.on));
   if ((!list.length && !held) || phase !== 'lobby') return;
   phase = 'play';
+  Sound.bed(false); // the lobby's music fades out
   ending = false;
   missionsOver = false;
   breakAsked = false;
@@ -1567,14 +1514,14 @@ async function finale() {
     await nap(n === 1 ? 2400 : 1600);
     if (run !== finaleRun) return;
     reveal(n);
-    if (n === 1) { $('#final-title').textContent = winners; Sound.play('fanfare'); } else Sound.play('pop');
+    if (n === 1) { $('#final-title').textContent = winners; Sound.play('fanfare'); } else Sound.play('reveal');
     await nap(n === 1 ? 2500 : 1800);
     if (run !== finaleRun) return;
   }
   if (!steps.length) Sound.play('fanfare');
   // The awards' place is kept from the start, so the board doesn't move when they come in.
   const card = $('#awards');
-  if (card) { card.classList.remove('later'); Sound.play('bell'); }
+  if (card) { card.classList.remove('later'); Sound.play('knock'); }
   // Now the host can leave the board: the host's phone hears it with this view.
   finaleDone = true;
   // The winner's phone goes gold, and so does each phone that shares first place.

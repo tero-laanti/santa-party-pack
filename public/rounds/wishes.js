@@ -131,7 +131,7 @@ ROUNDS.wishes = {
         c.win = best > 0 && c.votes === best;
         api.score(c.pid, c.votes * per);
       }
-      api.sound('fanfare');
+      api.sound('win');
       api.show(scene(true));
       await api.sleep(6000);
     }

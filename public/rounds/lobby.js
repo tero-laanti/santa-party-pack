@@ -65,8 +65,8 @@ async function ornamentCheck(api) {
     }
     api.view(p, api.wait(twin ? (groups.length ? 'Hash collision! +50' : 'Closest pair! +50') : flake ? 'Snowflake Server! +100' : 'Hash collision check', hash, twin || flake ? 'win' : 'plain'));
   }
-  api.sound('swish');
-  setTimeout(() => api.sound('swish'), 3000);
-  setTimeout(() => api.sound('fanfare'), 6000);
+  api.sound('start');
+  setTimeout(() => api.sound('win'), 3000);
+  setTimeout(() => api.sound('win'), 6000);
   await api.sleep(13000);
 }
