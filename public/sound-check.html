@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa's Party Pack sound check</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="paper/tokens.css">
+<link rel="stylesheet" href="paper/paper.css">
+<style>
+/* paper-lint: page. The sound check: every cue of the party pack at the level the TV plays
+   it, take by take, and a night in a minute. It is read at a desk, not from a sofa. The game
+   does not load this page. */
+html, body { margin: 0; background: var(--wall); }
+.p-table.check { min-height: 100vh; padding: 30px clamp(12px, 2.5vw, 48px) 90px; box-sizing: border-box; font: 700 20px/1.4 var(--font-text); }
+.check h1 { margin: 0; font: 400 min(64px, 13vw)/1.1 var(--font-cut); }
+.check h2 { margin: 44px 0 6px; font: 400 34px/1.2 var(--font-cut); }
+.check h3 { margin: 26px 0 8px; font-size: 24px; color: var(--straw); }
+.check p { margin: 0 0 12px; max-width: 54em; color: var(--pale-soft); }
+.c-state { display: inline-block; margin: 18px 0 4px; padding: 10px 18px; background: var(--lingon); color: var(--pale); }
+.c-state.on { background: var(--spruce); }
+.check button { margin: 0; padding: 7px 14px; border: 0; background: var(--birch); color: var(--ink); font: inherit; font-size: 20px; line-height: 1.2; cursor: pointer; }
+.check button.go { background: var(--straw); }
+.check button.take { background: var(--snow); }
+.check button:disabled { opacity: 0.5; cursor: default; }
+.check button:focus-visible { outline: 3px solid var(--straw); outline-offset: 3px; }
+.c-row { display: grid; grid-template-columns: 11em 1fr; gap: 6px 22px; align-items: start; padding: 12px 0; border-top: 1px solid rgba(var(--light-rgb), 0.12); }
+.c-name { color: var(--pale); }
+.c-name code { font: inherit; }
+.c-name small { display: block; color: var(--pale-soft); font-size: 17px; font-weight: 400; }
+.c-what { margin-bottom: 8px; color: var(--pale-soft); }
+.c-keys { display: flex; flex-wrap: wrap; gap: 10px; }
+.c-night { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 12px 0; }
+.c-now { min-height: 1.4em; margin: 6px 0 0; color: var(--pale); font-size: 26px; }
+.c-log { margin: 10px 0 0; padding: 0; list-style: none; columns: 2 26em; column-gap: 40px; color: var(--pale-soft); font-weight: 400; font-size: 18px; }
+.c-log li.now { color: var(--straw); font-weight: 700; }
+.c-log b { display: inline-block; min-width: 3.2em; font-weight: 700; }
+.c-wide { overflow-x: auto; }
+.check table { border-collapse: collapse; font-size: 17px; font-weight: 400; white-space: nowrap; }
+.check th { padding: 6px 12px; text-align: right; vertical-align: bottom; color: var(--pale); font-weight: 700; white-space: normal; min-width: 4.5em; }
+.check td { padding: 4px 12px; text-align: right; border-top: 1px solid rgba(var(--light-rgb), 0.1); color: var(--pale-soft); }
+.check th:first-child, .check td:first-child, .check th:nth-child(2), .check td:nth-child(2) { text-align: left; }
+.check td.bad { color: var(--straw); font-weight: 700; }
+@media (max-width: 760px) { .c-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="p-table check">
+  <h1>Sound check</h1>
+  <p>Every sound of the party pack, at the level the TV plays it. Set the TV's volume once with the fanfare, which is the loudest sound of the night, and then leave it alone.</p>
+  <p class="c-state" id="state">The sound is off. Click anywhere on this page to turn it on.</p>
+
+  <h2>A night in a minute</h2>
+  <p>The sounds of a whole night in about a minute, each at its real level and in the order a night brings them. It starts in the lobby with ten seconds of the loop.</p>
+  <div class="c-night">
+    <button class="go" id="night-play" type="button">Play the night</button>
+    <button id="night-stop" type="button">Stop</button>
+  </div>
+  <p class="c-now" id="night-now"></p>
+  <ol class="c-log" id="night-log"></ol>
+
+  <h2>The cues</h2>
+  <p>Play gives the next take, as the game does: the takes go round in turn, and every play is up to 2 % faster or slower. The buttons with a number play one take.</p>
+  <div id="cues"></div>
+
+  <h2>The lobby loop</h2>
+  <p id="bed-about">The owner's Joulun Kantele, the second take of the party version. It plays at 25 % while the lobby is up, and fades out when the host starts the game. It goes round every 61.7 seconds, with two seconds of crossfade.</p>
+  <div class="c-keys">
+    <button class="go" id="bed-on" type="button">Play the loop</button>
+    <button id="bed-off" type="button">Fade it out</button>
+  </div>
+
+  <h2>The files</h2>
+  <p>As tools/sounds/prepare.mjs measured them. The loudness is in LUFS and the peak in dBTP. Every cue file has its loudest 400 ms at -14 LUFS, or its peak at -1.5 dB when a short hard sound gets there first. A stereo file is levelled 3 dB higher, because the TV plays a mono file from both speakers. The last column is how loud each file comes out in the room against the fanfare, over its loudest 100 ms and at its level in the game.</p>
+  <div class="c-wide"><table id="files"></table></div>
+  <p id="files-note"></p>
+</main>
+
+<script src="paper/sound.js"></script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+const percent = (x) => `${Math.round(x * 100)} %`;
+
+// ---------- the sound comes on with a click, as on the TV ----------
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => Sound.unlock());
+function showState() {
+  const on = Sound.on;
+  $('#state').textContent = on ? 'The sound is on.' : 'The sound is off. Click anywhere on this page to turn it on.';
+  $('#state').classList.toggle('on', on);
+}
+Sound.onchange = showState;
+showState();
+// The first click turns the sound on, and the files take a moment to be ready. Until
+// they are, a cue would play its beep: so a button waits for them, for up to 4 seconds.
+function ready() {
+  Sound.unlock();
+  const done = () => Sound.on && Sound.cues().every((r) => r.kind === 'bed' || r.files.every((f) => f.state === 'ready' || f.state === 'failed'));
+  return new Promise((yes) => {
+    const until = Date.now() + 4000;
+    const look = () => (done() || Date.now() > until ? yes() : setTimeout(look, 50));
+    look();
+  });
+}
+
+// ---------- the cues ----------
+const GROUPS = [
+  ['The big moments', ['fanfare', 'jingle', 'win', 'drumroll', 'reveal', 'fail', 'crash']],
+  ['Results and endings', ['allIn', 'timeUp', 'sad', 'bell']],
+  ['Cards and pieces', ['start', 'slideLong', 'slide', 'whoosh', 'go', 'tick', 'lock', 'pop', 'knock', 'unfold', 'tear', 'spill']],
+  ['No recording yet', ['join', 'rustle', 'pluck']],
+  ['Old names that play another cue', ['swish', 'snip', 'stamp']],
+];
+const WHAT = {
+  fanfare: 'The winner of the night, on the final board. The loudest sound of the night, and the rarest.',
+  jingle: "The first round's title card, once a night. The owner's Joulun Kantele, in stereo.",
+  win: "Every other winner, from a round's winner to a secret mission done or a bullseye. A harp.",
+  drumroll: 'Before a reveal. The reveal or the fanfare cuts it off.',
+  reveal: 'The answer after a drum roll, such as third and second place on the final board.',
+  fail: "Something goes badly wrong, a few times a night at most, as when the race doesn't ship.",
+  crash: 'Something breaks, as when Krampus force-pushes in the merge.',
+  allIn: 'Everyone has answered before the time is up.',
+  timeUp: "Time is up, or a grab closes. A kitchen timer's bell.",
+  sad: 'Nobody won, or a plain loss. One low guitar string.',
+  bell: 'A small good mark, such as a right rider or a new message. Sleigh bells.',
+  start: "A card is revealed, such as a round's title card or the break card. A sweep across the table.",
+  slideLong: 'A long slide, as the rules come in.',
+  slide: 'A piece slides into place. It comes often, so it is soft.',
+  whoosh: 'Something fast that happens once, such as riders jumping off the sleigh.',
+  go: "A timed challenge starts. A referee's whistle.",
+  tick: 'Each of the last five seconds. A snip of scissors.',
+  lock: 'A choice is stamped, such as a pick in the merge or the bets when they close.',
+  pop: 'Something light lands, such as a present or a guess. A picture laid on paper.',
+  knock: 'Something heavier lands, such as the awards card. One knock on wood.',
+  unfold: 'Something tight pops open, such as the lid of a won present.',
+  tear: 'Paper rips in a merge conflict.',
+  spill: 'Light things fall and spread, such as riders falling off the sleigh.',
+  join: 'A phone joins the lobby. It keeps the beep it always had.',
+  rustle: 'Paper is picked up. A stand-in for a paper move to come.',
+  pluck: 'One kantele string. A stand-in for a paper move to come.',
+};
+const takeNo = (file) => { const m = /-(\d+)\.\w+$/.exec(file); return m ? Number(m[1]) : 1; };
+
+function drawCues() {
+  const rows = new Map(Sound.cues().map((r) => [`${r.kind} ${r.name}`, r]));
+  const box = $('#cues');
+  box.textContent = '';
+  for (const [title, names] of GROUPS) {
+    box.append(el('h3', '', title));
+    for (const name of names) {
+      const r = rows.get(`cue ${name}`);
+      if (!r) continue;
+      const row = el('div', 'c-row');
+      const head = el('div', 'c-name');
+      head.append(el('code', '', name));
+      head.append(el('small', '', r.as ? `plays ${r.as}` : `plays at ${percent(r.level)}`));
+      const body = el('div');
+      body.append(el('div', 'c-what', WHAT[name] || ''));
+      const keys = el('div', 'c-keys');
+      const real = r.as ? rows.get(`cue ${r.as}`) : r;
+      const files = (real && real.files) || [];
+      const play = el('button', 'go', files.length ? 'Play' : 'Play the beep');
+      play.type = 'button';
+      play.addEventListener('click', async () => { await ready(); Sound.play(name); });
+      keys.append(play);
+      if (!r.as && files.length > 1) {
+        for (const f of files) {
+          const b = el('button', 'take', `Take ${takeNo(f.file)}`);
+          b.type = 'button';
+          b.title = f.file;
+          b.addEventListener('click', async () => { await ready(); Sound.play(name, f.file); });
+          keys.append(b);
+        }
+      }
+      body.append(keys);
+      row.append(head, body);
+      box.append(row);
+    }
+  }
+}
+drawCues();
+
+// ---------- the lobby loop ----------
+$('#bed-on').addEventListener('click', async () => { await ready(); Sound.bed(true); });
+$('#bed-off').addEventListener('click', () => Sound.bed(false));
+
+// ---------- a night in a minute ----------
+// [seconds from the start, what plays, what happens in the game]
+const run = (name, n = 1, gap = 0) => () => { for (let i = 0; i < n; i++) setTimeout(() => Sound.play(name), i * gap * 1000); };
+const NIGHT = [
+  [0, () => Sound.bed(true), 'The lobby. The loop plays at 25 %.'],
+  [2.5, run('join'), 'A phone joins.'],
+  [5.5, run('join'), 'Another phone joins.'],
+  [10, () => Sound.bed(false), 'The host starts the game, and the loop fades out.'],
+  [11, run('jingle'), "The first round's title card."],
+  [17.5, run('start'), 'The next card is revealed.'],
+  [19, run('slideLong'), 'The rules slide in.'],
+  [21.2, run('go'), 'The challenge starts.'],
+  [22, run('slide', 4, 0.3), 'Answers slide in, one after another.'],
+  [23.6, run('lock', 3, 0.4), 'Three picks are stamped.'],
+  [25.2, run('allIn'), 'Everyone has answered.'],
+  [26.6, run('drumroll'), 'A drum roll before the answer.'],
+  [28.2, run('reveal'), 'The answer drops.'],
+  [29.1, run('bell', 4, 0.25), 'Four right answers light up.'],
+  [30.8, run('win'), 'The round has a winner.'],
+  [33, run('start'), "The next round's card."],
+  [34.2, run('pop', 3, 0.4), 'Three light presents land.'],
+  [35.6, run('knock'), 'A heavier one lands.'],
+  [36.3, run('unfold'), 'A lid pops open.'],
+  [37, run('tick', 5, 1), 'The last five seconds.'],
+  [42, run('timeUp'), 'Time is up.'],
+  [44, run('whoosh'), 'Riders jump off the sleigh.'],
+  [45, run('tear'), 'A merge conflict tears a gift.'],
+  [46.2, run('spill'), 'The wrong riders fall off.'],
+  [47.6, run('crash'), 'Krampus force-pushes.'],
+  [49.5, run('sad'), 'Nobody won that one.'],
+  [52, run('fail'), 'Everyone on the sleigh fell off.'],
+  [57.4, run('drumroll'), 'The final board, and a drum roll.'],
+  [59.8, run('fanfare'), 'The winner of the night.'],
+];
+let timers = [];
+function stopNight() {
+  for (const t of timers) clearTimeout(t);
+  timers = [];
+  Sound.bed(false);
+  $('#night-now').textContent = '';
+  for (const li of document.querySelectorAll('#night-log li')) li.classList.remove('now');
+}
+function drawNight() {
+  const log = $('#night-log');
+  for (const [at, , text] of NIGHT) {
+    const li = el('li');
+    li.append(el('b', '', `${at.toFixed(1)} s`), document.createTextNode(` ${text}`));
+    log.append(li);
+  }
+}
+drawNight();
+$('#night-play').addEventListener('click', async () => {
+  stopNight();
+  await ready();
+  const items = [...document.querySelectorAll('#night-log li')];
+  NIGHT.forEach(([at, act, text], i) => {
+    timers.push(setTimeout(() => {
+      act();
+      $('#night-now').textContent = text;
+      items.forEach((li, k) => li.classList.toggle('now', k === i));
+    }, at * 1000));
+  });
+  timers.push(setTimeout(() => { $('#night-now').textContent = 'That was the night.'; }, 64000));
+});
+$('#night-stop').addEventListener('click', stopNight);
+
+// ---------- the files ----------
+const HEAD = ['File', 'Cue', 'Seconds', 'LUFS', 'Loudest 400 ms', 'Loudest 3 s', 'Loudest 100 ms', 'True peak', 'Gain dB', 'Limited dB', 'Plays at', 'Against the fanfare'];
+const fixed = (x, n = 1) => (typeof x === 'number' ? x.toFixed(n) : '');
+async function drawFiles() {
+  let data;
+  try {
+    const res = await fetch('paper/sounds/levels.json');
+    if (!res.ok) throw new Error(String(res.status));
+    data = await res.json();
+  } catch {
+    $('#files-note').textContent = 'paper/sounds/levels.json did not load. Run node tools/sounds/prepare.mjs to make it.';
+    return;
+  }
+  const levels = new Map(Sound.cues().map((r) => [r.kind === 'bed' ? `bed ${r.name}` : r.name, r.level]));
+  const levelOf = (f) => (f.bed ? levels.get(`bed ${f.bed}`) : levels.get(f.cue)) ?? 0.5;
+  const fanfare = data.files.find((f) => f.cue === 'fanfare' && f.take === 1);
+  const ref = fanfare ? fanfare.l100 + 20 * Math.log10(levelOf(fanfare)) : null;
+  const table = $('#files');
+  const tr = el('tr');
+  for (const h of HEAD) tr.append(el('th', '', h));
+  table.append(tr);
+  const order = Sound.cues().flatMap((r) => r.files.map((f) => f.file));
+  const files = [...data.files].sort((a, b) => order.indexOf(a.file) - order.indexOf(b.file));
+  for (const f of files) {
+    const level = levelOf(f);
+    const room = ref === null ? null : f.l100 + 20 * Math.log10(level) - ref;
+    const row = el('tr');
+    const cells = [f.file, f.bed ? 'lobby loop' : f.cue || '', fixed(f.seconds, 2), fixed(f.lufs), fixed(f.mMax), fixed(f.sMax), fixed(f.l100), fixed(f.truePeak),
+      fixed(f.gain), f.limited ? fixed(f.limited) : '', percent(level), room === null ? '' : `${room > 0 ? '+' : ''}${room.toFixed(1)}`];
+    cells.forEach((c, i) => { const td = el('td', i === 7 && f.truePeak > -1 ? 'bad' : '', c); row.append(td); });
+    if (f.problems && f.problems.length) row.title = f.problems.join('; ');
+    table.append(row);
+  }
+  const kb = Math.round(data.files.reduce((s, f) => s + f.bytes, 0) / 1024);
+  $('#files-note').textContent = `${data.files.length} files, ${kb} KB, measured on ${data.made}. The two stereo files are measured on their mono mix for the loudest 100 ms, which can read them up to 3 dB low.`;
+}
+drawFiles();
+</script>
+</body>
+</html>

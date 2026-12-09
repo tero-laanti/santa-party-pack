@@ -341,7 +341,7 @@
           <div class="llm-chips"><span class="llm-chip">Only one right <b>takes a third</b></span><span class="llm-chip">Last ride <b>pays double</b></span></div>
         </div>
       </div>`);
-    api.sound('jingle');
+    api.sound('slideLong');
     await api.sleep(12000);
 
     // A new pair for each roof: easy ones first, harder ones as the pile grows.
@@ -553,10 +553,12 @@
         api.sound('drumroll');
         const stop = roll(api, pair);
         onRoll(stop);
-        if (out.jumped.length) later(300, () => api.sound('swish'));
-        later(ROLL_MS + 200, () => api.sound('bell'));
-        if (out.wrong.length) later(ROLL_MS + 800, () => api.sound('crash'));
-        if (out.right.length) later(ROLL_MS + 1200, () => api.sound(last ? 'fanfare' : 'jingle'));
+        if (out.jumped.length) later(300, () => api.sound('whoosh'));
+        later(ROLL_MS + 200, () => api.sound('reveal'));
+        // Everyone aboard falls off at once: the sleigh crashes. The trombone is for that alone.
+        const wipeout = out.wrong.length >= 2 && out.wrong.length === riders.length;
+        if (out.wrong.length) later(ROLL_MS + 800, () => api.sound(wipeout ? 'fail' : 'spill'));
+        if (out.right.length) later(ROLL_MS + 1200, () => api.sound('win'));
         let told = false;
         const tell = () => {
           if (told) return;
@@ -591,7 +593,7 @@
               <span class="rt-chip">${api.bauble(p)}<span class="rt-chip-name">${esc(p.name)}</span><b>+${st(p).ride}</b></span>`).join('')}</div>` : ''}
           </div>
         </div>`);
-      api.sound(delivered.length ? 'fanfare' : 'swish');
+      api.sound('start');
       for (const p of everyone) {
         const s = st(p);
         api.view(p, api.wait(title, `${s.ride ? `You banked ${plural(s.ride, 'present')} this ride.` : 'You banked nothing this ride.'}${ride < RIDES ? ' The next ride starts soon.' : ''}`, s.ride ? 'win' : 'loss'));
@@ -625,7 +627,7 @@
         </div>
         <div class="tv-sub rt-rate">The more presents you bank, the less each extra one is worth.</div>
       </div>`);
-    api.sound('fanfare');
+    api.sound('win');
     for (const { s, p } of people) {
       api.view(p, api.wait('Rooftop Run', s.banked ? `You banked ${plural(s.banked, 'present')}, worth ${points(s.banked)} points.` : 'You banked nothing this round.', s.banked ? 'win' : 'loss'));
     }

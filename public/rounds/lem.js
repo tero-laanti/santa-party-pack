@@ -255,7 +255,7 @@ async function elfHotline(api, timers) {
           ${scorers.length ? `<div class="llm-who ${scorers.length > 10 ? 'many' : ''}">${baubles(scorers)}<span class="llm-plus">+${ELF_POINTS}</span></div>` : ''}
           ${kind === 'lone' || kind === 'none' ? '<span class="llm-stamp">HALLUCINATION</span>' : ''}
         </div>`, { mode: 'llm-reveal' }));
-      later(ELF_LAND_MS, () => api.sound(kind === 'lone' || kind === 'none' ? 'crash' : kind === 'all' ? 'bell' : 'pop'));
+      later(ELF_LAND_MS, () => api.sound(kind === 'lone' || kind === 'none' ? 'stamp' : kind === 'all' ? 'bell' : 'pop'));
 
       // Each phone hears how its word did once the word lands on the TV.
       const won = quote(pick.word);
@@ -318,7 +318,7 @@ async function elfHotline(api, timers) {
     const spans = [...document.querySelectorAll('#scene .tok')];
     await api.speak(reply.map((t) => t.w), (i) => { if (spans[i]) spans[i].classList.add('said'); });
     api.show(scene(c, reply, side, { mode: 'llm-reading', sent: true }));
-    api.sound('swish');
+    api.sound('whoosh');
     await api.sleep(1800);
   }
 
@@ -338,7 +338,7 @@ async function elfHotline(api, timers) {
       </div>
       ${champs.length ? `<div class="tv-sub">${champs.length > 3 ? `${champs.length} elves` : esc(api.andList(champs.map((p) => p.name)))} matched the room most often, ${most} of ${total}. Fully aligned.</div>` : ''}
     </div>`);
-  api.sound('fanfare');
+  api.sound('win');
   for (const p of api.players()) {
     const n = hits.get(p.pid) || 0;
     api.view(p, api.wait(n ? `+${n * ELF_POINTS}` : 'No points', n

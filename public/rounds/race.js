@@ -89,7 +89,7 @@ ROUNDS.race = {
       if (frozen || a !== attempt || committed(p.pid)) { resync(p); return; }
       if (mutex && commits.some((c) => Math.abs(c.at - at) < LOCK)) {
         ch.update(p, { state: 'bounced' });
-        api.sound('lock');
+        api.sound('knock');
         // Test players try again, as people do.
         if (p.bot) later(1200 + Math.random() * 4000, () => { if (attempt === a) tap(p, api.now(), a); });
         return;
@@ -132,7 +132,7 @@ ROUNDS.race = {
       look = 'tipped';
       draw();
       look = '';
-      api.sound('crash');
+      api.sound('spill');
       for (const q of crew) ch.update(q, { state: 'conflict', note: `${name(a)} and ${name(b)} tapped together.` });
       later(2600, () => {
         // After two conflicts a mutex keeps order: a tap within a second of a
@@ -215,7 +215,7 @@ ROUNDS.race = {
       : `<b>Partial rollout.</b> The best try got ${best} of ${target} presents on the sleigh${pts ? `, so it's +${pts} each` : ''}.`;
     log.push(shipped ? '$ git push origin release-24.12   # shipped' : '$ git push --force   # partial rollout');
     draw();
-    api.sound(shipped ? 'fanfare' : 'sad');
+    api.sound(shipped ? 'win' : 'fail');
     for (const q of crew) {
       api.view(q, api.wait(shipped ? 'Shipped!' : 'Partial rollout', pts ? `Everyone gets ${pts} points.` : 'No points this time.', shipped ? 'win' : pts ? 'plain' : 'loss'));
     }

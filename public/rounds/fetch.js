@@ -87,7 +87,7 @@ ROUNDS.fetch = {
       lights[i] = winner ? winner.pid : null;
       if (winner) {
         api.score(winner.pid, FETCH_POINTS);
-        api.sound('bell');
+        api.sound('win');
       } else api.sound('sad');
       api.show(`
         <div class="fetch">
@@ -119,7 +119,7 @@ ROUNDS.fetch = {
           ${stars.length ? `<div class="small"><b>${esc(api.andList(stars))}</b> ${most === 1 ? (stars.length > 1 ? 'lit one each' : 'lit it') : `lit the most, ${stars.length > 1 ? `${most} each` : `${most} of ${items.length}`}`}.</div>` : ''}
         </div>
       </div>`);
-    api.sound('fanfare');
+    api.sound('win');
     await api.sleep(6000);
   },
 };

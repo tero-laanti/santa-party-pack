@@ -58,7 +58,7 @@ ROUNDS.sweater = {
           <canvas class="sweater-big" data-i="${i}"></canvas>
           <div class="card tag">${esc(items[i].slogan || 'No slogan. It speaks for itself.')}</div>`);
       api.paint(items);
-      api.sound('swish');
+      api.sound('slide');
       await api.sleep(4500);
     }
 
@@ -129,7 +129,7 @@ ROUNDS.sweater = {
       if (item.by) api.score(item.by, item.votes * per);
       if (item.win) api.award?.('Ugliest sweater', item.pid, `${item.votes} ${item.votes === 1 ? 'vote' : 'votes'}`);
     }
-    api.sound('fanfare');
+    api.sound('win');
     // The reveal. A big room gets its pages again, most votes first, so the
     // winners open and every sweater still shows who made it.
     const ranked = pages.length > 1

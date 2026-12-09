@@ -90,7 +90,7 @@ ROUNDS.chain = {
                 </div>`).join('<div class="arrow">→</div>')}
             </div>`);
         api.paint(entries);
-        api.sound('swish');
+        api.sound('slide');
         await api.sleep(entries[shown - 1].drawing ? 4000 : 3000);
       }
       await api.sleep(2500);
@@ -141,7 +141,7 @@ ROUNDS.chain = {
         if (pid) api.score(pid, chain.votes * (pid === starter ? lead : rest));
       }
     }
-    api.sound('fanfare');
+    api.sound('win');
     api.show(list(true));
     await api.sleep(9000);
   },
