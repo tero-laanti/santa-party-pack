@@ -1,184 +1,168 @@
-/* Korvatunturi's Casino: the TV scenes (inside .cas) and the phone's bet view
-   (.phone .cas-p). Every rule is scoped to one of the two. */
+/* Korvatunturi's Casino in paper: the TV scenes (casino.js) and the phone's three steps
+   (casino-phone.js). Sizes and colours come from public/paper/tokens.css, and the rules card
+   and the ruler from the round kit (paper/round-kit.css). The few that only the casino has
+   are the --cs- tokens below. Every class of its own starts with cs-. This file loads before
+   paper.css, so a rule that changes a part names a cs- class, which wins over its element
+   rule. */
 
-/* ---------- TV ---------- */
-.cas .cas-bb { font-size: 0.85em; vertical-align: -0.08em; }
-.cas .cas-nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-
-/* The rules, with the five bars underneath */
-.cas-intro { gap: 34px; }
-.cas-intro .card.rules { max-width: 1600px; padding: 36px 52px; gap: 16px; font-size: 42px; }
-.cas-intro .cas-eg { font-size: 34px; color: var(--ink-2); }
-
-/* The ladder of bars: narrowest first */
-.cas .cas-ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; width: 100%; max-width: 1640px; }
-.cas .cas-rung { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 10px 26px; text-align: center; animation: cas-in 0.4s ease-out both; }
-.cas .cas-rung:nth-child(2) { animation-delay: 0.08s; }
-.cas .cas-rung:nth-child(3) { animation-delay: 0.16s; }
-.cas .cas-rung:nth-child(4) { animation-delay: 0.24s; }
-.cas .cas-rung:nth-child(5) { animation-delay: 0.32s; }
-.cas .cas-ri { font-size: 60px; line-height: 1.1; }
-.cas .cas-rn { font-size: 36px; font-weight: 600; }
-.cas .cas-rs { font-size: 30px; color: var(--ink-2); white-space: nowrap; }
-.cas .cas-rm { font-size: 44px; font-weight: 600; color: var(--green-2); line-height: 1.1; }
-.cas .cas-mini { position: absolute; left: 50%; bottom: 10px; width: calc(var(--w) * 0.8); min-width: 8px; height: 8px; transform: translateX(-50%); border-radius: 4px; background: var(--gold-2); }
-.cas .cas-ladder.small { max-width: 1400px; }
-.cas .cas-ladder.small .cas-rung { padding: 12px 10px 16px; }
-.cas .cas-ladder.small .cas-ri { font-size: 48px; }
-
-/* A question, while the phones bet */
-.cas-q { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center; }
-.cas-q .cas-n { color: var(--gold); }
-.cas-q .cas-qcard { display: flex; align-items: center; gap: 36px; max-width: 1640px; padding: 36px 56px; text-align: left; }
-.cas-q .cas-qi { flex: none; font-size: 120px; line-height: 1; }
-.cas-q .cas-qt { font-size: 60px; font-weight: 500; line-height: 1.2; }
-.cas-q .cas-qcard.long .cas-qt { font-size: 52px; }
-.cas-q .cas-hint { font-size: 34px; color: var(--snow-2); }
-
-/* The reveal: every range on one axis, then the truth drops in */
-.cas-rev { --h: 58px; --gap: 7px; --fs: 36px; --T: 1.8s; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
-.cas-rev.mid { --h: 39px; --gap: 4px; --fs: 32px; }
-.cas-rev.dense { --h: 31px; --gap: 2px; --fs: 30px; }
-.cas-rev .cas-head { display: flex; align-items: center; gap: 18px; min-width: 0; font-size: 34px; color: var(--snow-2); }
-.cas-rev .cas-hi { flex: none; font-size: 44px; line-height: 1; }
-/* A long question takes two lines rather than losing its end. */
-.cas-rev .cas-ht { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
-.cas-rev .cas-chart { position: relative; display: flex; flex-direction: column; gap: var(--gap); padding-top: 60px; }
-.cas-rev .cas-row { display: grid; grid-template-columns: 360px 970px 180px 220px; column-gap: 16px; align-items: center; height: var(--h); font-size: var(--fs); line-height: 1; animation: cas-in 0.35s ease-out both; animation-delay: calc(var(--i) * 45ms); }
-.cas-rev .cas-who { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 500; }
-.cas-rev .cas-who .bauble { font-size: calc(var(--h) * 0.78); }
-.cas-rev .cas-track { position: relative; height: 100%; }
-.cas-rev .cas-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: rgba(246, 241, 231, 0.12); }
-.cas-rev .cas-bar { position: absolute; top: 16%; bottom: 16%; border-radius: 999px; background: var(--c); box-shadow: 0 3px 0 var(--shadow); overflow: hidden; }
-.cas-rev .cas-bar.cut-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.cas-rev .cas-bar.cut-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-/* A range wholly off the chart: an arrow at the edge, pointing to where it is. */
-.cas-rev .cas-bar.off-r, .cas-rev .cas-bar.off-l { top: 8%; bottom: 8%; border-radius: 0; box-shadow: none; }
-.cas-rev .cas-bar.off-r { clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.cas-rev .cas-bar.off-l { clip-path: polygon(100% 0, 0 50%, 100% 100%); }
-.cas-rev .cas-bar > b { position: absolute; inset: 0; animation: cas-show 0.5s ease-out both; animation-delay: calc(var(--T) + 0.5s); }
-/* Inside: the bar lights up like a garland. Outside: it turns to coal. */
-.cas-rev .hit .cas-bar { animation: cas-glow 0.5s ease-out both; animation-delay: calc(var(--T) + 0.5s); }
-.cas-rev .hit .cas-bar > b {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.9) 0 2px, transparent 3px) 0 50% / 22px 100%,
-    repeating-linear-gradient(90deg, var(--red) 0 22px, var(--gold) 22px 44px, var(--green) 44px 66px, var(--ice) 66px 88px);
+:root {
+  --cs-rows-top: 278px;    /* the reveal's first row: under the question and the answer's sticker */
 }
-.cas-rev .miss .cas-bar > b {
-  background:
-    radial-gradient(circle at 30% 40%, #5d6372 0 2px, transparent 3px) 0 0 / 15px 11px,
-    radial-gradient(circle at 70% 70%, #3c414d 0 2px, transparent 3px) 0 0 / 11px 9px,
-    #1f222a;
+
+/* The round's own cut shapes (<cs-shape>, casino-phone.js), on both pages. */
+cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizing: border-box; width: 100px; }
+
+/* ---------- TV: every casino scene ---------- */
+/* The question, the line under it and the bars stand in one column. */
+.cs-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
+/* The question lies on a birch strip with a torn end, in ink at 66 px, with what it asks for
+   at its start. casino.js sets a long one smaller, so it never takes three lines. */
+.cs-q { align-self: stretch; display: flex; align-items: center; gap: 34px; min-height: 118px; padding: 18px 40px 18px 28px; font-size: var(--tv-question); line-height: 1.2; }
+.cs-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
+.cs-sym { width: 92px; }
+/* what to do, painted under the question */
+.cs-say { margin: 30px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
+
+/* The five bars, each a birch card: its shape, name, what it pays, the range it makes, and
+   an error bar printed in ink as wide as the bar is. In a row under a question. */
+.cs-ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px; }
+.cs-body > .cs-ladder { align-self: stretch; margin-top: 40px; padding: 0 12px; }
+.cs-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 18px 16px 20px; text-align: center; font-size: var(--tv-note); line-height: 1.1; }
+.cs-card .cs-ci { width: 76px; margin-bottom: 6px; }
+.cs-cn { white-space: nowrap; }
+.cs-cm { font-size: var(--tv-total); }
+.cs-cs { font-size: var(--tv-label); color: var(--ink-soft); white-space: nowrap; }
+.cs-err { position: relative; display: block; width: calc(var(--w) * 0.92); min-width: 34px; height: 4px; margin: 16px 0 6px; background: var(--ink); }
+.cs-err::before, .cs-err::after { content: ''; position: absolute; top: -9px; width: 4px; height: 22px; background: var(--ink); }
+.cs-err::before { left: 0; }
+.cs-err::after { right: 0; }
+
+/* ---------- TV: the rules card ---------- */
+/* The bars stand in a column on the right of the tags, narrowest first. */
+.cs-rules .cs-ladder { position: absolute; right: var(--tv-edge-x); top: 300px; width: 400px; grid-template-columns: 1fr; gap: 16px; }
+.cs-rules .cs-card { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "s n m" "s e e"; align-items: center; column-gap: 16px; row-gap: 0; height: 92px; padding: 6px 22px 6px 14px; text-align: left; }
+.cs-rules .cs-ci { grid-area: s; width: 60px; margin: 0; justify-self: center; }
+.cs-rules .cs-cn { grid-area: n; }
+.cs-rules .cs-cm { grid-area: m; }
+.cs-rules .cs-err { grid-area: e; justify-self: start; margin: 8px 0 4px; width: calc(var(--w) * 2.5); max-width: 100%; }
+
+/* ---------- TV: the reveal ---------- */
+.cs-ruler .kit-tick > span { white-space: nowrap; }
+/* The question at the top, the answer's sticker under it, the rows of ranges, and the ruler.
+   casino.js puts every piece where it lies. */
+.cs-rev .cs-head { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: var(--tv-edge-y); display: flex; align-items: center; gap: 26px; min-height: 104px; padding: 14px 40px 14px 22px; font-size: var(--tv-note); line-height: 1.2; }
+.cs-head .cs-sym { width: 66px; }
+.cs-chart, .cs-later { position: absolute; inset: 0; pointer-events: none; }
+.cs-chart > *, .cs-later > * { position: absolute; left: 0; top: 0; }
+/* who: the hat and the name, painted on the table */
+.cs-hat { --hat: 0.62; }
+.cs-roomy .cs-hat { --hat: 0.92; }
+.cs-mid .cs-hat { --hat: 0.76; }
+.cs-who { display: flex; align-items: center; font-size: var(--tv-name-small); line-height: 1; white-space: nowrap; }
+.cs-roomy .cs-who { font-size: 48px; }
+.cs-mid .cs-who { font-size: var(--tv-note); }
+.cs-who > .name { display: block; max-width: 100%; }
+/* what was bet, and on which bar */
+.cs-stake { display: flex; align-items: center; justify-content: flex-end; font-size: var(--tv-label); line-height: 1; white-space: nowrap; }
+.cs-roomy .cs-stake { font-size: var(--tv-sticker); }
+/* A range the truth missed is toned down. One that bet nothing was dull from the start. */
+.cs-off { opacity: 0.42; }
+/* a range all off the chart: an arrow at the edge, and the words */
+.cs-chart > .cs-far { left: auto; display: flex; align-items: center; font-size: var(--tv-label); line-height: 1; white-space: nowrap; color: var(--pale-soft); }
+/* what came of it: a straw sticker for a win, a torn lingonberry one for a loss */
+.cs-later > p-sticker.cs-out { padding: 0 14px; font-size: var(--tv-label); }
+.cs-roomy .cs-later > p-sticker.cs-out { font-size: var(--tv-sticker); }
+.cs-later > .cs-zero { display: flex; align-items: center; font-size: var(--tv-label); line-height: 1; }
+/* the answer, the one big straw thing, over the straw that marks it on every row */
+.cs-later > .cs-answer { height: 60px; padding: 0 22px; font-size: var(--tv-sticker); }
+/* The head tonttu's line at the end lies over the question: the fact, and who Santa bailed out. */
+.cs-later > .cs-note { left: var(--tv-edge-x); top: calc(var(--tv-edge-y) - 4px); width: calc(1920px - 2 * var(--tv-edge-x)); min-height: 112px; display: flex; justify-content: center; flex-direction: column; gap: 4px; padding: 14px 30px 16px; font-size: var(--tv-name-small); line-height: 1.15; text-wrap: pretty; }
+.cs-note .cs-bail { color: var(--pale-soft); }
+
+/* ---------- TV: nobody bet ---------- */
+.cs-none .cs-answer { margin: 40px 0 0 12px; height: 74px; padding: 0 30px; font-size: var(--tv-seconds); }
+.cs-none .cs-note { margin-top: 40px; max-width: 1600px; padding: 16px 30px 18px; font-size: var(--tv-note); line-height: 1.2; }
+
+/* ---------- TV: Santa's calibration report ---------- */
+.cs-left { position: absolute; left: var(--tv-edge-x); top: 176px; width: 1120px; display: flex; flex-direction: column; gap: 34px; }
+.cs-cal { display: flex; flex-direction: column; gap: 6px; padding: 22px 30px 96px; }
+.cs-cr { display: grid; grid-template-columns: 64px 196px minmax(0, 1fr) 220px 230px; align-items: center; column-gap: 12px; height: 84px; font-size: var(--tv-note); line-height: 1; }
+.cs-cr .cs-ci { width: 58px; justify-self: center; }
+.cs-cn { font-weight: 700; }
+.cs-ce { font-size: var(--tv-label); color: var(--ink-soft); white-space: nowrap; }
+.cs-cc { white-space: nowrap; }
+.cs-cr.none { color: var(--ink-soft); }
+.cs-ck { display: flex; justify-content: flex-end; }
+.cs-ck p-sticker { height: 54px; padding: 0 16px; font-size: var(--tv-label); }
+.cs-audit { position: absolute; right: 40px; bottom: 22px; }
+.cs-verdict { align-self: flex-start; max-width: 1120px; padding: 16px 30px 18px; font-size: var(--tv-note); line-height: 1.2; }
+/* The awards: a straw rosette for a win, a torn lingonberry slip for a loss. */
+.cs-awards { position: absolute; left: 1240px; right: var(--tv-edge-x); top: 156px; display: flex; flex-direction: column; gap: 34px; }
+.cs-award { display: flex; align-items: flex-start; gap: 22px; }
+.cs-rosette { flex: none; width: 84px; height: 104px; }
+.cs-aw { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.cs-at { padding: 8px 22px 10px; font-size: var(--tv-note); line-height: 1.1; }
+.cs-aw > p-tag { width: 100%; height: 76px; font-size: var(--tv-name-small); }
+.cs-ad { font-size: var(--tv-label); line-height: 1.2; }
+.cs-noaw { font-size: var(--tv-note); line-height: 1.2; }
+
+/* ---------- TV: cashing out ---------- */
+.cs-cash .cs-rule { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 146px; font-size: var(--tv-note); line-height: 1.2; }
+.cs-board { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 270px; display: flex; justify-content: center; gap: 180px; }
+.cs-col { display: flex; gap: 18px; }
+.cs-ranks { display: flex; flex-direction: column; gap: 10px; }
+.cs-ranks > div { height: 80px; display: flex; align-items: center; justify-content: flex-end; min-width: 110px; font-size: var(--tv-rank); }
+.cs-col p-cord { gap: 10px; }
+.cs-col p-tag { width: 760px; height: 80px; font-size: 46px; }
+.cs-col p-tag > .total { font-size: var(--tv-note); }
+.cs-col p-tag > p-sticker { top: calc(50% - 28px); height: 56px; }
+.cs-lim { flex: none; font-size: var(--tv-label); color: var(--ink-soft); padding-left: 18px; }
+.cs-board.two .cs-col p-tag { width: 560px; }
+.cs-more { position: absolute; left: 0; right: 0; bottom: var(--tv-edge-y); text-align: center; font-size: var(--tv-label); }
+
+/* ---------- Phone: the three steps ---------- */
+/* paper-lint: phone */
+/* The question, then the guess printed on a birch sheet, and the keypad low, where the thumb is. */
+.cs-guess .cs-pq { margin-bottom: 0; }
+.cs-disp { flex: none; height: calc(86px * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 14px; text-align: center; }
+.cs-num { font-size: calc(40px * var(--u)); line-height: 1.05; white-space: nowrap; }
+.cs-num.long { font-size: calc(30px * var(--u)); }
+.cs-num.empty { font-size: calc(24px * var(--u)); color: var(--ink-soft); }
+.cs-unit { font-size: var(--ph-floor); line-height: 1.15; color: var(--ink-soft); }
+/* the keys: four columns of birch, the last row 0, Clear and the straw Next */
+.cs-keys { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr 1.4fr; gap: calc(8px * var(--u)); }
+.cs-keys.yr { grid-template-columns: repeat(3, 1fr); }
+.cs-keys > .ph-btn { width: auto; min-width: 0; }
+.cs-keys > .ph-btn > p-key { width: 100%; height: max(48px, calc(56px * var(--u))); font-size: calc(28px * var(--u)); }
+.cs-keys > .cs-fn > p-key { font-size: max(var(--ph-floor), calc(18px * var(--u))); }
+.cs-keys > .cs-zero { grid-column: span 2; }
+.cs-keys > .cs-next > p-key { font-size: max(var(--ph-floor), calc(22px * var(--u))); }
+/* what is picked so far: three birch tags that go back to change it */
+.cs-tabs { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(8px * var(--u)); }
+.cs-tabs > .ph-btn { min-width: 0; }
+.cs-tabs p-key[second] { min-width: 0; height: max(52px, calc(58px * var(--u))); padding: 0 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.cs-tl { font-size: var(--ph-floor); line-height: 1.1; color: var(--ink-soft); }
+.cs-tv { max-width: 100%; font-size: var(--ph-floor); line-height: 1.15; overflow-wrap: anywhere; white-space: normal; text-align: center; }
+.cs-hint { text-align: center; }
+/* the five bars, as birch tags with their shapes */
+.cs-bars { flex: none; display: flex; flex-direction: column; gap: calc(9px * var(--u)); }
+.cs-bar > p-key[second] { height: max(54px, calc(64px * var(--u))); display: flex; align-items: center; gap: 12px; padding: 0 16px 0 12px; }
+.cs-bi { width: calc(38px * var(--u)); }
+.cs-bn { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left; }
+.cs-bt { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: max(var(--ph-floor), calc(20px * var(--u))); line-height: 1.1; }
+.cs-bm { font-size: max(var(--ph-floor), calc(22px * var(--u))); }
+.cs-br { font-size: var(--ph-floor); line-height: 1.15; color: var(--ink-soft); white-space: nowrap; overflow-wrap: normal; }
+/* the bet: six paper chips, in two rows of three */
+.cs-chips { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(8px * var(--u)) calc(10px * var(--u)); justify-items: center; }
+.cs-chip { appearance: none; -webkit-appearance: none; position: relative; display: grid; place-items: center; width: min(100%, calc(104px * var(--u))); aspect-ratio: 1; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.cs-chip:focus { outline: none; }
+.cs-chip > cs-shape { position: absolute; inset: 0; width: 100%; }
+.cs-cw { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.05; }
+.cs-cw b { font-size: max(var(--ph-floor), calc(22px * var(--u))); }
+.cs-cw span { font-size: var(--ph-floor); color: var(--ink-soft); }
+.cs-preview { flex: none; min-height: 1.3em; text-align: center; font-size: max(var(--ph-floor), calc(19px * var(--u))); line-height: 1.3; }
+/* a short screen keeps its keys and its chips, and gives up gaps round them */
+@media (max-height: 700px) {
+  .cs-disp { height: calc(74px * var(--u)); }
+  .cs-chip { width: min(100%, calc(92px * var(--u))); }
 }
-.cas-rev .zero .cas-bar { opacity: 0.55; }
-.cas-rev .cas-bet { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; color: var(--snow-2); }
-.cas-rev .cas-out { text-align: right; white-space: nowrap; font-weight: 600; animation: cas-pop 0.4s ease-out both; animation-delay: calc(var(--T) + 0.8s); }
-.cas-rev .hit .cas-out { color: var(--gold); }
-.cas-rev .miss .cas-out { color: #a3abbd; }
-.cas-rev .cas-zero { font-weight: 400; color: var(--snow-2); }
-.cas-rev .cas-bet.sm, .cas-rev .cas-out.sm { font-size: max(30px, 0.75em); }
-.cas-rev .cas-truth { position: absolute; top: 52px; bottom: calc(40px + var(--gap)); z-index: 2; border-radius: 3px; background: var(--gold); box-shadow: 0 0 0 2px rgba(11, 29, 58, 0.7), 0 0 20px rgba(242, 182, 50, 0.85); transform-origin: 50% 0; animation: cas-drop 0.6s cubic-bezier(0.3, 1.25, 0.5, 1) both; animation-delay: var(--T); }
-.cas .cas-pill { padding: 6px 24px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 34px; font-weight: 500; line-height: 1.2; white-space: nowrap; box-shadow: 0 5px 0 var(--gold-2); }
-.cas .cas-pill b { font-weight: 600; }
-.cas-rev .cas-pill { position: absolute; top: 0; z-index: 3; transform: translateX(-50%); animation: cas-pill 0.5s ease-out both; animation-delay: var(--T); }
-.cas-rev .cas-axis { position: relative; height: 40px; }
-.cas-rev .cas-axis::before { content: ''; position: absolute; left: 376px; width: 970px; top: 0; height: 2px; background: rgba(246, 241, 231, 0.3); }
-.cas-rev .cas-axis span { position: absolute; top: 8px; transform: translateX(-50%); font-size: 30px; line-height: 1; color: var(--snow-2); white-space: nowrap; }
-.cas-rev .cas-axis span::before { content: ''; position: absolute; left: 50%; top: -8px; width: 2px; height: 8px; margin-left: -1px; background: rgba(246, 241, 231, 0.4); }
-.cas .cas-fact { font-size: 34px; line-height: 1.3; color: var(--snow); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.cas-rev .cas-fact { animation: cas-show 0.6s ease-out both; animation-delay: calc(var(--T) + 1.4s); }
-.cas-rev .cas-bail { font-size: 30px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: cas-show 0.6s ease-out both; animation-delay: calc(var(--T) + 1.4s); }
-
-/* No bets at all */
-.cas-none .cas-head { display: flex; align-items: center; gap: 24px; max-width: 1600px; font-size: 46px; line-height: 1.25; }
-.cas-none .cas-hi { flex: none; font-size: 80px; }
-.cas-none .cas-pill { font-size: 46px; padding: 10px 34px; }
-.cas-none .cas-fact { max-width: 1500px; }
-
-/* Santa's calibration report */
-.cas-end, .cas-cash { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 26px; }
-.cas .cas-title { font-size: 96px; text-align: center; }
-.cas-end .cas-report { display: grid; grid-template-columns: 1000px minmax(0, 1fr); gap: 36px; width: 100%; align-items: start; }
-.cas-end .cas-cal { display: flex; flex-direction: column; gap: 10px; padding: 26px 34px; }
-.cas-end .cas-cr { display: grid; grid-template-columns: 60px 180px minmax(0, 1fr) auto 44px; align-items: center; column-gap: 14px; font-size: 36px; animation: cas-in 0.4s ease-out both; animation-delay: calc(var(--i) * 0.15s); }
-.cas-end .cas-ci { font-size: 46px; line-height: 1; text-align: center; }
-.cas-end .cas-cn { font-weight: 600; }
-.cas-end .cas-ce { font-size: 30px; color: var(--ink-2); white-space: nowrap; }
-.cas-end .cas-ck { font-size: 40px; font-weight: 700; text-align: center; color: var(--ink-2); }
-.cas-end .good .cas-ck, .cas-end .good .cas-cc { color: var(--green-2); }
-.cas-end .bad .cas-ck { color: var(--red); }
-.cas-end .none { opacity: 0.6; }
-.cas-end .cas-verdict { margin-top: 8px; padding-top: 16px; border-top: 3px dashed var(--snow-2); font-size: 38px; font-weight: 500; line-height: 1.25; color: var(--ink); animation: cas-show 0.6s ease-out both; animation-delay: 1s; }
-.cas-end .cas-awards { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.cas-end .cas-award { display: flex; flex-direction: column; gap: 6px; padding: 18px 28px; min-width: 0; animation: cas-in 0.4s ease-out both; animation-delay: 1.4s; }
-.cas-end .cas-award:nth-child(2) { animation-delay: 1.7s; }
-.cas-end .cas-award:nth-child(3) { animation-delay: 2s; }
-.cas-end .cas-at { font-size: 34px; font-weight: 600; color: var(--green-2); }
-.cas-end .cas-aw { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 40px; font-weight: 500; }
-.cas-end .cas-aw .bauble { font-size: 44px; }
-.cas-end .cas-ad { font-size: 30px; line-height: 1.25; color: var(--ink-2); }
-
-/* Cashing out */
-.cas-cash .cas-rule { font-size: 36px; color: var(--snow-2); text-align: center; }
-.cas-cash .cas-rule b { color: var(--gold); }
-.cas-cash .cas-lb { --cols: 1; --rows: 8; display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--cols), minmax(0, 820px)); grid-template-rows: repeat(var(--rows), auto); gap: 12px 28px; justify-content: center; width: 100%; }
-.cas-cash .cas-line { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 8px 22px; font-size: 36px; font-weight: 500; animation: cas-in 0.4s ease-out both; animation-delay: calc(var(--i) * 70ms); }
-.cas-cash .cas-line .bauble { font-size: 46px; }
-.cas-cash .cas-line .cas-nm { flex: 1; }
-.cas-cash .cas-pl { flex: none; width: 84px; font-size: 30px; color: var(--ink-2); white-space: nowrap; }
-.cas-cash .cas-sp { flex: none; color: var(--ink-2); white-space: nowrap; }
-.cas-cash .cas-pts { flex: none; min-width: 110px; text-align: right; font-weight: 600; color: var(--green-2); white-space: nowrap; }
-.cas-cash .cas-pts small { margin-right: 10px; font-size: 30px; font-weight: 500; color: var(--ink-2); }
-.cas-cash .cas-line.first { background: var(--gold); }
-.cas-cash .cas-more { font-size: 30px; color: var(--snow-2); }
-
-@keyframes cas-in { from { opacity: 0; transform: translateY(16px); } }
-@keyframes cas-show { from { opacity: 0; } to { opacity: 1; } }
-@keyframes cas-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
-@keyframes cas-drop { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes cas-pill { from { opacity: 0; transform: translate(-50%, -26px); } to { opacity: 1; transform: translateX(-50%); } }
-@keyframes cas-glow { from { box-shadow: 0 3px 0 var(--shadow); } to { box-shadow: 0 0 0 3px var(--gold), 0 0 24px 6px rgba(242, 182, 50, 0.7); } }
-
-/* ---------- Phone: the bet view ---------- */
-.phone .cas-p { display: flex; flex-direction: column; gap: 12px; }
-.phone .cas-p .clock { white-space: nowrap; }
-.phone .cas-p .error:empty { display: none; }
-.phone .cas-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; color: var(--snow-2); }
-.phone .cas-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.phone .cas-tab { min-height: 52px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 12px; background: rgba(246, 241, 231, 0.12); color: var(--snow); font: 500 15px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: manipulation; }
-.phone .cas-tab small { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.75; }
-.phone .cas-tab b { max-width: 100%; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.phone .cas-tab.on { background: var(--gold); color: var(--ink); }
-
-.phone .cas-disp { min-height: 84px; padding: 10px 14px; border-radius: 16px; background: var(--snow); color: var(--ink); box-shadow: 0 5px 0 #b9b19f; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
-.phone .cas-num { font-size: 40px; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
-.phone .cas-num.long { font-size: 30px; }
-.phone .cas-num.empty { font-size: 24px; font-weight: 500; color: var(--ink-2); }
-.phone .cas-unit { font-size: 16px; color: var(--ink-2); }
-.phone .cas-unit b { font-weight: 600; color: var(--ink); }
-.phone .cas-keys { display: grid; grid-template-columns: 1fr 1fr 1fr 1.45fr; gap: 7px; }
-.phone .cas-keys.yr { grid-template-columns: repeat(3, 1fr); }
-.phone .cas-key { height: 50px; min-width: 0; padding: 0 4px; border: 0; border-radius: 12px; background: rgba(246, 241, 231, 0.16); color: var(--snow); font: 600 26px var(--font-ui); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
-.phone .cas-key:active { background: rgba(246, 241, 231, 0.34); }
-.phone .cas-key.fn { background: rgba(246, 241, 231, 0.08); color: var(--gold); }
-.phone .cas-key.word { font-size: 16px; }
-.phone .cas-key.zero { grid-column: span 2; }
-.phone .cas-key.go { background: var(--green); color: var(--snow); font-size: 20px; box-shadow: 0 4px 0 var(--green-2); }
-.phone .cas-key.go:active { background: var(--green-2); }
-
-.phone .cas-bars { display: flex; flex-direction: column; gap: 10px; }
-.phone .cas-barbtn { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; }
-.phone .cas-barbtn.on { box-shadow: 0 0 0 4px var(--gold), 0 5px 0 #b9b19f; }
-.phone .cas-ic { flex: none; width: 34px; font-size: 28px; line-height: 1; text-align: center; }
-.phone .cas-ic .cas-bb { font-size: 26px; }
-.phone .cas-bn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.phone .cas-bt { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 19px; }
-.phone .cas-bt b { font-weight: 600; }
-.phone .cas-bm { font-size: 22px; font-weight: 600; color: var(--green-2); }
-.phone .cas-bn small { font-size: 15px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.phone .cas-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.phone .cas-chip { min-height: 64px; min-width: 0; padding: 6px; border: 3px dashed rgba(10, 20, 40, 0.22); border-radius: 16px; background: var(--snow); color: var(--ink); box-shadow: 0 5px 0 #b9b19f; font: 600 20px var(--font-ui); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: manipulation; }
-.phone .cas-chip small { font-size: 14px; font-weight: 500; color: var(--ink-2); }
-.phone .cas-chip.on { background: var(--gold); border-color: rgba(10, 20, 40, 0.35); box-shadow: 0 0 0 4px var(--snow), 0 5px 0 var(--gold-2); }
-.phone .cas-preview { min-height: 24px; text-align: center; font-size: 18px; font-weight: 600; color: var(--gold); }

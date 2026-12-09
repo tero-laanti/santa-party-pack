@@ -66,6 +66,11 @@ const CONVERTED = [
   'public/rounds/lem*',
   'public/rounds/rooftop*',
   'public/rounds/race*',
+  'public/rounds/memory*',
+  'public/rounds/casino*',
+  'public/rounds/derby*',
+  'public/rounds/wishes*',
+  'public/rounds/chain*',
 ];
 // =============================================================================
 
