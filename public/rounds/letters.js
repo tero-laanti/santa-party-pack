@@ -51,7 +51,8 @@ function ltWrite(letter, esc) {
 
 // Where the envelopes land: in one row, or two for more than eight, across the table
 // between the line under the strip and the floor, each a little turned, the second row
-// set off by half a place. They fill in a shuffled order, so the mail lands all over.
+// set off by half a place. They fill in order, row by row, so the places still empty are
+// the last ones, as the empty seats at the end of a row.
 // Returns a spot { x, y, w, turn } for each of n letters, in the order they fill.
 function ltSpots(n, top, bottom) {
   if (n < 1) return [];
@@ -75,7 +76,6 @@ function ltSpots(n, top, bottom) {
       out.push({ x: cx - w / 2 + R.sym(14), y: y0 + r * (h + gap) + R.sym(10), w, turn: Math.round(R.sym(9) * 10) / 10 });
     }
   }
-  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
   return out;
 }
 
@@ -125,31 +125,35 @@ function ltWatch(root) {
 }
 
 // One letter read out: a birch sheet torn in half, Santa's start on the left half and
-// the ending on the right. Nobody's name is on it yet.
+// the ending on the right. Nobody's name is on it yet. A short ending is cut bigger, so it
+// fills its half (one without a word too long for a line at that size).
 function ltRead(letter, text, i, n, esc) {
+  const big = text.length <= 24 && !/\S{13,}/.test(text);
   return `<div class="p-scene lt lt-read" style="--candle-x:30%;--candle-y:46%">
     <p-word class="p-title" seed="41">Letters to Santa</p-word>
     ${Kit.corner(n, i + 1, `Letter ${i + 1} of ${n}`)}
     <div class="lt-stage"><div class="lt-letter">
       <p-sheet class="lt-half lt-santa" torn tilt="-0.5" seed="${411 + i * 2}"><span>${esc(letter)}</span></p-sheet>
-      <p-sheet class="lt-half lt-yours" torn="left" tilt="0.4" seed="${412 + i * 2}"><span>${esc(text)}</span></p-sheet>
+      <p-sheet class="lt-half lt-yours${big ? ' lt-big' : ''}" torn="left" tilt="0.4" seed="${412 + i * 2}"><span>${esc(text)}</span></p-sheet>
     </div></div>
   </div>`;
 }
 
-// A page of the vote: Santa's half on top, and up to four endings under it, each on the
+// Page k of the vote: Santa's half on top, and up to four endings under it, each on the
 // other half of a torn sheet with the number the phones show. Pages are runs of the
-// numbers, so the corner can say which.
-function ltVote(letter, page, entries, pages, esc) {
+// numbers, so the corner can say which, and its himmeli has a unit for every page.
+function ltVote(letter, page, k, entries, pages, esc) {
   const first = entries.indexOf(page[0]) + 1;
-  const where = pages > 1 ? `Letters ${first} to ${first + page.length - 1} of ${entries.length}` : 'Vote on your phone.';
+  const corner = pages > 1
+    ? Kit.corner(pages, k + 1, `Letters ${first} to ${first + page.length - 1} of ${entries.length}`)
+    : '<div class="p-corner"><div class="p-paint">Vote on your phone.</div></div>';
   const rows = page.map((e) => {
     const n = entries.indexOf(e) + 1;
     return `<div class="lt-row"><p-word class="lt-num" paper="straw" seed="${560 + n}">${n}</p-word><p-sheet class="lt-end" torn="left" tilt="${ltTilt(n)}" seed="${450 + n}"><span class="lt-et">${esc(e.text)}</span></p-sheet></div>`;
   }).join('');
   return `<div class="p-scene lt lt-vote" style="--candle-x:26%;--candle-y:40%">
     <p-word class="p-title" seed="41">Letters to Santa</p-word>
-    <div class="p-corner"><div class="p-paint">${esc(where)}</div></div>
+    ${corner}
     <div class="lt-body">
       <p-sheet class="lt-strip" torn tilt="-0.25" seed="402"><span class="lt-st">${esc(letter)}</span></p-sheet>
       <div class="lt-list">${rows}</div>
@@ -159,7 +163,8 @@ function ltVote(letter, page, entries, pages, esc) {
 
 // A page of the reveal: the endings that got votes, most first, each with its writer's
 // tag and the votes stuck on the tag. The best is straw, and its rosette waits out of
-// sight until the rest has landed (see ltShowReveal).
+// sight until the rest has landed (see ltShowReveal). Two columns read down, then across,
+// as the scoreboard does.
 function ltReveal(page, k, pages, entries, api) {
   const { esc } = api;
   const two = page.length > 4;
@@ -175,18 +180,19 @@ function ltReveal(page, k, pages, entries, api) {
   }).join('');
   return `<div class="p-scene lt lt-reveal${two ? ' lt-two' : ''}" style="--candle-x:28%;--candle-y:40%">
     <p-word class="p-title" seed="43">The room's votes</p-word>
-    <div class="p-corner"><div class="p-paint">${pages > 1 ? `Page ${k + 1} of ${pages}` : 'Double points'}</div></div>
-    <div class="lt-cards">${cards}</div>
+    ${pages > 1 ? Kit.corner(pages, k + 1, `Page ${k + 1} of ${pages}`) : '<div class="p-corner"><div class="p-paint">Double points</div></div>'}
+    <div class="lt-cards"${two ? ` style="--lt-rows:${Math.ceil(page.length / 2)}"` : ''}>${cards}</div>
   </div>`;
 }
 
-// No letters, one letter, or no votes: the head tonttu's note says so, beside an envelope.
-function ltNone(title, line, esc) {
+// No letters, one letter, or no votes: the head tonttu's note says so where the letter
+// lay. When one letter came, its envelope lies beside the note.
+function ltNone(title, line, esc, envelope = false) {
   return `<div class="p-scene lt lt-none" style="--candle-x:30%;--candle-y:44%">
     <p-word class="p-title" seed="${title === 'Letters to Santa' ? 41 : 43}">${esc(title)}</p-word>
     <div class="lt-nothing">
       <p-sheet class="lt-note" paper="spruce" tilt="0.6" seed="2206">${esc(line)}</p-sheet>
-      <p-shape class="lt-prop" name="envelope" size="300" tilt="-4" seed="7790"></p-shape>
+      ${envelope ? '<p-shape class="lt-prop" name="envelope" size="300" tilt="-4" seed="7790"></p-shape>' : ''}
     </div>
   </div>`;
 }
@@ -272,7 +278,7 @@ ROUNDS.letters = {
 
     const entries = api.shuffle([...written].map(([pid, text]) => ({ pid, text, votes: 0 })));
     if (entries.length < 2) {
-      api.show(ltNone('Letters to Santa', `${entries.length ? 'Only one letter' : 'No letters'} arrived, and the mailroom takes the night off.`, esc), { skip: still });
+      api.show(ltNone('Letters to Santa', `${entries.length ? 'Only one letter' : 'No letters'} arrived, and the mailroom takes the night off.`, esc, entries.length === 1), { skip: still });
       await api.sleep(3500);
       return;
     }
@@ -293,7 +299,7 @@ ROUNDS.letters = {
     let turns = 0;
     const stopPages = turnPages(votePages.length, (k) => {
       const again = turns++ > 0; // Santa's half is already on the table too
-      api.show(ltVote(letter, votePages[k], entries, votePages.length, esc), {
+      api.show(ltVote(letter, votePages[k], k, entries, votePages.length, esc), {
         after: ltFitVote,
         skip: (scene) => (again ? [scene.querySelector('.p-title'), scene.querySelector('.lt-strip')] : still(scene)),
       });
