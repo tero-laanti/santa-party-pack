@@ -20,11 +20,12 @@ const { RNG, hash, DEG, env } = Paper;
 // How high a piece lies and how far off square it may rest (tokens.css).
 const LIFT = { glued: Paper.num('--lift-glued', 1.2), tag: Paper.num('--lift-tag', 2), sheet: Paper.num('--lift-sheet', 2.8) };
 const TILT = { piece: Paper.num('--tilt', 2), sticker: Paper.num('--tilt-sticker', 4), stamp: Paper.num('--tilt-stamp', 6) };
-// What a result did to the score, as a paper. A gain is straw.
-// What a round took away is a plain slip with a torn end: right and wrong have no colours.
-// --loss-paper, or ?loss=lingon, tries the lingonberry one.
-const LOSS = Paper.choice('loss', '--loss-paper', ['birch', 'lingon']);
-if (LOSS === 'lingon') document.documentElement.classList.add('loss-lingon');
+// What a result did to the score, as a paper: the three tones of a result on a phone.
+// A win is straw and a result that is neither is birch. A loss is a lingonberry slip with a
+// torn end, the only red a scoreboard or a result has. --loss-paper, or ?loss=birch, makes
+// it a birch slip, still torn, so a loss never looks like a plain result.
+const LOSS = Paper.choice('loss', '--loss-paper', ['lingon', 'birch']);
+document.documentElement.classList.add('loss-' + LOSS);
 const TONES = { win: 'straw', loss: LOSS, plain: 'birch' };
 // motion.js and shapes.js are separate files. A page that leaves one out still gets its pieces, at rest.
 const moves = () => (typeof Motion !== 'undefined' ? Motion : null);
@@ -181,6 +182,7 @@ class Piece extends HTMLElement {
    strip, a note, a slip. paper: birch (the default), straw, lingon, spruce, night or snow.
    torn: the right end is torn, not cut.
    torn="left": the left end is, for the other half of a strip that was torn in two.
+   tone: win, loss or plain, the three results (TONES). A loss always has a torn end.
    cut="8": the corners are clipped by 8 px. fold="0.5": folded once, half way down. dull: a slip
    that is done with. lift and tilt: how high it lies and how many degrees off square. */
 class PSheet extends Piece {
@@ -190,7 +192,7 @@ class PSheet extends Piece {
   paint() {
     const R = RNG(this._seed), w = this._w, h = this._h, phone = env.kind === 'phone';
     const big = Math.max(w, h) > (phone ? 250 : 700);
-    const sh = Paper.sheetShape(w, h, R, { torn: this.hasAttribute('torn'), cut: num(this, 'cut', 0), bite: phone ? 70 : 160, jit: phone ? 0.5 : 1.2, wob: phone ? 0.35 : 0.9 });
+    const sh = Paper.sheetShape(w, h, R, { torn: this.hasAttribute('torn') || this.getAttribute('tone') === 'loss', cut: num(this, 'cut', 0), bite: phone ? 70 : 160, jit: phone ? 0.5 : 1.2, wob: phone ? 0.35 : 0.9 });
     if (this.getAttribute('torn') === 'left') {   // the same cut, the other way round
       sh.polys = sh.polys.map((p) => p.map(([x, y]) => [w - x, y]).reverse());
       sh.tear = sh.tear.map(([x, y]) => [w - x, y]);
@@ -348,8 +350,8 @@ class PToken extends Piece {
 }
 
 /* <p-sticker tone> A small straw label such as "+100": what a player got since the last scoreboard.
-   tone="loss", or class="loss": what a round took away. It is a plain slip with a torn end, because
-   right and wrong have no colours. --loss-paper, or ?loss=lingon, makes it lingonberry. */
+   tone="loss", or class="loss": what a round took away. It is a lingonberry slip with a torn end,
+   the only red on a scoreboard. --loss-paper, or ?loss=birch, makes it a plain birch one. */
 class PSticker extends Piece {
   build() { if (this.classList.contains('loss') && !this.hasAttribute('tone')) this.setAttribute('tone', 'loss'); this.tiltFrom(TILT.sticker * 0.875); }
   paint() {
@@ -791,6 +793,7 @@ function onGlass(table) {
   if (!glassKnown) return Promise.resolve(null);
   const id = `shown-${++glassMarks}`, el = document.createElement('i');
   el.className = 'p-mark'; el.setAttribute('elementtiming', id); el.setAttribute('aria-hidden', 'true'); el.textContent = '.';
+  el.setAttribute('data-fit-ok', '');   // tools/fit-check.js: a mark for the browser's clock, there for two frames, not words for people
   table.append(el);
   return Promise.race([new Promise((r) => glassWaits.set(id, r)), new Promise((r) => setTimeout(() => r(null), 2000))]).then((t) => { glassWaits.delete(id); el.remove(); return t; });
 }
