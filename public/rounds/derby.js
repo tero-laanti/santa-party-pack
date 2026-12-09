@@ -712,7 +712,7 @@ async function derbyRace(api, timers) {
       const l = lanes[i];
       const win = result.winners.includes(i);
       const pts = l.right * DERBY.perRight + (win ? DERBY.winBonus : 0);
-      const mk = Math.min(46, tagH * 0.56);
+      const mk = Math.min(42, tagH * 0.5);
       return `<div class="dy-rx" style="top:${px(r * pitch)};height:${tagH}px">
         <span class="dy-place p-paint">${api.ordinal(place)}</span>
         <span class="dy-marks" aria-label="${l.right} of ${DERBY.legs} right">${l.picks.map((pk, j) => cut(pk.ok ? 'dot' : 'torn', mk, 1200 + r * 7 + j, 'dy-mark')).join('')}</span>

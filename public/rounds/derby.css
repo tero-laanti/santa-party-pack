@@ -98,8 +98,8 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 /* a sticker is a piece, turned by its own transform: it is centred by its height (60 px) */
 .dy-pts { position: absolute; top: calc(50% - 30px); }
 .dy-place { left: 0; width: 96px; font-size: var(--tv-rank); line-height: 1; }
-.dy-marks { left: 740px; display: flex; align-items: center; gap: 8px; }
-.dy-rx .dy-time { left: 880px; width: 130px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
+.dy-marks { left: 732px; display: flex; align-items: center; gap: 8px; }
+.dy-rx .dy-time { left: 880px; width: 134px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
 .dy-pts { left: 1034px; }
 /* the bets paid out, on a birch sheet */
 .dy-pay { position: absolute; left: 1220px; right: var(--tv-edge-x); top: 300px; padding: 22px 22px 24px; font-size: 38px; line-height: 1.2; }
