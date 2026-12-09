@@ -1,13 +1,17 @@
 // Gift Race Condition on the phone (kind 'tap'): one big key, COMMIT. The TV says
 // when it is ready, locked, done or in conflict; the phone sends the moment of the
 // tap in TV time (startSync and tvTime in phone.js measure it).
-// The view: { kind: 'tap', id, state, attempt, target, n, note }.
+// The view: { kind: 'tap', id, state, attempt, target, n, note, how }. how says, in a
+// conflict, what happened to this phone's own present: 'torn' for the two who tapped
+// together, 'fell' for those whose present was on the sleigh, '' for the rest.
 //
 // In paper, one screen for the whole race: your own present with your hat on it stands
 // over the key, as it stands on the sleigh on the TV. When you have loaded it, a straw
-// sticker says which present it was. A conflict tears it in two and stamps it CONFLICT.
-// While the mutex holds everyone back, a paper padlock hangs on it, the same padlock as
-// on the TV. The pieces only some states need are cut the first time they are needed.
+// sticker says which present it was. In a conflict the two who tapped see it torn in two
+// and stamped CONFLICT, a present that was on the sleigh falls over, and one still in
+// your hands stays as it is. While the mutex holds everyone back, a paper padlock hangs
+// on it, the same padlock as on the TV. The pieces only some states need are cut the
+// first time they are needed.
 'use strict';
 
 // The present and the padlock, cut as the TV cuts them. The phone has no shapes.js, so the
@@ -17,7 +21,7 @@ const GRP_SHAPES = {
   gift: { w: 100, h: 74, parts: [
     ['birch', 'M7 16L93 15L94 73L6 74Z'],
     ['birch', 'M2 2L98 1L99 19L1 20Z', { lift: 1.4 }],
-    ['straw', 'M44 1L56 1L57 73L43 74Z', { lift: 0.9 }],
+    ['snow', 'M44 1L56 1L57 73L43 74Z', { lift: 0.9 }],
   ] },
   padlock: { w: 90, h: 104, parts: [
     ['snow', 'M27 50L27 32A18 18 0 0 1 63 32L63 50', { s: 9 }],
@@ -132,7 +136,7 @@ VIEWS.tap = (view) => {
     if (!extra[k]) { extra[k] = make(); box.append(...[].concat(extra[k])); }
     return extra[k];
   };
-  const shows = { torn: false, lock: false, done: false };
+  const shows = { torn: false, fell: false, lock: false, done: false };
   const tear = (on) => {
     if (on === shows.torn) return;
     shows.torn = on;
@@ -145,10 +149,28 @@ VIEWS.tap = (view) => {
     stamp.style.opacity = on ? '' : '0.001';
     if (on) go(() => { if (shows.torn && a.isConnected) { Motion.tear(a, b, { apart: a.offsetWidth * 0.14, turn: 7 }); Motion.stamp(stamp, 2); } });
   };
+  // A present that was on the sleigh falls over onto its side, its hat to the left, moved
+  // right so that present and hat stay in the middle, its lowest edge where it stood.
+  const fall = (on) => {
+    if (on === shows.fell) return;
+    shows.fell = on;
+    if (!on) {
+      if (moving()) Motion.stopAll(gift);
+      const rest = gift.rest ? gift.rest() : 'none';
+      gift.style.transform = rest === 'none' ? '' : rest;
+      return;
+    }
+    const P = box.offsetWidth;
+    const to = `translate(${(P * 0.28).toFixed(1)}px, ${(-P * 0.13).toFixed(1)}px) rotate(-84deg)`;
+    if (built && moving()) painted().then(() => { if (shows.fell && gift.isConnected) Motion.fall(gift, to); });
+    else gift.style.transform = to;
+  };
   const lock = (on) => {
     if (on === shows.lock) return;
     shows.lock = on;
     const padlock = piece('lock', () => el('gr-shape', { class: 'gr-lock', name: 'padlock', seed: '613', 'aria-label': 'Locked' }));
+    // a piece that goes away mid-move goes at once: a move holds it in sight until it ends
+    if (!on && moving()) Motion.stopAll(padlock);
     padlock.style.opacity = on ? '' : '0.001';
     if (on) go(() => { if (shows.lock && padlock.isConnected) Motion.drop(padlock, 0, { height: 12 }); });
   };
@@ -160,6 +182,7 @@ VIEWS.tap = (view) => {
     const tag = piece('done', () => el('p-sticker', { class: 'gr-n', seed: '614' }, el('span')));
     const words = tag.querySelector(':scope > span');
     if (on && words.textContent !== `#${n}`) { words.textContent = `#${n}`; wake(tag); }
+    if (!on && moving()) Motion.stopAll(tag);
     tag.style.opacity = on ? '' : '0.001';
     if (on) go(() => { if (shows.done && tag.isConnected) Motion.stick(tag); });
   };
@@ -173,7 +196,9 @@ VIEWS.tap = (view) => {
     if (line !== undefined && say.textContent !== line) say.textContent = line;
     setOff(commit, !(state === 'ready' || state === 'bounced'));
     if (state === 'sending') return;
-    tear(state === 'conflict');
+    const how = state === 'conflict' ? (view.how ?? 'torn') : '';
+    tear(how === 'torn');
+    fall(how === 'fell');
     lock(state === 'locked');
     loaded(state === 'done');
     if (state === 'bounced' && fresh) go(() => { if (gift.isConnected) Motion.hop(gift); });

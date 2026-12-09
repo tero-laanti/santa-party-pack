@@ -14,8 +14,9 @@
 // table and the race drops in. From then on the scene only changes in place:
 //   a commit    the player's present lands on its place on the sleigh, the count goes up,
 //               and the packing slip gets a line;
-//   a conflict  the present both tapped for tears in two, the rest of the load falls off
-//               the sleigh, and the slip is stamped CONFLICT;
+//   a conflict  the present both tapped for tears in two, with a hat on each half, the
+//               sleigh rocks and the rest of the load falls off, the count goes back to 0,
+//               and the slip gets the second tap for the same present and a CONFLICT stamp;
 //   an attempt  the load and the stamp are cleared, and the corner says which attempt;
 //   the mutex   a paper padlock is tied to the sleigh, and the head tonttu's note says why;
 //   the end     SHIPPED is stamped on the slip, or the line says how far the load got.
@@ -30,16 +31,18 @@
 // and each part is traced and cut by Paper.trace. A present is a birch box with a straw
 // ribbon, and the hat of whoever loaded it sits where the bow would be. The sleigh is long
 // and low, so a whole room's presents stand on it in a few rows.
+// Straw means the answer, points and the main key (plan 2.2), so it is not used here: the
+// sleigh is birch with a snow stripe, and the present is tied with a snow ribbon.
 const GR_SHAPES = {
   sleigh: { w: 220, h: 80, parts: [
-    ['straw', 'M16 72L192 72C206 72 211 62 203 56M52 56L52 72M112 56L112 72M172 56L172 72', { s: 4.5, cap: 'round' }],
+    ['birch', 'M16 72L192 72C206 72 211 62 203 56M52 56L52 72M112 56L112 72M172 56L172 72', { s: 4.5, cap: 'round' }],
     ['birch', 'M8 42C6 24 16 12 30 12L33 21C26 23 24 31 27 40L186 40L193 20L212 17L206 56L24 56C14 56 8 50 8 42Z'],
-    ['straw', 'M27 45L204 43L203 49L27 51Z', { lift: 1 }],
+    ['snow', 'M27 45L204 43L203 49L27 51Z', { lift: 1 }],
   ] },
   gift: { w: 100, h: 74, parts: [
     ['birch', 'M7 16L93 15L94 73L6 74Z'],
     ['birch', 'M2 2L98 1L99 19L1 20Z', { lift: 1.4 }],
-    ['straw', 'M44 1L56 1L57 73L43 74Z', { lift: 0.9 }],
+    ['snow', 'M44 1L56 1L57 73L43 74Z', { lift: 0.9 }],
   ] },
 };
 // The bed of the sleigh, in its own units: where the presents stand, and the tip of its
@@ -210,8 +213,10 @@ function grLayout(g) {
   g.Ph = g.P * GR_SHAPES.gift.h / GR_SHAPES.gift.w;
   g.slots = [];
   const mid = (bx0 + bx1) / 2;
+  // put down by hand: each present a few px off the grid, the front row still on the bed
+  const R = Paper.RNG(2420 + g.n);
   pile.rows.forEach((c, r) => {
-    for (let i = 0; i < c; i++) g.slots.push({ x: mid + (i - (c - 1) / 2) * (g.P + pile.gap), bottom: g.bedY - r * GR_STEP * g.P, row: r });
+    for (let i = 0; i < c; i++) g.slots.push({ x: mid + (i - (c - 1) / 2) * (g.P + pile.gap) + R.sym(pile.gap * 0.7), bottom: g.bedY - r * GR_STEP * g.P + (r ? R.sym(2) : 0), row: r });
   });
 }
 // How big the presents can be, and how they stand: rows from the front, one fewer in each
@@ -277,7 +282,9 @@ function grJobs(g, api) {
     return `left:${px(s.x - g.P / 2)};top:${px(s.bottom - g.Ph)};z-index:${20 - s.row};--hat:${(g.P / 92).toFixed(3)}`;
   };
   g.crew.forEach((p, i) => jobs.push(() => {
-    g.presents.set(p.pid, put(`<gr-shape class="gr-gift" name="gift" seed="${2500 + i * 17}" size="${g.P}" style="${hide}${at(i)}"><p-hat player="${api.esc(p.pid)}" seed="${2505 + i * 17}"></p-hat></gr-shape>`));
+    const el = put(`<gr-shape class="gr-gift" name="gift" seed="${2500 + i * 17}" size="${g.P}" style="${hide}${at(i)}"><p-hat player="${api.esc(p.pid)}" seed="${2505 + i * 17}"></p-hat></gr-shape>`);
+    g.presents.set(p.pid, el);
+    g.hats.set(p.pid, el.querySelector(':scope > p-hat'));
   }));
   g.crew.forEach((p, i) => jobs.push(() => {
     g.halves.set(p.pid, ['left', 'right'].map((side) => put(`<gr-shape class="gr-half" name="gift" half="${side}" seed="${2500 + i * 17}" size="${g.P}" style="${hide}${at(i)}"></gr-shape>`)));
@@ -288,7 +295,7 @@ function grJobs(g, api) {
 // The race on the TV: the scene of the rules, the pieces cut into it, and every change the
 // race makes to it. Each call does nothing once the scene has left the table.
 function grStage(root, crew, api) {
-  const g = { root, crew, n: crew.length, presents: new Map(), halves: new Map(), on: [], noted: false };
+  const g = { root, crew, n: crew.length, presents: new Map(), halves: new Map(), hats: new Map(), on: [], noted: false };
   const ahead = Kit.ahead(root, grJobs(g, api));
   const here = () => root.isConnected && !!g.slip;
   const px = (v) => `${Math.round(v * 10) / 10}px`;
@@ -298,11 +305,10 @@ function grStage(root, crew, api) {
   // what the line says when there is no news
   const idle = `Load ${g.n} presents, one tap each.`;
   // A present lies back on its own place, out of sight, with its hat on, ready to land again.
+  // (A tear lends the hats of the two who tapped to the two halves.)
   const home = (pid) => {
     const el = g.presents.get(pid);
-    const [a, b] = g.halves.get(pid) || [];
-    for (const half of [a, b]) {
-      if (!half) continue;
+    for (const half of g.halves.get(pid) || []) {
       Motion.stopAll(half);
       hidden(half);
       half.at();
@@ -310,9 +316,25 @@ function grStage(root, crew, api) {
     if (!el) return;
     Motion.stopAll(el);
     hidden(el);
-    const hat = a && a.querySelector(':scope > p-hat');
-    if (hat) el.append(hat);
+    const hat = g.hats.get(pid);
+    if (hat && hat.parentElement !== el) el.append(hat);
     el.style.transform = el.rest() === 'none' ? '' : el.rest();
+  };
+  // The sleigh rocks forward on its front runner as the load goes: the sleigh tips.
+  const rock = () => {
+    const el = g.sleigh;
+    if (!el || Motion.still()) return;
+    const base = el.rest() === 'none' ? '' : `${el.rest()} `;
+    const lean = (p) => Paper.num('--gr-rock', 4) * Math.sin(Math.PI * Math.min(1, p * 1.25)) * (1 - 0.35 * p);
+    el.style.transformOrigin = `${(196 / GR_SHAPES.sleigh.w * 100).toFixed(1)}% 95%`;
+    Motion.play(el, Motion.frames(5, (p) => ({ transform: `${base}rotate(${lean(p).toFixed(2)}deg)`, opacity: 1 }), 0, false));
+  };
+  // A line on the packing slip: present k, and who loaded it. The slip keeps the last few.
+  const line = (k, who) => {
+    const row = document.createElement('div');
+    row.append(Object.assign(document.createElement('b'), { textContent: `#${k}` }), Object.assign(document.createElement('span'), { textContent: who }));
+    g.lines.append(row);
+    while (g.lines.children.length > Paper.num('--gr-slip-lines', 4)) g.lines.firstElementChild.remove();
   };
   // The line of news. The head tonttu's note lies in its place until there is news again.
   const say = (text) => {
@@ -370,7 +392,7 @@ function grStage(root, crew, api) {
       Motion.drop(g.lock, 2, { height: 16 });
     },
     // Present k (from 1) lands on its place, and the slip and the count say so.
-    commit(pid, k, who, line) {
+    commit(pid, k, who, news) {
       if (!here()) return;
       begin();
       const el = g.presents.get(pid);
@@ -384,18 +406,16 @@ function grStage(root, crew, api) {
         g.on.push({ pid, s });
       }
       g.num.text = String(k);
-      const row = document.createElement('div');
-      row.append(Object.assign(document.createElement('b'), { textContent: `#${k}` }), Object.assign(document.createElement('span'), { textContent: who }));
-      g.lines.append(row);
-      while (g.lines.children.length > Paper.num('--gr-slip-lines', 4)) g.lines.firstElementChild.remove();
-      say(line);
+      line(k, who);
+      say(news);
     },
-    // Two taps together: the present both tapped for tears in two, the rest of the load
-    // falls off the sleigh, and the slip is stamped CONFLICT.
-    conflict(pid, line, attempt) {
+    // Two taps together: present k, loaded by pid and tapped for again by who (whose pid is
+    // also), tears in two with a hat on each half, the sleigh rocks and the rest of the load
+    // falls off. The slip gets the second tap for present k, and is stamped CONFLICT.
+    conflict(pid, also, k, who, news, attempt) {
       if (!here()) return;
       begin();
-      say(line);
+      say(news);
       const torn = g.on.find((o) => o.pid === pid);
       const el = g.presents.get(pid);
       const halves = g.halves.get(pid);
@@ -409,27 +429,35 @@ function grStage(root, crew, api) {
           half.style.zIndex = '20';
           half.style.opacity = '';
         }
-        const hat = el.querySelector(':scope > p-hat');
-        if (hat) a.append(hat);
+        const mine = g.hats.get(pid);
+        const theirs = g.hats.get(also);
+        if (mine) a.append(mine);
+        if (theirs && theirs !== mine) b.append(theirs);
         hidden(el);
-        Motion.tear(a, b, { apart: g.P * 0.42, turn: 7 });
+        Motion.tear(a, b, { apart: g.P * 0.62, turn: 11 });
       }
-      // the rest falls off, in a heap along the runners
+      rock();
+      line(k, who);
+      // The rest falls off and lies on the ground along the runners, spread from the back of
+      // the sleigh to past its front, in the order they stood. Each lies with its lowest
+      // corner on the ground however it turned (above y 830, clear of a 250 px foot).
       const R = Paper.RNG(Paper.hash(`spill|${attempt}`));
-      for (const o of g.on) {
-        if (o.pid === pid) continue;
+      const fell = g.on.filter((o) => o.pid !== pid && g.presents.get(o.pid)).sort((x, y) => x.s.x - y.s.x);
+      const x0 = g.ex + g.P * 0.75;
+      const each = (g.right - 40 - g.P * 0.75 - x0) / Math.max(1, fell.length);
+      fell.forEach((o, i) => {
         const pe = g.presents.get(o.pid);
-        if (!pe) continue;
         Motion.stopAll(pe);
-        const lo = g.ex + g.P * 0.6 - o.s.x;
-        const hi = g.right - 60 - g.P * 0.6 - o.s.x;
-        const dx = Math.max(lo, Math.min(hi, R.sym(1) * 320));
-        // however it turns, a present that fell stays above the ground (and clear of a 250 px foot)
-        const dy = g.ground - Math.hypot(g.P, g.Ph) / 2 - R.range(0, 30) - (o.s.bottom - g.Ph / 2);
-        const turn = (R() < 0.5 ? -1 : 1) * R.range(25, 100);
-        pe.style.zIndex = '30';
+        const turn = (R() < 0.5 ? -1 : 1) * R.range(20, 100);
+        const t = turn * Math.PI / 180;
+        const tall = g.P * Math.abs(Math.sin(t)) + g.Ph * Math.abs(Math.cos(t));
+        const dx = x0 + each * (i + 0.5) + R.sym(each * 0.3) - o.s.x;
+        const dy = g.ground - tall / 2 - R.range(0, 6) - (o.s.bottom - g.Ph / 2);
+        pe.style.zIndex = String(30 + (i % 3));
         Motion.fall(pe, `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`);
-      }
+      });
+      // nothing is left on the sleigh once the load has fallen
+      Motion.steps(Motion.STEPS.fall).then(() => { if (here() && g.num.text !== '0') g.num.text = '0'; });
       hidden(g.shippedStamp);
       g.conflictStamp.style.opacity = '';
       Motion.stamp(g.conflictStamp, 2);
@@ -449,39 +477,52 @@ function grStage(root, crew, api) {
   };
 }
 
+// A name in running text, on the TV or a phone, kept on one line: its spaces don't break,
+// and nor does a line after its hyphen (U+2060, the word joiner, is not seen).
+const grKeep = (name) => String(name).replace(/ /g, '\u00a0').replace(/-/g, '-\u2060');
+
 // Still waiting for these people, as one line that fits in two lines of the news. A long
-// list becomes how many it is.
+// list becomes how many it is. The names don't break, so a line can end short by a name.
 function grWaiting(names, api) {
-  const line = `Still waiting for ${api.andList(names)}.`;
-  const room = 1.9 * (Paper.num('--tv-w', 1920) - 2 * Paper.num('--tv-edge-x', 64));
+  const line = `Still waiting for ${api.andList(names.map(grKeep))}.`;
+  const room = 1.7 * (Paper.num('--tv-w', 1920) - 2 * Paper.num('--tv-edge-x', 64));
   const wide = Paper.textWidth(line, Paper.num('--tv-seconds', 48), Paper.token('--font-text'), 700);
   return wide <= room ? line : `Still waiting for ${names.length} of you.`;
 }
 
 // The release notes: an in-world document, so its labels stay ("git blame:"). The stamp
-// says it shipped, and the points are a straw sticker stuck on it.
+// says it shipped, and the points are a straw sticker stuck on it. Beside it stands the
+// sleigh, with the padlock still tied to its front when a mutex was added.
 function grNotes(o, api) {
   const shown = o.culprits.slice(0, 4);
   const more = o.culprits.length - shown.length;
-  const blame = more > 0 ? `${shown.join(', ')} and ${more} more` : api.andList(shown);
+  const blame = more > 0 ? `${shown.map(grKeep).join(', ')} and ${more} more` : api.andList(shown.map(grKeep));
   const lines = [
     o.shipped ? `Shipped in ${o.attempt} ${o.attempt === 1 ? 'attempt' : 'attempts'}` : `Rolled out ${o.best} of ${o.target} presents`,
     `${o.fails} merge ${o.fails === 1 ? 'conflict' : 'conflicts'}`,
     ...(shown.length ? [`git blame: ${blame}`] : []),
     o.mutex ? 'Mutex added by a senior elf' : 'No mutex needed',
   ];
-  const prop = o.mutex
-    ? `<p-shape class="gr-notes-prop" name="padlock" seed="2431" size="${Paper.num('--gr-notes-lock', 230)}"></p-shape>`
-    : `<gr-shape class="gr-notes-prop" name="sleigh" seed="2432" size="${Paper.num('--gr-prop', 440)}"></gr-shape>`;
+  // the sleigh, and the padlock hanging off its front (its knot, the gap under it, the lock)
+  const W = Paper.num('--gr-prop', 520);
+  const k = W / GR_SHAPES.sleigh.w;
+  const lock = Paper.num('--gr-notes-lock', 140);
+  const tie = o.mutex
+    ? `<p-cord class="gr-tie" dir="column" seed="2431" style="left:${(GR_TIP.x * k - 6).toFixed(1)}px;top:${(GR_TIP.y * k - 6).toFixed(1)}px"><i class="p-stop gr-knot"></i><p-shape class="gr-lock" name="padlock" seed="2435" size="${lock}"></p-shape></p-cord>`
+    : '';
+  const wide = o.mutex ? Math.max(W, GR_TIP.x * k - 6 + 24 + lock) : W;
+  const prop = `<div class="gr-notes-prop" style="width:${wide.toFixed(0)}px"><gr-shape name="sleigh" seed="2432" tilt="0" size="${W}"></gr-shape>${tie}</div>`;
   return `<div class="p-scene gr gr-notes" style="--candle-x:30%;--candle-y:42%">
     <p-word class="p-title" seed="41">Gift Race Condition</p-word>
-    <p-sheet class="gr-doc" seed="2430" tilt="-0.4">
-      <div class="gr-doc-head">v24.12 release notes</div>
-      ${lines.map((t) => `<div>${api.esc(t)}</div>`).join('')}
-      ${o.shipped ? '<gr-stamp class="gr-stamp" seed="2433" tilt="-6">SHIPPED</gr-stamp>' : ''}
-      ${o.pts ? `<p-sticker class="gr-plus" seed="2434">+${o.pts} for everyone</p-sticker>` : ''}
-    </p-sheet>
-    ${prop}
+    <div class="gr-notes-row">
+      <p-sheet class="gr-doc" seed="2430" tilt="-0.4">
+        <div class="gr-doc-head">v24.12 release notes</div>
+        ${lines.map((t) => `<div>${api.esc(t)}</div>`).join('')}
+        ${o.shipped ? '<gr-stamp class="gr-stamp" seed="2433" tilt="-6">SHIPPED</gr-stamp>' : ''}
+        ${o.pts ? `<p-sticker class="gr-plus" seed="2434">+${o.pts} for everyone</p-sticker>` : ''}
+      </p-sheet>
+      ${prop}
+    </div>
   </div>`;
 }
 
@@ -526,6 +567,7 @@ ROUNDS.race = {
       timers.add(t);
     };
     const name = (pid) => (api.get(pid) ? api.get(pid).name : 'someone');
+    const kept = (pid) => grKeep(name(pid)); // a name in a sentence
     const committed = (pid) => commits.some((c) => c.pid === pid);
     const stillWaiting = () => grWaiting(crew.filter((q) => !committed(q.pid)).map((q) => q.name), api);
 
@@ -583,11 +625,14 @@ ROUNDS.race = {
       fails++;
       best = Math.max(best, commits.length);
       for (const pid of [a, b]) blame.set(pid, (blame.get(pid) || 0) + 1);
-      news = `${name(a)} and ${name(b)} tapped together, and present ${n} tore. The load fell off.`;
+      news = `${kept(a)} and ${kept(b)} tapped together, and present ${n} tore. The load fell off.`;
       waiting = false;
-      if (stage) stage.conflict(b, news, attempt);
+      if (stage) stage.conflict(b, a, n, name(a), news, attempt);
       api.sound('spill');
-      for (const q of crew) ch.update(q, { state: 'conflict', note: `${name(a)} and ${name(b)} tapped together.` });
+      // Each phone shows what happened to its own present (display only): the two who tapped
+      // see it torn, those who had loaded see it fallen off, and the rest still hold theirs.
+      const note = `${kept(a)} and ${kept(b)} tapped together.`;
+      for (const q of crew) ch.update(q, { state: 'conflict', note, how: q.pid === a || q.pid === b ? 'torn' : committed(q.pid) ? 'fell' : '' });
       later(2600, () => {
         // After two conflicts a mutex keeps order: a tap within a second of a
         // commit bounces off instead of clashing, so the release can still ship.
@@ -632,7 +677,7 @@ ROUNDS.race = {
       if (!left.length || commits.length >= target) return;
       if (quiet > 12000) {
         const lazy = left.find((q) => !q.online) || api.pick(left);
-        news = `CI bot auto-committed for ${lazy.name}. They went to get glögi.`;
+        news = `CI bot auto-committed for ${grKeep(lazy.name)}. They went to get glögi.`;
         waiting = false;
         tap(lazy, api.now(), attempt);
       } else if (quiet > 5000) {
