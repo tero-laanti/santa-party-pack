@@ -61,6 +61,7 @@ const CONVERTED = [
   'public/rounds/sweater*',
   'public/rounds/fetch*',
   'public/rounds/tonttu*',
+  'public/rounds/lem*',
 ];
 // =============================================================================
 
