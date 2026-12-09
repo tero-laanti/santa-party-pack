@@ -32,7 +32,9 @@
 #f-who > p-cord { position: absolute; left: 0; right: 0; top: 104px; justify-content: center; gap: var(--f-gap, 46px); }
 
 /* ---------- slips laid over any scene: the server is gone, a mission is done ---------- */
-#status, #banner { position: absolute; left: 0; right: 0; top: var(--tv-edge-y); z-index: 42; display: flex; justify-content: center; pointer-events: none; }
+/* the server's slip first, a mission's under it when both are out */
+#slips { position: absolute; left: 0; right: 0; top: var(--tv-edge-y); z-index: 42; display: flex; flex-direction: column; align-items: center; gap: 18px; pointer-events: none; }
+#status, #banner { display: flex; justify-content: center; }
 #status[hidden], #banner[hidden] { display: none; }
 .tv-slip { display: flex; align-items: center; gap: 22px; max-width: 1500px; padding: 16px 34px; font-size: var(--tv-label); line-height: 1.25; }
 .tv-slip > p-hat { flex: none; --hat: 1.2; }
@@ -65,7 +67,7 @@
 /* more than twelve in the room: the code is smaller, and the Finnish line makes way */
 .lb-join.compact .lb-fi { display: none; }
 /* phones can't open the address: the warning lies across the code, with a stamp */
-.lb-warn { position: absolute; width: 470px; padding: 22px 28px 28px; font-size: 38px; line-height: 1.2; white-space: normal; }
+.lb-warn { position: absolute; padding: 22px 26px 26px; font-size: 36px; line-height: 1.2; white-space: normal; }
 .lb-warn p-stamp { display: block; width: max-content; margin: 0 0 14px -6px; }
 .lb-news { position: absolute; left: 1200px; top: 216px; width: 640px; }
 .lb-note { width: 640px; min-height: 300px; padding: 30px 30px 6px; font-size: 40px; line-height: 50px; }
@@ -84,12 +86,13 @@
 .lb-rows p-tag.small > .name { font-size: var(--row-name, var(--tv-name-small)); }
 
 /* ---------- the lobby game's check, as the pack starts ---------- */
-.ck-cards { position: absolute; left: 0; right: 0; top: 184px; display: flex; justify-content: center; align-items: flex-start; gap: 40px; }
-.ck-card { flex: none; width: 540px; min-height: 700px; padding: 30px 30px 26px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; font-size: var(--tv-label); line-height: 1.25; white-space: normal; }
+.ck-cards { position: absolute; left: 0; right: 0; top: 160px; display: flex; justify-content: center; align-items: flex-start; gap: 40px; }
+.ck-card { flex: none; width: 540px; min-height: 700px; padding: 28px 30px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: var(--tv-label); line-height: 1.2; white-space: normal; }
 .ck-card h3 { margin: 0; font: inherit; font-size: var(--tv-note); line-height: 1.15; }
-.ck-elves { display: flex; justify-content: center; align-items: flex-end; min-height: 280px; }
-.ck-elves p-elf { width: 190px; }
-.ck-elves.two p-elf { width: 160px; }
+.ck-card h3 + .soft { margin-top: -8px; }
+.ck-elves { display: flex; justify-content: center; align-items: flex-end; min-height: 250px; padding-top: 92px; } /* room for the tallest hats */
+.ck-elves p-elf { width: 170px; }
+.ck-elves.two p-elf { width: 150px; }
 .ck-rows { align-self: stretch; display: flex; flex-direction: column; gap: 2px; }
 .ck-row { display: flex; justify-content: space-between; gap: 16px; white-space: nowrap; }
 .ck-row .soft { flex: none; }
@@ -132,6 +135,8 @@
 .sb-many .sb-col > p-cord > p-tag { height: 74px; }
 /* the top three of the last scores lie face down until the finale turns them over */
 .sb p-tag.covered > :not(canvas) { visibility: hidden; }
+/* a name too wide for its tag even at 34 px: two lines */
+p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; padding: 0; }
 
 /* ---------- the break: a slip at the top centre ---------- */
 .br-slip { position: absolute; left: 0; right: 0; top: 34px; display: flex; justify-content: center; }
@@ -142,14 +147,19 @@
 
 /* ---------- the finale ---------- */
 .p-scene > .awards.later { position: absolute; width: 0; height: 0; padding: 0; }
-.fn-podium { position: absolute; left: var(--tv-edge-x); bottom: 64px; width: 920px; height: 340px; }
+.fn-podium { position: absolute; left: var(--tv-edge-x); bottom: 60px; width: 920px; height: 370px; }
 .fn-step { position: absolute; bottom: 0; width: 300px; height: var(--step-h); }
 .fn-elves { position: absolute; left: 0; right: 0; bottom: calc(100% - 4px); display: flex; justify-content: center; align-items: flex-end; }
 .fn-elves p-elf { width: 170px; }
 .fn-elves.two p-elf { width: 136px; }
-.fn-block { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16px 16px 10px; gap: 8px; text-align: center; }
+.fn-block { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16px 10px 10px; gap: 8px; text-align: center; }
 .fn-place { font-size: 72px; }
-.fn-who { font-size: 38px; line-height: 1.12; }
+/* a name a line, as big as the step allows, and on two lines when even 34 px is too wide */
+.fn-who { align-self: stretch; display: flex; flex-direction: column; font-size: 40px; line-height: 1.12; }
+.fn-who > .nw { display: block; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; }
+.fn-who > .nw.two { white-space: normal; overflow-wrap: anywhere; }
+/* in an award a name goes onto the next line whole, and breaks inside only when it is wider than the line */
+.fn-names .nw { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 #scene .fn-awards { position: absolute; right: var(--tv-edge-x); top: 168px; width: 820px; height: 850px; padding: 0; display: block; animation: none; }
 .fn-page { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; }
 .fn-page.off { visibility: hidden; }
@@ -157,9 +167,9 @@
 .fn-rosette { position: absolute; left: 0; top: 0; }
 .fn-what { width: fit-content; max-width: 100%; padding: 8px 20px 10px; font-size: var(--tv-note); line-height: 1.15; }
 .fn-what > span { display: block; overflow: hidden; white-space: nowrap; }
-.fn-winners { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 40px; line-height: 1.15; }
+.fn-winners { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 40px; line-height: 1.12; }
 .fn-winners p-hat { flex: none; --hat: 0.9; }
-.fn-names { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
+.fn-names { flex: 0 1 auto; min-width: 0; }
 .fn-detail { margin-top: 4px; font-size: var(--tv-label); line-height: 1.2; }
 
 /* ---------- the TV moved to another tab ---------- */

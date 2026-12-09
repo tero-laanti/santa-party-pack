@@ -59,6 +59,12 @@ view = {
 | `radar`   | `null` or one of the three objects     | this player's twin, or the nearest tonttu (below)                    |
 | `colour`  | integer 0 to 15                        | the player's seat: the join order, so no two players in a room share one. The hat is `Paper.hatFor(colour)`, the colour in CSS `var(--hat-N)` with N = colour + 1 |
 
+For the old phone page (`rounds/lobby-phone.js`, until it is replaced) the view also
+carries `bits`: the answers turned back into the old six cards, six of `0`, `1` or
+`null` (the other way round from `Doll.fromBits`). An answer the old cards have no
+place for, an answer `2`, stays `null`. New phones leave `bits` alone, and it goes
+when the old page goes.
+
 `radar`:
 
 - `null`: this player hasn't answered all seven yet.
