@@ -70,8 +70,9 @@ gr-stamp.p-painted { color: transparent; }
 .gr-few-say { position: absolute; left: var(--tv-edge-x); top: 206px; font-size: var(--tv-question); line-height: 1.2; }
 
 /* the release notes: a birch sheet with its stamp and the points stuck on it, and the
-   sleigh standing on the same line as the sheet's foot, in the middle of the room beside it */
-.gr-notes-row { position: absolute; left: 150px; right: var(--tv-edge-x); top: 168px; display: flex; align-items: flex-end; }
+   sleigh in the middle of the room beside it, level with the sheet's middle so that the
+   padlock hanging off its front stays clear of a 250 px foot however long the notes get */
+.gr-notes-row { position: absolute; left: 150px; right: var(--tv-edge-x); top: 168px; display: flex; align-items: center; }
 .gr-doc { position: relative; flex: none; width: 1000px; padding: 40px 64px 48px; font-size: var(--tv-note); line-height: 1.25; }
 .gr-doc > div + div { margin-top: 10px; }
 .gr-doc > .gr-doc-head { margin-bottom: 18px; font-size: 56px; }
