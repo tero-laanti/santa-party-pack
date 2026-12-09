@@ -1363,7 +1363,7 @@ function joinSheet(url, m) {
   const address = one ? esc(where) : `${esc(where.slice(0, cut))}<br>${esc(where.slice(cut))}`;
   // Opened on this computer, the address is one the phones can't reach.
   const warn = LOCAL_HOSTS.test(new URL(url).hostname)
-    ? `<p-sheet class="lb-warn" seed="131" tilt="-2.2" style="left:${quiet + 8}px;top:${quiet + Math.round(side / 2) - 160}px;width:${side - 16}px"><p-stamp seed="92" tilt="-4">LOCALHOST</p-stamp>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</p-sheet>`
+    ? `<p-sheet class="lb-warn" seed="131" tilt="-2.2" style="left:${quiet + 8}px;top:${quiet + Math.round(side / 2) - 160}px;width:${side - 16}px"><b class="lb-warn-h">LOCALHOST</b>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</p-sheet>`
     : '';
   return {
     bottom: JOIN_TOP + side + 2 * quiet,
@@ -1976,9 +1976,18 @@ function awardHtml(a, i) {
 }
 
 // The winners' line in cut letters, as big as the width of the table allows.
+const CROWN_FLOOR = 44;
 function crownSize(text) {
   const size = Paper.num('--tv-title', 82);
-  return Math.max(44, Math.min(size, Math.floor(size * 1792 / Paper.textWidth(text, size, Paper.token('--font-cut'), 900))));
+  return Math.max(CROWN_FLOOR, Math.min(size, Math.floor(size * 1792 / Paper.textWidth(text, size, Paper.token('--font-cut'), 900))));
+}
+// Who won, for the top of the TV. Names that would not fit on one line even at the
+// smallest size make way for a line without them: they stand on the first step anyway.
+function winnersLine(leaders) {
+  if (!leaders.length) return 'Nobody scored';
+  const text = leaders.length === 1 ? `The real Santa is ${leaders[0].name}` : `The real Santas are ${andList(leaders.map((p) => p.name))}`;
+  if (Paper.textWidth(text, CROWN_FLOOR, Paper.token('--font-cut'), 900) <= 1792) return text;
+  return leaders.length === 1 ? 'The real Santa' : 'The real Santas share first place';
 }
 // The final board stays up until the host taps Back to lobby. It hangs with the top
 // three lying face down, and turns over 3rd, 2nd and 1st with a drumroll each (ties
@@ -1996,9 +2005,7 @@ async function finale() {
   const place = (p) => list.filter((q) => q.score > p.score).length + 1;
   const steps = top > 0 ? [...new Set(list.map(place).filter((n) => n <= 3))].sort((a, b) => b - a) : [];
   const leaders = top > 0 ? list.filter((p) => p.score === top) : [];
-  const winners = leaders.length === 1 ? `The real Santa is ${leaders[0].name}`
-    : leaders.length > 1 ? `The real Santas are ${andList(leaders.map((p) => p.name))}`
-      : 'Nobody scored';
+  const winners = winnersLine(leaders);
   const shown = awards.slice(-8);
   syncPaper(shown.flatMap((a) => a.winners));
   const rows = list.map((p) => {

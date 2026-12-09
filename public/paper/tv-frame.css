@@ -70,7 +70,8 @@
 .lb-join.compact .lb-fi { display: none; }
 /* phones can't open the address: the warning lies across the code, with a stamp */
 .lb-warn { position: absolute; padding: 22px 26px 26px; font-size: 36px; line-height: 1.2; white-space: normal; }
-.lb-warn p-stamp { display: block; width: max-content; margin: 0 0 14px -6px; }
+/* printed in ink, not stamped: red is only for losses and conflicts */
+.lb-warn-h { display: block; font: 700 var(--tv-stamp)/1 var(--font-text); letter-spacing: 0.09em; margin: 4px 0 14px; }
 .lb-news { position: absolute; left: 1200px; top: 216px; width: 640px; }
 .lb-note { width: 640px; min-height: 300px; padding: 30px 30px 6px; font-size: 40px; line-height: 50px; }
 .lb-note p { margin: 0 0 26px; }
