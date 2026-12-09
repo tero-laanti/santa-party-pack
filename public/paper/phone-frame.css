@@ -238,6 +238,10 @@ pd-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .ph-options .ph-btn > p-key { display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: auto; min-height: calc(64px * var(--u)); padding: 8px 16px; white-space: normal; text-align: left; font-size: max(var(--ph-floor), calc(21px * var(--u))); line-height: 1.22; overflow-wrap: anywhere; }
 .phone .ph-options .ph-btn .num { flex: none; min-width: 1.3em; height: auto; padding: 0; background: none; color: var(--ink-soft); font-size: calc(26px * var(--u)); font-weight: 700; text-align: center; }
 .phone .ph-options .ph-btn .label { flex: 1 1 auto; min-width: 0; }
+/* a player's hat on their name, and an answer that lies apart under the list (choice apart) */
+.ph-options .ph-btn p-hat.ph-opt-hat { flex: none; --hat: 0.62; width: calc(46px * var(--hat)); height: calc(62px * var(--hat)); margin: -6px -4px 0 -6px; }
+.ph-aside { flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: calc(6px * var(--u)); }
+.ph-aside .ph-btn > p-key { width: 100%; justify-content: center; text-align: center; font-size: var(--body); }
 /* tight: a thumb high, the words at body size */
 .ph-options.tight { gap: calc(7px * var(--u)); }
 .ph-options.tight .ph-btn > p-key { min-height: var(--ph-second-h); padding: 5px 12px; gap: 10px; font-size: var(--body); line-height: 1.18; }
@@ -246,6 +250,9 @@ pd-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .ph-options.two.compact { gap: 3px 6px; }
 .ph-options.compact .ph-btn > p-key { padding: 4px 10px 4px 8px; gap: 7px; line-height: 1.15; }
 .phone .ph-options.compact .ph-btn .num { min-width: 1.05em; font-size: max(var(--ph-floor), calc(22px * var(--u))); }
+.ph-options.two.dense { gap: 3px 6px; }
+.ph-options.two.dense .ph-btn > p-key { min-height: 44px; padding: 2px 8px 2px 6px; gap: 5px; line-height: 1.1; }
+.ph-options.two.dense .ph-btn p-hat.ph-opt-hat { --hat: 0.52; margin: -4px 0 0 -4px; }
 .ph-choose.compact { gap: 4px; }
 .ph-choose.compact .ph-question { padding: calc(7px * var(--u)) 16px calc(8px * var(--u)); margin-bottom: 2px; font-size: max(var(--ph-floor), calc(20px * var(--u))); line-height: 1.25; }
 .ph-choose.compact .ph-question p-timer[badge] { margin-top: calc(-4px * var(--u)); margin-bottom: 0; }

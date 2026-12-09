@@ -142,13 +142,6 @@
   // a present that is yours, with a straw sticker, and a present torn in two with two
   // tokens on it and the screen's one stamp. The tokens are the room's own.
   function mgRules(crew, esc) {
-    const html = Kit.rulesCard({
-      cls: 'mg mg-rules',
-      title: 'Merry Merge Conflict',
-      corner: Kit.corner(GRABS, 0, `${GRABS} grabs`),
-      rules: ['Grab a present on your phone.', 'If anyone else grabs it too, it rips.', 'Switch and bluff until the bell.'],
-      seed: 400,
-    });
     const n = crew.length;
     const t = (p, seed) => (p ? `<p-token class="mg-demo-tok" player="${esc(p.pid)}" on seed="${seed}"></p-token>` : '');
     const demo = `<div class="mg-demo" aria-hidden="true">
@@ -160,7 +153,14 @@
         <p-stamp class="mg-demo-stamp" tilt="-5" seed="88">MERGE CONFLICT</p-stamp>
       </div>
     </div>`;
-    return html.replace(/<\/div>\s*$/, `${demo}</div>`);
+    return Kit.rulesCard({
+      cls: 'mg mg-rules',
+      title: 'Merry Merge Conflict',
+      corner: Kit.corner(GRABS, 0, `${GRABS} grabs`),
+      rules: ['Grab a present on your phone.', 'If anyone else grabs it too, it rips.', 'Switch and bluff until the bell.'],
+      seed: 400,
+      propHtml: demo,
+    });
   }
   // The torn present of the rules card lies torn.
   const mgRulesAfter = (root) => {

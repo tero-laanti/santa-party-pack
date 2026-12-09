@@ -1197,11 +1197,22 @@ function choiceView(view) {
       if (ws) ws.close();
     }, 3000);
   };
+  // apart: the first options lie apart under the list, a tag of another kind (not one of the names).
+  // hats: an option that is a player has their hat (the colour names the seat, Paper.seatOf).
+  const apart = Math.max(0, Math.min(view.options.length - 1, Number(view.apart) || 0));
+  const hatOf = (index) => {
+    const c = Array.isArray(view.hats) ? view.hats[index] : null;
+    if (!c || !paper) return null;
+    const seat = Paper.seatOf(c), h = seat >= 0 ? Paper.hatFor(seat) : { colour: c, striped: false };
+    return el('p-hat', { class: 'ph-opt-hat', colour: h.colour, striped: h.striped || null, seed: String(395 + index), 'aria-hidden': 'true' });
+  };
   const buttons = view.options.map((text, index) => key([
     ...(view.nums ? [el('span', { class: 'num', text: String(view.nums[index]) })] : []),
+    ...(index >= apart && hatOf(index) ? [hatOf(index)] : []),
     el('span', { class: 'label', text: String(text) }),
   ], {
-    cls: 'option', seed: 390 + index, tilt: [-0.6, 0.5, -0.3, 0.7, -0.5][index % 5],
+    kind: index < apart ? 'second' : undefined,
+    cls: index < apart ? 'option ph-apart' : 'option', seed: 390 + index, tilt: [-0.6, 0.5, -0.3, 0.7, -0.5][index % 5],
     onclick: () => {
       if (!vote) { go(index); return; }
       const first = pick === null;
@@ -1219,7 +1230,8 @@ function choiceView(view) {
     sendKey.style.visibility = 'hidden';
     sendKey.addEventListener('click', () => { if (pick === null) { say('Tap one first.'); return; } go(pick); });
   }
-  const options = el('div', { class: 'ph-options' }, ...buttons);
+  const options = el('div', { class: 'ph-options' }, ...buttons.slice(apart));
+  const aside = apart ? el('div', { class: 'ph-aside' }, ...buttons.slice(0, apart)) : null;
   // A list that has to scroll says how many tags are still below its edge.
   const more = el('p', { class: 'ph-more p-paint', 'aria-hidden': 'true', hidden: true });
   options.showMore = () => {
@@ -1237,6 +1249,7 @@ function choiceView(view) {
     view.nums ? paint('p', 'ph-text ph-soft ph-hint', 'The numbers match the TV.') : null,
     options,
     more,
+    aside,
     status,
     sendKey ? el('div', { class: 'ph-grow' }) : null,
     sendKey), { after: (root) => fitOptions(root, options, view), dock: true });
@@ -1246,10 +1259,11 @@ function choiceView(view) {
 // tags get smaller (still a thumb high, the words at 16 px or more), then the screen round
 // them gives room (a slimmer question, closer gaps, no line about the numbers, which the tags
 // carry anyway), then short answers go into two columns. Only a list that still doesn't fit,
-// such as a vote among sixteen, scrolls, and says how many are below its edge.
+// such as a vote among sixteen, scrolls, and says how many are below its edge. Two columns
+// can be dense first: each tag 44 px high, no more than a thumb needs.
 function fitOptions(root, options, view) {
   options.refit = () => {
-    options.classList.remove('tight', 'compact', 'two', 'scroll');
+    options.classList.remove('tight', 'compact', 'two', 'dense', 'scroll');
     root.classList.remove('compact');
     options.removeAttribute('data-fit-ok');
     fitOptions(root, options, view);
@@ -1269,10 +1283,15 @@ function fitOptions(root, options, view) {
   root.classList.add('compact');
   if (fits()) return done();
   // Two columns: short answers always, longer ones only if that saves a list of many from scrolling.
-  const short = view.options.length >= 4 && view.options.every((o) => Array.from(String(o)).length <= 24);
-  if (short || view.options.length > 8) {
+  const listed = view.options.slice(Math.max(0, Number(view.apart) || 0));
+  const short = listed.length >= 4 && listed.every((o) => Array.from(String(o)).length <= 24);
+  if (short || listed.length > 8) {
     options.classList.add('two');
     if (fits()) return done();
+    // dense: two columns of tags a thumb high and no more (44 px), so sixteen names fit a small phone
+    options.classList.add('dense');
+    if (fits()) return done();
+    options.classList.remove('dense');
     if (!short) options.classList.remove('two');
   }
   options.classList.add('scroll');

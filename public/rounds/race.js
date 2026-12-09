@@ -66,11 +66,12 @@ function grScene(target, seconds) {
     rules: ['Tap COMMIT once each.', 'Two taps together tip it over.', 'A full sleigh ships.'],
     stamp: 'NO TALKING',
     points: ['Shipped +200', 'With a lock +100', 'Best try +10 a present'],
-  }).replace(/<p-stamp\b/g, '<p-stamp ink');
-  const race = `<p-shape class="kit-prop gr-prop" name="gr-sleigh" seed="2402" size="${Paper.num('--gr-rules-prop', 560)}"></p-shape>
-    <div class="gr-news p-paint" style="opacity:0.001"></div>
-    <div class="gr-later"></div>`;
-  return card.replace(/<\/div>\s*$/, `${race}\n  </div>`);
+    stampInk: true,
+    propHtml: `<p-shape class="kit-prop gr-prop" name="gr-sleigh" seed="2402" size="${Paper.num('--gr-rules-prop', 560)}"></p-shape>`,
+    more: `<div class="gr-news p-paint" style="opacity:0.001"></div>
+    <div class="gr-later"></div>`,
+  });
+  return card;
 }
 
 // The pieces of the rules card go into one box of their own, so they can be swept off the

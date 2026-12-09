@@ -1060,13 +1060,13 @@
       stamp: 'LOAD TEST',
       points: ['A lone survivor takes a third', 'The last ride has double piles'],
       seed: 500,
-    });
-    const prop = `<div class="rt-team">
+      propHtml: `<div class="rt-team">
       <p-shape class="rt-deer" name="reindeer-run" seed="5301" tilt="-2"></p-shape>
       <p-shape class="rt-deer rt-deer2" name="reindeer-run" seed="5312" tilt="1.5"></p-shape>
       <p-shape class="rt-sleigh" name="rt-sleigh" seed="5101" tilt="-0.4"></p-shape>
-    </div>`;
-    return card.replace(/<\/div>\s*$/, `${prop}</div>`);
+    </div>`,
+    });
+    return card;
   }
 
 })();
