@@ -50,6 +50,8 @@ const GR_SHAPES = {
 // front, where the padlock is tied.
 const GR_BED = { x0: 27, x1: 186, y: 40 };
 const GR_TIP = { x: 210, y: 18 };
+// The padlock's twine is thicker than a tag's, so that the rope reads from the sofa.
+const GR_TWINE = 7;
 // A row of presents stands this much of a present's width above the row in front of it.
 // A present with its hat on is GR_TALL widths tall: the box, and the hat over its lid.
 const GR_STEP = 0.66;
@@ -278,7 +280,7 @@ function grJobs(g, api) {
   jobs.push(() => {
     const x = g.sx + GR_TIP.x * g.k;
     const y = g.sy + GR_TIP.y * g.k;
-    g.tie = put(`<p-cord class="gr-tie" dir="column" seed="2416" style="${hide}left:${px(x - 6)};top:${px(y - 6)}"><i class="p-stop gr-knot"></i><p-shape class="gr-lock" name="padlock" seed="2417" size="${Paper.num('--gr-lock', 84)}"></p-shape></p-cord>`);
+    g.tie = put(`<p-cord class="gr-tie" dir="column" w="${GR_TWINE}" seed="2416" style="${hide}left:${px(x - 6)};top:${px(y - 6)}"><i class="p-stop gr-knot"></i><p-shape class="gr-lock" name="padlock" seed="2417" size="${Paper.num('--gr-lock', 84)}"></p-shape></p-cord>`);
     g.lock = g.tie.querySelector('.gr-lock');
   });
   // a present for everyone, with their hat on it, and the two halves it tears into
@@ -515,7 +517,7 @@ function grNotes(o, api) {
   const k = W / GR_SHAPES.sleigh.w;
   const lock = Paper.num('--gr-notes-lock', 140);
   const tie = o.mutex
-    ? `<p-cord class="gr-tie" dir="column" seed="2431" style="left:${(GR_TIP.x * k - 6).toFixed(1)}px;top:${(GR_TIP.y * k - 6).toFixed(1)}px"><i class="p-stop gr-knot"></i><p-shape class="gr-lock" name="padlock" seed="2435" size="${lock}"></p-shape></p-cord>`
+    ? `<p-cord class="gr-tie" dir="column" w="${GR_TWINE}" seed="2431" style="left:${(GR_TIP.x * k - 6).toFixed(1)}px;top:${(GR_TIP.y * k - 6).toFixed(1)}px"><i class="p-stop gr-knot"></i><p-shape class="gr-lock" name="padlock" seed="2435" size="${lock}"></p-shape></p-cord>`
     : '';
   const wide = o.mutex ? Math.max(W, GR_TIP.x * k - 6 + 24 + lock) : W;
   const prop = `<div class="gr-notes-prop" style="width:${wide.toFixed(0)}px"><gr-shape name="sleigh" seed="2432" tilt="0" size="${W}"></gr-shape>${tie}</div>`;

@@ -62,8 +62,12 @@ gr-stamp.p-painted { color: transparent; }
 .gr-slip > .gr-stamp { position: absolute; right: 30px; top: 62px; translate: 0 -50%; }
 /* the head tonttu's note when the mutex comes, lying where the news is */
 .gr-later > .gr-note { left: var(--tv-edge-x); top: calc(var(--gr-news-top) - 14px); max-width: calc(var(--tv-w) - 2 * var(--tv-edge-x)); padding: 12px 30px 14px; font-size: var(--tv-note); line-height: 1.2; }
-/* the padlock on its twine: the knot at the tip of the sleigh, the lock hanging off the front */
+/* the padlock on its twine: the knot at the tip of the sleigh, the lock hanging off the front.
+   The twine starts at the tip: the loose end a cord leaves above its first knot would stand up
+   off the sleigh like an aerial. (paper.css takes the clip off every painted piece, so this
+   one names the painted cord.) */
 .gr-tie { align-items: flex-start; gap: 22px; }
+p-cord.gr-tie.p-painted { clip-path: polygon(-90px 0, calc(100% + 90px) 0, calc(100% + 90px) calc(100% + 140px), -90px calc(100% + 140px)); }
 .gr-knot { display: block; width: 12px; height: 12px; }
 .gr-tie > .gr-lock { margin-left: 24px; }
 
