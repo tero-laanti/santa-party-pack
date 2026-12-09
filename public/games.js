@@ -2,7 +2,8 @@
 //   { id, name, blurb, mins, on, kind, run(api) }
 // mins: about how long it takes; on: picked by default; kind: 'round' (the
 // scores come after it), 'quick' (no scores after it) or 'missions'. tv.js
-// explains the api. more-games.js and the files in rounds/ hold the newer rounds.
+// explains the api. Each round has a file of its own in rounds/, and registers
+// there as ROUNDS[id] (see rounds/rounds.js).
 // Add a round by adding an entry to GAMES.
 'use strict';
 
@@ -15,7 +16,7 @@ const GAMES = [
   ROUNDS.chain,
   ROUNDS.candle,
   ROUNDS.rooftop,
-  MORE.elf,
+  ROUNDS.elf,
   ROUNDS.fetch,
   ROUNDS.casino,
   ROUNDS.wishes,

@@ -1,9 +1,4 @@
-// The newer rounds, and the two pieces that frame a pack: the ornament check
-// that closes the lobby game, and the debrief of the secret missions.
-// games.js puts the rounds in running order; tv.js explains the api.
-'use strict';
-
-// ---------- Large Elf Model ----------
+// Large Elf Model. The file is lem; the round's id is 'elf'.
 // Joulupukin Kuuma Linja, Santa's hotline. Four callers write in, and the room is
 // the language model that writes Santa's replies. Each turn every phone sends its
 // guess for the next word, and the most common word goes into the reply, written
@@ -12,6 +7,10 @@
 //   No word with two senders: the model hallucinates. One of the words goes in
 //   at random and nobody scores. No words at all: the model makes one up.
 // When a reply is done, the TV reads it out and the next call comes in.
+// The phones use the built-in text view, with one word as the answer and the
+// caller's message above it (word and quote in phone.js).
+'use strict';
+
 const ELF_POINTS = 35; // each time your word is the most common. About 400 for the best player
 const ELF_WORDS = 4; // words the room adds to each reply. 5 made the round 6.5 min at 16 players
 const ELF_FIRST_S = 18; // seconds for the first word of a call, with a new message to read
@@ -349,7 +348,7 @@ async function elfHotline(api, timers) {
   await api.sleep(8000);
 }
 
-const ELF = {
+ROUNDS.elf = {
   id: 'elf',
   name: 'Large Elf Model',
   blurb: "The room becomes Santa's chatbot and guesses his replies word by word.",
@@ -370,8 +369,4 @@ const ELF = {
       timers.clear();
     }
   },
-};
-
-const MORE = {
-  elf: ELF,
 };

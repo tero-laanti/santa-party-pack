@@ -1,0 +1,87 @@
+/* Large Elf Model: Joulupukin Kuuma Linja on the TV (lem.js), and the caller's
+   message on the phone, which the text view in phone.js draws. */
+
+/* ---------- TV ---------- */
+/* The caller's message on the left with Santa's reply under it, and the model's
+   side panel on the right. --land is when the room's word drops into the reply. */
+.llm { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 20px; }
+.llm-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 30px; }
+.llm-brand { font-size: 58px; line-height: 1.1; color: var(--gold); text-shadow: 0 5px 0 var(--shadow); }
+.llm-call { font-size: 32px; font-weight: 600; color: var(--snow-2); }
+.llm-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 600px; gap: 50px; }
+.llm-thread { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+.llm-msg, .llm-reply { position: relative; padding: 22px 34px 28px; }
+.llm-msg { margin-right: 60px; border-radius: 18px 18px 18px 4px; }
+.llm-reply { margin-left: 60px; min-height: 236px; border-radius: 18px 18px 4px 18px; }
+.llm-from { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; font-size: 32px; }
+.llm-from b { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.llm-av { --c: var(--red); flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--c); color: var(--snow); display: inline-flex; align-items: center; justify-content: center; font: 600 30px var(--font-ui); }
+.llm-av.santa { font-size: 34px; }
+.llm-via { flex: none; margin-left: auto; padding: 4px 16px; border-radius: 999px; background: rgba(10, 20, 40, 0.08); color: var(--ink-2); font-size: 30px; font-weight: 500; line-height: 1.2; }
+.llm-text { font-size: var(--fs); line-height: 1.35; white-space: pre-line; }
+.llm-ring .llm-msg { animation: llm-in 0.5s ease-out both; }
+.llm-out { font-size: var(--rs, 52px); line-height: 1.3; font-weight: 600; }
+.llm-out .tok { display: inline-block; padding: 0 4px; margin: 0 -4px; border-radius: 10px; transition: background 0.15s; }
+.llm-out .tok.open { color: var(--ink-2); font-weight: 500; }
+.llm-out .tok.fresh { background: rgba(242, 182, 50, 0.35); }
+.llm-reveal .llm-out .tok.fresh { animation: llm-land 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) var(--land) both; }
+.llm-reading .llm-out .tok.said { background: rgba(242, 182, 50, 0.6); }
+.llm-cursor { display: inline-block; width: 0.42em; height: 0.85em; margin-left: 0.2em; vertical-align: -0.06em; border-radius: 4px; background: var(--ink); animation: twinkle 1s steps(1) infinite; }
+.llm-stamp { position: absolute; left: 50%; top: 46%; z-index: 2; padding: 6px 24px; border: 7px solid var(--red); border-radius: 14px; color: var(--red); background: rgba(246, 241, 231, 0.94); font-size: 50px; font-weight: 700; letter-spacing: 3px; white-space: nowrap; --t: translate(-50%, -50%) rotate(-10deg); transform: var(--t); animation: llm-stamp 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--land) + 0.2s) both; }
+.llm-stamp.llm-sent { left: auto; right: 30px; top: 12px; --t: rotate(-10deg); border-color: var(--green); color: var(--green); font-size: 40px; animation-delay: 0s; }
+
+.llm-side { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.llm-wait { display: flex; flex-direction: column; gap: 20px; }
+.llm-turn { font: 700 68px/1.1 var(--font-display); color: var(--gold); }
+.llm-think { font-size: 36px; color: var(--snow-2); }
+.llm-think span { animation: twinkle 1.2s steps(1) infinite; }
+.llm-think span:nth-child(2) { animation-delay: 0.4s; }
+.llm-think span:nth-child(3) { animation-delay: 0.8s; }
+.llm-hint { font-size: 36px; line-height: 1.3; }
+.llm-tally { position: relative; min-height: 440px; display: flex; flex-direction: column; gap: 16px; }
+.llm-label { font-size: 30px; font-weight: 600; color: var(--snow-2); }
+.llm-rows { display: flex; flex-direction: column; gap: 8px; }
+.llm-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 56px; padding: 0 22px; border-radius: 12px; background: rgba(246, 241, 231, 0.08); font-size: 36px; overflow: hidden; animation: llm-row 0.3s ease-out calc(var(--i) * 0.12s) both; }
+.llm-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--ice); opacity: 0.35; }
+.llm-row > span { position: relative; }
+.llm-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.llm-n { flex: none; font-weight: 600; }
+.llm-row.win { animation: llm-row 0.3s ease-out calc(var(--i) * 0.12s) both, llm-win 0.4s ease-out var(--land) both; }
+.llm-row.tie { animation: llm-row 0.3s ease-out calc(var(--i) * 0.12s) both, llm-tie 0.4s ease-out var(--land) both; }
+.llm-row.pick { animation: llm-row 0.3s ease-out calc(var(--i) * 0.12s) both, llm-pick 0.4s ease-out var(--land) both; }
+.llm-row.lose { animation: llm-row 0.3s ease-out calc(var(--i) * 0.12s) both, llm-dim 0.4s ease-out var(--land) both; }
+.llm-row.win::before, .llm-row.tie::before, .llm-row.pick::before { animation: llm-hide 0.3s ease-out var(--land) both; }
+.llm-more { font-size: 30px; line-height: 1.1; color: var(--snow-2); }
+.llm-verdict { font-size: 34px; line-height: 1.3; animation: fadein 0.4s ease-out var(--land) both; }
+.llm-word { color: var(--gold); }
+.llm-who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; font-size: 46px; animation: fadein 0.4s ease-out var(--land) both; }
+.llm-who.many { font-size: 36px; }
+.llm-who .llm-plus { margin-left: 8px; padding: 2px 16px; border-radius: 999px; background: var(--green); color: var(--snow); font-size: 30px; font-weight: 600; }
+.llm-credits { display: flex; flex-direction: column; gap: 16px; animation: fadein 0.4s ease-out both; }
+.llm-credit { display: flex; align-items: center; gap: 16px; font-size: 36px; }
+.llm-credit .bauble { font-size: 52px; }
+.llm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.llm-credit b { flex: none; font-weight: 600; color: var(--gold); }
+.llm-recap { gap: 26px; }
+.llm-recap .tv-title { font-size: 96px; }
+.llm-outbox { display: grid; grid-template-columns: repeat(2, 820px); gap: 26px; text-align: left; }
+.llm-sent-item { padding: 20px 30px 26px; animation: pop 0.4s ease-out calc(var(--i) * 0.25s) both; }
+.llm-sent-item .llm-from { margin-bottom: 8px; font-size: 30px; }
+.llm-sent-text { font-size: 38px; line-height: 1.3; font-weight: 600; }
+@keyframes llm-in { from { opacity: 0; transform: translateY(40px) scale(0.96); } }
+@keyframes llm-land { from { opacity: 0; transform: scale(1.8); } }
+@keyframes llm-stamp { from { transform: var(--t) scale(3); opacity: 0; } }
+@keyframes llm-row { from { opacity: 0; transform: translateX(-30px); } }
+@keyframes llm-win { to { background: var(--gold); color: var(--ink); } }
+@keyframes llm-tie { to { box-shadow: inset 0 0 0 4px var(--gold); color: var(--gold); } }
+@keyframes llm-pick { to { background: var(--snow); color: var(--ink); } }
+@keyframes llm-dim { to { opacity: 0.4; } }
+@keyframes llm-hide { to { opacity: 0; } }
+
+/* ---------- Phone ---------- */
+/* The caller's message on the phone, above Santa's reply so far. */
+/* A long message scrolls inside its bubble when the phone is short, so the
+   answer box stays above Send. */
+.phone .quote { flex: 0 1 auto; min-height: 96px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px 16px 16px 4px; background: rgba(246, 241, 231, 0.12); font-size: 15px; line-height: 1.4; }
+.phone .quote b { font-size: 14px; font-weight: 600; color: var(--gold); }
+.phone .quote p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
