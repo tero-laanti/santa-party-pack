@@ -165,8 +165,9 @@ session.set('tvkey', TV_KEY);
 const LOAD = Math.random().toString(36).slice(2, 6);
 const DECK_ID = `${LOAD}deck`; // the lobby game keeps one id, so a phone keeps its place in it
 
-// pid -> {pid, name, color, score, rank, online, leftAt, bot, view, orn, mission}
-//   orn: the six answers of the lobby game; mission: {target, word, done} in Undercover Tonttu
+// pid -> {pid, name, color, score, rank, online, leftAt, bot, view, answers, mission}
+//   answers: the seven answers of the lobby game, each 0, 1, 2 or null (doll.js), or null
+//   before the first; mission: {target, word, done} in Undercover Tonttu
 const players = new Map();
 let phase = 'lobby';
 let joinOrigin = location.origin;
@@ -202,7 +203,92 @@ function fit() {
 addEventListener('resize', fit);
 fit();
 
-function show(html) { $('#scene').innerHTML = html; }
+// The stage is the paper table (public/paper/). Parts.start loads the paper and
+// the two fonts. The lobby waits for them, so every scene is laid out in its own
+// fonts; a piece put on the table before they are in is cut once they are.
+const paperReady = Parts.start({ kind: 'tv', table: $('#stage') });
+const twoFrames = () => Promise.race([
+  new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  new Promise((r) => setTimeout(r, 120)), // a page that is not shown gets no frames
+]);
+// The candle stands where the scene says (--candle-x and --candle-y on its root), or in its usual place.
+function candle(root) {
+  const st = $('#stage').style;
+  for (const v of ['--candle-x', '--candle-y']) {
+    const at = root && root.style ? root.style.getPropertyValue(v) : '';
+    if (at) st.setProperty(v, at); else st.removeProperty(v);
+  }
+}
+
+// Puts a scene on the TV. A round that is not converted yet sends its old markup,
+// which public/paper/legacy.css lays flat on the table. Markup whose root is a
+// <div class="p-scene"> is a paper scene: see showPaper, which gets o and whose
+// root comes back.
+let sceneSeq = 0;
+function show(html, o) {
+  if (/^\s*<div class="p-scene\b/.test(html)) return showPaper(html, o);
+  sceneSeq++;
+  const scene = $('#scene');
+  Motion.stopAll(scene);
+  scene.className = '';
+  scene.innerHTML = html;
+  candle(null);
+}
+// A paper scene fills the table. The names that are too long for their place get
+// smaller (data-fit), o.after(root) can lay the scene out further, and once every
+// piece is cut the scene drops in, piece by piece (Motion), unless o.still: the
+// same board drawn again is simply there. o.skip(root): the pieces the caller
+// brings in itself, in o.enter(root), which is called as the scene drops in.
+// Returns the root at once. root.arrived resolves with the root when the last
+// piece has landed, or with null when another scene came first.
+function showPaper(html, o = {}) {
+  const seq = ++sceneSeq;
+  const scene = $('#scene');
+  Motion.stopAll(scene);
+  scene.className = 'paper';
+  scene.innerHTML = html;
+  const root = scene.firstElementChild;
+  candle(root);
+  Parts.fitNames(root);
+  if (o.after) o.after(root);
+  if (o.still || Motion.still()) {
+    root.arrived = Parts.painted().then(() => (seq === sceneSeq ? root : null));
+    return root;
+  }
+  root.style.opacity = '0.001'; // cut out of sight first: a hidden canvas would not be drawn until the drop
+  root.arrived = Parts.painted().then(twoFrames).then(() => (seq === sceneSeq ? dropIn(root, o).then(() => (seq === sceneSeq ? root : null)) : null));
+  return root;
+}
+const here = (root) => root && root.isConnected && $('#scene').firstElementChild === root;
+// The pieces of a scene drop in, in the order of the page, 2 steps apart, closer
+// together when there are many, so that the last has landed within --scene-max.
+function dropIn(root, o = {}) {
+  root.style.opacity = '';
+  const skip = typeof o.skip === 'function' ? o.skip(root) : o.skip || [];
+  if (o.enter) o.enter(root);
+  const items = Motion.dropList(root).filter((it) => !skip.some((el) => el === it.el || el.contains(it.el)));
+  const n = items.length;
+  if (!n) return Promise.resolve();
+  const steps = Motion.STEPS.drop;
+  const last = Math.max(0, Math.floor((o.max ?? Paper.ms('--scene-max', 1600)) / Motion.STEP) - steps);
+  const gap = Math.min(Motion.STEPS.gap, n > 1 ? last / (n - 1) : 0);
+  return Promise.all(items.map((it, i) => (it.kind === 'drop' ? Motion.drop(it.el, Math.round(i * gap)) : Motion.appear(it.el, Math.round(i * gap)))));
+}
+// The letters of a cut word are laid down one a step, as on a title card.
+function layLetters(word, lead = 0) {
+  if (!word) return Promise.resolve();
+  return Promise.all([...word.querySelectorAll('.p-letter')].map((s, i) => Motion.drop(s, lead + i, { steps: 3, height: 7 })));
+}
+
+// The players as the paper pieces know them: a piece with player="pid" wears that
+// player's hat, cut as they answered in the lobby, with their letters on a token.
+// extra: people who are not in the room any more but still have a place on screen,
+// such as the winner of an award who has gone home.
+function syncPaper(extra = []) {
+  const list = [...players.values()].map((p) => ({ pid: p.pid, name: p.name, color: p.color, letters: lettersOf(p), answers: p.answers }));
+  for (const w of extra) if (w && !players.has(w.pid) && !list.some((q) => q.pid === w.pid)) list.push({ pid: w.pid, name: w.name, color: w.color, letters: initial(w.name), answers: null });
+  Paper.setPlayers(list);
+}
 
 // The letters on p's bauble (see lettersFor), worked out again whenever the
 // players or their names have changed. Someone who has left keeps a plain initial.
@@ -217,58 +303,99 @@ function lettersOf(p) {
   const live = players.get(p.pid);
   return (live && live.name === p.name && lettersNow.get(p.pid)) || initial(p.name);
 }
+// The old bauble, for the rounds that still draw their scenes the old way.
 function bauble(p, cls = '') {
   const letters = lettersOf(p);
   return `<span class="bauble ${cls}${chars(letters).length > 1 ? ' two' : ''}" style="--c:${p.color};color:${inkOn(p.color)}"><span>${esc(letters)}</span></span>`;
 }
 
-// Who has answered: a name tag for everyone asked, lit once their answer is in.
-// The tags take one row or two, with every name whole. When sixteen long names
-// would need a third row, they go into columns that cut the longest names
-// (#who.tight in theme.css). Once the room is hurried along, only the ones the TV
-// is still waiting for stay up.
+// ---------- The foot: who has answered, and the time ----------
+// While phones answer, every player asked has a token on a cord along the bottom.
+// A dim face with its hat lying beside it is an answer still out; the hat goes on
+// when the answer is in. A phone that dropped out tips its token over. Above the
+// tokens: how many are in, the straw strip of the time, and the seconds.
+let whoJob = null;
 function renderWho(job) {
-  const who = $('#who');
-  who.classList.remove('tight');
-  if (!job) { who.innerHTML = ''; return; }
-  const tag = (p, cls) => `<span class="one ${cls}">${bauble(p)}<span class="nm">${esc(p.name)}</span></span>`;
-  const waiting = job.hurried ? job.expect.filter((p) => !job.answers.has(p.pid) && p.online) : [];
-  const n = waiting.length ? waiting.length + 1 : job.expect.length;
-  who.style.setProperty('--cols', n > 5 ? Math.ceil(n / 2) : n);
-  who.innerHTML = waiting.length
-    ? `<span class="waiting">Waiting for</span>${waiting.map((p) => tag(p, 'late')).join('')}`
-    : job.expect.map((p) => tag(p, job.answers.has(p.pid) ? 'done' : '')).join('');
-  // A third row starts two tag heights below the first.
-  const first = who.firstElementChild;
-  if (first) who.classList.toggle('tight', who.lastElementChild.offsetTop - first.offsetTop > 1.5 * first.offsetHeight);
+  const box = $('#f-who');
+  const count = $('#f-count');
+  if (!job) {
+    whoJob = null;
+    Motion.stopAll(box);
+    box.innerHTML = '';
+    count.textContent = '';
+    return;
+  }
+  const list = job.expect;
+  const key = list.map((p) => p.pid).join(' ');
+  let cord = box.firstElementChild;
+  if (whoJob !== job || !cord || cord.dataset.key !== key) {
+    whoJob = job;
+    syncPaper();
+    // 112 px from token to token, closer when more than sixteen are asked.
+    const gap = Math.max(6, Math.min(46, (1792 - list.length * 66) / Math.max(1, list.length - 1)));
+    box.innerHTML = `<p-cord seed="900" data-key="${esc(key)}" style="--f-gap:${gap.toFixed(1)}px">${list.map((p, i) => `<p-token player="${esc(p.pid)}" seed="${9100 + i * 13}"${job.answers.has(p.pid) ? ' on' : ''}${p.online ? '' : ' away'}></p-token>`).join('')}</p-cord>`;
+    cord = box.firstElementChild;
+    const fresh = cord;
+    Parts.painted().then(() => { if (fresh.isConnected) dropIn(fresh, { max: 700 }); });
+  } else {
+    for (const t of cord.children) {
+      const p = players.get(t.getAttribute('player'));
+      if (!p) continue;
+      if (job.answers.has(p.pid) && !t.hasAttribute('on')) {
+        t.setAttribute('on', '');
+        Parts.painted().then(() => { if (t.isConnected) Motion.land(t._hat); });
+      }
+      t.toggleAttribute('away', !p.online && !job.answers.has(p.pid));
+    }
+  }
+  const n = list.filter((p) => job.answers.has(p.pid)).length;
+  count.textContent = `${n} of ${list.length} are in.`;
 }
 
-let timerAnim = null;
-function startTimer(seconds, from = 1) {
+// The time: a straw strip that loses one notch a second, 40 px a second and at
+// most 1200 px, with the seconds painted at the right. seconds: the whole time.
+let timerRun = null;
+function startTimer(seconds) {
   stopTimer();
-  $('#timer').classList.add('on');
-  timerAnim = $('#timer > i').animate(
-    [{ transform: `scaleX(${from})` }, { transform: 'scaleX(0)' }],
-    { duration: seconds * 1000, fill: 'forwards' });
+  const n = Math.max(1, Math.round(seconds));
+  const box = $('#f-time');
+  box.innerHTML = `<p-timer seconds="${n}" seed="520" tilt="0.1" style="width:${Math.min(1200, n * 40)}px"></p-timer>`;
+  runTimer(box.firstElementChild, seconds);
+}
+// Hurried or skipped: the strip is cut to the time that is left, in one move.
+function cutTimer(left) {
+  const el = $('#f-time > p-timer');
+  if (!el) { startTimer(left); return; }
+  if (timerRun) timerRun.stop();
+  runTimer(el, left);
+}
+function runTimer(el, left) {
+  const secs = $('#f-secs');
+  secs.textContent = `${Math.ceil(left)} s`;
+  timerRun = Motion.timer(el, { endAt: Date.now() + left * 1000, each: (l) => { secs.textContent = `${l} s`; } });
 }
 function stopTimer() {
-  if (timerAnim) timerAnim.cancel();
-  timerAnim = null;
-  $('#timer').classList.remove('on');
+  if (timerRun) timerRun.stop();
+  timerRun = null;
+  const box = $('#f-time');
+  Motion.stopAll(box);
+  box.innerHTML = '';
+  $('#f-secs').textContent = '';
 }
 
-// A strip across the top of the TV for news that must not interrupt the round,
-// like a finished secret mission.
+// A slip at the top of the TV for news that must not interrupt the round, like a
+// finished secret mission. html: what it says, with pieces if it likes (a hat, a sticker).
 let bannerTimer = null;
+let bannerSeq = 0;
 function banner(html, ms = 8000) {
   const strip = $('#banner');
-  strip.innerHTML = html;
+  syncPaper();
+  strip.innerHTML = `<p-sheet class="tv-slip" seed="${640 + (++bannerSeq % 7)}" tilt="0.7">${html}</p-sheet>`;
   strip.hidden = false;
-  strip.classList.remove('pop');
-  void strip.offsetWidth; // restart the animation
-  strip.classList.add('pop');
+  const slip = strip.firstElementChild;
+  Parts.painted().then(() => { if (slip.isConnected) Motion.drop(slip); });
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { strip.hidden = true; }, ms);
+  bannerTimer = setTimeout(() => { strip.hidden = true; strip.innerHTML = ''; }, ms);
 }
 
 // ---------- Sound ----------
@@ -387,9 +514,10 @@ function setOffline(off) {
     offlineTimer = null;
     // Run locally, the server is the node process on this computer or the LAN.
     const local = /^(localhost|127\.|\[::1\]$|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
-    strip.textContent = local
+    const text = local
       ? 'The TV lost the game server and is trying again. Check that node server/server.js is still running.'
       : "The TV lost the game server and is trying again. Check that it's still running.";
+    strip.innerHTML = `<p-sheet class="tv-slip" seed="77" tilt="-0.5"><span>${esc(text)}</span></p-sheet>`;
     strip.hidden = false;
   }, 2000);
 }
@@ -434,7 +562,7 @@ function onMessage(m) {
         tell(m.pid, { t: 'view', view: waitView('The room is full', `${MAX_PLAYERS} is all the sleigh takes. Get a glögi and heckle.`) });
         return;
       }
-      p = { pid: m.pid, name: '', color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: false, view: null, orn: null, mission: null };
+      p = { pid: m.pid, name: '', color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: false, view: null, answers: null, mission: null };
       players.set(p.pid, p);
       if (phase === 'lobby') Sound.play('join');
     }
@@ -447,7 +575,7 @@ function onMessage(m) {
       if (phase === 'final') setView(p, p.view || waitView('Final scores', 'Look at the TV. The next game starts from the lobby.'));
       else {
         setView(p, !p.view || stale ? waitView('Game in progress', dealt
-          ? "You're in from the next question. Hold 🕵 Mission at the top to see your secret mission."
+          ? "You're in from the next question. Hold Mission at the top to see your secret mission."
           : "You're in from the next question.") : p.view);
       }
       if (pending) renderWho(pending);
@@ -466,8 +594,10 @@ function onMessage(m) {
     stopped = true;
     ws = null;
     setOffline(false);
-    show(`<div class="center-col"><div class="tv-title display">This TV moved</div>
-      <div class="tv-sub">The game is open in another tab or window. Close this one.</div></div>`);
+    showPaper(`<div class="p-scene mv" style="--candle-x:30%;--candle-y:40%">
+      <p-word class="p-title" seed="41">This TV moved</p-word>
+      <p-sheet class="mv-note" paper="spruce" tilt="1.1" seed="2203">The game is open in another tab or window. Close this one.</p-sheet>
+    </div>`);
   } else if (m.t === 'taken') {
     // Another TV owns this room code. Start a fresh room rather than fight over it.
     ROOM = randomCode();
@@ -484,7 +614,7 @@ function onMessage(m) {
       setView(p, p.view || waitView('Hello', 'Look at the TV.'));
     } else if (d.t === 'answer') receive(p, d.id, d.value);
     else if (d.t === 'live') onLive(p, d);
-    else if (d.t === 'orn') { if (phase === 'lobby') setOrnament(p, d.bits); }
+    else if (d.t === 'orn') { if (phase === 'lobby') setAnswers(p, Array.isArray(d.answers) ? d.answers : answersFromBits(d.bits)); }
     else if (p !== vip()) return;
     else if (d.t === 'host' && d.action === 'handover') handOver(p, d.pid);
     else if (d.t === 'host' && d.action === 'back' && phase === 'final' && finaleDone) backToLobby();
@@ -713,24 +843,23 @@ async function takeBreak(up = false, on = []) {
 }
 // The round that plays next, or nothing once the rounds are over.
 const nextRound = () => GAMES.find((g) => g.id === plan.find((id) => !played.includes(id)));
-// The TV and the phones during a break: the scores with a break card under
-// them, and on each phone the player's points and place. The host's phone gets
-// Carry on. It's drawn again when a mission is completed or the host changes,
-// since the scores, the count on the card and the phone with the button change.
-// board: draw the scores too. pop: let them pop in, as on a new scene.
+// The TV and the phones during a break: the scores with a slip at the top that says
+// it is a break, and on each phone the player's points and place. The host's phone
+// gets Carry on. It's drawn again when a mission is completed or the host changes,
+// since the scores, the count on the slip and the phone with the button change.
+// board: draw the scores too. pop: let them drop in, as a new scene does.
 // phones: send every phone its view. Without it only the TV is drawn again,
 // for someone who joins: the other phones keep the screen they have.
 function showBreak(board = true, pop = false, phones = true) {
   if (!onBreak) return;
   const next = nextRound();
   const host = vip();
-  // The card names the host the room knows, even while someone stands in for
-  // a phone that's asleep in a pocket.
+  // The phones name the host the room knows, even while someone stands in for a
+  // phone that's asleep in a pocket. The TV doesn't name the host.
   const boss = players.get(hostPid) || host;
   if (board) {
-    if (next) scoreboard('Scores so far');
-    else sealedBoard();
-    if (!pop) $('#scene .board').classList.add('still');
+    boardStill = !pop;
+    try { if (next) scoreboard('Scores so far'); else sealedBoard(); } finally { boardStill = false; }
   }
   const list = onBoard();
   for (const p of list) onBreak.on.add(p.pid); // whoever joined since stays listed too
@@ -741,17 +870,17 @@ function showBreak(board = true, pop = false, phones = true) {
   const starts = next ? 'starts' : 'come';
   const when = boss ? `${what} ${starts} when ${boss.name} says so.` : `${what} ${starts} after the break.`;
   // After the last round the top three are covered, as on the final board.
-  const sealed = boss ? `The top 3 stay covered until ${boss.name} says so.` : 'The top 3 stay covered until the break is over.';
-  const old = $('#scene .break-card');
-  if (old) old.remove();
-  $('#scene').insertAdjacentHTML('beforeend', `
-    <div class="break-card ${next ? '' : 'mid'} ${pop ? 'new' : ''}">
-      <b class="display">Break</b>
-      <div class="txt">
-        <span>${esc(!next && scored ? sealed : when)}</span>
-        ${agents.length ? `<span class="missions">${done} of ${agents.length} secret ${agents.length === 1 ? 'mission' : 'missions'} done</span>` : ''}
-      </div>
-    </div>`);
+  const onTv = !next && scored ? 'The top 3 stay covered until the host says so.' : `${what} ${starts} when the host says so.`;
+  const root = $('#scene').firstElementChild;
+  if (root && $('#scene').classList.contains('paper')) {
+    const old = root.querySelector(':scope > .br-slip');
+    if (old) old.remove();
+    root.classList.add('on-break');
+    root.insertAdjacentHTML('beforeend', `<div class="br-slip"><p-sheet seed="${pop ? 650 : 651}" tilt="-0.8"><b>Glögi break.</b> ${esc(onTv)}${agents.length ? `<span class="soft">${done} of ${agents.length} secret ${agents.length === 1 ? 'mission' : 'missions'} done</span>` : ''}</p-sheet></div>`);
+    const slip = root.querySelector(':scope > .br-slip > p-sheet');
+    Parts.fitNames(root);
+    if (pop) Parts.painted().then(() => { if (slip.isConnected) Motion.drop(slip, board ? 14 : 0); });
+  }
   // The host's phone still hears who has a mission, to pay a newcomer's.
   if (!phones) { refreshHost(); return; }
   // Everyone gets the view, the phones that are away too: a phone that slept
@@ -773,23 +902,17 @@ function showBreak(board = true, pop = false, phones = true) {
     });
   }
 }
-// The scores after the last round, with the top three covered as on the final
-// board, so a break before the finale doesn't give the winner away.
+// The scores after the last round, with the top three lying face down as on the
+// final board, so a break before the finale doesn't give the winner away.
 function sealedBoard() {
   const list = onBoard().sort((a, b) => b.score - a.score);
   for (const p of list) p.rank = placeIn(list, p);
   const top = list.length ? list[0].score : 0;
-  const cols = list.length > 8 ? 2 : 1;
-  show(`
-    <div class="center-col">
-      <div class="tv-title display" style="font-size:90px">Scores so far</div>
-      <div class="board sealed" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
-        ${list.map((p, i) => `
-          <div class="card line ${top > 0 && list.filter((q) => q.score > p.score).length < 3 ? 'covered' : ''}" style="animation-delay:${i * 0.08}s">
-            <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
-          </div>`).join('')}
-      </div>
-    </div>`);
+  const rows = list.map((p) => {
+    const covered = top > 0 && list.filter((q) => q.score > p.score).length < 3;
+    return { p, rank: placeOnly(p.rank), place: placeOnly(p.rank), total: p.score, final: p.score, plus: 0, lead: !covered && top > 0 && p.score === top, covered };
+  });
+  showPaper(boardScene('sealed', 'Scores so far', `After round ${played.length} of ${plan.length}`, rows), { still: boardStill });
 }
 // After a reload of the TV page during a break, the break comes back, and the
 // pack carries on from there with the rounds that were left.
@@ -919,7 +1042,7 @@ function hurry(job) {
   job.hurried = true;
   job.endAt = Date.now() + HURRY_S * 1000;
   clock(job);
-  startTimer(HURRY_S, HURRY_S / job.seconds);
+  cutTimer(HURRY_S);
   for (const p of job.expect) {
     if (job.answers.has(p.pid)) continue;
     const view = { ...job.views.get(p.pid), endAt: job.endAt };
@@ -937,7 +1060,7 @@ function closeEarly(job) {
   if (job.endAt - Date.now() <= SKIP_S * 1000) return;
   job.endAt = Date.now() + SKIP_S * 1000;
   clock(job);
-  startTimer(SKIP_S, Math.min(1, SKIP_S / job.seconds));
+  cutTimer(SKIP_S);
   for (const p of job.expect) {
     if (job.answers.has(p.pid)) continue;
     const view = { ...job.views.get(p.pid), endAt: job.endAt };
@@ -1043,8 +1166,8 @@ function completeMission(pid) {
   p.mission.done = true;
   p.score += MISSION_POINTS;
   const target = players.get(p.mission.target);
-  banner(`<span class="spy">🕵</span><span><b>Mission complete!</b> ${bauble(p)} ${esc(p.name)} got
-    ${esc(target ? target.name : 'their target')} to say "${esc(p.mission.word)}" <span class="plus">+${MISSION_POINTS}</span></span>`);
+  banner(`<p-hat player="${esc(p.pid)}"></p-hat><span><b>Mission complete!</b> ${esc(p.name)} got
+    ${esc(target ? target.name : 'their target')} to say "${esc(p.mission.word)}"</span><p-sticker>${Parts.signed(MISSION_POINTS)}</p-sticker>`);
   Sound.play('win');
   if (p.view) setView(p, p.view);
   const host = vip();
@@ -1062,7 +1185,7 @@ function save() {
     hold: onBreak ? [...onBreak.on] : null,
     current,
     players: [...players.values()].filter((p) => !p.bot)
-      .map(({ pid, name, color, score, orn, mission }) => ({ pid, name, color, score, orn, mission })),
+      .map(({ pid, name, color, score, answers, mission }) => ({ pid, name, color, score, answers, mission })),
     // What the scoreboards remember, so the next one still shows the change since the last.
     boards,
   }));
@@ -1078,7 +1201,10 @@ function restore() {
     // The phones rejoin by themselves and come back online with their scores.
     for (const p of saved.players || []) {
       const score = (Number(p.score) || 0) - (Object.hasOwn(undo, p.pid) ? Number(undo[p.pid]) || 0 : 0);
-      players.set(p.pid, { orn: null, mission: null, ...p, score, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
+      // A page from before the elves kept the six cards of the old game as orn.
+      const answers = Array.isArray(p.answers) ? Doll.read(p.answers) : answersFromBits(p.orn);
+      const { orn, ...kept } = p;
+      players.set(p.pid, { mission: null, ...kept, answers: answers && answers.some((x) => x !== null) ? answers : null, score, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
     }
     plan = saved.plan || [];
     played = saved.played || [];
@@ -1107,143 +1233,388 @@ function finaleAgain() {
   finale();
 }
 
-// ---------- Lobby: join, and play Ornament Hash while the others arrive ----------
-let lobbyUrl = '';
-let lobbyShown = new Set(); // players already on screen, so only newcomers pop in
-function refreshLobby() {
-  const list = active();
-  const host = vip();
-  const joinUrl = `${joinOrigin}/phone.html?room=${ROOM}`;
-  const left = plan.filter((id) => !played.includes(id));
-  if (!$('#lobby')) {
-    lobbyUrl = '';
-    lobbyShown = new Set();
-    findJoinOrigin(); // the Wi-Fi may have changed since the lobby was last up
-    show(`
-      <div class="row grow" id="lobby">
-        <div class="card join">
-          <h2 class="display">Join on your phone</h2>
-          <canvas id="qr" width="480" height="480"></canvas>
-          <div class="url" id="join-url"></div>
-          <div class="url-warn" id="join-warn" hidden>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</div>
-          <div class="lbl">Room code</div>
-          <div class="code" id="join-code"></div>
-        </div>
-        <div class="grow lobby-main">
-          <div>
-            <div class="tv-title display">Santa's Party Pack</div>
-            <div class="tv-sub" id="lobby-sub"></div>
-            <div class="sound-hint" id="lobby-sound"></div>
-          </div>
-          <div class="crowd" id="crowd"></div>
-          <div class="hash-news" id="hash-news"></div>
-          <div class="tally" id="tally"></div>
-        </div>
-      </div>`);
-  }
-  if (joinUrl !== lobbyUrl) {
-    lobbyUrl = joinUrl;
-    $('#join-url').textContent = joinUrl.replace(/^https?:\/\//, '').replace(/\?.*/, '');
-    $('#join-warn').hidden = !LOCAL_HOSTS.test(new URL(joinUrl).hostname);
-    $('#join-code').textContent = ROOM;
-    drawQr(joinUrl);
-  }
-  $('#lobby-sub').textContent = list.length
-    ? `${list.length} in the room. ${host ? host.name + (left.length ? ' can continue the game.' : ' starts the game.') : 'Join on a phone to start the game.'}`
-    : 'Welcome to the pikkujoulut. Scan the code to join.';
-  $('#lobby-sound').textContent = Sound.on || Sound.muted ? '' : 'Click anywhere on this screen to turn the sound on.';
-  Sound.bed(phase === 'lobby'); // the lobby's music: it starts once the sound is on
-  const crowd = $('#crowd');
-  // Up to eight: each ornament above its bauble and name. More: side by side, four
-  // to a row, so sixteen names fit at a size the room can read (the hash codes make way).
-  crowd.classList.toggle('many', list.length > 8);
-  crowd.innerHTML = list.map((p) => `
-    <div class="elf ${lobbyShown.has(p.pid) ? '' : 'new'}">
-      ${Ornament.svg(p.orn)}
-      <span class="tagname">${bauble(p)}<span class="nm">${esc(p.name)}</span></span>
-      <small>${p === host ? '<span class="host-tag">Host</span>' : ''}<span class="hash">${Ornament.complete(p.orn) ? Ornament.hash(p.orn) : 'hashing…'}</span></small>
-    </div>`).join('');
-  for (const p of list) lobbyShown.add(p.pid);
-  $('#hash-news').innerHTML = hashNews(list);
-  $('#tally').innerHTML = tally(list);
-  for (const p of list) setView(p, { kind: 'deck', id: DECK_ID, bits: p.orn || null, radar: radar(p, list) });
+// ---------- Lobby: join, and cut out an elf while the others arrive ----------
+// The lobby game (paper/doll.js): seven questions on each phone, three answers
+// each, and no points. Each answer cuts a part of the player's elf, and the elves
+// hold hands in a chain across the TV, each with its name tag under it. Two people
+// who answer all seven alike cut out the same elf: a hash collision. When the pack
+// starts, rounds/lobby.js looks at the elves. The messages between the phones and
+// the TV are in public/paper/README.md.
+// The old six-card game, for a phone page from before the elves: which card decided
+// each answer (the pattern had no card), and whether that card's 1 is answer 0.
+const BIT_OF = [null, 5, 4, 2, 1, 3, 0];
+const BIT_FLIP = [0, 0, 1, 1, 0, 1, 0];
+// An old phone's six cards as answers, as doll.js reads the old bits (Doll.fromBits),
+// except that a card not answered yet stays a question not answered.
+function answersFromBits(bits) {
+  const b = Array.isArray(bits) ? bits.slice(0, 6).map((x) => (x === 0 || x === 1 ? x : null)) : [];
+  if (!b.some((x) => x !== null)) return null;
+  return BIT_OF.map((i, k) => (i === null ? 0 : b[i] === null || b[i] === undefined ? null : BIT_FLIP[k] ? 1 - b[i] : b[i]));
 }
+// And back, for an old phone's cards. An answer the old game had no card for is left open.
+function legacyBits(answers) {
+  if (!answers) return null;
+  const a = Doll.read(answers);
+  const bits = [null, null, null, null, null, null];
+  BIT_OF.forEach((i, k) => { if (i !== null && (a[k] === 0 || a[k] === 1)) bits[i] = BIT_FLIP[k] ? 1 - a[k] : a[k]; });
+  return bits;
+}
+const seatOf = (p) => Math.max(0, COLORS.indexOf(p.color));
+const finished = (p) => !!p.answers && Doll.complete(p.answers);
 
-function setOrnament(p, raw) {
-  const bits = Ornament.clean(raw);
-  if (p.orn && bits.every((b, i) => b === p.orn[i])) return;
-  p.orn = bits;
+// A phone sent its answers: all seven every time, and seven nulls to start over.
+function setAnswers(p, raw) {
+  const read = raw == null ? null : Doll.read(raw);
+  const next = read && read.some((x) => x !== null) ? read : null;
+  if ((next ? Doll.code(next) : '') === (p.answers ? Doll.code(p.answers) : '')) return;
+  p.answers = next;
   refreshLobby();
   save();
 }
 
 const andList = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
-function hashNews(list) {
-  const done = list.filter((p) => Ornament.complete(p.orn));
-  if (done.length < 2) return 'Answer six quick questions on your phone to make your ornament. When the game starts, twin ornaments get 50 points each and the rarest gets 100.';
-  const groups = Ornament.collisions(done);
+// The players who cut out the same elf, the biggest group first.
+function twinGroups(list) {
+  const by = new Map();
+  for (const p of list.filter(finished)) {
+    const k = Doll.code(p.answers);
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(p);
+  }
+  return [...by.values()].filter((g) => g.length > 1).sort((a, b) => b.length - a.length);
+}
+// The two finished elves that are nearest alike, and how many answers apart they are.
+function closestPair(list) {
+  const done = list.filter(finished);
+  let best = null;
+  for (let i = 0; i < done.length; i++) {
+    for (let j = i + 1; j < done.length; j++) {
+      const d = Doll.distance(done[i].answers, done[j].answers);
+      if (!best || d < best.d) best = { a: done[i], b: done[j], d };
+    }
+  }
+  return best;
+}
+// What the note beside the join sheet says under its first line, as HTML. A name
+// goes onto the next line whole.
+function lobbyNews(list) {
+  if (list.filter(finished).length < 2) return 'Two people who answer alike cut out the same elf.';
+  const names = (g) => andList(g.map((p) => `<span class="nw">${esc(p.name)}</span>`));
+  const groups = twinGroups(list);
   if (groups.length) {
-    return groups.slice(0, 2).map((g) => `<b>Hash collision!</b> ${esc(andList(g.map((p) => p.name)))} are ${g.length > 2 ? 'all' : 'both'} ${Ornament.hash(g[0].orn)}.`).join('<br>');
+    return groups.slice(0, 2).map((g, i) => `${i ? 'So did ' : ''}${names(g)}${i ? '.' : ' cut out the same elf.'}`).join(' ');
   }
-  const near = Ornament.closest(done);
-  return `No hash collisions yet. ${esc(near.a.name)} and ${esc(near.b.name)} are closest, ${near.d} ${near.d === 1 ? 'bit' : 'bits'} apart.`;
+  const near = closestPair(list);
+  return `No two elves match yet. ${names([near.a, near.b])} are ${near.d} ${near.d === 1 ? 'answer' : 'answers'} apart.`;
 }
-// How the room answers each question so far.
-function tally(list) {
-  return Ornament.CARDS.map((card, i) => {
-    const n = [0, 0];
-    for (const p of list) { const b = Ornament.bit(p.orn, i); if (b !== null) n[b]++; }
-    if (!n[0] && !n[1]) return '';
-    const lead = n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1;
-    return `<span class="t">${[0, 1].map((k) => `<span class="${k === lead ? 'lead' : ''}">${esc(card.short[k])} ${n[k]}</span>`).join('')}</span>`;
-  }).join('');
-}
-// Who has the same ornament as you, or the nearest one.
+// Who has the same elf as you, or the nearest one, for your phone.
 function radar(p, list) {
-  if (!Ornament.complete(p.orn)) return null;
-  const others = list.filter((q) => q !== p && Ornament.complete(q.orn));
+  if (!finished(p)) return null;
+  const others = list.filter((q) => q !== p && finished(q));
   if (!others.length) return { alone: true };
-  const twins = others.filter((q) => Ornament.distance(q.orn, p.orn) === 0).map((q) => q.name);
+  const twins = others.filter((q) => Doll.same(q.answers, p.answers)).map((q) => q.name);
   if (twins.length) return { twins };
-  const near = others.reduce((a, q) => (Ornament.distance(q.orn, p.orn) < Ornament.distance(a.orn, p.orn) ? q : a));
-  return { near: near.name, d: Ornament.distance(near.orn, p.orn) };
+  const near = others.reduce((a, q) => (Doll.distance(q.answers, p.answers) < Doll.distance(a.answers, p.answers) ? q : a));
+  return { near: near.name, d: Doll.distance(near.answers, p.answers) };
 }
 
-function drawQr(text, canvas = $('#qr')) {
-  if (!canvas || typeof qrcode !== 'function') return;
-  const qr = qrcode(0, 'M');
-  qr.addData(text);
-  qr.make();
-  const n = qr.getModuleCount();
-  const ctx = canvas.getContext('2d');
-  const cell = Math.floor(canvas.width / (n + 2));
-  const pad = Math.floor((canvas.width - cell * n) / 2);
-  ctx.fillStyle = '#f6f1e7';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0a1428';
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
-  }
+// The join sheet: the code, and beside it the address and the room code. Its code is
+// as big as the sheet allows: 15 px modules for a short address, smaller for a longer
+// one, and smaller again once more than twelve are in, to leave room for the chain.
+const JOIN_TOP = 140;
+function joinSheet(url, compact) {
+  const rows = Paper.qrRows(url) || [];
+  const modules = rows.length || 33;
+  const quiet = Paper.num('--qr-quiet', 36);
+  const m = Math.max(7, Math.min(Paper.num('--qr-module', 15), Math.floor((compact ? 363 : 435) / modules)));
+  const side = modules * m;
+  const textX = quiet + side + 48;
+  const colW = Paper.num('--tv-join-w', 1040) - textX - quiet;
+  const where = url.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+  // The address on one line if it fits, or broken after the host.
+  const cut = where.indexOf('/');
+  const one = Paper.textWidth(where, compact ? 48 : Paper.num('--tv-address', 54), Paper.token('--font-text'), 700) <= colW || cut < 1;
+  const address = one ? esc(where) : `${esc(where.slice(0, cut))}<br>${esc(where.slice(cut))}`;
+  // Opened on this computer, the address is one the phones can't reach.
+  const warn = LOCAL_HOSTS.test(new URL(url).hostname)
+    ? `<p-sheet class="lb-warn" seed="131" tilt="-2.2" style="left:${quiet + 24}px;top:${quiet + Math.round(side / 2) - 130}px"><p-stamp seed="92" tilt="-4">LOCALHOST</p-stamp>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</p-sheet>`
+    : '';
+  return {
+    bottom: JOIN_TOP + side + 2 * quiet,
+    html: `<p-sheet class="lb-join${compact ? ' compact' : ''}" seed="120" lift="3" tilt="0" style="height:${side + 2 * quiet}px">
+      <p-qr text="${esc(url)}" module="${m}" style="left:${quiet}px;top:${quiet}px"></p-qr>
+      <div class="lb-txt" style="left:${textX}px;width:${colW}px">
+        <div class="lb-how">Join on your phone</div>
+        <div class="lb-url">${address}</div>
+        <div class="lb-lbl">Room code</div>
+        <p-word class="lb-code" paper="lingon" seed="71" lift="1.7">${esc(ROOM)}</p-word>
+        <div class="lb-fi">Onko täällä kilttejä lapsia?</div>
+      </div>${warn}
+    </p-sheet>`,
+  };
 }
 
-// A small join card in the corner of title cards and scoreboards, for people who
-// arrive late: the lobby's QR code, address and room code.
-function showWithJoin(html) {
-  const url = `${joinOrigin}/phone.html?room=${ROOM}`;
-  show(`${html}
-    <div class="join-strip">
-      <canvas width="156" height="156"></canvas>
-      <div class="txt">
-        <b>Join on your phone</b>
-        <span class="url">${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</span>
-        <span>Room code <b class="code">${esc(ROOM)}</b></span>
-      </div>
+// The lobby is built once, and then changed piece by piece: a new player's elf
+// unfolds at the end of the chain and their tag drops in, an answer cuts that one
+// elf again, and the rest of the table stays as it lies.
+let lobbyNow = null;
+function refreshLobby() {
+  const list = active();
+  const host = vip();
+  const left = plan.filter((id) => !played.includes(id));
+  const joinUrl = `${joinOrigin}/phone.html?room=${ROOM}`;
+  syncPaper();
+  let L = lobbyNow;
+  if (!L || !here(L.root)) {
+    findJoinOrigin(); // the Wi-Fi may have changed since the lobby was last up
+    const root = showPaper(`<div class="p-scene lb" id="lobby" style="--candle-x:31%;--candle-y:40%">
+      <p-word class="p-title" seed="41">Santa's Party Pack</p-word>
+      <div class="lb-count p-paint"></div>
+      <div class="lb-host p-paint soft"></div>
+      <div class="lb-join-at"></div>
+      <div class="lb-news"><p-sheet class="lb-note" paper="spruce" tilt="1.4" seed="2203"><div class="lb-note-txt"></div></p-sheet></div>
+      <div class="lb-chain"></div>
+      <div class="lb-rows"></div>
     </div>`);
-  drawQr(url, $('#scene .join-strip canvas'));
+    L = lobbyNow = { root, url: '', compact: null, news: null, twins: false, elfW: 0, elves: new Map(), tags: new Map(), rowsKey: '', shown: false, bottom: 0 };
+    const mine = L;
+    root.arrived.then(() => { mine.shown = true; });
+  }
+  const { root } = L;
+  // A piece that comes once the scene is in drops in on its own.
+  const arrive = (el, move = (x) => Motion.drop(x)) => {
+    if (!L.shown) return;
+    Parts.painted().then(() => { if (el.isConnected) move(el); });
+  };
+  const n = list.length;
+  root.querySelector('.lb-count').textContent = n ? `${n} in the room.` : 'Scan the code to join.';
+  root.querySelector('.lb-host').textContent = host
+    ? (left.length ? 'The host can continue the game.' : 'The host starts the game.')
+    : n ? 'Join on a phone to start the game.' : '';
+
+  // The join sheet, cut again when the address changes or the room fills up.
+  const compact = n > 12;
+  if (joinUrl !== L.url || compact !== L.compact) {
+    L.url = joinUrl;
+    L.compact = compact;
+    root.classList.toggle('compact', compact);
+    const sheet = joinSheet(joinUrl, compact);
+    const at = root.querySelector('.lb-join-at');
+    at.innerHTML = sheet.html;
+    L.bottom = sheet.bottom;
+    arrive(at.firstElementChild);
+  }
+
+  // The note: how to play, the news of the elves, and until the sound is on, how to turn it on.
+  const note = root.querySelector('.lb-note');
+  const hint = !Sound.on && !Sound.muted ? '<p class="lb-hint">Click anywhere on this screen to turn the sound on.</p>' : '';
+  const news = `<p>Answer seven questions on your phone to cut out your elf.</p><p>${lobbyNews(list)}</p>${hint}`;
+  if (news !== L.news) {
+    const first = L.news === null;
+    L.news = news;
+    note.querySelector('.lb-note-txt').innerHTML = news;
+    if (!first) note.repaint();
+  } else if (L.noteCompact !== compact && L.noteCompact !== undefined) note.repaint();
+  L.noteCompact = compact;
+  const twins = twinGroups(list).length > 0;
+  if (twins !== L.twins) {
+    L.twins = twins;
+    const old = note.querySelector('.lb-slip');
+    if (old) old.remove();
+    if (twins) {
+      note.insertAdjacentHTML('beforeend', '<p-sheet class="lb-slip" tilt="-1.8" seed="610"><p-stamp tilt="1.4" seed="90">HASH COLLISION</p-stamp></p-sheet>');
+      const slip = note.querySelector('.lb-slip');
+      arrive(slip, (s) => { Motion.drop(s); Motion.stamp(s.querySelector('p-stamp'), 6); });
+    }
+  }
+  Sound.bed(phase === 'lobby'); // the lobby's music: it starts once the sound is on
+
+  // The chain: one elf for each player, in the order they came. The newest unfolds at the end.
+  const elfW = compact ? Paper.num('--tv-elf-small', 108) : Paper.num('--tv-elf', 130);
+  const chain = root.querySelector('.lb-chain');
+  const chainTop = L.bottom + 62; // room for the tallest hat
+  chain.style.top = `${chainTop}px`;
+  chain.style.setProperty('--elf-w', `${elfW}px`);
+  if (elfW !== L.elfW) {
+    L.elfW = elfW;
+    for (const el of L.elves.values()) el.remove();
+    L.elves.clear();
+  }
+  for (const [pid, el] of L.elves) if (!list.some((p) => p.pid === pid)) { el.remove(); L.elves.delete(pid); }
+  list.forEach((p, i) => {
+    const code = Doll.code(p.answers);
+    const turned = i % 2 === 1;
+    const el = L.elves.get(p.pid);
+    if (el && el.dataset.code === code) {
+      if (el.hasAttribute('turned') !== turned) { el.toggleAttribute('turned', turned); el.repaint(); }
+      if (chain.children[i] !== el) chain.insertBefore(el, chain.children[i] || null);
+      return;
+    }
+    const fresh = document.createElement('p-elf');
+    fresh.setAttribute('player', p.pid);
+    if (turned) fresh.setAttribute('turned', '');
+    fresh.dataset.code = code;
+    L.elves.set(p.pid, fresh);
+    // A new elf opens out from the fold it shares with the elf before it; one whose answers changed hops.
+    if (el) { el.replaceWith(fresh); arrive(fresh, (x) => Motion.hop(x)); } else { chain.insertBefore(fresh, chain.children[i] || null); arrive(fresh, (x) => Motion.elf(x)); }
+  });
+
+  // The name tags, in rows under the chain, each as near under its own elf as the others allow.
+  const rowsTop = chainTop + Math.round(elfW * Paper.DOLL_H / Paper.CW) + 12;
+  const rowsKey = `${elfW} ${rowsTop} ${list.map((p) => `${p.pid}:${p.name}:${Doll.code(p.answers)}`).join('|')}`;
+  if (rowsKey !== L.rowsKey) {
+    L.rowsKey = rowsKey;
+    layLobbyRows(L, list, elfW, rowsTop, arrive);
+  }
+  for (const [pid, t] of L.tags) {
+    const p = players.get(pid);
+    const off = !(p && finished(p));
+    if (t.hasAttribute('off') !== off) { t.toggleAttribute('off', off); if (!off) arrive(t, (x) => Motion.hop(x)); }
+  }
+
+  for (const p of list) setView(p, { kind: 'deck', id: DECK_ID, answers: p.answers ? Doll.read(p.answers) : null, radar: radar(p, list), colour: seatOf(p), bits: legacyBits(p.answers) });
 }
 
-// The pack's final pays double, and its title card and story say so.
-const finalTag = (game) => (game.final ? '<div class="tv-tag">Double points</div>' : '');
+// Two rows of tags for a few players, and as many as four when the names are long.
+// A row whose names don't fit at 40 px gets smaller letters, down to the 34 px floor.
+function layLobbyRows(L, list, elfW, top, arrive) {
+  const box = L.root.querySelector('.lb-rows');
+  const lo = Paper.num('--tv-edge-x', 64);
+  const hi = 1920 - lo;
+  const gap = 10;
+  const extra = 102; // a small tag's hat, its hole and its margins around the name
+  const font = Paper.token('--font-text');
+  const width = (p, size) => Paper.textWidth(p.name, size, font, 700) + extra;
+  const rowsOf = (k) => Array.from({ length: k }, (_, r) => list.filter((_, i) => i % k === r));
+  const fits = (row, size) => row.reduce((a, p) => a + width(p, size), 0) + gap * (row.length - 1) <= hi - lo;
+  let nRows = list.length <= 6 ? 1 : list.length <= 12 ? 2 : 3;
+  while (nRows < 4 && rowsOf(nRows).some((row) => !fits(row, 34))) nRows++;
+  const rows = rowsOf(nRows);
+  const tagH = nRows <= 2 ? 66 : nRows === 3 ? 62 : 56;
+  const pitch = nRows === 1 ? 0 : Math.max(tagH - 4, Math.min(76, Math.floor((1056 - top - tagH) / (nRows - 1))));
+  box.style.top = `${top}px`;
+  box.style.setProperty('--row-h', `${tagH}px`);
+  // Each row is a cord of its own. The tags of the players who are still there move over.
+  const kept = new Map();
+  for (const p of list) {
+    const t = L.tags.get(p.pid);
+    if (t && t.dataset.key === `${p.name}:${Doll.code(p.answers)}`) kept.set(p.pid, t);
+  }
+  for (const [pid, t] of L.tags) if (!kept.has(pid)) t.remove();
+  L.tags = kept;
+  const old = [...box.children];
+  const fresh = [];
+  const cords = rows.map((row, r) => {
+    const cord = document.createElement('p-cord');
+    cord.setAttribute('loose', '');
+    cord.setAttribute('seed', String(6500 + r * 19));
+    cord.style.top = `${r * pitch}px`;
+    // the biggest size the row's names fit at
+    const sum40 = row.reduce((a, p) => a + Paper.textWidth(p.name, 40, font, 700), 0);
+    const room = hi - lo - extra * row.length - gap * (row.length - 1);
+    const size = Math.max(34, Math.min(40, Math.floor(40 * room / Math.max(1, sum40))));
+    cord.style.setProperty('--row-name', `${size}px`);
+    for (const p of row) {
+      let t = L.tags.get(p.pid);
+      if (!t) {
+        t = document.createElement('p-tag');
+        t.className = 'small';
+        t.setAttribute('player', p.pid);
+        t.setAttribute('dimmable', '');
+        if (!finished(p)) t.setAttribute('off', '');
+        t.dataset.key = `${p.name}:${Doll.code(p.answers)}`;
+        t.innerHTML = `<span class="name">${esc(p.name)}</span>`;
+        L.tags.set(p.pid, t);
+        fresh.push(t);
+      } else if (t.dataset.size && t.dataset.size !== String(size)) t.repaint();
+      t.dataset.size = String(size);
+      t.dataset.i = String(list.indexOf(p));
+      t.style.top = `${Paper.RNG(6100 + list.indexOf(p) * 13).sym(2.5).toFixed(1)}px`;
+      cord.append(t);
+    }
+    return cord;
+  });
+  box.append(...cords);
+  for (const el of old) el.remove();
+  // Under its elf, as near as the tags beside it allow: from the left, then back from the right.
+  for (const cord of cords) {
+    const items = [...cord.children].map((t) => ({ t, w: t.offsetWidth, want: 96 + (Number(t.dataset.i) + 0.5) * elfW }));
+    let x = lo;
+    for (const it of items) { it.x = Math.max(x, it.want - it.w / 2); x = it.x + it.w + gap; }
+    let edge = hi;
+    for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (it.x + it.w > edge) it.x = edge - it.w; edge = it.x - gap; }
+    for (const it of items) {
+      const moved = it.t.style.left && Math.abs(parseFloat(it.t.style.left) - it.x) > 1;
+      it.t.style.left = `${it.x.toFixed(1)}px`;
+      if (moved && !fresh.includes(it.t)) it.t.repaint();
+    }
+  }
+  for (const t of fresh) arrive(t);
+}
+
+// The small join sheet for someone who comes late, in the corner of the title cards
+// and the scoreboards. It goes once the room is full. tall: the one that stands
+// upright beside a scoreboard of one cord.
+function lateSlip(tall = false) {
+  if (seats() >= MAX_PLAYERS) return '';
+  const url = `${joinOrigin}/phone.html?room=${ROOM}`;
+  const where = url.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+  const cut = where.indexOf('/');
+  const address = cut > 0 ? `${esc(where.slice(0, cut))}<br>${esc(where.slice(cut))}` : esc(where);
+  return `<p-sheet class="late-slip${tall ? ' tall' : ''}" seed="130" lift="2.4" tilt="0">
+    <p-qr text="${esc(url)}" module="${Paper.num('--qr-module-small', 7)}"></p-qr>
+    <div class="late-txt"><span>Join on your phone</span><span class="late-url">${address}</span><span class="late-lbl">Room code</span><p-word paper="lingon" seed="72">${esc(ROOM)}</p-word></div>
+  </p-sheet>`;
+}
+// The top right of a card or a board: the himmeli of the night, one straw unit a
+// round with the rounds played built, beside one painted line.
+function corner(line, himmeli = true) {
+  const units = Math.max(1, plan.length);
+  return `<div class="p-corner">${himmeli ? `<p-himmeli units="${units}" done="${Math.min(units, played.length)}" seed="1" style="width:${Math.min(460, units * 46)}px"></p-himmeli>` : ''}<div class="p-paint">${esc(line)}</div></div>`;
+}
+// A name in cut letters as big as it may be, on one line or broken into two, so
+// that each line fits max px. Returns the lines and the size they are cut at.
+function cutLines(text, max, size, floor) {
+  const font = Paper.token('--font-cut');
+  const w = (s) => Paper.textWidth(s, size, font, 900);
+  if (w(text) <= max) return { lines: [text], size };
+  const words = text.split(' ');
+  let best = { lines: [text], m: w(text) };
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' ');
+    const b = words.slice(i).join(' ');
+    const m = Math.max(w(a), w(b));
+    if (m < best.m) best = { lines: [a, b], m };
+  }
+  return { lines: best.lines, size: Math.max(floor, Math.min(size, Math.floor(size * max / best.m))) };
+}
+// What lies on the right of a round's title card and its story.
+const PROPS = {
+  tonttu: 'hat-santa', race: 'gift', sweater: 'sweater', merge: 'presents', memory: 'laptop', chain: 'chimney',
+  candle: 'candle', rooftop: 'roof', elf: 'keyboard', fetch: 'sack', casino: 'gem', wishes: 'krampus', star: 'star',
+  census: 'tally', derby: 'reindeer-run', letters: 'envelope',
+};
+const propOf = (game) => (Shapes.get(PROPS[game.id]) ? PROPS[game.id] : 'gift');
+// The pack's final pays double, and its title card and story say so with a stamp.
+const finalStamp = (game, cls) => (game.final ? `<p-sheet class="${cls}" seed="62" tilt="-1.2"><p-stamp tilt="-3" seed="90">DOUBLE POINTS</p-stamp></p-sheet>` : '');
+const roundOf = () => `Round ${Math.min(plan.length, played.length + 1)} of ${plan.length}`;
+// A round's title card: its name in big cut letters low on the left, a letter a step,
+// what it is about under it, and the round's picture on the right.
+function titleCard(game) {
+  const { series, name } = nameParts(game);
+  const cut = cutLines(name, 1180, Paper.num('--tv-round', 150), 96);
+  return `<div class="p-scene tc" style="--candle-x:34%;--candle-y:60%">
+    ${corner(roundOf())}
+    <p-shape class="tc-prop" name="${propOf(game)}" size="380"></p-shape>
+    <div class="tc-low">
+      ${finalStamp(game, 'tc-stamp')}
+      ${series ? `<div class="tc-series p-paint soft">${esc(series)}</div>` : ''}
+      <div class="tc-name" style="--tc-size:${cut.size}px">${cut.lines.map((l, k) => `<p-word seed="${77 + k}">${esc(l)}</p-word>`).join('')}</div>
+      <div class="tc-blurb p-paint">${esc(game.blurb)}</div>
+    </div>
+    ${lateSlip()}
+  </div>`;
+}
 // A round's story: a list of plain-text paragraphs, or nothing.
 function introOf(game) {
   const raw = Array.isArray(game.intro) ? game.intro : typeof game.intro === 'string' ? [game.intro] : [];
@@ -1251,16 +1622,22 @@ function introOf(game) {
 }
 // The story before a round's rules, on the TV and on every phone, for about as
 // long as it takes to read: 4 seconds plus 2.5 words a second, from 8 to 25
-// seconds. The host's Skip ends it with one tap.
+// seconds. The host's Skip ends it with one tap. On the TV it is the head
+// tonttu's note: a spruce sheet with the story on it.
 async function showIntro(game, name) {
   const text = introOf(game);
   const words = text.join(' ').split(/\s+/).length;
   const ms = Math.min(25000, Math.max(8000, 4000 + (words / 2.5) * 1000));
-  showWithJoin(`
-    <div class="center-col intro">
-      <div class="tv-title display">${esc(name)}</div>${finalTag(game)}
-      <div class="card intro-card">${text.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-    </div>`);
+  // The himmeli stays in the corner when the name leaves it room.
+  const roomy = Paper.textWidth(name, Paper.num('--tv-title', 82), Paper.token('--font-cut'), 900) <= 1792 - 820;
+  showPaper(`<div class="p-scene in" style="--candle-x:30%;--candle-y:42%">
+    <p-word class="p-title" seed="41">${esc(name)}</p-word>
+    ${corner(roundOf(), roomy)}
+    <p-sheet class="in-note${text.join(' ').length > 300 ? ' long' : ''}" paper="spruce" tilt="0.8" seed="2203">${text.map((t) => `<p>${esc(t)}</p>`).join('')}</p-sheet>
+    ${finalStamp(game, 'in-stamp')}
+    <p-shape class="in-prop" name="${propOf(game)}" size="300"></p-shape>
+    ${lateSlip()}
+  </div>`);
   for (const p of active()) setView(p, { kind: 'intro', title: name, text });
   await nap(ms);
 }
@@ -1289,37 +1666,87 @@ function nameParts(game) {
 // scores now, and how many rounds had been played. A board drawn again before
 // another round ends keeps its base, so it shows the same change.
 let boards = null; // { after, base, scores }
-// Everyone on the board, in two columns above eight, with shared places for ties.
-// Each player's place also goes to their phone. From a pack's second board on,
-// a small +N or −N beside a total is what that player gained or lost since the
-// board before: every round in between counts (the quick ones get no board of
-// their own), and so do the mission points. No change shows nothing.
+// A board drawn again, as during a break, stands still: no drop, no beat.
+let boardStill = false;
+// A scoreboard of paper: a cord of name tags for every eight players, each tag with
+// the player's hat, name and total, the places painted to the left of the tags, and
+// beside a tag a sticker of what that player got since the board before. The leader's
+// tag is straw. rows: { p, place, total, final, plus, lead, covered, hold } in the order
+// they hang: place is what is painted beside the tag, total what the tag says now and
+// final what it says at the end of the beat. hold: the sticker waits out of sight.
+// The hidden .board under it lists the final places for the tools in tools/replay.
+function boardScene(cls, title, line, rows, o = {}) {
+  const n = rows.length;
+  const one = n <= 8;
+  const per = n <= 16 ? 8 : Math.ceil(n / 2);
+  const cols = one ? [rows] : [rows.slice(0, per), rows.slice(per)];
+  const slip = o.slip === false ? '' : one ? lateSlip(true) : n <= 13 ? lateSlip() : '';
+  const tag = (r) => `<p-tag class="${[one ? 'large' : '', r.covered ? 'line covered' : ''].join(' ').trim()}" player="${esc(r.p.pid)}" seed="${8200 + seatOf(r.p) * 23}"${r.lead && !r.covered ? ' paper="straw"' : ''} data-pid="${esc(r.p.pid)}" data-total="${r.total}" data-final="${r.final}">`
+    + `<span class="name" data-fit="${one ? 46 : 40}">${esc(r.p.name)}</span><b class="total">${Parts.digits(r.total)}</b>`
+    + (r.plus ? `<span class="plus"${r.hold ? ' style="visibility:hidden"' : ''}><p-sticker${r.plus < 0 ? ' tone="loss"' : ''} seed="${8600 + seatOf(r.p)}">${Parts.signed(r.plus)}</p-sticker></span>` : '')
+    + '</p-tag>';
+  return `<div class="p-scene sb ${cls}${one ? ' sb-one' : ''}${n > 16 ? ' sb-many' : ''}" style="--candle-x:29%;--candle-y:37%">
+    <p-word class="p-title" seed="41"${o.titleId ? ` id="${o.titleId}"` : ''}>${esc(title)}</p-word>
+    ${corner(line)}
+    ${slip}
+    ${cols.map((col, ci) => `<div class="sb-col sb-col-${ci}">
+      ${o.label && col.some((r) => r.plus) ? `<div class="sb-this p-paint">${esc(o.label)}</div>` : ''}
+      <div class="sb-ranks p-paint">${col.map((r) => `<div class="sb-rank">${esc(r.place)}</div>`).join('')}</div>
+      <p-cord dir="column" seed="${8100 + ci * 31}">${col.map(tag).join('')}</p-cord>
+    </div>`).join('')}
+    ${o.extra || ''}
+    <div class="board" hidden>${rows.map((r) => `<div class="line"><span class="place">${esc(r.rank)}</span><span class="name">${esc(r.p.name)}</span>${r.plus ? `<span class="change">${Parts.signed(r.plus).replace(/<[^>]*>/g, '')}</span>` : ''}<span class="pts">${r.final}</span></div>`).join('')}</div>
+  </div>`;
+}
+const placeOnly = (rank) => String(rank || '').replace(/ of .*/, '');
+// Everyone on the board, in two cords above eight, with shared places for ties.
+// Each player's place also goes to their phone. From a pack's second board on, the
+// board first hangs as it did after the board before, the stickers of what each
+// player got since then land, the totals count up, and the tags slide to their new
+// places (Motion.beat). Every round in between counts (the quick ones get no board of
+// their own), and so do the mission points. No change shows no sticker.
 function scoreboard(title) {
   const list = onBoard().sort((a, b) => b.score - a.score);
   for (const p of list) p.rank = placeIn(list, p);
-  const cols = list.length > 8 ? 2 : 1;
-  const top = list.length ? list[0].score : 0;
   const scores = Object.create(null);
   for (const p of players.values()) scores[p.pid] = p.score;
-  boards = boards && boards.after === played.length ? { ...boards, scores }
-    : { after: played.length, base: boards ? boards.scores : null, scores };
+  const again = !!boards && boards.after === played.length;
+  const rounds = boards && !again ? played.length - boards.after : again && boards.rounds ? boards.rounds : 0;
+  boards = again ? { ...boards, scores } : { after: played.length, base: boards ? boards.scores : null, scores, rounds };
   save();
   const { base } = boards;
   // Someone who joined after the last board gained all they have.
-  const since = (p) => (base ? p.score - (Object.hasOwn(base, p.pid) ? Number(base[p.pid]) || 0 : 0) : 0);
-  const change = (n) => (n ? `<span class="change ${n < 0 ? 'down' : ''}">${n < 0 ? '−' : '+'}${Math.abs(n)}</span>` : '');
-  const moved = list.some((p) => since(p));
-  showWithJoin(`
-    <div class="center-col">
-      <div class="tv-title display" style="font-size:${title.length > 40 ? 70 : 90}px">${esc(title)}</div>
-      ${moved ? '<div class="board-note">The small numbers are the points since the last scoreboard.</div>' : ''}
-      <div class="board ${moved ? 'since' : ''}" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
-        ${list.map((p, i) => `
-          <div class="card line ${top > 0 && p.score === top ? 'first' : ''}" style="animation-delay:${i * 0.08}s">
-            <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span>${change(since(p))}<span class="pts">${p.score}</span>
-          </div>`).join('')}
-      </div>
-    </div>`);
+  const was = (p) => (base && Object.hasOwn(base, p.pid) ? Number(base[p.pid]) || 0 : 0);
+  const since = (p) => (base ? p.score - was(p) : 0);
+  const top = list.length ? list[0].score : 0;
+  const still = again || boardStill;
+  const beat = !!base && !still && list.some((p) => since(p)) && !Motion.still();
+  // Before the beat: the order and the places of the board before.
+  const before = beat ? [...list].sort((a, b) => was(b) - was(a)) : list;
+  const wasTop = before.length ? was(before[0]) : 0;
+  const rows = before.map((p) => ({
+    p, rank: placeOnly(p.rank), final: p.score, plus: since(p), hold: beat,
+    place: placeOnly(beat ? placeIn(before.map((q) => ({ score: was(q) })), { score: was(p) }) : p.rank),
+    total: beat ? was(p) : p.score,
+    lead: beat ? wasTop > 0 && was(p) === wasTop : top > 0 && p.score === top,
+  }));
+  const label = rounds > 1 ? `last ${rounds} rounds` : 'this round';
+  const root = showPaper(boardScene('', title, `After round ${played.length} of ${plan.length}`, rows, { label }), { still });
+  if (beat) {
+    root.arrived.then((scene) => {
+      if (!scene) return;
+      const byPid = new Map([...scene.querySelectorAll('p-cord > p-tag')].map((t) => [t.dataset.pid, t]));
+      const ranks = [...scene.querySelectorAll('.sb-rank')];
+      Motion.beat(scene, {
+        order: list.map((p) => byPid.get(p.pid)).filter(Boolean), perCord: list.length <= 16 ? 8 : Math.ceil(list.length / 2), before: 400, hold: 0,
+        after: (order) => {
+          list.forEach((p, i) => { if (ranks[i]) ranks[i].textContent = placeOnly(p.rank); });
+          // every leader is straw, and nobody is while nobody has scored
+          order.forEach((t, i) => { const p = list[i]; const lead = top > 0 && p.score === top; if (lead !== (t.getAttribute('paper') === 'straw')) { if (lead) t.setAttribute('paper', 'straw'); else t.removeAttribute('paper'); } });
+        },
+      });
+    });
+  }
   return list;
 }
 
@@ -1330,7 +1757,8 @@ function makeApi() {
   return {
     players: inPlay, all: () => [...players.values()], host: vip,
     ask, esc, sleep: nap, shuffle, pick, bauble, initial, letters: lettersOf, ink: inkOn, ordinal, andList, speak, banner,
-    show: (html) => { if (!ending) show(html); },
+    // A scene: the old markup of a round, or a paper scene (see showPaper). Returns a paper scene's root.
+    show: (html, o) => (ending ? null : show(html, o)),
     channel,
     step: () => { if (!ending) nextStep(); },
     sound: (name) => { if (!ending) Sound.play(name); },
@@ -1374,7 +1802,7 @@ function makeApi() {
 }
 
 // ids: the rounds the host picked; without a list, the recommended ones.
-// intro: false skips the look at the lobby game's ornaments (practice runs of one round).
+// intro: false skips the look at the lobby game's elves (practice runs of one round).
 // held: the pack comes back to a break after a reload, maybe with no rounds
 // left. It's the list of who that break's scores showed.
 async function runPack(ids, { resume = false, intro = true, held = null } = {}) {
@@ -1397,13 +1825,19 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
   }
   save();
   const api = makeApi();
-  // The lobby game ends with a look at everyone's ornaments.
-  if (!resume && intro) { try { await ornamentCheck(api); } catch (err) { console.error(err); } }
+  // The lobby game ends with a look at everyone's elves.
+  if (!resume && intro) { syncPaper(); try { await ornamentCheck(api); } catch (err) { console.error(err); } }
   if (held) await takeBreak(false, held);
   for (let i = 0; i < list.length && !ending; i++) {
     const game = list[i];
-    const { series, name } = nameParts(game);
-    showWithJoin(`<div class="center-col">${series ? `<div class="tv-series">${esc(series)}</div>` : ''}<div class="tv-title display">${esc(name)}</div><div class="tv-sub">${esc(game.blurb)}</div>${finalTag(game)}</div>`);
+    const { name } = nameParts(game);
+    syncPaper();
+    const words = (root) => [...root.querySelectorAll('.tc-name p-word')];
+    showPaper(titleCard(game), {
+      skip: words,
+      // the name is laid down a letter a step, once the card is on the table
+      enter: (root) => { let lead = 4; for (const w of words(root)) { layLetters(w, lead); lead += w.querySelectorAll('.p-letter').length + 1; } },
+    });
     Sound.play(i === 0 ? 'jingle' : 'start');
     for (const p of active()) setView(p, waitView(name, 'Look at the TV.'));
     await nap(game.kind === 'quick' ? 2500 : 3500);
@@ -1434,26 +1868,56 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
   await finale();
 }
 
-// An award's winners on the awards card: the baubles and names of the first k,
-// and how many more. Each name (and "and Aino") stays on one line.
-function winnersHtml(winners, k) {
-  const names = winners.slice(0, k).map((w) => esc(w.name));
-  const one = (html) => `<span>${html}</span>`;
-  const more = winners.length - k;
-  const text = more ? `${names.map(one).join(', ')} ${one(`and ${more}\u00a0more`)}`
-    : names.length < 2 ? names.map(one).join('')
-      : `${names.slice(0, -1).map(one).join(', ')} ${one(`and ${names[names.length - 1]}`)}`;
-  return `${winners.slice(0, k).map((w) => bauble(w)).join('')}<b>${text}</b>`;
-}
 // A detail shared by tied winners: "3 votes each", "320 points each in the census".
 const each = (detail) => {
   const lead = /^[\d.,]+\s+\S+/.exec(detail);
   return lead ? `${lead[0]} each${detail.slice(lead[0].length)}` : `${detail} each`;
 };
+// The names of tied winners on one line: as many as fit, and how many more.
+function namesLine(list, k = list.length) {
+  const names = list.slice(0, k).map((w) => w.name);
+  const more = list.length - names.length;
+  return more ? `${names.join(', ')} and ${more} more` : andList(names);
+}
+// The steps of the finale: 2nd on the left, 1st in the middle, 3rd on the right,
+// each with its elves standing on it and its place and names on the paper.
+function podium(list, place) {
+  const at = (n) => list.filter((p) => place(p) === n);
+  const step = (n, x, h) => {
+    const who = at(n);
+    if (!who.length) return '';
+    const elves = who.slice(0, 2);
+    return `<div class="fn-step" style="left:${x}px;--step-h:${h}px">
+      <div class="fn-elves${elves.length > 1 ? ' two' : ''}">${elves.map((p, i) => `<p-elf player="${esc(p.pid)}"${i % 2 ? ' turned' : ''}></p-elf>`).join('')}</div>
+      <p-sheet class="fn-block"${n === 1 ? ' paper="straw"' : ''} seed="${700 + n}" tilt="0">
+        <p-word class="fn-place" seed="${710 + n}">${ordinal(n)}</p-word>
+        <span class="fn-who">${esc(namesLine(who, 2))}</span>
+      </p-sheet>
+    </div>`;
+  };
+  return `<div class="fn-podium">${step(2, 0, 270)}${step(1, 310, 340)}${step(3, 620, 215)}</div>`;
+}
+// One award: a straw rosette, the title on a strip, and the winners' hats and names.
+function awardHtml(a, i) {
+  const winners = a.winners;
+  const detail = a.detail ? (winners.length > 1 ? each(a.detail) : a.detail) : '';
+  return `<div class="fn-award" data-i="${i}">
+    <p-shape class="fn-rosette" name="rosette" size="86" seed="${7300 + i * 11}"></p-shape>
+    <p-sheet class="fn-what" paper="straw" seed="${7400 + i * 11}" tilt="-0.6"><span data-fit="34">${esc(a.title)}</span></p-sheet>
+    <div class="fn-winners p-paint">${winners.slice(0, 2).map((w) => `<p-hat player="${esc(w.pid)}"></p-hat>`).join('')}<span class="fn-names" data-fit="34">${esc(namesLine(winners, 2))}</span></div>
+    ${detail ? `<div class="fn-detail p-paint soft" data-fit="34">${esc(detail)}</div>` : ''}
+  </div>`;
+}
 
-// The final board stays up until the host taps Back to lobby. It reveals 3rd,
-// 2nd and 1st with a drumroll each (ties share a place, so there can be fewer
-// steps), then the awards of the night next to the board.
+// The winners' line in cut letters, as big as the width of the table allows.
+function crownSize(text) {
+  const size = Paper.num('--tv-title', 82);
+  return Math.max(44, Math.min(size, Math.floor(size * 1792 / Paper.textWidth(text, size, Paper.token('--font-cut'), 900))));
+}
+// The final board stays up until the host taps Back to lobby. It hangs with the top
+// three lying face down, and turns over 3rd, 2nd and 1st with a drumroll each (ties
+// share a place, so there can be fewer steps). Then the winners stand on the steps,
+// beside the awards of the night, four at a time.
 async function finale() {
   phase = 'final';
   const run = ++finaleRun;
@@ -1470,42 +1934,33 @@ async function finale() {
     : leaders.length > 1 ? `The real Santas are ${andList(leaders.map((p) => p.name))}`
       : 'Nobody scored';
   const shown = awards.slice(-8);
-  const cols = list.length > 8 ? 2 : 1;
-  show(`
-    <div class="center-col finale ${shown.length ? 'with-awards' : ''}">
-      <div class="tv-title display" id="final-title">${esc(steps.length ? 'Final scores' : winners)}</div>
-      <div class="final-row">
-        <div class="board final-board" style="--cols:${cols};--rows:${Math.ceil(list.length / cols)}">
-          ${list.map((p, i) => `
-            <div class="card line ${place(p) <= 3 && top > 0 ? 'covered' : ''}" data-pid="${esc(p.pid)}" style="animation-delay:${i * 0.06}s">
-              <span class="place">${esc(p.rank.replace(/ of .*/, ''))}</span>${bauble(p)}<span class="name">${esc(p.name)}</span><span class="pts">${p.score}</span>
-            </div>`).join('')}
-        </div>
-        ${shown.length ? `
-        <div class="card awards later" id="awards">
-          <h3 class="display">Awards of the night</h3>
-          ${shown.map((a, i) => `
-            <div class="award ${a.winners.length > 1 ? 'tie' : ''}" data-i="${i}">
-              <span class="what">${esc(a.title)}</span>
-              ${a.detail ? `<small>${esc(a.winners.length > 1 ? each(a.detail) : a.detail)}</small>` : ''}
-              <span class="who">${winnersHtml(a.winners, a.winners.length)}</span>
-            </div>`).join('')}
-        </div>` : ''}
-      </div>
-    </div>`);
-  // Tied winners share a row, on up to two lines that never break inside a name:
-  // all of them when they fit, or as many as fit and how many more.
-  shown.forEach((a, i) => {
-    const who = document.querySelector(`#awards .award[data-i="${i}"] .who`);
-    const over = () => { const b = who.querySelector('b'); return b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1; };
-    for (let k = a.winners.length - 1; who && k >= 1 && over(); k--) who.innerHTML = winnersHtml(a.winners, k);
+  syncPaper(shown.flatMap((a) => a.winners));
+  const rows = list.map((p) => {
+    const covered = top > 0 && place(p) <= 3;
+    return { p, rank: placeOnly(p.rank), place: placeOnly(p.rank), total: p.score, final: p.score, plus: 0, lead: false, covered };
   });
+  // The awards wait under the board until the reveal is over (.later), so the tools
+  // in tools/replay can tell when the finale has settled.
+  const later = shown.length ? '<div class="awards later" id="awards"></div>' : '';
+  showPaper(boardScene('finale fn', steps.length ? 'Final scores' : winners, 'After the last round', rows, { slip: false, titleId: 'final-title', extra: later }));
   for (const p of active()) setView(p, waitView('Final scores', 'Look at the TV.'));
+  // At the last drumroll the title says who won, across the whole top of the board.
+  const crown = () => {
+    const title = $('#final-title');
+    if (!title) return;
+    const cornerEl = $('#scene .p-corner');
+    if (cornerEl) cornerEl.style.visibility = 'hidden';
+    title.style.fontSize = `${crownSize(winners)}px`;
+    title.text = winners;
+  };
   const reveal = (n) => {
     for (const p of list) {
       if (place(p) !== n) continue;
-      const line = document.querySelector(`#scene .final-board [data-pid="${CSS.escape(p.pid)}"]`);
-      if (line) line.className = `card line shown ${p.score === top ? 'first' : ''}`;
+      const tag = document.querySelector(`#scene p-tag[data-pid="${CSS.escape(p.pid)}"]`);
+      if (!tag) continue;
+      tag.classList.remove('covered', 'line');
+      if (p.score === top) tag.setAttribute('paper', 'straw');
+      Motion.hop(tag);
     }
   };
   for (const n of steps) {
@@ -1514,14 +1969,35 @@ async function finale() {
     await nap(n === 1 ? 2400 : 1600);
     if (run !== finaleRun) return;
     reveal(n);
-    if (n === 1) { $('#final-title').textContent = winners; Sound.play('fanfare'); } else Sound.play('reveal');
+    if (n === 1) { crown(); Sound.play('fanfare'); } else Sound.play('reveal');
     await nap(n === 1 ? 2500 : 1800);
     if (run !== finaleRun) return;
   }
   if (!steps.length) Sound.play('fanfare');
-  // The awards' place is kept from the start, so the board doesn't move when they come in.
-  const card = $('#awards');
-  if (card) { card.classList.remove('later'); Sound.play('knock'); }
+  // The winners on the steps, and the awards of the night beside them.
+  if (shown.length) {
+    const pages = [shown.slice(0, 4), shown.slice(4, 8)].filter((pg) => pg.length);
+    const root = showPaper(`<div class="p-scene fn-night finale" style="--candle-x:28%;--candle-y:48%">
+      <p-word class="p-title" seed="41" style="font-size:${crownSize(winners)}px">${esc(winners)}</p-word>
+      ${top > 0 ? podium(list, place) : ''}
+      <div class="fn-awards awards" id="awards">${pages.map((pg, k) => `<div class="fn-page${k ? ' off' : ''}">${pg.map((a) => awardHtml(a, shown.indexOf(a))).join('')}</div>`).join('')}</div>
+    </div>`);
+    Sound.play('knock');
+    // A second page of awards takes turns with the first, five seconds each.
+    if (pages.length > 1) {
+      let k = 0;
+      const turn = () => {
+        if (run !== finaleRun || !here(root)) return;
+        const all = [...root.querySelectorAll('.fn-page')];
+        all[k].classList.add('off');
+        k = (k + 1) % all.length;
+        all[k].classList.remove('off');
+        dropIn(all[k], { max: 900 });
+        setTimeout(turn, 5000);
+      };
+      setTimeout(turn, 5000);
+    }
+  }
   // Now the host can leave the board: the host's phone hears it with this view.
   finaleDone = true;
   // The winner's phone goes gold, and so does each phone that shares first place.
@@ -1550,8 +2026,7 @@ function backToLobby() {
 function makeBot() {
   const n = botSeq++;
   const pid = `bot${n}`;
-  const orn = Ornament.CARDS.map(() => (Math.random() < 0.5 ? 0 : 1));
-  players.set(pid, { pid, name: uniqueName(BOT_NAMES[n % BOT_NAMES.length], pid), color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: true, view: null, orn, mission: null });
+  players.set(pid, { pid, name: uniqueName(BOT_NAMES[n % BOT_NAMES.length], pid), color: pickColor(), score: 0, rank: '', online: true, leftAt: 0, bot: true, view: null, answers: Doll.random(), mission: null });
 }
 const bots = () => [...players.values()].filter((p) => p.bot);
 
@@ -1639,7 +2114,8 @@ setInterval(() => { if (phase === 'lobby') findJoinOrigin(); }, 10000);
 // ---------- Start ----------
 (async () => {
   restore();
-  await findJoinOrigin();
+  // Every scene is laid out in its own fonts, so nothing is shown before they are in.
+  await Promise.all([findJoinOrigin(), Promise.race([paperReady, new Promise((r) => setTimeout(r, 5000))])]);
   // Back to the final board: when the phones are back, or in 3 seconds without them.
   if (resumeFinal) setTimeout(finaleAgain, 3000);
   else if (resumeBreak) breakAgain(); // back to the break at once: the phones find it as they return
