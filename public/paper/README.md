@@ -139,7 +139,8 @@ token plus `--kit-token-gap`), `o.lo`, `o.hi` and `o.room(v)`.
 - Only when that isn't enough does it stand as columns side by side. Touching piles move
   apart as little as they can, between column centres `o.lo` and `o.hi`.
 - Each item gets `x`, `row` and `lift` (how far over the lowest row it stands).
-- It returns the piles, `{ v, list, cols, rows, pitch, mid, top }`.
+- It returns the piles, `{ v, list, cols, rows, pitch, mid, top }`: `mid` is where a
+  pile's middle stands, and `top` is the lift of its highest row.
 - Give each token the class `kit-piled`, and `kit-off` when it counts for nothing: the
   disc goes dim and the letters stay full ink.
 
