@@ -277,7 +277,7 @@ if (CsShapes && typeof Parts !== 'undefined' && typeof customElements !== 'undef
     const barList = () => el('div', { class: 'cs-bars', role: 'group', 'aria-label': 'Your error bar' }, ...bars.map((b, k) => {
       const [lo, hi] = range(view, guess(), b);
       return key([
-        el('cs-shape', { class: 'cs-bi', name: b.shape || 'chip', seed: String(680 + k), tilt: '0' }),
+        el('cs-shape', { class: 'cs-bi', name: b.shape || 'chip', paper: 'ink', seed: String(680 + k), tilt: '0' }),
         el('span', { class: 'cs-bn' },
           el('span', { class: 'cs-bt' }, el('b', { text: b.name }), el('span', { class: 'cs-bm', text: `×${b.mult}` })),
           el('span', { class: 'cs-br', text: lo === hi ? end(lo) : `${end(lo)} to ${end(hi)}` })),
@@ -335,7 +335,7 @@ if (CsShapes && typeof Parts !== 'undefined' && typeof customElements !== 'undef
       keep();
       if (quiet) draw();
       const b = bars[bar];
-      answer(view.id, { guess: guess(), bar, bet: pct }, { label: 'Your bet', text: `${show(guess())}, ${b ? `${b.name} ×${b.mult}` : ''}, ${pct === 100 ? 'all in' : `${pct} %`}` });
+      answer(view.id, { guess: guess(), bar, bet: pct }, { label: 'Your bet', text: `Guess ${show(guess())}, ${b ? `${b.name} ×${b.mult}` : ''}, ${pct === 100 ? 'all in' : `${pct} %`}` });
       unstick(view.id, send, 'Send again');
     }
 

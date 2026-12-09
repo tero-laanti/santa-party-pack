@@ -360,7 +360,7 @@
   // (span, while the phones answer) and an error bar printed in ink, as wide as the bar is.
   function csCard(b, k, span) {
     return `<p-sheet class="cs-card" seed="${740 + k}" tilt="${TILTS[k]}">
-      <cs-shape class="cs-ci" name="${b.shape}" seed="${760 + k}" tilt="${-TILTS[k] * 2}"></cs-shape>
+      <cs-shape class="cs-ci" name="${b.shape}" paper="ink" seed="${760 + k}" tilt="${-TILTS[k] * 2}"></cs-shape>
       <span class="cs-cn">${b.name}</span><span class="cs-cm">×${b.mult}</span>
       ${span ? `<span class="cs-cs">${span}</span>` : ''}
       <i class="cs-err" style="--w:${WIDE[k]}%"></i>
@@ -420,7 +420,7 @@
     const t1 = clampPx(axis.x(q.truth[1]));
     let tl = t0;
     let tw = t1 - t0;
-    if (tw < 8) { tl = (t0 + t1) / 2 - 4; tw = 8; }
+    if (tw < 12) { tl = (t0 + t1) / 2 - 6; tw = 12; }
     const rowsBottom = top + n * S.h + (n - 1) * S.gap;
     const rulerTop = rowsBottom + 12;
     const rulerH = Paper.num('--kit-ruler-h', 56);
@@ -439,7 +439,9 @@
         // all of it off the chart: an arrow at the edge, pointing to where it is
         const right = xa > W;
         const aw = S.strip * 2.2;
-        piece = `<cs-shape class="cs-arrow" data-r="${k}" name="${right ? 'arrow-r' : 'arrow-l'}" seed="${4300 + k}" tilt="0" style="left:${px(AXIS + (right ? W - aw : 0))};top:${px(mid - aw * 0.3)};width:${px(aw)}"></cs-shape>`;
+        // and the words for it, on the chart's side of the arrow
+        const say = `<span class="cs-far p-paint" data-r="${k}" style="${right ? `right:${px(1920 - (AXIS + W - aw - 10))}` : `left:${px(AXIS + aw + 10)}`};top:${px(y)};height:${S.h}px">off the chart</span>`;
+        piece = `<cs-shape class="cs-arrow" data-r="${k}" name="${right ? 'arrow-r' : 'arrow-l'}" seed="${4300 + k}" tilt="0" style="left:${px(AXIS + (right ? W - aw : 0))};top:${px(mid - aw * 0.3)};width:${px(aw)}"></cs-shape>${say}`;
         r.box = null;
       } else {
         if (b - a < 14) {
@@ -459,7 +461,7 @@
       // what came of it, brought in once the truth is down
       if (r.bet === 0) later.push(`<span class="cs-out cs-zero p-paint" data-k="${k}" style="opacity:0.001;left:${px(outX)};top:${px(y)};width:${COL.out}px;height:${S.h}px">no bet</span>`);
       else later.push(`<p-sticker class="cs-out"${r.hit ? '' : ' tone="loss"'} data-k="${k}" seed="${4500 + k}" style="opacity:0.001;left:${px(outX)};top:${px(mid - S.sticker / 2)};height:${S.sticker}px">${r.hit ? `+${fmt(r.win)}` : `${MINUS}${fmt(r.bet)}`}</p-sticker>`);
-      if (r.hit && r.box) later.push(`<p-sheet class="cs-hit" paper="straw" seed="${4200 + k}" tilt="0" lift="1.8"${r.box.torn} data-k="${k}" style="opacity:0.001;left:${px(r.box.x)};top:${px(r.box.y)};width:${px(r.box.w)};height:${px(S.strip)}"></p-sheet>`);
+      if (r.hit && r.bet && r.box) later.push(`<p-sheet class="cs-hit" paper="straw" seed="${4200 + k}" tilt="0" lift="1.8"${r.box.torn} data-k="${k}" style="opacity:0.001;left:${px(r.box.x)};top:${px(r.box.y)};width:${px(r.box.w)};height:${px(S.strip)}"></p-sheet>`);
       return `${hat}
         <span class="cs-who p-paint" style="left:${px(COL.left + S.hat)};top:${px(y)};width:${COL.who - S.hat}px;height:${S.h}px"><span class="name" data-fit="34">${esc(r.name)}</span></span>
         ${piece}
@@ -508,7 +510,7 @@
         : good ? `<span class="cs-ck"><p-sticker seed="${5100 + k}" tilt="-2.5">Paid off</p-sticker></span>`
           : `<span class="cs-ck"><p-sticker tone="loss" seed="${5110 + k}" tilt="2">Didn't pay</p-sticker></span>`;
       return `<div class="cs-cr${n ? '' : ' none'}">
-        <cs-shape class="cs-ci" name="${b.shape}" seed="${5120 + k}" tilt="${TILTS[k] * 2}"></cs-shape>
+        <cs-shape class="cs-ci" name="${b.shape}" paper="ink" seed="${5120 + k}" tilt="${TILTS[k] * 2}"></cs-shape>
         <b class="cs-cn">${b.name}</b>
         <span class="cs-cc">${n ? `${hits} of ${n} hit` : 'Nobody picked it'}</span>
         <span class="cs-ce">needs ${b.need}</span>
@@ -546,7 +548,7 @@
     const place = (r) => `${board.filter((o) => o.spirit === r.spirit).length > 1 ? '=' : ''}${api.ordinal(1 + board.filter((o) => o.spirit > r.spirit).length)}`;
     const col = (list, c) => `<div class="cs-col">
       <div class="cs-ranks">${list.map((r) => `<div class="p-paint">${place(r)}</div>`).join('')}</div>
-      <p-cord dir="column" seed="${8150 + c}">${list.map((r, k) => `<p-tag player="${esc(r.pid)}"${r.spirit === top ? ' paper="straw"' : ''} seed="${8300 + c * 40 + k * 3}"><span class="name" data-fit="40">${esc(r.p.name)}</span>${r.spirit >= CAP + 5 ? '<span class="cs-lim">limit</span>' : ''}<b class="total">${fmt(r.spirit)}</b><p-sticker seed="${8600 + c * 40 + k}">+${r.pts}</p-sticker></p-tag>`).join('')}</p-cord>
+      <p-cord dir="column" seed="${8150 + c}">${list.map((r, k) => `<p-tag player="${esc(r.pid)}"${r.spirit === top ? ' paper="straw"' : ''} seed="${8300 + c * 40 + k * 3}"><span class="name" data-fit="34">${esc(r.p.name)}</span>${r.spirit >= CAP + 5 ? '<span class="cs-lim">limit</span>' : ''}<b class="total">${fmt(r.spirit)}</b><p-sticker seed="${8600 + c * 40 + k}">+${r.pts}</p-sticker></p-tag>`).join('')}</p-cord>
     </div>`;
     return `<div class="p-scene cs cs-cash" style="--candle-x:30%;--candle-y:40%">
       <p-word class="p-title" seed="346">Cashing out</p-word>
