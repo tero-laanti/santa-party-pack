@@ -1,18 +1,73 @@
-/* Letters to Santa on the TV. The answer cards are in theme.css (.answers and
-   .answer), since Secret Santa from Hell uses them too, and so are the dots of
-   a paged list (.pager). */
+/* Letters to Santa in paper: the TV scenes (letters.js). The phones use the frame's own
+   text, choice and result screens, so the round has no phone file. Sizes and colours come
+   from public/paper/tokens.css. The few that only the letters have are the --lt- tokens
+   below, and letters.js reads them with Paper.num. Every class of its own starts with lt-.
+   This file loads before paper.css, so a rule that changes a part names an lt- class,
+   which wins over its element rule. */
 
-.letter { font-size: 64px; }
-.letter .opening { color: var(--ink-2); }
-/* Letters in a big room: up to four endings to a page, each in full on a row of
-   its own, with its number as on the phones. The reveal adds the writer and the
-   votes. The dots after the heading say which page is up. */
-.letters-page { gap: 18px; }
-.letters-page .prompt-card.small { padding: 22px 36px; font-size: 40px; }
-.answers.full { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.answers.full .answer { display: flex; align-items: center; gap: 16px; padding: 16px 26px; font-size: 40px; }
-.answers.full .num { flex: none; margin-right: 0; }
-.answers.full .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.answers.full .by { flex: none; max-width: 360px; margin-top: 0; font-size: 32px; white-space: nowrap; }
-.answers.full .by .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.answers.full .votes { position: static; flex: none; min-width: 64px; }
+:root {
+  --lt-start: 54px;        /* Santa's start, on his half of a letter that is read out */
+  --lt-ending: 72px;       /* the ending on the other half, read out: the biggest words of the round */
+  --lt-end: 56px;          /* an ending on the vote and the reveal, four to a screen */
+  --lt-end-two: 44px;      /* an ending on a reveal of two columns, eight to a screen */
+  --lt-end-least: 40px;    /* the smallest an ending gets, so the longest still fits */
+  --lt-num: 84px;          /* the straw number beside an ending, as on the phones */
+  --lt-envelope: 170px;    /* one envelope, landing as a letter comes in */
+  --lt-floor: 812px;       /* nothing lies lower while the phones answer: the foot is under it */
+}
+
+/* ---------- TV: every letters scene ---------- */
+/* Santa's half and what goes under it stand in one column, as the Census question does. */
+.lt-body { position: absolute; left: 52px; right: 52px; top: 138px; display: flex; flex-direction: column; align-items: flex-start; }
+/* Santa's half of the letter: a birch strip with its right end torn off, in ink. letters.js
+   sets a long one smaller, so it never takes more lines than it may. */
+.lt-strip { align-self: stretch; display: flex; align-items: center; gap: 40px; min-height: 118px; padding: 18px 34px 18px 46px; font-size: var(--tv-question); line-height: 1.2; }
+.lt-st { flex: 1 1 auto; min-width: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.lt-strip p-stamp { flex: none; }
+/* what to do, painted under the strip */
+.lt-say { margin: 36px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; }
+/* the envelopes are cut out of sight while the room writes, and letters.js puts each one
+   where it lands */
+.lt-later { position: absolute; inset: 0; pointer-events: none; }
+.lt-later > * { position: absolute; left: 0; top: 0; }
+
+/* ---------- TV: a letter read out ---------- */
+/* One birch sheet torn in half: Santa's start on the left half, the ending on the right
+   half. The halves lie side by side, as tall as each other, with the tear between them. */
+.lt-stage { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 170px; bottom: 80px; display: flex; align-items: center; }
+.lt-letter { flex: 1 1 auto; display: flex; align-items: stretch; gap: 26px; }
+.lt-half { display: flex; align-items: center; min-height: 360px; line-height: 1.2; }
+.lt-half > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.lt-santa { flex: 0 0 760px; padding: 36px 56px 36px 50px; font-size: var(--lt-start); color: var(--ink-soft); }
+.lt-yours { flex: 1 1 0; min-width: 0; padding: 36px 48px 36px 72px; font-size: var(--lt-ending); }
+
+/* ---------- TV: the vote ---------- */
+/* Santa's half on top, smaller, and under it four endings to a screen, each on the other
+   half of a torn sheet with its straw number on the table beside it. */
+.lt-vote .lt-strip { min-height: 0; padding: 14px 34px 14px 46px; font-size: var(--lt-end); }
+.lt-list { align-self: stretch; display: flex; flex-direction: column; gap: 12px; margin-top: 26px; }
+.lt-row { display: flex; align-items: center; gap: 16px; }
+.lt-num { flex: none; min-width: 104px; text-align: right; font-size: var(--lt-num); }
+.lt-end { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; min-height: 92px; padding: 10px 34px 10px 64px; font-size: var(--lt-end); line-height: 1.15; }
+.lt-et { flex: 1 1 auto; min-width: 0; text-wrap: pretty; overflow-wrap: anywhere; }
+
+/* ---------- TV: the reveal ---------- */
+/* Every ending that got a vote, most votes first, in one column, or in two when more than
+   four share the screen. Under each ending hangs its writer's tag with the votes stuck on
+   its end. The best is cut from straw, and its rosette lands last on the corner. */
+.lt-cards { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 168px; bottom: var(--tv-edge-y); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 34px 44px; }
+.lt-two .lt-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px 44px; }
+.lt-card { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+/* the ending keeps clear of the tag that hangs over its lower edge */
+.lt-card > .lt-end { align-self: stretch; min-height: 96px; padding: 10px 130px 26px 64px; }
+.lt-two .lt-card > .lt-end { padding-right: 110px; font-size: var(--lt-end-two); }
+/* the writer's tag hangs from the lower edge of the ending, with its hat at the hole */
+.lt-card > p-tag { display: inline-flex; flex: none; width: auto; max-width: calc(100% - 190px); margin: -14px 0 0 44px; }
+.lt-card > p-tag > .name { flex: none; overflow: visible; }
+.lt-two .lt-card > p-tag { margin-left: 34px; }
+.lt-rosette { position: absolute; right: 8px; top: -30px; }
+
+/* ---------- TV: no letters, or no votes ---------- */
+/* the head tonttu's note says so, and an envelope lies beside it */
+.lt-note { position: absolute; left: var(--tv-edge-x); top: 330px; max-width: 1180px; padding: 40px 54px 44px; font-size: var(--tv-seconds); line-height: 1.25; }
+.lt-prop { position: absolute; right: 190px; top: 330px; }
