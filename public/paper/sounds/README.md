@@ -83,7 +83,7 @@ One person, about 30 lines. A line is a file named `say-` and then the line in s
 | "Second place" | `say-second-place.mp3` |
 | "The real Santa is" | `say-the-real-santa-is.mp3` |
 
-File names have only the letters a to z, numbers and dashes, so "Glögi" is `glogi`. Players' names are never spoken. Leave about 100 ms of room before the first word and after the last. Level the lines to about -16 LUFS, like the long cues. A line plays at 100%. Nothing in the game calls `Sound.say` yet: the package that puts a line into the game adds its row to this table.
+File names have only the letters a to z, numbers and dashes, so "Glögi" is `glogi`. A stand-in voice from `sound-suggestions.md` is named the same way: "Go" is `say-go.mp3` and "Time's up" is `say-time-up.mp3`. Players' names are never spoken. Leave about 100 ms of room before the first word and after the last. Level the lines to about -16 LUFS, like the long cues. A line plays at 100%. Nothing in the game calls `Sound.say` yet: the package that puts a line into the game adds its row to this table.
 
 ## The lobby loop
 
