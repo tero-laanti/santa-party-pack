@@ -7,7 +7,7 @@
 //   sleigh       a long, low sleigh, cut from birch, with snow runners
 //   deer         a running reindeer, as in the library but without the red nose
 //   box, box-b   two presents of the pile: birch with straw ribbons, because they are points
-//   chute        a parachute: a birch canopy on twine lines
+//   chute        a parachute: a snow canopy with a birch gore, on twine lines
 //   rosette      the award: a straw disc with straw tails
 //   calendar, tally, ruler, deer, weight, thermometer: the six symbols that say what a
 //                roof's question compares (when, how many, how long, how fast, how heavy,
@@ -79,8 +79,8 @@ const RtShapes = (() => {
     ] },
     chute: { w: 100, h: 100, parts: [
       [TWINE, 'M8 42L47 97M36 42L49 97M64 42L51 97M92 42L53 97', { s: 1.8, lift: 0.8 }],
-      ['birch', 'M5 43C9 6 91 6 95 43L79 38L64 43L50 38L36 43L21 38Z', { lift: 2.2 }],
-      ['snow', 'M36 43C36 22 42 12 50 12C58 12 64 22 64 43L50 38Z', { lift: 0.8 }],
+      ['snow', 'M5 43C9 6 91 6 95 43L79 38L64 43L50 38L36 43L21 38Z', { lift: 2.2 }],
+      ['birch', 'M36 43C36 22 42 12 50 12C58 12 64 22 64 43L50 38Z', { lift: 0.8 }],
     ] },
     rosette: { w: 100, h: 124, parts: [
       ['straw', 'M34 66L20 120L35 110L44 121L52 70ZM66 66L82 119L67 110L58 121L48 70Z'],

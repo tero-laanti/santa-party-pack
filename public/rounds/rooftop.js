@@ -336,9 +336,9 @@
     const front = rows === 2 ? Math.floor(n / 2) : n;
     const back = n - front;
     const row = (count, r) => {
-      const step = Math.min(74, (g.seatHi - g.seatLo) / Math.max(1, count));
+      const step = Math.min(96, (g.seatHi - g.seatLo) / Math.max(1, count));
       const mid = (g.seatLo + g.seatHi) / 2 + (r ? step / 2 : 0);
-      return Array.from({ length: count }, (_, i) => [mid + (i - (count - 1) / 2) * step - g.T / 2, g.rim + 12 - g.T - r * g.seatRow]);
+      return Array.from({ length: count }, (_, i) => [mid + (i - (count - 1) / 2) * step - g.T / 2, g.rim + 16 - g.T - r * g.seatRow]);
     };
     const backRow = row(back, 1).map((xy) => Object.assign(xy, { back: true }));
     return backRow.concat(row(front, 0));
@@ -490,6 +490,7 @@
           after: (scene) => {
             Kit.fitStrip(scene.querySelector('.rt-q'), '.rt-qt');
             for (const card of scene.querySelectorAll('.rt-card')) Kit.fitStrip(card, '.rt-label', { lines: 2, least: 40, leading: 1.1 });
+            Kit.fitStrip(scene.querySelector('.rt-say'), 'span', { lines: 1, least: 36, leading: 1.15 });
           },
         });
         const ahead = root ? Kit.ahead(root, rtLaterJobs(root, head)) : null;
@@ -609,13 +610,14 @@
         if (out.wrong.length) fates.push(`${names(out.wrong)} went splash`);
         if (out.jumped.length) fates.push(`${names(out.jumped)} jumped`);
         if (out.dozed.length) fates.push(`${names(out.dozed)} dozed off`);
-        if (fates.length) line += ` ${api.andList(fates)}.`;
+        // what became of the rest, on a line of its own under the roofs
+        const fateLine = fates.length ? `${api.andList(fates)}.` : '';
 
         const newSack = !out.right.length ? null
           : last ? `${plural(st(out.right[0]).sack, 'present')} each, delivered` : `${plural(st(out.right[0]).sack, 'present')} each`;
         // Anything not cut yet is cut now, while nothing moves, and the reveal is laid out.
         if (ahead) ahead.finish();
-        const shown2 = rtReveal(root, { out, lucky, line, newSack, win: pair.win });
+        const shown2 = rtReveal(root, { out, lucky, line, fate: fateLine, newSack, win: pair.win });
         api.sound('drumroll');
         const stop = roll(root, pair);
         onRoll(stop);
@@ -808,7 +810,8 @@
       const sym = symbolOf(h.pair.q);
       const card = (side, i) => `<div class="rt-slot rt-slot${i}"><p-sheet class="rt-card" seed="${5700 + i}" tilt="${i ? 0.4 : -0.35}">
           <span class="rt-label">${esc(side.label)}</span><span class="rt-val">?</span></p-sheet></div>`;
-      const say = `${h.sack > 0 ? `Pick one, or jump off with ${plural(h.sack, 'present')}.` : 'Pick one. Nobody can jump with an empty sack.'} In the snowbank, a right guess is worth ${plural(h.mult, 'present')}.`;
+      // one line, so the riders' hats have the room under it
+      const say = `${h.sack > 0 ? `Pick one, or jump off with ${plural(h.sack, 'present')}.` : 'Pick one. Nobody can jump with an empty sack.'}${h.bankers.length ? ` From the snowbank, a right guess wins ${plural(h.mult, 'present')}.` : ''}`;
       return `<div class="p-scene rt rt-roof${h.eve ? ' rt-eve' : ''}" style="--candle-x:24%;--candle-y:40%">
         <p-word class="p-title" seed="41">${h.eve ? 'Christmas Eve' : 'Rooftop Run'}</p-word>
         ${Kit.corner(ROOFS, h.k, h.eve ? `Roof ${h.k} of ${ROOFS}` : `Ride ${h.ride} of ${RIDES}, roof ${h.k} of ${ROOFS}`)}
@@ -878,7 +881,13 @@
       const say = root.querySelector('.rt-say');
       box.insertAdjacentHTML('beforeend', `<div class="rt-say rt-res p-paint" style="opacity:0"><span>${esc(d.line)}</span></div>`);
       const res = box.lastElementChild;
-      Kit.fitStrip(res, 'span', { lines: 2, least: 34, leading: 1.15 });
+      Kit.fitStrip(res, 'span', { lines: 1, least: 36, leading: 1.15 });
+      let fate = null;
+      if (d.fate) {
+        box.insertAdjacentHTML('beforeend', `<div class="rt-fate p-paint" style="opacity:0"><span>${esc(d.fate)}</span></div>`);
+        fate = box.lastElementChild;
+        Kit.fitStrip(fate, 'span', { lines: 1, least: 34, leading: 1.15 });
+      }
       // the sacks after the reveal, on a straw sticker over the old words on the sleigh
       const sackBox = root.querySelector('.rt-sack');
       let sticker = null;
@@ -920,7 +929,12 @@
           const other = root.querySelector(`.rt-slot${1 - d.win} .rt-card`);
           if (other) other.classList.add('rt-quiet');
         },
-        line() { if (!here()) return; Motion.vanish(say); res.style.opacity = ''; },
+        line() {
+          if (!here()) return;
+          Motion.vanish(say);
+          res.style.opacity = '';
+          if (fate) { fate.style.opacity = ''; Motion.appear(fate, 3); }
+        },
         // Riders who were right hop in their seats. Right guesses from the snowbank get a sticker.
         stay() {
           if (!here()) return;
@@ -952,6 +966,20 @@
         // What is in each sack now, on a straw sticker. With nobody left aboard, the words say so.
         sack() {
           if (!here()) return;
+          // the riders still aboard close up, on seats for as many as they are now
+          const seats = seatsOf(g, d.out.right.length);
+          d.out.right.forEach((p, i) => {
+            const el = who.get(p.pid);
+            if (!el) return;
+            const [x, y] = seats[i];
+            const dx = parseFloat(el.style.left) - x;
+            const dy = parseFloat(el.style.top) - y;
+            if (Math.abs(dx) + Math.abs(dy) < 1) return;
+            el.style.left = px(x);
+            el.style.top = px(y);
+            el.style.zIndex = seats[i].back ? '3' : '4';
+            Motion.from(el, dx, dy, 6);
+          });
           const was = root.querySelector('.rt-sack-was');
           if (sticker) { Kit.bring(sticker, 0, 'stick'); return; }
           if (was) was.textContent = 'Nobody aboard';
