@@ -59,6 +59,7 @@ const CONVERTED = [
   'public/rounds/census*',
   'public/rounds/letters*',
   'public/rounds/sweater*',
+  'public/rounds/tonttu*',
 ];
 // =============================================================================
 
