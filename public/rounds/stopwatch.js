@@ -61,7 +61,7 @@ const STOPWATCH = {
     fine: 2500,
     label: (ms, last) => `${ms / 1000}${last ? ' s' : ''}`,
     band: [6500, 7500],
-    bandText: '+50',
+    bandText: '+50 within 0.5 s',
     target: '7.00 s',
     seed: 20,
   },
@@ -106,7 +106,8 @@ const swCorner = (M) => `<div class="p-corner"><div class="p-paint">${Parts.esc(
 // A time where it lies on the reveal's ruler, kept to the axis's ends as the old timeline
 // kept it.
 const swVal = (M, ms) => Math.min(M.axis[1], Math.max(M.axis[0], ms));
-// The head tonttu's note keeps what belongs together on one line: a number and its unit,
+// The head tonttu's note starts its last sentence, the one about the +50, on a line of its
+// own (a \n in d.stats), and keeps what belongs together on one line: a number and its unit,
 // "12 of 16", and "half a second, +50 each" with the words before "+50 each", so that is
 // never alone on the last line.
 const swKeep = (text) => text.replace(/(\d) (s|ms)\b/g, '$1\u00a0$2').replace(/(\d) of (\d)/g, '$1\u00a0of\u00a0$2').replace(/half a second/g, 'half\u00a0a\u00a0second').replace(/, \+50 each/g, ',\u00a0+50\u00a0each');
@@ -149,7 +150,7 @@ function swCandles(crew) {
   return `<div class="sw-candles">${crew.map((p, i) => {
     const R = Paper.RNG(5101 + i * 7);
     const x = W / 2 + (i - (n - 1) / 2) * (T + gap);
-    return `<p-sheet class="sw-candle" data-pid="${Parts.esc(p.pid)}" paper="birch" cut="3" seed="${5300 + i * 7}" tilt="${R.sym(1.2).toFixed(2)}" style="left:${swPx(x - wax / 2)};height:${Math.round(tall + R.sym(12))}px">`
+    return `<p-sheet class="sw-candle" data-pid="${Parts.esc(p.pid)}" paper="birch" cut="3" seed="${5300 + i * 7}" tilt="${R.sym(1.2).toFixed(2)}" style="left:${swPx(x - wax / 2)};height:${Math.round(tall + R.sym(3))}px">`
       + `<i class="sw-wick"></i><span class="sw-flame"><p-shape name="flame" size="${flame}" seed="${5200 + i * 7}"></p-shape></span></p-sheet>`;
   }).join('')}</div>`;
 }
@@ -289,7 +290,7 @@ function swLayout(M, d, f) {
   });
   // The rosette hangs over the winner's token, which is on top of its column.
   const pins = all.filter((it) => it.res.place === 1 && !all.some((o) => o !== it && o.x === it.x && o.row > it.row))
-    .map((it) => ({ left: swPx(it.x - pinSize / 2), top: swPx(f.row0 - it.lift - hatUp - pinSize - 4) }));
+    .map((it) => ({ left: swPx(it.x - pinSize / 2), top: swPx(f.row0 - it.lift - hatUp - pinSize + 16) }));
   // the lowest tokens come in first
   return { large, pins, items: all.sort((p, q) => p.row - q.row || p.x - q.x) };
 }
@@ -341,7 +342,7 @@ function swBoard(M, d, api, kept) {
       <div class="sw-marks">${d.podium.map(mark).join('')}</div>
       <p-cord dir="column" seed="${8150 + M.seed}">${d.podium.map(tag).join('')}</p-cord>
     </div>
-    <p-sheet class="sw-note" paper="spruce" tilt="0.5" seed="${2212 + M.seed}">${esc(swKeep(d.stats))}</p-sheet>
+    <p-sheet class="sw-note" paper="spruce" tilt="0.5" seed="${2212 + M.seed}">${esc(swKeep(d.stats)).replace(/\n/g, '<br>')}</p-sheet>
   </div>`;
   return { html, items: g.items, off, f };
 }
@@ -453,8 +454,8 @@ function stopwatch(mode) {
       const name = (pid) => { const p = api.get(pid); return p ? p.name : ''; };
       const close = near ? `${near} of ${results.length} got ${M.nearText}, +50${near > 1 ? ' each' : ''}.` : `Nobody got ${M.nearText}.`;
       const stats = mode === 'star'
-        ? `${results.length > 2 ? `Half of you caught it within ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)}, and the slowest took ${M.fmt(byMs[byMs.length - 1].ms)}. ` : ''}${close}`
-        : `${results.length > 2 ? `${name(byMs[0].pid)} let go first and ${name(byMs[byMs.length - 1].pid)} held on longest. ` : ''}${close}`;
+        ? `${results.length > 2 ? `Half of you caught it within ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)}, and the slowest took ${M.fmt(byMs[byMs.length - 1].ms)}.\n` : ''}${close}`
+        : `${results.length > 2 ? `${name(byMs[0].pid)} let go first and ${name(byMs[byMs.length - 1].pid)} held on longest.\n` : ''}${close}`;
       const podium = results.filter((r) => r.place <= 3).slice(0, 5);
       // What was not cut ahead yet is cut now, in the scene that is still up.
       if (ahead) ahead.finish();

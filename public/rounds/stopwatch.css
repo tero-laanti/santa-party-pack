@@ -8,7 +8,7 @@
 
 :root {
   --sw-wax-w: 46px;           /* a candle of the room, while the phones answer */
-  --sw-wax-h: 92px;           /* how tall it stands, give or take 12 px */
+  --sw-wax-h: 92px;           /* how tall it stands, give or take 3 px */
   --sw-flame-w: 46px;         /* its tissue flame */
   --sw-row-clear: 24px;       /* the row of candles stands this far above the plan's 250 px foot */
   --sw-prop: 340px;           /* the straw star of the rules card, and of no times at all */
@@ -33,14 +33,15 @@
 .sw-ask.sw-is-candle .kit-nums, .sw-ask.sw-is-candle .kit-col p-cord { gap: 34px; }
 /* the candles stand on one line, above the plan's foot */
 .sw-candles { position: absolute; left: 0; right: 0; bottom: calc(var(--tv-foot) + var(--sw-row-clear)); height: 0; }
-.sw-candle { position: absolute; bottom: 0; width: var(--sw-wax-w); }
+.sw-candle { position: absolute; bottom: 0; width: var(--sw-wax-w); transform-origin: 50% 100%; }
 /* a twine wick, and over it the tissue flame, out of sight until its player holds */
 .sw-candle > .sw-wick { position: absolute; left: calc(50% - 2px); top: -13px; width: 4px; height: 15px; background: var(--twine); }
 .sw-candle > .sw-flame { position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); opacity: 0.001; }
 .sw-candle.sw-lit > .sw-flame { opacity: 1; }
 .sw-candle > .sw-flame > p-shape { display: block; }
-/* let go: the wick's tip is charred, so a candle that has burnt doesn't look untouched */
-.sw-candle.sw-out > .sw-wick::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 6px; background: var(--ink); }
+/* let go: the candle has burnt down a little and its wick is black, so it doesn't look untouched */
+.sw-candle.sw-out { scale: 1 0.84; }
+.sw-candle.sw-out > .sw-wick { background: var(--ink); }
 /* the pieces the reveal takes over, cut out of sight */
 .sw-later { position: absolute; inset: 0; pointer-events: none; }
 .sw-later > .sw-rosette { position: absolute; left: 88px; top: 180px; }
@@ -103,12 +104,14 @@ sw-shape { display: block; position: relative; z-index: 0; box-sizing: border-bo
 .sw-pad .sw-wax { flex: 0 1 calc(380px * var(--u)); min-height: calc(120px * var(--u)); width: min(64cqw, calc(236px * var(--u)), 40cqh); }
 /* held, the candle is pressed into the table and its shadow tightens, as in Motion.press */
 .sw-pad.candle .sw-stage { transform-origin: 50% 100%; }
-.sw-pad.candle.lit .sw-stage { scale: 0.985; }
+.sw-pad.candle.lit .sw-stage { scale: 0.975; }
 .sw-pad.candle.lit .sw-wax > .p-shadow { translate: -1.5px -1.3px; }
-/* Catch the Falling Star: the pad is a sheet of night paper, and the straw star lands in
-   the middle of it. Pale paint on it says what to do. */
-.sw-pad > .sw-mat { position: absolute; inset: calc(4px * var(--u)) calc(6px * var(--u)) calc(10px * var(--u)); }
-.sw-pad.star .sw-stage { position: relative; z-index: 1; justify-content: center; }
+/* Catch the Falling Star: the night table is the sky, and the straw star lands in the
+   middle of it */
+.sw-pad.star .sw-stage { justify-content: center; }
 .sw-pad .sw-star { flex: none; width: min(76%, calc(250px * var(--u))); opacity: 0.001; }
 .sw-pad.shown .sw-star { opacity: 1; }
-.sw-pad.star .sw-say { position: absolute; z-index: 1; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
+.sw-pad.star .sw-say { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
+/* the three tries, each on a birch slip under the pad; the one that counts turns straw */
+.sw-tries { flex: none; display: flex; justify-content: center; gap: calc(10px * var(--u)); padding-top: calc(4px * var(--u)); }
+.sw-try { flex: 0 1 calc(104px * var(--u)); height: calc(46px * var(--u)); display: flex; align-items: center; justify-content: center; font-size: max(var(--ph-floor), calc(var(--ph-body) * var(--u))); font-weight: 700; line-height: 1; white-space: nowrap; }

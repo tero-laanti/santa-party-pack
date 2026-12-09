@@ -3,10 +3,11 @@
 //   candle: hold, and let go at 7.00 s   star: three reaction times
 // Everything under the prompt is one pad, a real button for the thumb (plan, section 4).
 // In Hold the Candle it is a paper candle, and its tissue flame burns while you hold.
-// In Catch the Falling Star it is a sheet of night paper, and the straw star lands on it.
-// The flame and the star are cut before they are needed and lie out of sight (opacity
-// 0.001: a hidden piece is not cut), so showing one costs nothing: the star is there in
-// the frame it is shown.
+// In Catch the Falling Star the straw star lands on the night table itself, the sky, and
+// your three tries are logged on three birch slips under it: the one that counts turns
+// straw. The flame and the star are cut before they are needed and lie out of sight
+// (opacity 0.001: a hidden piece is not cut), so showing one costs nothing: the star is
+// there in the frame it is shown.
 // The timing is as it has always been, to the line.
 'use strict';
 
@@ -93,6 +94,7 @@ VIEWS.pad = (view) => {
   };
   pad.addEventListener('contextmenu', (e) => e.preventDefault());
   let onEnd = null;
+  let triesLog = null;   // Catch the Falling Star: the slips of the three tries
 
   if (view.mode === 'candle') {
     // A birch candle with its wick, and the tissue flame over it, cut out of sight. Snow is
@@ -139,10 +141,15 @@ VIEWS.pad = (view) => {
     };
     idle();
   } else if (view.mode === 'star') {
-    // The night sheet, and the straw star, cut out of sight where it will land on it.
-    pad.prepend(el('p-sheet', { class: 'sw-mat', paper: 'night', cut: '5', tilt: '0.3', seed: '412' }));
+    // The straw star, cut out of sight where it will land.
     stage.append(el('span', { class: 'sw-star' }, el('sw-shape', { name: 'straw-star', seed: '411' })));
+    // A birch slip for each try, which shows its time once it is made. (A slip's first
+    // children are its canvases, so its words are kept here.)
+    const labels = [0, 1, 2].map((k) => el('span', { class: 'ph-soft', text: `Try ${k + 1}` }));
+    const slips = labels.map((label, k) => el('p-sheet', { class: 'sw-try', seed: String(421 + k * 3), tilt: ['-0.8', '0.5', '-0.3'][k] }, label));
+    triesLog = el('div', { class: 'sw-tries' }, ...slips);
     const tries = [];
+    const logged = () => tries.forEach((ms, k) => { if (labels[k]) { labels[k].className = ''; labels[k].textContent = `${ms} ms`; } });
     let mode = 'idle';
     let shownAt = 0;
     let timer = null;
@@ -161,13 +168,16 @@ VIEWS.pad = (view) => {
     // The middle of the three tries is the score, so one slip doesn't spoil it.
     const done = () => {
       const sorted = [...tries].sort((a, b) => a - b);
+      logged();
+      const counts = slips[tries.indexOf(sorted[1])];
+      if (counts) counts.setAttribute('paper', 'straw');
       state('pad star');
       words(`${sorted[1]} ms`, true);
       finish({ ms: sorted[1], tries }, `Your tries were ${joinAnd(sorted)} ms, so ${sorted[1]} ms counts.`, `${sorted[1]} ms`);
     };
     const record = (ms, text) => {
       tries.push(Math.round(ms));
-      status.textContent = `${joinAnd(tries)} ms`;
+      logged();
       if (tries.length >= 3) { done(); return; }
       mode = 'pause';
       state('pad star');
@@ -194,6 +204,7 @@ VIEWS.pad = (view) => {
   paperScreen(el('div', { class: `ph-screen sw-screen sw-is-${view.mode}` },
     paint('p', 'ph-prompt sw-prompt', view.prompt),
     pad,
+    triesLog,
     status));
   countdown(view, () => {}, () => { if (onEnd) onEnd(); });
 };
