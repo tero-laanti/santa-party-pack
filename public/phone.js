@@ -1109,7 +1109,43 @@ function fitOptions(root, options, view) {
   options.setAttribute('data-fit-ok', 'scroll'); // a vote among many long answers can't fit a phone at 16 px
 }
 
+// ---------- The drawing ----------
+// Ugly Sweater and Chimney Whispers draw here (the view kind 'draw'). The easel is a birch
+// sheet: a sweater lies on it, cut from its wool, or a blank drawing is ink on the sheet
+// itself. Under it the tools lie in a tray, two rows of keys, and paper tabs say which tray:
+// Pens, Stamps and Sweater, as many as the drawing has. The pens are keys with a swatch of
+// their ink on them, with Thin and Thick beside them; each stamp is a key with the paper
+// cut-out it glues on, with their size beside them; each wool is a key with a little
+// sweater cut from it. So every key is at least a thumb wide and nothing scrolls.
+// How drawing works is as it always was: the tools, the stamps, undo, the second tap that
+// Done asks for, the timings, and the drawing that goes to the TV (draw.js says what it is).
+// The paper drawing (PaperDraw, rounds/sweater-phone.js), the shapes its stamps are cut
+// from (paper/shapes.js) and this view's look (rounds/sweater.css, under "Phone") are not
+// in phone.html yet: they load here, as the page opens.
+const drawKit = (() => {
+  const load = (node, where) => new Promise((resolve) => {
+    node.addEventListener('load', () => resolve(true));
+    node.addEventListener('error', () => resolve(false));
+    if (where) where.before(node); else document.head.append(node);
+  });
+  // the look goes with the other rounds' looks, before the paper frame's own
+  const look = load(el('link', { rel: 'stylesheet', href: 'rounds/sweater.css' }), document.querySelector('link[href^="paper/"]'));
+  const script = (src) => load(el('script', { src }));
+  const code = !paper ? Promise.resolve(false)
+    : (typeof Shapes === 'undefined' ? script('paper/shapes.js') : Promise.resolve(true))
+      .then((ok) => (ok && typeof PaperDraw === 'undefined' ? script('rounds/sweater-phone.js') : ok));
+  const kit = { ready: false };
+  kit.loaded = Promise.all([look, code]).then(() => { kit.ready = true; });
+  return kit;
+})();
+
 function drawView(view) {
+  // A page that was only just opened waits the moment its look takes to load.
+  if (!drawKit.ready) {
+    const id = view.id;
+    drawKit.loaded.then(() => { if (shownId === id && shownKind === 'draw') drawView(view); });
+    return;
+  }
   const blank = view.template === 'blank';
   const drawing = { tpl: blank ? 'blank' : 'sweater', base: 0, ops: [] };
   const saved = drafts.get(view.id);
@@ -1128,29 +1164,78 @@ function drawView(view) {
     queued = true;
     requestAnimationFrame(() => { queued = false; repaint(); });
   };
-
-  const canvas = el('canvas', { class: 'easel', 'aria-label': 'Your drawing. Draw with your finger.' });
-  const problem = el('p', { class: 'error over', role: 'status' });
-  const button = el('button', { class: 'btn green send', text: 'Done' });
-  const clock = el('span', { class: 'clock' });
   const full = 'This drawing is full. Undo something first.';
+  const shapes = typeof Shapes !== 'undefined';
+  const woolPaper = typeof PaperDraw !== 'undefined' ? PaperDraw.WOOL : Draw.WOOL;
 
-  const dots = Draw.COLORS.map((c, i) => el('button', { class: 'dot', style: `background:${c}`, 'aria-label': `Colour ${i + 1}` }));
-  const stamps = view.stamps === false ? [] : STAMPS.map((s) => el('button', { 'aria-label': `${s.label} stamp` }, el('img', { src: s.src, alt: '', draggable: 'false' })));
-  const wool = Draw.WOOL.map((c, i) => el('button', { class: 'dot wool', style: `background:${c}`, 'aria-label': `Wool colour ${i + 1}` }));
-  const sizeBtn = el('button', { class: 'chip', text: 'Thin pen' });
-  const stampBtn = el('button', { class: 'chip', text: 'Stamp: M' });
-  const undoBtn = el('button', { class: 'chip big', text: 'Undo' });
-  const mark = () => {
-    dots.forEach((d, i) => d.classList.toggle('on', stamp === null && i === color));
-    stamps.forEach((b, i) => b.classList.toggle('on', STAMPS[i].id === stamp));
-    wool.forEach((w, i) => w.classList.toggle('on', i === drawing.base));
+  // The prompt on a torn strip, with the clock. What the thumb is told takes the prompt's
+  // place on the strip for a moment, so nothing on the screen moves.
+  const badge = clockBadge(view);
+  const told = el('span', { class: 'dw-told', role: 'status', 'aria-live': 'polite' });
+  const ask = el('p-sheet', { class: 'ph-question longer dw-ask', torn: true, tilt: '-0.4', seed: '421' },
+    badge, el('span', { class: 'dw-say' }, el('span', { text: view.prompt || '' }), told));
+  const say = (text) => {
+    told.textContent = text || '';
+    ask.classList.toggle('dw-telling', !!text);
   };
-  dots.forEach((d, i) => d.addEventListener('click', () => { color = i; stamp = null; mark(); }));
+
+  // The easel: a canvas as big as the birch sheet it lies on, square, as big as the room left.
+  const canvas = el('canvas', { class: 'easel', 'aria-label': 'Your drawing. Draw with your finger.' });
+  const sheet = el('p-sheet', { class: 'dw-sheet', seed: '422', tilt: '0', lift: '2.2' }, canvas);
+  const box = el('div', { class: 'dw-box' }, sheet);
+
+  // A key whose paper says it is the one in use: straw, as a picked answer is.
+  const pick = (b, on) => {
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const want = on ? 'straw' : 'birch';
+    if ((b.face.getAttribute('paper') || 'birch') !== want) b.face.setAttribute('paper', want);
+  };
+  const pens = Draw.COLORS.map((c, i) => key(el('p-sheet', { class: 'dw-swatch', paper: c, cut: '2', lift: '1.1', seed: String(440 + i) }),
+    { kind: '', cls: 'dw-pen', seed: 430 + i, aria: `Pen colour ${i + 1}` }));
+  // a wool's key holds a blank sweater cut from it (pd-sweater, in sweater-phone.js)
+  const cutWool = typeof customElements !== 'undefined' && customElements.get('pd-sweater');
+  const wool = blank ? [] : Draw.WOOL.map((c, i) => key(cutWool ? el('pd-sweater', { base: String(i), seed: String(456 + i) })
+    : shapes ? el('p-shape', { name: 'sweater', paper: woolPaper[i], seed: String(456 + i) }) : el('i', { class: 'dw-wool-flat', style: `background:${c}` }),
+  { kind: '', cls: 'dw-wool', seed: 450 + i, aria: `Wool colour ${i + 1}` }));
+  const stamps = view.stamps === false ? [] : STAMPS.map((s, i) => key(shapes && Shapes.get(s.id)
+    ? el('p-shape', { name: s.id, seed: String(470 + i) })
+    : el('img', { class: 'dw-pic', src: s.src, alt: '', draggable: 'false' }),
+  { kind: '', cls: 'dw-stamp', seed: 460 + i, aria: `${s.label} stamp` }));
+  const SIZE_WORDS = ['Small', 'Medium', 'Big'];
+  const thin = key('Thin', { cls: 'dw-size', seed: 480, aria: 'Thin pen' });
+  const thick = key('Thick', { cls: 'dw-size', seed: 484, aria: 'Thick pen' });
+  // the stamps' size, which a tap changes: what it is over the size in use
+  const stampKey = key([el('span', { class: 'dw-cap ph-soft', text: 'Stamp size' }), el('span', { class: 'ph-lab', text: SIZE_WORDS[stampSize] })], { cls: 'dw-size dw-ssize', seed: 481 });
+  const undoKey = key('Undo', { cls: 'dw-undo', seed: 482 });
+  const button = mainKey('Done', { seed: 483 });
+  // The trays, and a tab for each when there is more than one.
+  const trays = { pens: el('div', { class: 'dw-tray', role: 'group', 'aria-label': 'Pens' }, el('div', { class: 'dw-grid dw-pens' }, ...pens), el('div', { class: 'dw-side' }, thin, thick)) };
+  if (stamps.length) trays.stamps = el('div', { class: 'dw-tray', role: 'group', 'aria-label': 'Stamps' }, el('div', { class: 'dw-grid dw-stamps' }, ...stamps), el('div', { class: 'dw-side' }, stampKey));
+  if (wool.length) trays.wool = el('div', { class: 'dw-tray', role: 'group', 'aria-label': 'Wool' }, el('div', { class: 'dw-grid dw-wools' }, ...wool));
+  const TRAY_WORDS = { pens: 'Pens', stamps: 'Stamps', wool: 'Sweater' };
+  const names = Object.keys(trays);
+  const tabs = names.length > 1 ? names.map((name, i) => key(TRAY_WORDS[name], { cls: 'dw-tab', seed: 486 + i, aria: `${TRAY_WORDS[name]}: show them` })) : [];
+  let tray = 'pens';
+  const mark = () => {
+    pens.forEach((b, i) => pick(b, stamp === null && i === color));
+    stamps.forEach((b, i) => pick(b, STAMPS[i].id === stamp));
+    wool.forEach((b, i) => pick(b, i === drawing.base));
+    pick(thin, size === 0);
+    pick(thick, size === 1);
+    tabs.forEach((b, i) => pick(b, names[i] === tray));
+    names.forEach((name) => trays[name].classList.toggle('dw-shown', name === tray));
+  };
+  pens.forEach((b, i) => b.addEventListener('click', () => { color = i; stamp = null; mark(); }));
   stamps.forEach((b, i) => b.addEventListener('click', () => { stamp = stamp === STAMPS[i].id ? null : STAMPS[i].id; mark(); }));
-  wool.forEach((w, i) => w.addEventListener('click', () => { drawing.base = i; mark(); paintNow(); keep(); }));
-  sizeBtn.addEventListener('click', () => { size = 1 - size; sizeBtn.textContent = size ? 'Thick pen' : 'Thin pen'; });
-  stampBtn.addEventListener('click', () => { stampSize = (stampSize + 1) % 3; stampBtn.textContent = `Stamp: ${'SML'[stampSize]}`; }); // voice-ok: a size label on a tight chip, S, M or L as on a shirt
+  wool.forEach((b, i) => b.addEventListener('click', () => { drawing.base = i; mark(); paintNow(); keep(); }));
+  thin.addEventListener('click', () => { size = 0; mark(); });
+  thick.addEventListener('click', () => { size = 1; mark(); });
+  stampKey.addEventListener('click', () => {
+    stampSize = (stampSize + 1) % 3;
+    setLabel(stampKey, SIZE_WORDS[stampSize]);
+  });
+  // The pens' tab takes the pen up again; the others leave the pen or stamp in use as it is.
+  tabs.forEach((b, i) => b.addEventListener('click', () => { tray = names[i]; if (tray === 'pens') stamp = null; mark(); }));
   const at = (e) => {
     const r = canvas.getBoundingClientRect();
     const unit = (v) => Math.max(0, Math.min(1000, Math.round(v * 1000)));
@@ -1163,7 +1248,7 @@ function drawView(view) {
     e.preventDefault();
     disarm();
     if (pointer !== null) return;
-    if (!hasInk()) { problem.textContent = full; return; }
+    if (!hasInk()) { say(full); return; }
     pointer = e.pointerId;
     try { canvas.setPointerCapture(e.pointerId); } catch {}
     const [x, y] = at(e);
@@ -1172,7 +1257,7 @@ function drawView(view) {
       : { t: 's', c: color, w: size, p: [x, y] };
     if (current.t === 's') used += 2;
     drawing.ops.push(current);
-    problem.textContent = '';
+    say('');
     paintNow();
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -1184,10 +1269,10 @@ function drawView(view) {
       const dx = x - p[p.length - 2];
       const dy = y - p[p.length - 1];
       if (dx * dx + dy * dy < 36) return;
-      if (used >= Draw.MAX_TOTAL - 2) { problem.textContent = full; return; }
+      if (used >= Draw.MAX_TOTAL - 2) { say(full); return; }
       if (p.length >= Draw.MAX_STROKE) {
         // A long stroke carries on as a new one instead of stopping mid-line.
-        if (drawing.ops.length >= Draw.MAX_OPS) { problem.textContent = full; return; }
+        if (drawing.ops.length >= Draw.MAX_OPS) { say(full); return; }
         current = { t: 's', c: current.c, w: current.w, p: [p[p.length - 2], p[p.length - 1]] };
         drawing.ops.push(current);
         used += 2;
@@ -1205,7 +1290,7 @@ function drawView(view) {
   };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
-  undoBtn.addEventListener('click', () => { drawing.ops.pop(); used = Draw.size(drawing); problem.textContent = ''; paintNow(); keep(); });
+  undoKey.addEventListener('click', () => { drawing.ops.pop(); used = Draw.size(drawing); say(''); paintNow(); keep(); });
 
   // With more than 10 seconds left, Done asks for a second tap, so a thumb
   // that slips while reaching for the stamps doesn't send the drawing early.
@@ -1213,7 +1298,7 @@ function drawView(view) {
   let sent = false;
   const label = () => {
     if (button.disabled) return;
-    button.textContent = armed ? 'Tap again to send' : 'Done';
+    setLabel(button, armed ? 'Tap again to send' : 'Done');
   };
   function disarm() {
     if (!armed) return;
@@ -1222,12 +1307,12 @@ function drawView(view) {
     label();
   }
   const submit = (quiet) => {
-    if (!drawing.ops.length) { if (!quiet) problem.textContent = 'Draw something first.'; return; }
+    if (!drawing.ops.length) { if (!quiet) say('Draw something first.'); return; }
     clearTimeout(armed);
     armed = null;
     sent = true;
-    button.disabled = true;
-    button.textContent = 'Sending…';
+    setOff(button, true, false);
+    setLabel(button, 'Sending…');
     answer(view.id, drawing);
     lastSent = { label: 'Your drawing', drawing: { tpl: drawing.tpl, base: drawing.base, ops: drawing.ops.slice() } };
     unstick(view.id, button, 'Send again');
@@ -1242,20 +1327,34 @@ function drawView(view) {
     submit(false);
   });
 
-  // The easel takes the height the tools leave, and the stamps scroll
-  // sideways in one row, so nothing hides under Done on a short phone.
-  screen(el('div', { class: 'draw' },
-    el('p', { class: 'hint' }, `${view.prompt} `, clock),
-    el('div', { class: 'easel-box' }, canvas, problem),
-    el('div', { class: 'tools' }, ...dots),
-    el('div', { class: 'tools' }, sizeBtn, undoBtn, ...(blank ? [] : wool)),
-    ...(stamps.length ? [el('div', { class: 'stamps' }, stampBtn, el('div', { class: 'tray' }, ...stamps))] : []),
-    button));
+  // The easel takes the height the tools leave, so nothing hides under Done on a short
+  // phone. The trays lie in one place: the one in use is seen, the others wait under it,
+  // already cut.
+  const root = el('div', { class: 'ph-screen dw-screen' },
+    ask,
+    box,
+    el('div', { class: 'dw-trays' }, ...names.map((name) => trays[name])),
+    tabs.length ? el('div', { class: 'dw-row dw-tabs' }, ...tabs) : null,
+    el('div', { class: 'dw-row dw-end' }, undoKey, button));
   mark();
-  requestAnimationFrame(() => { repaint = Draw.render(canvas, drawing); });
+  // The sheet is as big as the box lets it be, and the drawing is painted again at its size.
+  let edge = 0;
+  const fit = () => {
+    if (!box.isConnected) return;
+    const s = Math.floor(Math.min(box.clientWidth, box.clientHeight));
+    if (s > 0 && s !== edge) {
+      edge = s;
+      sheet.style.width = `${s}px`;
+      sheet.style.height = `${s}px`;
+      if (paper && sheet._built) Parts.request(sheet);
+    }
+    if (!repaint) repaint = typeof PaperDraw !== 'undefined' ? PaperDraw.easel(canvas, drawing) : Draw.render(canvas, drawing);
+    else paintNow();
+  };
+  paperScreen(root, { after: fit });
   // A new easel size (the phone turned, the toolbar hid) needs a sharp repaint.
-  if (window.ResizeObserver) new ResizeObserver(() => paintNow()).observe(canvas);
-  countdown(view, (n) => { clock.textContent = `${n} s`; }, () => submit(true));
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(box);
+  countdown(view, tickBadge(badge), () => submit(true));
 }
 
 // The moment of a touch, on this phone's clock.
