@@ -54,9 +54,6 @@ if (typeof VIEWS !== 'undefined') VIEWS.tap = (view) => {
   const gift = el('p-shape', { class: 'gr-gift', name: 'gr-gift', seed: '612', 'aria-label': 'Your present' }, hat);
   const box = el('div', { class: 'gr-box' }, gift);
   const pic = el('div', { class: 'gr-pic' }, box);
-  // A buzz needs a page someone has touched: before that Chrome refuses it, and says so in
-  // the console (a phone in the practice page's frame, before its first tap).
-  const buzz = (pattern) => { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(pattern); };
   const commit = mainKey('COMMIT', { seed: 616 });
   commit.classList.add('gr-commit');
   const go = (fn) => { if (built && moving()) painted().then(fn); };

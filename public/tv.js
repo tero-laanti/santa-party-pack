@@ -410,7 +410,7 @@ function stopTimer() {
 // finished secret mission. html: what it says, with pieces if it likes (a hat, a sticker).
 let bannerTimer = null;
 let bannerSeq = 0;
-function banner(html, ms = 8000) {
+function banner(html, ms = 6000) {
   const strip = $('#banner');
   syncPaper();
   strip.innerHTML = `<p-sheet class="tv-slip" seed="${640 + (++bannerSeq % 7)}" tilt="0.7">${html}</p-sheet>`;

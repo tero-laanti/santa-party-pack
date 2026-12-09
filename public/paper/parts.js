@@ -583,12 +583,17 @@ class PTimer extends Piece {
     this.cut(true);
   }
   // Takes segments off the end until `left` are there. Each lands near the end of the strip; three stay.
+  // An offcut lands where the strip used to reach, never past its full length (and a hair more): the
+  // words at the right of the TV's foot ("11 of 16 are in.") start 44 px after it.
   cut(atOnce) {
     const left = Math.max(0, Math.min(this._n, num(this, 'left', this._n)));
+    const full = this.offsetWidth;
     while (this._gone > left) {
       const i = --this._gone, s = this._segs[i], R = RNG(this._seed + 530 + i);
       const spot = [[26, 20, 24], [78, -14, -37], [150, 30, 63]][i % 3];
-      s._fall = `translate(${(spot[0] + R.sym(8)).toFixed(1)}px, ${(spot[1] + R.sym(5)).toFixed(1)}px) rotate(${(spot[2] + R.sym(9)).toFixed(1)}deg)`;
+      const room = full ? full + 12 - (s.offsetLeft + s.offsetWidth) : Infinity;
+      const dx = Math.min(spot[0] + R.sym(8), Math.max(-4, room - 10));
+      s._fall = `translate(${dx.toFixed(1)}px, ${(spot[1] + R.sym(5)).toFixed(1)}px) rotate(${(spot[2] + R.sym(9)).toFixed(1)}deg)`;
       s.classList.add('p-off');
       this._fallen.push(s);
       if (atOnce || !moves()) s.style.transform = s._fall; else Motion.fall(s, s._fall);

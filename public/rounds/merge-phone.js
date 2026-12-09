@@ -96,7 +96,7 @@ if (typeof VIEWS !== 'undefined') {
       pick = i;
       pending = true;
       tries = 0;
-      if (navigator.vibrate) navigator.vibrate(20);
+      buzz(20);
       push();
       paintState();
     };
@@ -183,7 +183,7 @@ if (typeof VIEWS !== 'undefined') {
       if (phase !== 'open') pending = false;
       if (!pending) pick = theirs;
       else if (theirs === pick) pending = false;
-      if (was === 'open' && phase !== 'open' && navigator.vibrate) navigator.vibrate(40);
+      if (was === 'open' && phase !== 'open') buzz(40);
       if (phase === 'result') { if (was !== 'result') resultScreen(); }
       else paintState();
     };

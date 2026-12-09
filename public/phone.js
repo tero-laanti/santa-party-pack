@@ -124,7 +124,13 @@ function key(label, o = {}) {
   b.face = face;
   return b;
 }
-const mainKey = (label, o = {}) => key(label, { kind: 'main', cls: `ph-send send ${o.cls || ''}`, tilt: -0.4, lift: 2, ...o });
+// o.cls adds classes to the button: it never takes away ph-send and send.
+const mainKey = (label, o = {}) => key(label, { kind: 'main', tilt: -0.4, lift: 2, ...o, cls: `ph-send send ${o.cls || ''}`.trim() });
+// A short buzz of the phone (ms, or a pattern). Only once someone has touched the page: before that
+// Chrome refuses it and says so in the console. A phone that can't buzz just doesn't.
+function buzz(pattern) {
+  if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(pattern);
+}
 // A key that can't be pressed lies in the shade. shade: false keeps the paper as it is.
 function setOff(b, off, shade = true) {
   b.disabled = !!off;
@@ -182,6 +188,8 @@ function screen(...children) {
 // o.landed(root) runs once its pieces have landed (at once when nothing moves): the place
 // for a piece that comes after them, such as the sticker on your tag.
 // o.dock: the Host tab may lie beside the screen's straw strip (see dock).
+// o.skip: a selector for pieces that don't drop in with the rest (one that starts hidden and
+// comes later); see Motion.scene.
 let screenSeq = 0;
 function paperScreen(root, o = {}) {
   begin('paper');
@@ -194,7 +202,7 @@ function paperScreen(root, o = {}) {
   if (o.after) o.after(root);
   const seq = ++screenSeq;
   const landed = () => { if (o.landed && seq === screenSeq && root.isConnected) o.landed(root); };
-  if (o.drop !== false && paper && moving()) painted().then(() => (seq === screenSeq && root.isConnected ? Motion.scene(root, { max: 560 }) : null)).then(landed);
+  if (o.drop !== false && paper && moving()) painted().then(() => (seq === screenSeq && root.isConnected ? Motion.scene(root, { max: 560, skip: o.skip }) : null)).then(landed);
   else if (o.landed) (paper ? painted() : Promise.resolve()).then(landed);
   return root;
 }
