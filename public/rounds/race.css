@@ -9,8 +9,9 @@
 :root {
   --gr-right: 1110px;       /* the left edge of the right column: the count and the packing slip */
   --gr-news-top: 140px;     /* the line of news, across the top under the title */
-  --gr-roof: 280px;         /* the highest a hat on the pile of presents reaches */
-  --gr-ground: 826px;       /* where the sleigh's runners stand: clear of a 250 px foot too */
+  --gr-roof: 270px;         /* the highest a hat on the pile of presents reaches */
+  --gr-ground: 746px;       /* where the sleigh's runners stand, high enough for a fallen load to lie under them */
+  --gr-floor: 826px;        /* where a fallen load lies, and the packing slip's foot: clear of a 250 px foot too */
   --gr-sleigh-w: 920px;
   --gr-num: 240px;          /* how many presents are on the sleigh, in cut straw */
   --gr-slip-h: 332px;       /* the packing slip: its heading, with its stamp beside it, and the last 4 presents loaded */
@@ -55,7 +56,7 @@ gr-stamp.p-painted { color: transparent; }
 .gr-of { font-size: var(--tv-question); margin-bottom: 8px; }
 /* the packing slip: the last presents loaded and who loaded them. Its stamp lands on the
    heading's row, so it never covers a name, however long. */
-.gr-later > .gr-slip { left: var(--gr-right); right: var(--tv-edge-x); top: calc(var(--gr-ground) - var(--gr-slip-h)); height: var(--gr-slip-h); padding: 18px 36px 22px; font-size: var(--gr-slip-text); line-height: 1.2; }
+.gr-later > .gr-slip { left: var(--gr-right); right: var(--tv-edge-x); top: calc(var(--gr-floor) - var(--gr-slip-h)); height: var(--gr-slip-h); padding: 18px 36px 22px; font-size: var(--gr-slip-text); line-height: 1.2; }
 .gr-head { display: flex; align-items: center; height: 88px; margin-bottom: 6px; border-bottom: 3px solid var(--ink-soft); }
 .gr-lines > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; height: 48px; white-space: nowrap; }
 .gr-slip > .gr-stamp { position: absolute; right: 30px; top: 62px; translate: 0 -50%; }

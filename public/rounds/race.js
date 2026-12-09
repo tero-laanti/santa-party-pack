@@ -15,8 +15,9 @@
 //   a commit    the player's present lands on its place on the sleigh, the count goes up,
 //               and the packing slip gets a line;
 //   a conflict  the present both tapped for tears in two, with a hat on each half, the
-//               sleigh rocks and the rest of the load falls off, the count goes back to 0,
-//               and the slip gets the second tap for the same present and a CONFLICT stamp;
+//               sleigh rocks and the rest of the load falls off onto the floor under it,
+//               the count goes back to 0, and the slip gets the second tap for the same
+//               present and a CONFLICT stamp;
 //   an attempt  the load and the stamp are cleared, and the corner says which attempt;
 //   the mutex   a paper padlock is tied to the sleigh, and the head tonttu's note says why;
 //   the end     SHIPPED is stamped on the slip, or the line says how far the load got.
@@ -56,14 +57,17 @@ const GR_TALL = 0.74 + 0.56;
 
 // The outlines of a shape, traced once for each size (Shapes keeps its own the same way).
 const grTraced = new Map();
-// Where a shape tears in two: a ragged line down its middle, the same for both halves.
+// Where a shape tears in two: a ragged line down its middle, the same for both halves. Its
+// teeth are coarse and deep, so that from the sofa the halves read as torn, not as two boxes.
 function grTearLine(sh, k, name) {
   const R = Paper.RNG(Paper.hash(`tear|${name}`));
   const pts = [];
   let drift = 0;
-  for (let y = -4; y < sh.h * k + 8; y += R.range(4, 9)) {
-    drift = drift * 0.75 + R.sym(3.2);
-    pts.push([sh.w * k / 2 + drift + Math.sin(y / 14) * 3, y]);
+  let side = 1;
+  for (let y = -4; y < sh.h * k + 8; y += R.range(7, 12) * Math.max(0.6, k)) {
+    drift = drift * 0.6 + R.sym(3);
+    side = -side;
+    pts.push([sh.w * k / 2 + drift + side * R.range(4, 8) * Math.max(0.6, k), y]);
   }
   return pts;
 }
@@ -194,15 +198,17 @@ function grWrapRules(root) {
   wrap.append(...parts);
 }
 
-// Where the race goes, from the tokens of race.css: the sleigh low on the left, its bed,
-// and how the room's presents stand on it.
+// Where the race goes, from the tokens of race.css: the sleigh on the left, standing high
+// enough over the floor for a fallen load to lie under its runners, its bed, and how the
+// room's presents stand on it.
 function grLayout(g) {
   g.ex = Paper.num('--tv-edge-x', 64);
   g.right = Paper.num('--gr-right', 1110);
   g.sw = Paper.num('--gr-sleigh-w', 920);
   g.k = g.sw / GR_SHAPES.sleigh.w;
   g.sh = GR_SHAPES.sleigh.h * g.k;
-  g.ground = Paper.num('--gr-ground', 826);
+  g.ground = Paper.num('--gr-ground', 746);
+  g.floor = Paper.num('--gr-floor', 826);
   g.sx = g.ex;
   g.sy = g.ground - g.sh;
   const bx0 = g.sx + GR_BED.x0 * g.k;
@@ -434,13 +440,13 @@ function grStage(root, crew, api) {
         if (mine) a.append(mine);
         if (theirs && theirs !== mine) b.append(theirs);
         hidden(el);
-        Motion.tear(a, b, { apart: g.P * 0.62, turn: 11 });
+        Motion.tear(a, b, { apart: g.P * 0.8, turn: 14 });
       }
       rock();
       line(k, who);
-      // The rest falls off and lies on the ground along the runners, spread from the back of
-      // the sleigh to past its front, in the order they stood. Each lies with its lowest
-      // corner on the ground however it turned (above y 830, clear of a 250 px foot).
+      // The rest falls off and lies on its side on the floor under the runners, spread from
+      // the back of the sleigh to past its front, in the order they stood. Each lies with its
+      // lowest corner on the floor (above y 830, clear of a 250 px foot).
       const R = Paper.RNG(Paper.hash(`spill|${attempt}`));
       const fell = g.on.filter((o) => o.pid !== pid && g.presents.get(o.pid)).sort((x, y) => x.s.x - y.s.x);
       const x0 = g.ex + g.P * 0.75;
@@ -448,11 +454,12 @@ function grStage(root, crew, api) {
       fell.forEach((o, i) => {
         const pe = g.presents.get(o.pid);
         Motion.stopAll(pe);
-        const turn = (R() < 0.5 ? -1 : 1) * R.range(20, 100);
+        // most fall the other way from the one before, so the hats don't all point one way
+        const turn = (i % 2 ? 1 : -1) * (R() < 0.8 ? 1 : -1) * R.range(84, 96);
         const t = turn * Math.PI / 180;
         const tall = g.P * Math.abs(Math.sin(t)) + g.Ph * Math.abs(Math.cos(t));
         const dx = x0 + each * (i + 0.5) + R.sym(each * 0.3) - o.s.x;
-        const dy = g.ground - tall / 2 - R.range(0, 6) - (o.s.bottom - g.Ph / 2);
+        const dy = g.floor - tall / 2 - R.range(0, 5) - (o.s.bottom - g.Ph / 2);
         pe.style.zIndex = String(30 + (i % 3));
         Motion.fall(pe, `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn.toFixed(1)}deg)`);
       });
@@ -625,14 +632,19 @@ ROUNDS.race = {
       fails++;
       best = Math.max(best, commits.length);
       for (const pid of [a, b]) blame.set(pid, (blame.get(pid) || 0) + 1);
-      news = `${kept(a)} and ${kept(b)} tapped together, and present ${n} tore. The load fell off.`;
+      news = `${kept(a)} and ${kept(b)} tapped together, and present ${n} tore.${commits.length > 1 ? ' The load fell off.' : ''}`;
       waiting = false;
       if (stage) stage.conflict(b, a, n, name(a), news, attempt);
       api.sound('spill');
-      // Each phone shows what happened to its own present (display only): the two who tapped
-      // see it torn, those who had loaded see it fallen off, and the rest still hold theirs.
-      const note = `${kept(a)} and ${kept(b)} tapped together.`;
-      for (const q of crew) ch.update(q, { state: 'conflict', note, how: q.pid === a || q.pid === b ? 'torn' : committed(q.pid) ? 'fell' : '' });
+      // Each phone shows and says what happened to its own present (display only): the two who
+      // tapped see it torn, those who had loaded see it fallen off, and the rest still hold theirs.
+      for (const q of crew) {
+        const how = q.pid === a || q.pid === b ? 'torn' : committed(q.pid) ? 'fell' : '';
+        const note = how === 'torn' ? `You and ${kept(q.pid === a ? b : a)} tapped together.`
+          : how === 'fell' ? 'Two elves tapped together, and your present fell off.'
+            : 'Two elves tapped together. You still have yours to load.';
+        ch.update(q, { state: 'conflict', note, how });
+      }
       later(2600, () => {
         // After two conflicts a mutex keeps order: a tap within a second of a
         // commit bounces off instead of clashing, so the release can still ship.
