@@ -9,8 +9,12 @@
 //   node tools/shots.mjs --help
 //
 // The pictures go to shots/<package>/p<players>/ (shots/ keeps itself out of git):
-//   tv/            every TV scene, 1920x1080, numbered in the order they came
-//   phone-390/     every phone screen at 390x844, numbered the same way
+//   tv/            every TV scene, 1920x1080, numbered in the order they came. A scene
+//                  whose pieces arrive one after another gets a second picture when
+//                  the last one is in
+//   phone-390/     every phone screen at 390x844, numbered the same way. A screen laid
+//                  out just like an earlier one, with nothing new for fit-check, is
+//                  that screen with other words: it is saved once
 //   phone-360/     the same screens at 360x640, under the same numbers
 //   sofa/          with --sofa: the TV scenes 720 px wide
 //   *-marked/      copies with the fit-check findings drawn on them
@@ -172,6 +176,21 @@ function inPage() {
     ]),
     new Promise((r) => setTimeout(r, ms)),
   ]).then(() => S.frames());
+  // The pieces that are still on their way: animations that have not finished, however
+  // long they wait before they start. A reveal that brings its lines in one after
+  // another has some until the last line is in. An animation of more than six seconds
+  // is a clock or a bar and not a piece arriving, and one that never ends is decoration.
+  S.coming = () => {
+    try {
+      return document.getAnimations().filter((a) => {
+        if (!a.effect || (a.playState !== 'running' && !a.pending)) return false;
+        const t = a.effect.getComputedTiming();
+        if (t.iterations === Infinity || !(t.activeDuration <= 6000)) return false;
+        const left = t.endTime - (Number(a.currentTime) || 0);
+        return left > 0 && left <= 30000;
+      });
+    } catch { return []; }
+  };
   S.fit = (device, opts) => {
     try { return window.FitCheck ? window.FitCheck.run({ device, ...(opts || {}) }) : null; } catch (err) { return { error: String(err && err.message), findings: [] }; }
   };
@@ -193,13 +212,17 @@ function inTv() {
       ask: has.pending && pending ? pending.id : null, // eslint-disable-line no-undef
       live: has.live ? liveRoutes.size : 0, // eslint-disable-line no-undef
       naps: has.naps ? naps.size : -1, // eslint-disable-line no-undef
-      board: !!(scene && scene.querySelector('.board')), rnd: window.__rnd || 0,
+      board: !!(scene && scene.querySelector('.board')), rnd: window.__rnd || 0, left: S.left(),
     };
   };
-  S.look = () => {
+  // Of the pieces that were on their way when the scene got its picture: how many still are.
+  S.left = () => (S.arriving || []).filter((a) => a.playState === 'running' || a.pending).length;
+  // again: the second picture of a scene, taken when its last piece is in.
+  S.look = (again) => {
     const scene = $('#scene'); const banner = $('#banner');
     const text = (S.words(scene || document.body) + (banner && !banner.hidden ? ` [banner] ${S.words(banner)}` : '')).slice(0, 300);
-    return { text, fit: S.fit('tv'), h: S.tv().h };
+    if (!again) S.arriving = S.coming();
+    return { text, fit: S.fit('tv'), h: S.tv().h, left: S.left() };
   };
   // The driver asks, the game moves on, and only then does the driver's next call
   // arrive: a skip sent on old news would end the wait of a scene that has no
@@ -210,11 +233,13 @@ function inTv() {
   //          must have stood still for 700 ms.
   //   not still, for a scene that keeps moving: every wait that is on must have been
   //          on already when S.mark() was called, before its picture.
+  //   hold:  not while a piece of the scene is still on its way.
   S.mark = () => { S.marked = new Set(has.naps ? naps : []); return S.marked.size; }; // eslint-disable-line no-undef
-  S.skip = (shot, still) => {
+  S.skip = (shot, still, hold) => {
     const now = S.tv();
     if (now.ask || now.live !== 0 || !(now.naps > 0)) return 'nothing';
     if (still ? (now.h !== shot || now.quiet < 700) : [...naps].some((nap) => !S.marked || !S.marked.has(nap))) return 'changed'; // eslint-disable-line no-undef
+    if (hold && now.left > 0) return 'arriving';
     Practice.skip();
     return 'skipped';
   };
@@ -651,7 +676,7 @@ function writeHtml(out, run, entries) {
   const items = entries.map((e) => {
     const pics = e.sizes ? Object.entries(e.sizes).sort().map(([k, s]) => `<div>${pic(s, k === '360x640' ? 180 : 195)}<small>${k}</small>${list(s.fit)}</div>`).join('')
       : `<div>${pic(e, e.device === 'tv' || e.device === 'page-tv' ? 640 : 195)}${e.sofa ? `<a class="m" href="${esc(e.sofa)}">720 px wide</a>` : ''}${list(e.fit)}</div>`;
-    return `<section><h3>${String(e.n).padStart(4, '0')} ${esc(e.device)} · ${esc(e.round)} · ${e.t} s${e.moving ? ' · still moving' : ''}</h3><p>${esc(e.text)}</p><div class="row">${pics}</div></section>`;
+    return `<section><h3>${String(e.n).padStart(4, '0')} ${esc(e.device)} · ${esc(e.round)} · ${e.t} s${e.moving ? ' · still moving' : ''}${e.staged ? ' · every piece in' : ''}</h3><p>${esc(e.text)}</p><div class="row">${pics}</div></section>`;
   });
   const problems = [...run.errors.map((x) => `<li class="err">${esc(x.kind)} on ${esc(x.page)} in ${esc(x.round || '')}: ${esc(x.text)}</li>`),
     ...run.warnings.map((x) => `<li>warning, ${esc(x.kind)} on ${esc(x.page)}: ${esc(x.text)}</li>`)];
@@ -744,11 +769,18 @@ async function playGame(o, players) {
     // ---- pictures ----
     const label = (n, round) => `${String(n).padStart(4, '0')}-${slug(round)}.jpg`;
     let tvShot = null; let tvShotAt = 0;
+    let tvLeft = 0; // the pieces that were still on their way in the last picture
     async function shootTv(round, extra = {}) {
       // A first frame starts any animation that waits for one. Then they get time to finish.
       await tv.jpeg(null, { quality: 5 }).catch(() => {});
-      await tv.ev('__shots.settle(1600)', true);
-      const look = await tv.ev('__shots.look()');
+      let look = null;
+      // When the scene is replaced while it settles, the new one gets its time too.
+      for (let pass = 0; pass < (extra.moving ? 1 : 3); pass++) {
+        const was = await tv.ev('__shots.tv().h');
+        await tv.ev('__shots.settle(1600)', true);
+        look = await tv.ev(`__shots.look(${!!extra.staged})`);
+        if (look.h === was) break;
+      }
       const n = ++taken.tv;
       const name = label(n, round);
       const pic = await picture(tv, out, 'tv', name, look.fit, o.marks);
@@ -759,6 +791,7 @@ async function playGame(o, players) {
       }
       entries.push({ n, device: 'tv', round, t: secs(), text: look.text, ...pic, ...extra });
       tvShot = look.h; tvShotAt = Date.now();
+      tvLeft = extra.staged ? 0 : look.left;
     }
     const seenGeo = new Set(); const seenFit = new Set();
     // A phone screen gets its pictures when its layout is new, or fit-check finds something new on it.
@@ -787,16 +820,16 @@ async function playGame(o, players) {
     // The hand on the phone: when the screen has changed and stands still, it gets
     // its pictures, and then the hand makes one move.
     const hand = { seen: null, due: true, stepAt: 0, on: false };
-    async function phoneTick(round) {
+    async function phoneTick(round, may = true) {
       const p = await phone.ev('__shots.phone()');
       if (p.h !== hand.seen) { hand.seen = p.h; hand.due = true; }
       if (hand.due && p.quiet >= 150) {
         await shootPhone(round);
         hand.due = false;
-        if (hand.on) { await phone.ev(`__shots.step(${JSON.stringify(p.id)})`); hand.stepAt = Date.now(); }
+        if (hand.on && may) { await phone.ev(`__shots.step(${JSON.stringify(p.id)})`); hand.stepAt = Date.now(); }
         return true;
       }
-      if (hand.on && !hand.due && !p.busy && Date.now() - hand.stepAt > 500) { await phone.ev(`__shots.step(${JSON.stringify(p.id)})`); hand.stepAt = Date.now(); }
+      if (hand.on && may && !hand.due && !p.busy && Date.now() - hand.stepAt > 500) { await phone.ev(`__shots.step(${JSON.stringify(p.id)})`); hand.stepAt = Date.now(); }
       return false;
     }
 
@@ -851,8 +884,8 @@ async function playGame(o, players) {
     } else await tv.ev(`Practice.play(${o.rounds ? JSON.stringify(o.rounds) : ''}); 'ok'`);
     hand.on = true;
     const deadline = Date.now() + minutes * 60e3;
-    let askId = null; let askAt = 0; let waitSince = 0; let wasPlay = false; let finalAt = 0; let hostDone = false;
-    run.skips = { skipped: 0, changed: 0, nothing: 0 };
+    let askId = null; let askAt = 0; let waitSince = 0; let tryAt = 0; let wasPlay = false; let finalAt = 0; let hostDone = false;
+    run.skips = { skipped: 0, changed: 0, nothing: 0, arriving: 0, moving: 0, movingIn: [] };
     let moved = Date.now(); let lastTvH = null; let lastPhoneH = null;
     while (true) {
       await sleep(80);
@@ -875,7 +908,8 @@ async function playGame(o, players) {
       // The final board stays until Back to lobby: let the winners and the awards come up, then go back.
       if (s.phase === 'final') {
         if (!finalAt) finalAt = Date.now();
-        if ((s.done && s.quiet >= 1500) || Date.now() - finalAt > 90e3) {
+        // Back when the board is done and its last scene has its pictures, with every piece in.
+        if ((s.done && s.quiet >= 1500 && s.h === tvShot && !(tvLeft > 0)) || Date.now() - finalAt > 90e3) {
           if (!s.done) run.notes.push({ page: 'tv', kind: 'final', text: 'The final board never said it was done.', round: roundNow, t: secs() });
           if (s.h !== tvShot) await shootTv('final');
           hand.seen = null;
@@ -887,9 +921,15 @@ async function playGame(o, players) {
       // A scene gets its picture when it has stood still for a moment. One that never
       // stands still (a race, a countdown) gets one every four seconds.
       if (s.h !== tvShot && (s.quiet >= 700 || Date.now() - tvShotAt > 4000)) await shootTv(name, s.quiet >= 700 ? {} : { moving: true });
-      const shot = await phoneTick(name);
-      if (o.hostScreens && !hostDone && s.phase === 'play' && !s.ask && !s.live) { hostDone = true; await hostScreens('play'); }
+      // The last piece is in: the scene gets its second picture, with everything on it.
+      else if (s.h === tvShot && tvLeft > 0 && s.left === 0) await shootTv(name, { staged: true });
       if (s.ask !== askId) { askId = s.ask; askAt = Date.now(); }
+      // While a question is open, the hand answers only when the TV's scene has its
+      // picture, with every piece in: its answer closes the question, and the scene
+      // with it. A TV that never stands still holds the hand for eight seconds at most.
+      const may = !s.ask || s.live !== 0 || (s.h === tvShot && !(tvLeft > 0)) || Date.now() - askAt > 8000;
+      const shot = await phoneTick(name, may);
+      if (o.hostScreens && !hostDone && s.phase === 'play' && !s.ask && !s.live) { hostDone = true; await hostScreens('play'); }
       if (s.ask && Date.now() - askAt > 34000) {
         run.notes.push({ page: 'phone', kind: 'no answer', text: `A question stayed open for 34 seconds in ${name}, so it was closed the way the host's Skip closes one.`, round: roundNow, t: secs() });
         await tv.ev(`__shots.close(${JSON.stringify(s.ask)})`);
@@ -904,14 +944,22 @@ async function playGame(o, players) {
       else if (!waitSince) waitSince = Date.now();
       if (waiting && !shot && !hand.due) {
         const still = s.h === tvShot && s.quiet >= 700;
-        if (still || Date.now() - waitSince > 7000) {
+        // Pieces that are still on their way hold the skip, for 25 seconds at most.
+        const hold = Date.now() - waitSince < 25000;
+        if (still ? !(hold && tvLeft > 0) : Date.now() - Math.max(waitSince, tryAt) > 7000) {
           if (!still) {
             await tv.ev('__shots.mark()');
             if (s.h !== tvShot) await shootTv(name, { moving: true });
+          } else if (tvLeft > 0) {
+            run.notes.push({ page: 'tv', kind: 'arriving', text: `Pieces were still on their way after 25 seconds in ${name}, so the scene went on without a last picture.`, round: roundNow, t: secs() });
+            tvLeft = 0;
           }
-          const did = await tv.ev(`__shots.skip(${JSON.stringify(tvShot)}, ${still})`);
+          const did = await tv.ev(`__shots.skip(${JSON.stringify(tvShot)}, ${still}, ${still && hold})`);
           if (did in run.skips) run.skips[did]++;
-          waitSince = 0;
+          // A scene that was cut while it still moved: counted, so it can be looked at.
+          if (did === 'skipped' && !still) { run.skips.moving++; if (!run.skips.movingIn.includes(name)) run.skips.movingIn.push(name); }
+          tryAt = Date.now();
+          if (did === 'skipped') waitSince = 0;
         }
       }
     }
