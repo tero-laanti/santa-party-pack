@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Santa's Party Pack</title>
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="rounds/lobby.css">
 <link rel="stylesheet" href="rounds/tonttu.css">
 <link rel="stylesheet" href="rounds/race.css">
 <link rel="stylesheet" href="rounds/sweater.css">
@@ -20,6 +19,13 @@
 <link rel="stylesheet" href="rounds/memory.css">
 <link rel="stylesheet" href="rounds/casino.css">
 <link rel="stylesheet" href="rounds/derby.css">
+<!-- The paper look. The rounds that are not converted yet keep their old sheets above,
+     and legacy.css lays them flat on the paper table. tv-frame.css is the frame around
+     every scene: the lobby, the cards, the scoreboard, the finale and the foot. -->
+<link rel="stylesheet" href="paper/tokens.css">
+<link rel="stylesheet" href="paper/legacy.css">
+<link rel="stylesheet" href="paper/paper.css">
+<link rel="stylesheet" href="paper/tv-frame.css">
 <script>
   // A phone that lands here wants the controller, not the TV screen. (The practice
   // page shows this TV in a small frame, even on a phone, so a frame stays.)
@@ -29,24 +35,25 @@
 </script>
 </head>
 <body class="tv">
-<div id="stage">
-  <div class="lights"></div>
-  <div class="hill a"></div>
-  <div class="hill b"></div>
-  <div class="snowfall"></div>
+<div id="stage" class="p-table tv">
   <div class="keys" id="keys"></div>
-  <div class="status" id="status" hidden></div>
-  <div class="banner" id="banner" hidden></div>
   <div id="scene"></div>
   <div id="foot">
-    <div id="who"></div>
-    <div id="timer"><i class="candy"></i></div>
+    <div id="f-time"></div>
+    <div id="f-info" class="p-paint"><span id="f-count"></span><span id="f-secs"></span></div>
+    <div id="f-who"></div>
   </div>
+  <div id="slips"><div id="status" hidden></div><div id="banner" hidden></div></div>
+  <div class="p-candle"></div>
 </div>
 <script src="vendor/qrcode.js"></script>
+<script src="paper/paper.js"></script>
+<script src="paper/doll.js"></script>
+<script src="paper/shapes.js"></script>
+<script src="paper/parts.js"></script>
+<script src="paper/motion.js"></script>
 <script src="stamps.js"></script>
 <script src="draw.js"></script>
-<script src="ornament.js"></script>
 <script src="rounds/rounds.js"></script>
 <script src="rounds/shared.js"></script>
 <script src="rounds/lobby.js"></script>

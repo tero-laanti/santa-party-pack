@@ -1,0 +1,187 @@
+/* Paperitonttu TV frame: the TV page (index.html, tv.js) on the paper table.
+
+   The stage is the table. tv.js draws its own scenes in paper: the lobby, the
+   title card, the intro card, the scoreboard, the break, the finale and the lobby
+   game's check. They go into #scene with the class paper, and fill the whole
+   1920 by 1080. A round that is not converted yet draws its old scene in #scene
+   without that class, laid out as it always was, and legacy.css lays it flat.
+   The foot under it is paper: the timer strip, and a token for each player.
+
+   Load it after tokens.css, legacy.css and paper.css. Sizes and colours come from
+   tokens.css. The few that only this frame has are named where they are used. */
+
+/* ---------- the stage ---------- */
+/* An old scene keeps the letters it was made with: the size, weight and line height
+   of the old page, and its colour. */
+#scene:not(.paper) { font: 400 16px/normal var(--font-ui); color: var(--snow); } /* paper-ok: an old round's own sizes, judged by legacy.css and the round */
+#scene.paper { position: absolute; inset: 0; z-index: 1; display: block; padding: 0; gap: 0; }
+#scene.paper > .p-scene { overflow: hidden; }
+/* The foot is as tall as the old foot and the old string of lights together, so an
+   old scene keeps the 886 px it was laid out in. That puts the row of tokens 20 px into
+   the bottom margin while phones answer. Once the rounds are paper, the foot can be the
+   plan's 250 px (--tv-foot), and the row moves up out of the margin. */
+#foot { position: relative; z-index: 2; flex: none; display: block; height: 194px; margin-top: auto; padding: 0; gap: 0; }
+#keys { z-index: 41; font-weight: 400; line-height: normal; }
+
+/* ---------- the foot, while phones answer ---------- */
+/* The straw strip of the time on the top line, with how many are in and the seconds at
+   the right, and under them a token on a cord for each player asked. A token's hat
+   lies beside it until the answer is in. */
+#f-time, #f-who { position: absolute; inset: 0; pointer-events: none; }
+#f-time > p-timer { position: absolute; left: var(--tv-edge-x); top: 2px; }
+#f-info { position: absolute; right: var(--tv-edge-x); top: -8px; display: flex; align-items: baseline; gap: 44px; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
+#f-secs { font-size: var(--tv-seconds); }
+#f-who > p-cord { position: absolute; left: 0; right: 0; top: 104px; justify-content: center; gap: var(--f-gap, 46px); }
+#f-who p-token { --hat: 1.22; } /* the tallest hat stays clear of the words above the row */
+
+/* ---------- slips laid over any scene: the server is gone, a mission is done ---------- */
+/* the server's slip first, a mission's under it when both are out */
+#slips { position: absolute; left: 0; right: 0; top: var(--tv-edge-y); z-index: 42; display: flex; flex-direction: column; align-items: center; gap: 18px; pointer-events: none; }
+#status, #banner { display: flex; justify-content: center; }
+#status[hidden], #banner[hidden] { display: none; }
+.tv-slip { display: flex; align-items: center; gap: 22px; max-width: 1500px; padding: 16px 34px; font-size: var(--tv-label); line-height: 1.25; }
+.tv-slip > p-hat { flex: none; --hat: 1.2; }
+.tv-slip > p-sticker, .tv-slip > p-stamp { flex: none; }
+.tv-slip b { font-weight: inherit; }
+
+/* ---------- the late slip: joining a game that has started ---------- */
+.late-slip { position: absolute; right: var(--tv-edge-x); bottom: 60px; display: flex; align-items: center; gap: 26px; padding: 22px 30px 22px 22px; font-size: var(--tv-label); line-height: 1.12; white-space: nowrap; }
+.late-txt { display: flex; flex-direction: column; align-items: flex-start; }
+.late-url { margin: 4px 0 10px; }
+.late-lbl { color: var(--ink-soft); }
+.late-code { font: 900 62px/1 var(--font-cut); color: var(--ink); letter-spacing: 0.08em; margin-top: 6px; }
+.late-slip.tall { flex-direction: column; align-items: center; gap: 18px; padding: 28px 30px 30px; }
+
+/* ---------- the lobby ---------- */
+.lb-count { position: absolute; right: var(--tv-edge-x); top: 28px; font-size: var(--tv-address); line-height: 1.15; white-space: nowrap; }
+.lb-host { position: absolute; right: var(--tv-edge-x); top: 92px; font-size: var(--tv-name-small); line-height: 1.15; white-space: nowrap; }
+.lb-join { position: absolute; left: var(--tv-edge-x); top: 140px; width: var(--tv-join-w); }
+.lb-join > p-qr { position: absolute; }
+.lb-txt { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; white-space: nowrap; line-height: 1; }
+.lb-how { font-size: 48px; margin-bottom: 24px; }
+.lb-url { font-size: var(--tv-address); line-height: 1.1; margin-bottom: 22px; }
+.lb-join.compact .lb-url { font-size: 48px; }
+.lb-lbl { font-size: 38px; color: var(--ink-soft); }
+/* the code is printed in ink: red is only for losses and conflicts */
+.lb-code { font: 900 var(--tv-code)/1 var(--font-cut); color: var(--ink); letter-spacing: 0.06em; margin: 10px 0 18px -2px; }
+.lb-fi { font-size: var(--tv-label); color: var(--ink-soft); }
+.lb-join.compact .lb-how { margin-bottom: 14px; }
+.lb-join.compact .lb-url { margin-bottom: 14px; }
+.lb-join.compact .lb-code { margin-bottom: 0; }
+/* more than twelve in the room: the code is smaller, and the Finnish line makes way */
+.lb-join.compact .lb-fi { display: none; }
+/* phones can't open the address: the warning lies across the code, with a stamp */
+.lb-warn { position: absolute; padding: 22px 26px 26px; font-size: 36px; line-height: 1.2; white-space: normal; }
+/* printed in ink, not stamped: red is only for losses and conflicts */
+.lb-warn-h { display: block; font: 700 var(--tv-stamp)/1 var(--font-text); letter-spacing: 0.09em; margin: 4px 0 14px; }
+.lb-news { position: absolute; left: 1200px; top: 216px; width: 640px; }
+.lb-note { width: 640px; min-height: 300px; padding: 30px 30px 6px; font-size: 40px; line-height: 50px; }
+.lb-note p { margin: 0 0 26px; }
+.lb-note .nw, .ck-nm { display: inline-block; white-space: nowrap; }
+/* more than twelve: smaller words, so the note ends above the hats of the chain */
+.lb.compact .lb-note { font-size: 36px; line-height: 44px; }
+.lb-slip { position: absolute; right: -26px; top: -38px; width: 360px; height: 72px; display: grid; place-items: center; }
+.lb-note .lb-hint { color: var(--pale-soft); }
+.lb-slip p-stamp { font-size: var(--tv-label); }
+.lb-chain { position: absolute; left: 96px; display: flex; align-items: flex-end; }
+.lb-chain > p-elf { flex: none; width: var(--elf-w); }
+.lb-rows { position: absolute; left: 0; width: 1920px; }
+.lb-rows > p-cord { position: absolute; left: 0; width: 1920px; height: var(--row-h); }
+.lb-rows p-tag.small { position: absolute; top: 0; height: var(--row-h); }
+.lb-rows p-tag.small > .name { font-size: var(--row-name, var(--tv-name-small)); }
+
+/* ---------- the lobby game's check, as the pack starts ---------- */
+.ck-cards { position: absolute; left: 0; right: 0; top: 160px; display: flex; justify-content: center; align-items: flex-start; gap: 40px; }
+.ck-card { flex: none; width: 540px; min-height: 700px; padding: 28px 30px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: var(--tv-label); line-height: 1.2; white-space: normal; }
+.ck-card h3 { margin: 0; font: inherit; font-size: var(--tv-note); line-height: 1.15; }
+.ck-card h3 + .soft { margin-top: -8px; }
+.ck-elves { display: flex; justify-content: center; align-items: flex-end; min-height: 250px; padding-top: 92px; } /* room for the tallest hats */
+.ck-elves p-elf { width: 170px; }
+.ck-elves.two p-elf { width: 150px; }
+.ck-elves.three p-elf { width: 128px; }
+.ck-rows { align-self: stretch; display: flex; flex-direction: column; gap: 2px; }
+.ck-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.ck-row > :first-child { text-align: left; } /* a tie, "Accept all or Reject non-essential", goes onto two lines */
+.ck-row .soft { flex: none; white-space: nowrap; }
+.ck-card p-stamp { margin-top: 4px; }
+
+/* ---------- the title card ---------- */
+.tc-prop { position: absolute; right: 150px; top: 200px; }
+.tc-low { position: absolute; left: var(--tv-edge-x); bottom: 112px; width: 1180px; display: flex; flex-direction: column; align-items: flex-start; }
+.tc-stamp { padding: 12px 22px; margin-bottom: 26px; }
+.tc-stamp .dbl, .in-stamp .dbl { display: block; font: 700 var(--tv-stamp)/1 var(--font-text); letter-spacing: 0.09em; color: var(--ink); }
+.tc-series { font-size: 48px; line-height: 1.15; margin-bottom: 4px; }
+.tc-name { display: flex; flex-direction: column; align-items: flex-start; }
+.tc-name p-word { font-size: var(--tc-size, var(--tv-round)); line-height: 1.04; }
+.tc-blurb { margin-top: 22px; font-size: var(--tv-note); line-height: 1.2; color: var(--pale-soft); }
+
+/* ---------- the intro card: the head tonttu's note at full size ---------- */
+.in-note { position: absolute; left: var(--tv-edge-x); top: 176px; width: 1300px; min-height: 520px; padding: 46px 60px 20px; font-size: 48px; line-height: 1.3; }
+.in-note p { margin: 0 0 26px; }
+.in-note.long { font-size: var(--tv-note); padding-top: 40px; }
+.in-stamp { position: absolute; left: 1210px; top: 146px; padding: 12px 22px; }
+.in-prop { position: absolute; right: 170px; top: 250px; }
+
+/* ---------- the scoreboard ---------- */
+.sb-col { position: absolute; top: 0; width: 860px; height: 1080px; }
+.sb-col-0 { left: var(--tv-edge-x); }
+.sb-col-1 { left: 1000px; }
+.sb-this { position: absolute; left: calc(106px + var(--tv-tag-w) + 58px - 110px); width: 220px; top: 150px; text-align: center; font-size: var(--tv-label); line-height: 1.15; color: var(--pale-soft); white-space: nowrap; }
+.sb-ranks { position: absolute; left: 0; top: 204px; width: 88px; }
+.sb-rank { height: var(--tv-tag-h); margin-bottom: 20px; display: flex; align-items: center; justify-content: flex-end; font-size: var(--tv-rank); line-height: 1; white-space: nowrap; }
+.sb-col > p-cord { position: absolute; left: 106px; top: 204px; gap: 20px; }
+/* eight players or fewer: one cord of taller tags in the middle, and the tall late slip beside it */
+.sb-one .sb-col-0 { left: calc((1920px - 222px - var(--tv-tag-large-w)) / 2 - 106px); }
+.sb-one .sb-ranks, .sb-one .sb-col > p-cord { top: 178px; }
+.sb-one .sb-col > p-cord { gap: 10px; }
+.sb-one .sb-rank { height: var(--tv-tag-large-h); margin-bottom: 10px; }
+.sb-one .sb-this { top: 124px; left: calc(106px + var(--tv-tag-large-w) + 58px - 110px); }
+/* more than sixteen on the board: two longer cords of shorter tags */
+.sb-many .sb-col > p-cord { gap: 6px; }
+.sb-many .sb-rank { height: 74px; margin-bottom: 6px; }
+.sb-many .sb-col > p-cord > p-tag { height: 74px; }
+/* the top three of the last scores lie face down until the finale turns them over */
+.sb p-tag.covered > :not(canvas) { visibility: hidden; }
+/* a name too wide for its tag even at 34 px: two lines */
+p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; padding: 0; }
+
+/* ---------- the break: a slip at the top centre ---------- */
+.br-slip { position: absolute; left: 0; right: 0; top: 34px; display: flex; justify-content: center; }
+.br-slip p-sheet { max-width: 1500px; padding: 16px 36px 18px; font-size: var(--tv-note); line-height: 1.2; text-align: center; }
+.br-slip p-sheet b { font-weight: inherit; }
+.br-slip p-sheet .soft { display: block; font-size: var(--tv-label); }
+.on-break > .p-title, .on-break > .p-corner, .on-break .sb-this { visibility: hidden; } /* the slip takes their place */
+.sb p-tag > .total { text-align: right; } /* a total pinned to its widest keeps to the right edge */
+
+/* ---------- the finale ---------- */
+.p-scene > .awards.later { position: absolute; width: 0; height: 0; padding: 0; }
+.fn-podium { position: absolute; left: var(--tv-edge-x); bottom: 60px; width: 920px; height: 370px; }
+.fn-step { position: absolute; bottom: 0; width: 300px; height: var(--step-h); }
+.fn-elves { position: absolute; left: 0; right: 0; bottom: calc(100% - 4px); display: flex; justify-content: center; align-items: flex-end; }
+.fn-elves p-elf { width: 170px; }
+.fn-elves.two p-elf { width: 136px; }
+.fn-block { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16px 10px 10px; gap: 8px; text-align: center; }
+.fn-place { font-family: var(--font-cut); font-weight: 900; font-size: 72px; line-height: 1; color: var(--ink); }
+/* a name a line, as big as the step allows, and on two lines when even 34 px is too wide */
+.fn-who { align-self: stretch; display: flex; flex-direction: column; font-size: 40px; line-height: 1.12; }
+.fn-who > .nw { display: block; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; padding: 0.12em 0; margin: -0.12em 0; } /* room for the ring of an Å */
+.fn-who > .nw.two { white-space: normal; overflow-wrap: anywhere; }
+.two > .half { display: block; white-space: nowrap; }
+.two > .half:first-child::after { content: "-"; }
+/* in an award a name goes onto the next line whole, and breaks inside only when it is wider than the line */
+.fn-names .nw { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+#scene .fn-awards { position: absolute; right: var(--tv-edge-x); top: 168px; width: 820px; height: 850px; padding: 0; display: block; animation: none; }
+.fn-page { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; }
+.fn-page.off { visibility: hidden; }
+.fn-award { position: relative; min-height: 150px; padding-left: 112px; }
+.fn-rosette { position: absolute; left: 0; top: 0; }
+.fn-what { width: fit-content; max-width: 100%; padding: 8px 20px 10px; font-size: var(--tv-note); line-height: 1.15; }
+.fn-what > span { display: block; overflow: hidden; white-space: nowrap; }
+.fn-winners { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 40px; line-height: 1.12; }
+.fn-winners p-hat { flex: none; --hat: 0.9; }
+.fn-winners > p-hat:last-of-type { margin-right: 12px; } /* a hat's tip can hang past its box */
+.fn-names { flex: 0 1 auto; min-width: 0; }
+.fn-detail { margin-top: 4px; font-size: var(--tv-label); line-height: 1.2; }
+
+/* ---------- the TV moved to another tab ---------- */
+.mv-note { position: absolute; left: var(--tv-edge-x); top: 200px; width: 1100px; padding: 40px 48px 44px; font-size: 48px; line-height: 1.3; }
