@@ -598,7 +598,6 @@ function render(view) {
   else if (view.kind === 'text') textView(view);
   else if (view.kind === 'choice') choiceView(view);
   else if (view.kind === 'draw') drawView(view);
-  else if (view.kind === 'census') censusView(view);
   else if (view.kind === 'intro') introView(view);
   else if (view.kind === 'break') breakView(view);
   else if (VIEWS[view.kind]) VIEWS[view.kind](view); // the views of the rounds in public/rounds/
@@ -923,55 +922,6 @@ function drawView(view) {
   // A new easel size (the phone turned, the toolbar hid) needs a sharp repaint.
   if (window.ResizeObserver) new ResizeObserver(() => paint()).observe(canvas);
   countdown(view, (n) => { clock.textContent = `${n} s`; }, () => submit(true));
-}
-
-// Santa's Census: an anonymous yes or no, and a guess of how many said yes.
-function censusView(view) {
-  let yes = null;
-  let guess = null;
-  const problem = el('p', { class: 'error' });
-  const button = el('button', { class: 'btn green send', text: 'Send' });
-  const clock = el('div', { class: 'clock' });
-  const yesBtn = el('button', { class: 'btn paper yn', text: 'YES' });
-  const noBtn = el('button', { class: 'btn paper yn', text: 'NO' });
-  const nums = Array.from({ length: view.n + 1 }, (_, k) => el('button', { class: 'n', text: String(k) }));
-  const mark = () => {
-    yesBtn.classList.toggle('on', yes === true);
-    noBtn.classList.toggle('on', yes === false);
-    nums.forEach((b, k) => b.classList.toggle('on', k === guess));
-    problem.textContent = '';
-  };
-  yesBtn.addEventListener('click', () => { yes = true; mark(); });
-  noBtn.addEventListener('click', () => { yes = false; mark(); });
-  nums.forEach((b, k) => b.addEventListener('click', () => { guess = k; mark(); }));
-  const submit = (quiet) => {
-    if (button.disabled) return;
-    if (yes === null || guess === null) {
-      // Out of time: send whatever half is done.
-      if (quiet && (yes !== null || guess !== null)) answer(view.id, { yes, guess });
-      else if (!quiet) {
-        problem.textContent = yes === null ? 'Tap YES or NO first.' : 'Now guess how many said yes.';
-        // The line sits just above Send: on a short phone, scroll down to it.
-        const main = $('#main');
-        main.scrollTop = main.scrollHeight;
-      }
-      return;
-    }
-    button.disabled = true;
-    button.textContent = 'Sending…';
-    answer(view.id, { yes, guess });
-    unstick(view.id, button, 'Send again');
-  };
-  button.addEventListener('click', () => submit(false));
-  screen(
-    el('div', { class: 'card prompt' }, el('span', { text: view.prompt }), clock),
-    el('div', { class: 'yesno' }, yesBtn, noBtn),
-    el('p', { class: 'hint', text: 'Nobody sees your answer, only the count.' }),
-    el('p', { class: 'hint strong', text: `How many of the ${view.n} of you said yes?` }),
-    el('div', { class: view.n > 11 ? 'nums many' : 'nums' }, ...nums),
-    problem,
-    button);
-  countdown(view, (s) => { clock.textContent = `${s} s`; }, () => submit(true));
 }
 
 // The moment of a touch, on this phone's clock.

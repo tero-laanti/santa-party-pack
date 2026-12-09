@@ -1,0 +1,32 @@
+/* Santa's Census: the phone's two questions (census-phone.js) and the TV scenes
+   (census.js). The line above the guesses, .phone .hint.strong, is in theme.css. */
+
+/* ---------- Phone ---------- */
+.yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phone .yn { text-align: center; font-size: 26px; font-weight: 600; padding: 18px; }
+.phone .yn.on { background: var(--gold); box-shadow: 0 0 0 4px var(--snow), 0 5px 0 var(--gold-2); }
+.nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.nums .n { height: 48px; border: 0; border-radius: 12px; background: rgba(246, 241, 231, 0.14); color: var(--snow); font: 600 20px var(--font-ui); touch-action: manipulation; }
+.nums .n.on { background: var(--gold); color: var(--ink); }
+/* 12 to 16 players on a short phone: two rows of guesses instead of three. */
+@media (max-height: 700px) {
+  .nums.many { grid-template-columns: repeat(9, 1fr); gap: 6px; }
+}
+
+/* ---------- TV ---------- */
+.census { gap: 24px; }
+.census > .tv-sub { max-width: 1600px; }
+.elves { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 1500px; }
+.cel { width: 64px; height: 80px; border-radius: 32px 32px 14px 14px; background: #2c3a55; }
+.cel.on { animation: light-up 0.2s ease-out var(--d) both; }
+@keyframes light-up { to { background: var(--gold); box-shadow: 0 0 26px rgba(242, 182, 50, 0.7); transform: translateY(-6px); } }
+.count { font-size: 50px; animation: pop 0.4s ease-out var(--d) both; }
+.count b { font-size: 110px; color: var(--gold); vertical-align: middle; }
+.ruler { position: relative; width: 1500px; animation: fadein 0.5s var(--d) both; }
+.ruler::before { content: ''; position: absolute; left: 0; right: 0; bottom: 38px; height: 6px; border-radius: 3px; background: var(--snow-2); }
+.ruler .tick { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 30px; line-height: 1.1; color: var(--snow-2); }
+.ruler .tick.truth { color: var(--gold); font-weight: 600; font-size: 34px; }
+.ruler .pin { position: absolute; transform: translateX(-50%); }
+.ruler .pin .bauble { font-size: var(--pin, 50px); }
+.ruler .pin.best .bauble { box-shadow: 0 0 0 5px var(--gold), 0 0 24px var(--gold); }
+.gap { font-size: 38px; animation: fadein 0.5s var(--d) both; }

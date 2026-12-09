@@ -20,7 +20,7 @@ const GAMES = [
   ROUNDS.casino,
   ROUNDS.wishes,
   ROUNDS.star,
-  MORE.census,
+  ROUNDS.census,
   ROUNDS.derby,
   ROUNDS.letters,
 ];
