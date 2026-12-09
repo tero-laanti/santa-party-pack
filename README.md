@@ -244,6 +244,19 @@ If a line breaks a rule on purpose, put `voice-ok` and the reason in a comment o
 - `public/vendor/` holds the QR code library (qrcode-generator, MIT) and the fonts (Fredoka, OFL, and Mountains of Christmas, Apache 2.0), each with its licence. No page loads anything from another site.
 - `tools/voice-lint.js` checks the words on screen. See [Change the words](#change-the-words).
 
+## How to check a package
+
+A package is one piece of the paper look, such as a round or the TV's frame. Before it counts as done, run these from the repository root. They need Node 22 and Google Chrome, and they install nothing. Chrome is looked for where a Mac keeps it. Anywhere else, set `CHROME` to its path.
+
+- `node tools/shots.mjs census --rounds census --players 8,16 --sofa` plays the round in a hidden, muted Chrome, in one room of 8 test players and one of 16. The first word names the package. Every TV scene is saved at 1920 by 1080, and every phone screen at 360 by 640 and at 390 by 844. They go to `shots/census/`, which Git ignores, in a folder for each room, `p8` and `p16`. Each folder has contact sheets and an `index.html` to look through the pictures. `--sofa` adds every TV scene 720 px wide, for the check from the sofa. The run fails when a console has an error in it, or when the game doesn't get back to the lobby. A round takes about a minute and the whole default pack about 15. `--split 4` plays the pack in four rooms at once, which is quicker for a look in between. `--fallback` shows the fonts that ship with the game, and `--page styleguide.html` takes pictures of one page with no game. `node tools/shots.mjs --help` lists the rest.
+- `tools/fit-check.js` runs inside every page that `shots.mjs` drives. It finds words that are cut off, that run over their piece or off the screen, or that are under 34 px on the TV or 16 px on a phone. The test players' names are as long as the game allows, and one is all W's. What it found is in `fit.txt` beside the pictures and drawn on the copies in the folders that end in `-marked`. With `--strict`, a finding fails the run. A piece that breaks a rule on purpose carries `data-fit-ok`, with the reason in a comment beside it. The top of the file lists the other marks a part can carry.
+- `node tools/paper-lint.js` reads the files for the three rules of the look. It fails on an emoji in a string players see, on a `border-radius` or a `box-shadow` outside `public/paper/tokens.css`, and on a size under 34 px on the TV or 16 px on a phone. It reads `public/paper/`, the style guide and the files on its `CONVERTED` list, so a package that converts a round adds that round's files to the list in the same commit. `--all` reads the old look too. The top of the file says how it tells a phone from the TV, and how to let one line through. It also fails when the `RECORDED` list in `public/paper/sound.js` and the files in `public/paper/sounds/` don't agree.
+- `node tools/voice-lint.js` checks the words. See [Change the words](#change-the-words).
+
+After changing one of the tools, run `node tools/shots.mjs --self-test` and `node tools/paper-lint.js --self-test`. They try the tools on pages and files that are wrong on purpose.
+
+`tools/replay/` holds the scripts that record a practice game and set two checkouts side by side, picture by picture. `shots.mjs` grew out of them.
+
 ## Add your own stamps
 
 Put a picture in `public/stamps/` (a PNG with a transparent background works best) and add a line to `public/stamps.js`.
