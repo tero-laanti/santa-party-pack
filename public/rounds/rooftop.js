@@ -235,7 +235,7 @@
   // What a question compares, as one of six paper symbols on its strip (and on the phone).
   // The first that matches: 'Which came first?' is a calendar leaf, 'Which sold more?' tally marks.
   const SYMBOLS = [
-    [/older|first/i, 'calendar'], [/faster/i, 'deer'], [/heavier/i, 'weight'], [/colder|north/i, 'thermometer'],
+    [/\bolder\b|\bfirst\b/i, 'calendar'], [/faster/i, 'deer'], [/heavier/i, 'weight'], [/colder|north/i, 'thermometer'],
     [/longer|taller|shorter|smaller/i, 'ruler'], [/more/i, 'tally'],
   ];
   const symbolOf = (q) => (SYMBOLS.find(([re]) => re.test(q)) || [null, 'tally'])[1];
@@ -420,14 +420,13 @@
       const gain = points(s.banked) - before;
       if (gain > 0) api.score(pid, gain);
     };
-    const names = (list) => (list.length <= 3 ? api.andList(list.map((p) => p.name)) : `${list.length} riders`);
     const bySeq = (a, b) => st(a).seq - st(b).seq;
 
     // ---------- Rules ----------
     api.show(rtRules());
     api.sound('slideLong');
     // While the card is up, the shapes of the roofs to come are traced, so no roof waits for them.
-    setTimeout(() => RtShapes.warm([['sleigh', geo().sw], ['deer', 150], ['box', 74], ['box-b', 62], ['chute', 70],
+    setTimeout(() => RtShapes.warm([['sleigh', geo().sw], ['deer', 136], ['box', 72], ['box-b', 60], ['chute', 92],
       ...['calendar', 'tally', 'ruler', 'deer', 'weight', 'thermometer'].map((n) => [n, symbolSize(n)])]), 900);
     await api.sleep(12000);
 
@@ -606,10 +605,13 @@
             : alone ? `${lone} alone was right and takes a third of the pile, ${plural(share, 'present')}.`
               : `${out.right.length} riders were right and take ${plural(share, 'present')} each.`;
         } else line = 'Nobody on the sleigh got it right.';
+        // names while there are three at most in all, so the line stays one line
+        const gone = out.wrong.length + out.jumped.length + out.dozed.length;
+        const whoLeft = (list, first) => (gone <= 3 ? api.andList(list.map((p) => p.name)) : first ? `${list.length} ${list.length === 1 ? 'rider' : 'riders'}` : `${list.length}`);
         const fates = [];
-        if (out.wrong.length) fates.push(`${names(out.wrong)} went splash`);
-        if (out.jumped.length) fates.push(`${names(out.jumped)} jumped`);
-        if (out.dozed.length) fates.push(`${names(out.dozed)} dozed off`);
+        if (out.wrong.length) fates.push(`${whoLeft(out.wrong, !fates.length)} went splash`);
+        if (out.jumped.length) fates.push(`${whoLeft(out.jumped, !fates.length)} jumped`);
+        if (out.dozed.length) fates.push(`${whoLeft(out.dozed, !fates.length)} dozed off`);
         // what became of the rest, on a line of its own under the roofs
         const fateLine = fates.length ? `${api.andList(fates)}.` : '';
 
@@ -759,10 +761,10 @@
       ].map(([x, w, top], i) => `<rt-shape class="rt-roof" name="roof" seed="${5200 + i * 7}" style="left:${px(x)};top:${px(top - 26)}" w="${w}" h="${g.floor - top + 26}">${i === 2
         ? '<p-stamp class="rt-null" tilt="-3" seed="90">/dev/null</p-stamp>' : ''}</rt-shape>`).join('');
       // two reindeer, staggered, and the twine from the prow to their shoulders
-      const deer = [[g.ex + 4, g.sb - 150], [g.ex + 104, g.sb - 116]];
-      const dk = 150 / 124;
+      const deer = [[g.ex, g.sb - 140], [g.ex + 78, g.sb - 108]];
+      const dk = 136 / 124;
       const twine = `${px(g.prow[0])},${px(g.prow[1])} ${deer.slice().reverse().map(([x, y]) => `${px(x + 50 * dk)},${px(y + 46 * dk)}`).join(' ')}`.replace(/px/g, '');
-      const herd = deer.map(([x, y], i) => `<rt-shape class="rt-deer" name="deer" size="150" seed="${5300 + i * 11}" tilt="${i ? 1.5 : -2}" style="left:${px(x)};top:${px(y)}"></rt-shape>`).join('');
+      const herd = deer.map(([x, y], i) => `<rt-shape class="rt-deer" name="deer" size="136" seed="${5300 + i * 11}" tilt="${i ? 1.5 : -2}" style="left:${px(x)};top:${px(y)}"></rt-shape>`).join('');
       const sackText = o.sack > 0 ? `${plural(o.sack, 'present')} in each sack` : 'Empty sacks';
       const seats = seatsOf(g, o.riders.length);
       const riders = o.riders.map((p, i) => {
@@ -981,7 +983,7 @@
             Motion.from(el, dx, dy, 6);
           });
           const was = root.querySelector('.rt-sack-was');
-          if (sticker) { Kit.bring(sticker, 0, 'stick'); return; }
+          if (sticker) { if (was) Motion.vanish(was); Kit.bring(sticker, 0, 'stick'); return; }
           if (was) was.textContent = 'Nobody aboard';
         },
       };

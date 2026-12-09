@@ -7,9 +7,9 @@
 :root {
   --rt-roof-top: 764px;     /* the snowbank's roof: the fallen stand on it */
   --rt-floor: 832px;        /* the roofs end here, clear of the foot while the phones answer */
-  --rt-sleigh-x: 300px;     /* the sleigh's prow */
-  --rt-sleigh-w: 700px;
-  --rt-sleigh-bottom: 818px;
+  --rt-sleigh-x: 250px;     /* the sleigh's prow */
+  --rt-sleigh-w: 830px;     /* room on its seats for 16 riders in two rows */
+  --rt-sleigh-bottom: 830px;
   --rt-seat-row: 40px;      /* the back row of riders sits this much higher than the front */
   --rt-bank-x: 1116px;      /* the first place in the snowbank */
   --rt-slot: 82px;          /* one fallen rider beside the next */
@@ -54,6 +54,8 @@ rt-shape, rt-twine { display: block; position: relative; z-index: 0; box-sizing:
 .rt-sack-new { position: absolute; left: 0; right: 0; top: -8px; width: max-content; margin: 0 auto; }
 /* a player on the sleigh or in the snowbank: a token, and what came with it */
 .rt-who { position: absolute; width: var(--tv-token); height: var(--tv-token); }
+/* the hats are a size smaller here, so two rows of riders keep under the line above */
+.rt-who > p-token { --hat: 1.1; }
 /* the parachute over a rider who jumps, and folded beside them once they are down */
 .rt-chute { position: absolute; }
 .rt-chute.up { width: 92px; left: -13px; bottom: calc(100% + 26px); }
