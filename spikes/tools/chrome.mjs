@@ -99,7 +99,8 @@ export async function launch({ debugPort, name = 'run', args = [] }) {
       throw new Error(`timed out waiting for ${expression} ${last}\n${problems.join('\n')}`);
     };
     const shot = async (file, clip) => {
-      const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, ...(clip ? { clip: { ...clip, scale: 1 } } : {}) });
+      const jpeg = /\.jpe?g$/i.test(file);   // .jpg for pictures that only need looking at: a tenth of the size
+      const r = await send('Page.captureScreenshot', { format: jpeg ? 'jpeg' : 'png', ...(jpeg ? { quality: 90 } : {}), captureBeyondViewport: false, ...(clip ? { clip: { ...clip, scale: 1 } } : {}) });
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
       return file;

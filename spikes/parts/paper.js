@@ -49,7 +49,8 @@ for (const p of PAPERS) FLAT[p] = token('--' + p);
 /* ---------- sheets ---------- */
 const TILE_NAMES = [...PAPERS, 'grain'];
 const raw = {};      // the files as loaded
-const tiles = {};    // what a piece is cut from: the file, or a copy with more or less grain
+const tiles = {};    // a canvas copy of each sheet in use, with its grain turned up or down if asked
+const fills = {};    // one fill pattern for each of those
 let grainLevel = QUERY.has('flat') ? 0 : QUERY.has('grain') ? Math.max(0, Math.min(2, Number(QUERY.get('grain')) / 100)) : 1;
 let tileBase = 'tiles/';
 function loadImage(src) {
@@ -71,25 +72,43 @@ function regrain(im, rgb, level) {
   g.putImageData(id, 0, 0);
   return c;
 }
-function applyGrain() {
-  for (const n of TILE_NAMES) {
-    if (!raw[n]) { tiles[n] = null; continue; }
-    tiles[n] = grainLevel === 1 ? raw[n] : grainLevel === 0 ? null : regrain(raw[n], n === 'grain' ? [128, 128, 128] : hexRgb(FLAT[n]), grainLevel);
+const regrained = (n) => regrain(raw[n], n === 'grain' ? [128, 128, 128] : hexRgb(FLAT[n]), grainLevel);
+/* The pattern a piece is filled with, or null when that paper is a plain colour.
+   The pattern is made from a canvas copy of the sheet, not from the loaded picture, and is made once.
+   Measured in Chrome 158: a fill from a pattern of the picture itself copies the whole sheet (4 MB)
+   to the graphics process every time, which took more than half of the time of cutting a scene.
+   A copy is made only for a paper that is used, because each one holds 4 MB. */
+const fillCtx = canvas(8, 8).getContext('2d');
+function sheet(n) {
+  if (grainLevel === 0 || !raw[n]) return null;
+  if (!fills[n]) {
+    const src = grainLevel === 1 ? raw[n] : regrained(n);
+    const c = canvas(src.width, src.height);
+    c.getContext('2d').drawImage(src, 0, 0);
+    tiles[n] = c;
+    fills[n] = fillCtx.createPattern(c, 'repeat');
+    fills[n].size = src.width;
   }
+  return fills[n];
+}
+function applyGrain() {
+  for (const n of TILE_NAMES) { if (tiles[n]) tiles[n].width = tiles[n].height = 1; tiles[n] = null; fills[n] = null; }
+  tableUrl = null;
 }
 async function loadTiles(base) {
   if (base) tileBase = base;
-  if (grainLevel === 0) { applyGrain(); return; }   // ?flat needs no files at all
+  if (grainLevel === 0 && !QUERY.has('ladder')) return;   // ?flat needs no files at all
   const got = await Promise.all(TILE_NAMES.map((n) => loadImage(`${tileBase}${n}.webp`).catch(() => null)));
   TILE_NAMES.forEach((n, i) => { raw[n] = got[i]; });
-  applyGrain();
 }
 // The night table is a CSS background. With the grain changed, its tile becomes a picture made here.
+let tableUrl = null;
 function tableImage() {
-  if (!tiles.night) return 'none';
-  return tiles.night === raw.night ? `url("${tileBase}night.webp")` : `url("${tiles.night.toDataURL('image/png')}")`;
+  if (grainLevel === 0 || !raw.night) return 'none';
+  if (!tableUrl) tableUrl = grainLevel === 1 ? `url("${tileBase}night.webp")` : `url("${regrained('night').toDataURL('image/png')}")`;
+  return tableUrl;
 }
-function setGrain(level) { grainLevel = level; applyGrain(); }
+function setGrain(level) { grainLevel = Math.max(0, Math.min(2, level)); applyGrain(); }
 
 /* ---------- geometry ---------- */
 function polyPath(polys) {
@@ -260,18 +279,18 @@ function fillPaper(g, paper, bb, R, grainRot, scale, anchor) {
   const named = paper in FLAT;
   // the same random numbers are used with and without tiles, so a cut never changes
   const rx = R(), ry = R(), rot = (grainRot ?? R.pick([0, 90, 180, 270])) + R.sym(5);
-  const tile = named ? tiles[paper] : tiles.grain;
-  if (!named || !tile) { g.fillStyle = named ? FLAT[paper] : paper; g.fillRect(bb.x0 - 4, bb.y0 - 4, bb.w + 8, bb.h + 8); }
-  if (!tile) return;
+  const fill = sheet(named ? paper : 'grain');
+  if (!named || !fill) { g.fillStyle = named ? FLAT[paper] : paper; g.fillRect(bb.x0 - 4, bb.y0 - 4, bb.w + 8, bb.h + 8); }
+  if (!fill) return;
   // anchor: where the sheet's own origin lies, for pieces that were one strip before they were cut apart
   const mx = bb.x0 + bb.w / 2, my = bb.y0 + bb.h / 2, cx = anchor ? anchor[0] : mx, cy = anchor ? anchor[1] : my;
   const D = (Math.hypot(bb.w, bb.h) / 2 + 8 + Math.hypot(mx - cx, my - cy)) * scale;
-  const px = rx * tile.width, py = ry * tile.height;
+  const px = rx * fill.size, py = ry * fill.size;
   g.save();
   // a hat colour has no tile of its own: the grey grain sheet is laid over the flat colour
   if (!named) g.globalCompositeOperation = 'hard-light';
   g.translate(cx, cy); g.rotate(rot * DEG); g.scale(1 / scale, 1 / scale); g.translate(-px, -py);
-  g.fillStyle = g.createPattern(tile, 'repeat');
+  g.fillStyle = fill;
   g.fillRect(px - D, py - D, 2 * D, 2 * D);
   g.restore();
 }
@@ -468,7 +487,8 @@ function hatLayers(o) {
     const wide = o.wideStripes ? 1.25 : 1;
     for (const t of (bobble ? [0.36, 0.74] : [0.25, 0.53])) {
       const yy = -hg * t, th = hg * (bobble ? 0.18 : 0.14) * wide;
-      if (tiles.snow) { g.save(); g.scale(1 / env.scale, 1 / env.scale); g.fillStyle = g.createPattern(tiles.snow, 'repeat'); g.fillRect(X0 * env.scale, (yy - th / 2) * env.scale, XW * env.scale, th * env.scale); g.restore(); }
+      const snow = sheet('snow');
+      if (snow) { g.save(); g.scale(1 / env.scale, 1 / env.scale); g.fillStyle = snow; g.fillRect(X0 * env.scale, (yy - th / 2) * env.scale, XW * env.scale, th * env.scale); g.restore(); }
       else { g.fillStyle = FLAT.snow; g.fillRect(X0, yy - th / 2, XW, th); }
       g.fillStyle = 'rgba(20,14,40,0.28)'; g.fillRect(X0, yy + th / 2 - 0.4, XW, Math.max(1, 1.3 * k));
       g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(X0, yy - th / 2 - 0.5, XW, Math.max(0.8, 1 * k));

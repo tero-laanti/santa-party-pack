@@ -34,9 +34,11 @@ function census() {
   numbers.heapMB = h;
   Perf.set('heap', h === null ? 'this browser does not say' : `${h} MB of script memory`);
 }
+// How long a showing took: until it was on the glass where the browser says so, else until two frames after the last cut.
+const took = (r) => (r.glass == null ? r.shown : r.glass);
 function showLine() {
-  const f = numbers.first, a = numbers.again;
-  Perf.set('show', `first ${round(f.shown)} ms after ${round(numbers.start)} ms for sheets and fonts${a ? `, again ${round(a.shown)} ms` : ''} (limit 300). ${f.pieces} pieces cut in ${round(f.cut)} ms`, (a ? a.shown : f.shown) > 300);
+  const f = numbers.first, a = numbers.again, how = f.glass == null ? ' (to two frames after the last cut: this browser does not say when it reached the glass)' : ' to the glass';
+  Perf.set('show', `first ${round(took(f))} ms${how}, after ${round(numbers.start)} ms for sheets and fonts${a ? `. Again ${round(took(a))} ms` : ''} (limit 300). ${f.pieces} pieces cut in ${round(f.cut)} ms${a ? `, again in ${round(a.cut)} ms` : ''}`, took(a || f) > 300);
   if (f.misfits.length) Perf.set('fit', f.misfits.join('; '), true);
 }
 const startOpts = () => (name === 'scoreboard' && !opts.stage ? { ...opts, stage: 'after' } : opts);
@@ -44,7 +46,7 @@ const startOpts = () => (name === 'scoreboard' && !opts.stage ? { ...opts, stage
 /* Shows the scene again from nothing, as a change of scene in the game would. */
 Spike.again = async (o) => {
   const r = await Scenes.show(table, name, o || startOpts());
-  numbers.again = { shown: r.shown, cut: r.cut, pieces: r.pieces };
+  numbers.again = { shown: r.shown, glass: r.glass, cut: r.cut, pieces: r.pieces };
   Spike.scene = r.scene;
   showLine(); census();
   return numbers.again;
@@ -73,7 +75,7 @@ await Parts.start({ kind, table });
 numbers.start = performance.now() - t0;
 const first = await Scenes.show(table, name, startOpts());
 Spike.scene = first.scene;
-numbers.first = { shown: first.shown, cut: first.cut, pieces: first.pieces, misfits: first.misfits };
+numbers.first = { shown: first.shown, glass: first.glass, cut: first.cut, pieces: first.pieces, misfits: first.misfits };
 numbers.env = { scale: Paper.env.scale, grain: Paper.grain, shadows: Paper.env.shadows, hats: Cast.palette, failed: Parts.stats.failed };
 Perf.set('page', `${name}${opts.who ? ' (' + opts.who + ')' : ''}, ${numbers.view}, canvases at ${Paper.env.scale}x, grain ${round(Paper.grain * 100)} %, ${Paper.env.shadows} shadows, hats: ${Cast.palette}`);
 showLine(); census();

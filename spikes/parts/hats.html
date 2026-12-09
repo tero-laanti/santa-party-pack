@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sixteen hats, three ways to tell them apart. Paperitonttu spike S2</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="scenes.css">
+<style>
+  body.hats-page { height: auto; padding: 14px 20px 60px; color: #f4ecd8; font: 400 16px/1.45 -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+  .hats-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; background: var(--wall); }
+  .hats-bar a { padding: 4px 10px; border: 1px solid #dba640; color: #dba640; text-decoration: none; }
+  .hats-bar a.on { background: #dba640; color: #1b1b1b; }
+  h1 { margin: 6px 0 2px; font-size: 22px; }
+  h2 { margin: 26px 0 2px; font-size: 19px; }
+  h3 { margin: 12px 0 4px; font-size: 15px; font-weight: 600; }
+  p { margin: 2px 0 8px; max-width: 76em; }
+  .frame { position: relative; overflow: hidden; }
+  .strip { position: absolute; left: 0; top: 0; width: 1920px; height: 400px; transform-origin: 0 0; }
+  .hat-tokens { position: absolute; left: 87px; top: 104px; gap: 46px; }
+  .hat-tags { position: absolute; left: 110px; right: 134px; top: 190px; flex-wrap: wrap; gap: 6px 26px; }
+  svg.defs { position: absolute; width: 0; height: 0; }
+</style>
+</head>
+<body class="hats-page">
+<svg class="defs" aria-hidden="true">
+  <!-- Machado, Oliveira and Fernandes (2009), severity 1.0, applied to linear RGB -->
+  <filter id="cvd-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+  <filter id="cvd-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+  <filter id="cvd-tritan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+</svg>
+<div class="hats-bar">
+  <span>Seen with:</span>
+  <a href="?" data-cvd="">usual sight</a>
+  <a href="?cvd=deutan" data-cvd="deutan">no green cones (deutan)</a>
+  <a href="?cvd=protan" data-cvd="protan">no red cones (protan)</a>
+  <a href="?cvd=tritan" data-cvd="tritan">no blue cones (tritan)</a>
+</div>
+<h1>Sixteen hats, three ways to tell them apart</h1>
+<p>Each strip is cut from the same parts as the game scenes: faces with initials at the size of the who-has-answered row, and name tags at the smallest hat size the TV uses. Under each strip is the same strip as it looks when the whole TV picture is 720 px wide. That is the sofa check.</p>
+<main id="sets"></main>
+<script src="paper.js"></script>
+<script src="parts.js"></script>
+<script src="motion.js"></script>
+<script src="cast.js"></script>
+<script src="hats.js"></script>
+</body>
+</html>

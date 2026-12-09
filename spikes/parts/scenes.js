@@ -268,15 +268,33 @@ async function taps(scene) {
 
 /* ---------- names that are too long for their place get smaller, down to a floor ---------- */
 function fitNames(root) {
-  const read = [...root.querySelectorAll('[data-fit]')].map((el) => ({ el, need: el.scrollWidth, have: el.clientWidth, size: parseFloat(getComputedStyle(el).fontSize) }));
-  const small = read.filter((r) => r.need > r.have + 0.5);
-  for (const r of small) r.el.style.fontSize = `${Math.max(Number(r.el.dataset.fit), Math.floor(r.size * r.have / r.need * 10) / 10)}px`;
-  return small.filter((r) => r.el.scrollWidth > r.el.clientWidth + 0.5).map((r) => `"${r.el.textContent}" does not fit at ${r.el.dataset.fit} px`);
+  const range = document.createRange();
+  const wide = (el) => { range.selectNodeContents(el); return range.getBoundingClientRect().width; };
+  const read = [...root.querySelectorAll('[data-fit]')].map((el) => ({ el, need: wide(el), have: el.getBoundingClientRect().width, size: parseFloat(getComputedStyle(el).fontSize) }));
+  const small = read.filter((r) => r.need > r.have - 1);
+  for (const r of small) r.el.style.fontSize = `${Math.max(Number(r.el.dataset.fit), Math.floor(r.size * (r.have - 2) / r.need * 10) / 10)}px`;
+  return small.filter((r) => wide(r.el) > r.el.getBoundingClientRect().width + 0.5).map((r) => `"${r.el.textContent}" does not fit at ${r.el.dataset.fit} px`);
 }
 
 const BUILD = { scoreboard, answering, lobby, 'phone-census': phoneCensus };
 const AFTER = { answering: fitWho, lobby: placeLobby, 'phone-census': wirePhone };
 const MOVES = { scoreboard: beat, answering: answersArrive, 'phone-census': taps };
+
+/* When is a scene really on the glass? The pieces are drawn by the graphics process after the script
+   is done, so the script's own clock stops too early. A full stop in a corner of the table, added when
+   the last piece is cut, is reported by the browser with the time of the frame that first showed it
+   (Element Timing, Chrome and Edge). Other browsers give null. */
+const glassWaits = new Map();
+let glassMarks = 0;
+const glassKnown = typeof PerformanceObserver === 'function' && (PerformanceObserver.supportedEntryTypes || []).includes('element');
+if (glassKnown) new PerformanceObserver((list) => { for (const e of list.getEntries()) { const f = glassWaits.get(e.identifier); if (f) { glassWaits.delete(e.identifier); f(e.renderTime || e.startTime); } } }).observe({ type: 'element' });
+function onGlass(table) {
+  if (!glassKnown) return Promise.resolve(null);
+  const id = `shown-${++glassMarks}`, el = document.createElement('i');
+  el.className = 'p-mark'; el.setAttribute('elementtiming', id); el.textContent = '.';
+  table.append(el);
+  return Promise.race([new Promise((r) => glassWaits.set(id, r)), new Promise((r) => setTimeout(() => r(null), 2000))]).then((t) => { glassWaits.delete(id); el.remove(); return t; });
+}
 
 /* Puts a scene on the table. Resolves when every piece is painted and two frames have gone by. */
 async function show(table, name, o = {}) {
@@ -291,9 +309,10 @@ async function show(table, name, o = {}) {
   table.prepend(scene);
   const misfits = [...fitNames(scene), ...((AFTER[name] && AFTER[name](scene, o)) || [])];
   await Parts.painted();
-  const cut = performance.now() - t0;
+  const cut = performance.now() - t0, seen = onGlass(table);
   await frame(); await frame();
-  return { scene, name, cut, shown: performance.now() - t0, pieces: Parts.stats.pieces - cutBefore, misfits };
+  const shown = performance.now() - t0, at = await seen;
+  return { scene, name, cut, shown, glass: at === null ? null : Math.max(cut, at - t0), pieces: Parts.stats.pieces - cutBefore, misfits };
 }
 /* A TV table is always 1920 by 1080 of its own pixels, and is scaled to the window. */
 function fitStage(table) {

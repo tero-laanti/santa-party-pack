@@ -215,3 +215,6 @@ body.phone-page { display: flex; justify-content: center; overflow: hidden; }
 body.phone-page .p-table.phone { width: 100%; height: 100%; height: 100dvh; max-width: 430px; max-height: 932px; }
 /* a screen too short for the scene scrolls. Nothing is squeezed until it overlaps. */
 body.phone-page .p-table.phone { overflow-x: hidden; overflow-y: auto; }
+
+/* the full stop that tells when a scene reached the glass (scenes.js) */
+.p-mark { position: absolute; right: 0; bottom: 0; z-index: 0; font: 400 4px/1 sans-serif; color: rgba(255, 255, 255, 0.06); pointer-events: none; user-select: none; }
