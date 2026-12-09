@@ -27,8 +27,9 @@
 // Sizes and colours come from paper/tokens.css: --tv-* and --ph-* and the papers. The
 //   few that only the census has are the --cn-* tokens at the top of census.css, read
 //   here with Paper.num. Every place below is worked out from those.
-// The phone (census-phone.js) builds one paper screen from the frame's classes
-//   (.ph-meta, .ph-question, keys), and changes it in place for the second step.
+// The phone (census-phone.js) builds a paper screen for each step from the frame's
+//   classes (.ph-meta, .ph-question, keys). The second step takes over the first one's
+//   meta row, so its clock runs on.
 'use strict';
 
 const CENSUS_QUESTIONS = [
@@ -224,19 +225,26 @@ function cnLaterJobs(root, s, api) {
     g.hatUp = Math.ceil(56 * Paper.num('--cn-hat', 1) - g.T * 0.04);
     g.chainBottom = body.offsetTop + chain.offsetTop + chain.offsetHeight;
     g.sayMid = body.offsetTop + say.offsetTop + say.offsetHeight / 2;
+    const strip = root.querySelector('.cn-q');
+    g.stripBottom = body.offsetTop + strip.offsetTop + strip.offsetHeight;
+    // The hats of the chain rise above it: the top of the highest, where the chain's cut put them.
+    const tops = [];
+    for (let k = 0; k < s.n; k++) { const h = chain.hat(k); if (h) { h.style.opacity = '0.001'; if (h.style.top) tops.push(parseFloat(h.style.top)); } }
+    g.hatTop = body.offsetTop + chain.offsetTop + (tops.length ? Math.min(...tops) : -0.45 * chain.offsetWidth / Math.max(1, s.n));
     g.row0 = g.B - g.RH - 6 - g.T;
-    for (let k = 0; k < s.n; k++) { const h = chain.hat(k); if (h) h.style.opacity = '0.001'; }
   });
   // two hats of the chain a frame
   for (let k = 2; k < s.n + 2; k += 2) jobs.push(() => chain.setAttribute('hats', String(Math.min(s.n, k))));
-  // "of 16 said yes" in cut birch letters, low on the left, and the true count over it,
-  // as big as the room under the chain lets it be
+  // "of 16 said yes" in cut birch letters, low on the left, and over it the true count,
+  // as big as the room under the chain lets it be. The count is cut as one figure for now,
+  // the cheapest cut that gives it its letters to trace: the reveal sets the real one.
   jobs.push(() => {
-    const ofSize = Paper.num('--cn-of', 56);
-    g.of = put(`<p-word class="cn-of" seed="79" style="opacity:0.001;left:${px(g.ex)};top:${px(g.B - ofSize * 1.15)}">of ${s.n} said yes</p-word>`);
-    const room = g.B - ofSize * 1.15 - 6 - (g.chainBottom + 30);
-    g.numSize = Math.floor(Math.min(Paper.num('--tv-numeral', 372), room / 0.8));
-    g.num = put(`<p-word class="cn-num" paper="straw" seed="78" style="opacity:0.001;font-size:${g.numSize}px;left:${px(g.ex)};top:${px(g.B - ofSize * 1.15 - 6 - g.numSize * 0.8)}">${s.n}</p-word>`);
+    g.ofTop = g.B - Paper.num('--cn-of', 56) * 1.15;
+    g.of = put(`<p-word class="cn-of" seed="79" style="opacity:0.001;left:${px(g.ex)};top:${px(g.ofTop)}">of ${s.n} said yes</p-word>`);
+  });
+  jobs.push(() => {
+    g.numSize = Math.floor(Math.min(Paper.num('--tv-numeral', 372), (g.ofTop - 6 - (g.chainBottom + 30)) / 0.8));
+    g.num = put(`<p-word class="cn-num" paper="straw" seed="78" style="opacity:0.001;font-size:${g.numSize}px;left:${px(g.ex)};top:${px(g.ofTop - 6 - g.numSize * 0.8)}">0</p-word>`);
   });
   // The ruler, right of the count: a birch strip with a mark and a number for every count.
   jobs.push(() => {
@@ -312,7 +320,9 @@ function cnReveal(root, d) {
   if (d.avg !== null) {
     g.note.querySelector('.cn-nt').textContent = `The room guessed ${d.avg.toFixed(1)} on average. It was ${d.yes}.`;
     Parts.request(g.note);
-    g.note.style.top = px(g.sayMid - g.note.offsetHeight / 2);
+    // where the line about what to do was, and clear of the hats under it and the strip over it
+    const h = g.note.offsetHeight;
+    g.note.style.top = px(Math.max(g.stripBottom + 8, Math.min(g.sayMid - h / 2, g.hatTop - 14 - h)));
   }
   const land = Motion.STEPS.land;
   return {

@@ -1,5 +1,5 @@
 // Santa's Census on the phone (kind 'census'): yes or no in secret, then a guess
-// of how many said yes. One screen, two steps (phone-census.png):
+// of how many said yes. Two steps, each a paper screen (phone-census.png):
 //   1. The question on a torn strip, and YES and NO as two birch halves.
 //   2. The guess. Your answer lies folded shut beside a key to change it, and the
 //      room is a chain of nameless dolls: each yes you guess puts a hat on one.

@@ -28,7 +28,8 @@
 /* what to do, painted under the question */
 .cn-say { margin: 36px 0 0 12px; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
 /* the room as a bare chain of nameless dolls, for the hats of the yes votes */
-.cn-chain { flex: none; align-self: center; margin-top: 64px; }
+/* its hats rise into the gap above it, and the head tonttu's note comes to lie over them */
+.cn-chain { flex: none; align-self: center; margin-top: 76px; }
 
 /* ---------- TV: the rules card ---------- */
 .cn-lead { position: absolute; left: var(--tv-edge-x); top: 180px; font-size: var(--tv-seconds); line-height: 1.15; }
@@ -53,7 +54,7 @@
 .cn-num { line-height: 0.8; padding: 0 0 0.05em; margin: 0 0 -0.05em; }
 .cn-of { font-size: var(--cn-of); }
 /* the head tonttu's line at the end */
-.cn-note { max-width: 1792px; padding: 14px 28px 16px; font-size: var(--tv-note); line-height: 1.2; white-space: nowrap; }
+.cn-note { max-width: 1792px; padding: 12px 28px 14px; font-size: var(--tv-note); line-height: 1.2; white-space: nowrap; }
 /* the ruler: a birch strip with its marks and numbers printed in ink */
 .cn-ruler { height: var(--cn-ruler-h); }
 .cn-tick { position: absolute; top: 0; width: 0; height: 100%; }
@@ -95,6 +96,7 @@
 /* the minus key, the guess cut from straw with "of 16" under it, and the plus key */
 .cn-guess { flex: none; position: relative; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 12px; height: calc(104px * var(--u)); }
 .cn-guess .ph-btn { flex: none; width: auto; position: relative; z-index: 1; }
+.cn-guess .ph-btn > p-key { width: calc(var(--ph-key) * var(--u)); }   /* square, as a key with no kind is */
 .cn-number { position: absolute; left: 0; right: 0; top: calc(-18px * var(--u)); text-align: center; pointer-events: none; }
 .cn-number p-word { font-size: calc(104px * var(--u)); line-height: 1; --gap: 0.015em; }
 .cn-ofn { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: max(var(--ph-floor), calc(19px * var(--u))); line-height: 1; pointer-events: none; }
