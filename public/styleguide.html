@@ -497,9 +497,10 @@ async function playMove(id) {
 async function playMoves() {
   await Motion.sweep(table.querySelector('.p-scene'));
   await Motion.steps(4);
-  const dropped = await Motion.change(table, moves());
+  const began = performance.now();
+  const dropped = await Motion.change(table, moves());   // the table is empty while the new board is laid out
   for (const m of MOVES) await playMove(m.id);
-  return { moves: MOVES.length, dropped: dropped.pieces };
+  return { moves: MOVES.length, dropped: dropped.pieces, laid: [began, began + dropped.laid], cut: Math.round(dropped.cut), sceneMs: Math.round(dropped.laid) };
 }
 
 /* ---------- phone boards ---------- */
@@ -598,7 +599,8 @@ const BOARDS = {
 
 /* How long the longest frame was while something ran. A play that begins by laying out a scene says when
    that scene was on the glass (from), and the frames are counted from there: a scene change has a limit
-   of its own. */
+   of its own. A play that lays out a scene on the way says from when to when (laid). The frames of that
+   time are told apart as sceneFrame, because nothing moves while a scene is laid out. */
 async function timed(run) {
   const gaps = [];
   let last = performance.now(), on = true;
@@ -607,8 +609,11 @@ async function timed(run) {
   const out = await run();
   await frame();
   on = false;
-  const moves = gaps.filter(([began]) => began >= (out.from || 0)).map(([, d]) => d);
-  return { ...out, from: undefined, frames: moves.length, over50: moves.filter((d) => d > 50).length, over33: moves.filter((d) => d > 34).length, worstFrame: Math.round(Math.max(0, ...moves) * 10) / 10 };
+  const laying = ([began, d]) => !!out.laid && began < out.laid[1] && began + d > out.laid[0];
+  const moves = gaps.filter((g) => g[0] >= (out.from || 0) && !laying(g)).map(([, d]) => d);
+  const worst = (list) => Math.round(Math.max(0, ...list) * 10) / 10;
+  return { ...out, from: undefined, laid: undefined, ...(out.laid ? { sceneFrame: worst(gaps.filter(laying).map(([, d]) => d)) } : {}),
+    frames: moves.length, over50: moves.filter((d) => d > 50).length, over33: moves.filter((d) => d > 34).length, worstFrame: worst(moves) };
 }
 
 async function showBoard(b) {
