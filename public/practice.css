@@ -1,66 +1,90 @@
-/* Practice against NPCs (practice.html): the TV and your phone side by side. */
+/* paper-lint: phone */
+/* Practice against NPCs (practice.html): the TV and your phone side by side on the night table,
+   each laid on a birch mount, with a row of paper keys above them. The page is read at a desk,
+   so it takes the phone's sizes: words at 16 px or more, keys 48 px high. */
 body.practice {
+  --pr-phone-w: 390px;
+  --pr-gap: 34px;
+  --pr-mount: 10px;             /* the birch that shows around a screen */
   display: flex;
   flex-direction: column;
+  width: 100%;
+  height: 100vh;
   height: 100dvh;
+  margin: 0;
   overflow: hidden;
-  background: #050d1c;
+  font-weight: 700;
 }
 
-.pbar {
+/* ---------- the keys along the top ---------- */
+.pr-bar {
   flex: none;
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-  padding: 8px 14px;
-  background: var(--pine);
-  font-size: 15px;
+  gap: 10px 18px;
+  padding: 14px 28px 6px;
 }
-.pbar .ptitle { font-size: 28px; line-height: 1; color: var(--gold); }
-.pgroup { display: flex; align-items: center; gap: 6px; }
-.pgroup > span { color: var(--snow-2); }
-.pbar .chip { cursor: pointer; }
-.pbar .chip:disabled { opacity: 0.4; cursor: default; }
-.pbar .chip.go { background: var(--green); font-weight: 600; }
-.pbar .chip.stop { background: var(--red); }
-.pbar select {
-  max-width: 300px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 10px;
-  font: 500 15px var(--font-ui);
-  color: var(--ink);
-  background: var(--snow);
-}
-.pcount { min-width: 1.6em; font-size: 19px; text-align: center; color: var(--gold); }
-.pnow { max-width: 280px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; color: var(--gold); }
-.pspace { flex: 1; }
+.pr-title { margin: 0 6px 0 0; font: 900 34px/1 var(--font-cut); color: var(--birch); }
+.pr-title p-word { font-size: inherit; }
+.pr-group { display: flex; align-items: center; gap: 10px; }
+.pr-group[hidden] { display: none; }
+.pr-label { font-size: var(--body); color: var(--pale-soft); }
+.pr-count { min-width: 1.6em; font-size: 26px; text-align: center; color: var(--straw-light); }
+.pr-now { max-width: 320px; font-size: var(--body); color: var(--straw-light); white-space: normal; line-height: 1.15; }
+.pr-space { flex: 1 1 0; }
 
-.pstage { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 14px; }
-.pstage iframe { display: block; width: 100%; height: 100%; border: 0; }
-.ptv { flex: 1; min-width: 0; overflow: hidden; border-radius: 12px; }
-.pphone { flex: none; width: 390px; display: flex; align-items: center; }
-.pframe {
-  width: 100%;
-  height: min(100%, 860px);
-  overflow: hidden;
-  border: 10px solid var(--ink);
-  border-radius: 36px;
-  background: var(--night);
-  box-shadow: 0 0 0 2px #22324f, 0 18px 40px var(--shadow);
-}
-.pnote { flex: none; padding: 0 16px 10px; font-size: 14px; color: rgba(246, 241, 231, 0.6); }
+/* A key is a plain button with the paper inside it, so the browser still knows it as a button. */
+.pr-btn { display: block; flex: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pr-btn[hidden] { display: none; }
+.pr-btn:disabled { cursor: default; }
+.pr-btn:focus { outline: none; }
+.pr-btn:focus-visible > p-key::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -8px; height: 4px; background: var(--straw-light); }
+.pr-bar p-key[second] { min-width: 0; padding: 0 18px; }
+.pr-bar p-key.pr-square { width: var(--ph-second-h); min-width: 0; padding: 0; }
+.pr-bar p-key.pr-go { height: var(--ph-second-h); padding: 0 30px; font-size: 21px; }
 
-/* A narrow screen, such as a phone: the TV on top, your phone below it. */
-@media (max-width: 880px) {
-  body.practice { height: auto; min-height: 100dvh; overflow: auto; }
-  .pbar { gap: 6px 10px; padding: 6px 10px; }
-  .pbar .ptitle { display: none; }
-  .pbar select { max-width: 200px; }
-  .pstage { flex-direction: column; gap: 8px; padding: 8px; }
-  .ptv { flex: none; aspect-ratio: 16 / 9; }
-  .pphone { width: 100%; }
-  .pframe { height: max(540px, calc(100dvh - 140px)); border: 0; border-radius: 12px; box-shadow: none; }
-  .pnote { display: none; }
+/* What to play: a birch tag that shows the pick, with the browser's own list laid over it unseen,
+   so the list opens as every list does and the keyboard works on it. */
+.pr-pick { position: relative; display: block; flex: none; cursor: pointer; }
+.pr-pick p-key { justify-content: start; gap: 14px; display: flex; align-items: center; max-width: 360px; padding: 0 16px 0 18px; }
+.pr-picked { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* a small fold of paper that says the tag opens */
+.pr-fold { flex: none; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid var(--ink-soft); }
+.pr-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.pr-pick:focus-within p-key::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -8px; height: 4px; background: var(--straw-light); }
+
+/* (i): the story of the round, on a birch sheet under the keys */
+.pr-about { position: relative; z-index: 2; flex: none; align-self: flex-start; max-width: 640px; margin: 6px 28px 0; padding: 14px 20px 16px; font-size: var(--body); line-height: 1.35; font-weight: 700; }
+.pr-about[hidden] { display: none; }
+.pr-about b { display: block; margin-bottom: 6px; font: 900 24px/1.1 var(--font-cut); }
+.pr-about p { margin: 0 0 6px; }
+.pr-about p:last-child { margin-bottom: 0; }
+
+/* ---------- the TV and the phone ---------- */
+.pr-stage { position: relative; z-index: 1; flex: 1 1 0; min-height: 0; padding: 18px 28px 6px; }
+.pr-screens { width: 100%; height: 100%; container-type: size; display: flex; align-items: center; justify-content: center; gap: var(--pr-gap); }
+.pr-tv, .pr-phone { position: relative; flex: none; }
+/* the TV is as big as it can be beside the phone, and always 16 by 9 */
+.pr-tv { width: min(100cqw - var(--pr-phone-w) - var(--pr-gap) - 2 * var(--pr-mount), (100cqh - 2 * var(--pr-mount)) * 16 / 9); aspect-ratio: 16 / 9; }
+.pr-phone { width: var(--pr-phone-w); height: min(100cqh - 2 * var(--pr-mount), 844px); }
+.pr-tv iframe, .pr-phone iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: 0; background: var(--night); }
+.pr-mount { position: absolute; inset: calc(-1 * var(--pr-mount)); z-index: 0; }
+
+.pr-note { position: relative; z-index: 1; flex: none; max-width: 1100px; margin: 0; padding: 6px 28px 14px; font-size: var(--body); line-height: 1.3; color: var(--pale-soft); }
+
+/* A narrow window, such as a phone: the TV on top, your phone under it, and the page scrolls. */
+@media (max-width: 900px) {
+  body.practice { height: auto; min-height: 100vh; overflow: visible; }
+  .pr-bar { gap: 8px 12px; padding: 10px 12px 4px; }
+  .pr-title { display: none; }
+  .pr-pick p-key { max-width: 240px; }
+  .pr-about { margin: 6px 12px 0; }
+  .pr-stage { flex: none; padding: 14px 12px 6px; }
+  .pr-screens { height: auto; container-type: normal; flex-direction: column; gap: 24px; }
+  .pr-tv { width: calc(100% - 2 * var(--pr-mount)); }
+  .pr-phone { width: calc(100% - 2 * var(--pr-mount)); max-width: var(--pr-phone-w); height: 700px; }
+  .pr-note { padding: 8px 12px 16px; }
 }

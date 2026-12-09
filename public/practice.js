@@ -2,6 +2,7 @@
 // test players (NPCs) that answer by themselves. The TV runs in test mode
 // (index.html?practice), and this page drives it through the TV page's
 // Practice object (end of tv.js). Both frames are on this page's origin.
+// The page itself is paper: birch keys on the night table, and each screen on a birch mount.
 'use strict';
 
 (() => {
@@ -14,6 +15,8 @@
   const MIN_NPCS = 2; // the rounds are made for three players or more
   const tvFrame = $('#tv');
   const phoneFrame = $('#phone');
+  const paper = typeof Parts !== 'undefined' && typeof Paper !== 'undefined';
+  const moving = () => typeof Motion !== 'undefined';
 
   let npcs = Math.min(MAX_PLAYERS - 1, Math.max(MIN_NPCS, Number(store.get('practice-npcs')) || 7));
   let muted = store.get('practice-muted') === '1';
@@ -32,6 +35,36 @@
 
   const tv = () => { try { return tvFrame.contentWindow.Practice || null; } catch { return null; } };
   const joinAnd = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+  // ---------- the paper ----------
+  if (paper) {
+    Parts.start({ kind: 'phone', table: document.body }).then(() => wake(document.body)).catch((err) => console.warn('paper', err));
+    // a mount follows its screen when the window changes size
+    if (window.ResizeObserver) new ResizeObserver(() => wake(document.body)).observe($('.pr-screens'));
+  }
+  // Pieces that are not cut yet, or whose box changed size, are cut again.
+  function wake(root) {
+    if (!paper) return;
+    for (const p of root.querySelectorAll('.p-piece')) if (!p.classList.contains('p-painted') || p.offsetWidth !== p._w || p.offsetHeight !== p._h) Parts.request(p);
+  }
+  // A button and its paper key are pressed, or not, together. A key that cannot be pressed lies in the shade.
+  function setOff(button, off) {
+    if (button.disabled === !!off) return;
+    button.disabled = !!off;
+    const face = button.querySelector('p-key');
+    if (face) face.toggleAttribute('disabled', !!off);
+  }
+  function setText(node, text) {
+    if (node.textContent === text) return;
+    node.textContent = text;
+    const face = node.closest('p-key');
+    if (face) wake(face.parentElement);
+  }
+  function show(node, on) {
+    if (node.hidden === !on) return;
+    node.hidden = !on;
+    if (on) wake(node);
+  }
 
   // The name your phone joined with before in this browser, or the one Slopfest knows.
   async function myName() {
@@ -65,6 +98,13 @@
     const saved = store.get('practice-round');
     if (saved && games.some((g) => g.id === saved)) select.value = saved;
     listed = true;
+    showPick();
+  }
+  // The tag shows what the list has picked.
+  function showPick() {
+    const select = $('#round');
+    const opt = select.selectedOptions[0];
+    setText($('#round-picked'), opt ? opt.textContent : '');
   }
 
   // (i): the picked round's story, as the TV tells it before the round, or its
@@ -80,38 +120,45 @@
       line.textContent = t;
       return line;
     }));
+    wake(document.body);
   }
   function toggleAbout(open) {
-    $('#about').hidden = !open;
+    const box = $('#about');
     $('#about-btn').setAttribute('aria-expanded', String(open));
-    if (open) showAbout();
+    if (!open) { box.hidden = true; return; }
+    showAbout();
+    if (!box.hidden) return;
+    box.hidden = false;
+    wake(document.body);
+    if (paper && moving()) Parts.painted().then(() => { if (!box.hidden) Motion.drop(box, 0, { steps: 4 }); });
   }
   $('#about-btn').addEventListener('click', () => toggleAbout($('#about').hidden));
-  $('#round').addEventListener('change', () => { if (!$('#about').hidden) showAbout(); });
+  $('#round').addEventListener('change', () => { showPick(); if (!$('#about').hidden) showAbout(); });
 
   function render(s) {
     const lobby = s.phase === 'lobby';
-    $('#npc-count').textContent = s.bots;
-    $('#npc-less').disabled = !lobby || npcs <= MIN_NPCS;
-    $('#npc-more').disabled = !lobby || npcs >= MAX_PLAYERS - 1 || s.bots + s.people >= MAX_PLAYERS;
-    $('#pick').hidden = !lobby;
+    setText($('#npc-count'), String(s.bots));
+    setOff($('#npc-less'), !lobby || npcs <= MIN_NPCS);
+    setOff($('#npc-more'), !lobby || npcs >= MAX_PLAYERS - 1 || s.bots + s.people >= MAX_PLAYERS);
+    show($('#pick'), lobby);
     if (!lobby && !$('#about').hidden) toggleAbout(false);
-    $('#playing').hidden = lobby;
+    show($('#playing'), !lobby);
     // After the last round: the mission debrief (still in play), then the final board.
     // During a break the host asked for, Skip carries on, as on the host's phone.
-    $('#now').textContent = s.paused ? 'Break' : s.round || (s.phase === 'final' ? 'Final scores' : 'Mission debrief');
-    $('#skip').textContent = s.paused ? 'Carry on' : 'Skip';
+    setText($('#now'), s.paused ? 'Break' : s.round || (s.phase === 'final' ? 'Final scores' : 'Mission debrief'));
+    setText($('#skip .pr-lab'), s.paused ? 'Carry on' : 'Skip');
     // The final board stays until Back to lobby, as on the host's phone.
-    $('#skip').hidden = s.phase === 'final';
-    $('#end').hidden = s.phase === 'final';
-    // Back to lobby once the winners and the awards are up, and clickable a second later.
+    show($('#skip'), s.phase !== 'final');
+    show($('#end'), s.phase !== 'final');
+    // Back to lobby once the winners and the awards are up, and pressable a second later.
     const back = s.phase === 'final' && !!s.done;
     if (back && $('#back').hidden) {
-      $('#back').disabled = true;
-      setTimeout(() => { $('#back').disabled = false; }, 1000);
+      setOff($('#back'), true);
+      setTimeout(() => setOff($('#back'), false), 1000);
     }
-    $('#back').hidden = !back;
-    $('#sound').textContent = muted ? 'Sound off' : 'Sound on';
+    show($('#back'), back);
+    setText($('#sound .pr-lab'), muted ? 'Sound off' : 'Sound on');
+    $('#sound').setAttribute('aria-pressed', String(!muted));
   }
 
   function tick() {
@@ -120,7 +167,7 @@
     try { s = api && api.state(); } catch {}
     if (!s) {
       if (Date.now() - loadedAt > 10000) {
-        $('#note').textContent = "The TV didn't start in this window. Open the TV page with ?test instead, press B to add test players, and join with your phone.";
+        setText($('#note'), "The TV didn't start in this window. Open the TV page with ?test instead, press B to add test players, and join with your phone.");
       }
       return;
     }

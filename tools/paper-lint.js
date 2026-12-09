@@ -52,6 +52,7 @@ const CONVERTED = [
   'public/phone.html',
   'public/phone.js',
   'public/rounds/lobby-phone.js',
+  'public/practice.*',
 ];
 // =============================================================================
 
