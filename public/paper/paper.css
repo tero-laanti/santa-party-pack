@@ -289,4 +289,4 @@ p-key > .p-plus::after { transform: rotate(90deg); }
 /* The full stop that tells when a scene reached the glass (Parts.onGlass). It is there for two frames, in a
    corner, at 6 % of the paint. */
 .p-table.phone .p-mark { font-size: var(--ph-floor); }
-.p-mark { position: absolute; right: 0; bottom: 0; z-index: 0; font: 400 var(--tv-label)/0.3 sans-serif; color: rgba(var(--light-rgb), 0.06); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.p-mark { position: absolute; right: 0; bottom: 0; z-index: 0; font: 400 var(--tv-label)/1 sans-serif; color: rgba(var(--light-rgb), 0.06); pointer-events: none; -webkit-user-select: none; user-select: none; }

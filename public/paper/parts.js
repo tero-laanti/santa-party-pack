@@ -793,6 +793,7 @@ function onGlass(table) {
   if (!glassKnown) return Promise.resolve(null);
   const id = `shown-${++glassMarks}`, el = document.createElement('i');
   el.className = 'p-mark'; el.setAttribute('elementtiming', id); el.setAttribute('aria-hidden', 'true'); el.textContent = '.';
+  el.setAttribute('data-fit-ok', '');   // tools/fit-check.js: a mark for the browser's clock, there for two frames, not words for people
   table.append(el);
   return Promise.race([new Promise((r) => glassWaits.set(id, r)), new Promise((r) => setTimeout(() => r(null), 2000))]).then((t) => { glassWaits.delete(id); el.remove(); return t; });
 }
