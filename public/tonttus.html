@@ -163,7 +163,7 @@ const TRIES = {
   '3:2': { tries: [['', 'Hat colour'], ['scarf:snow', 'Snow']], pick: 0 },
   '4:2': { tries: [['', 'Bell'], ['chest:raisin', 'Raisin']], pick: 0 },
   '5:2': { tries: [['', 'Straw'], ['face:snow', 'Snow']], pick: 0 },
-  '6:2': { tries: [['', 'Night'], ['hood:hat', 'Hat colour'], ['hood:straw', 'Straw']], pick: 0 },
+  '6:2': { tries: [['', 'Hood down'], ['hood:night', 'Night inside']], pick: 0 },
 };
 // The answers that leave their part as it was before the question
 const SAME = { '0:0': 'Plain, as before', '1:0': 'No brim, as before' };
@@ -210,7 +210,7 @@ function clashes() {
 /* ---------- the hoodie: its hood, the belt on a hoodie, and every hat with every answer to 4 and 6 ---------- */
 // The answers of a hoodie: hat shape, question 4, question 6, then brim, pattern and chest.
 const hoodie = (shape, front, face, brim = 0, pattern = 0, chest = 0) => [pattern, brim, shape, front, chest, face, 2];
-const HOODS = { tries: [['', 'Night inside'], ['hood:hat', 'Hat colour inside'], ['hood:straw', 'Straw inside']], pick: 0 };
+const HOODS = { tries: [['', 'Hood down'], ['hood:night', 'Night inside']], pick: 0 };
 const BELTS = { tries: [['', 'Belt round the middle'], ['hoodbelt:strap', 'Straw strap'], ['hoodbelt:strings', 'Buckle on the strings']], pick: 0 };
 function hoodieBoard() {
   const C = COLOURS(), players = [];
@@ -236,7 +236,7 @@ function hoodieBoard() {
   Paper.setPlayers(players);
   return { height: rowTop(3) + 40, html: `<div class="p-scene hd" style="--candle-x:24%;--candle-y:8%">
   <p-word class="p-title" seed="47">The hoodie</p-word>
-  <div class="hd-lead p-paint">Whatever's clean. The hood lies down behind the neck, with its inside showing, and its strings hang from under the chin. The three small ones are at their real size in the lobby. On straw is the one to use.</div>
+  <div class="hd-lead p-paint">Whatever's clean. The hood lies down behind the head, and its strings hang down the front. The three small ones are at their real size in the lobby. On straw is the one to use.</div>
   <div class="hd-sec p-paint" style="top:220px">The hood</div>
   ${hoods}
   <div class="hd-sec p-paint" style="top:690px">Reject non-essential, on a hoodie</div>

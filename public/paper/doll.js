@@ -49,7 +49,7 @@ const ALTERNATIVES = {
   front: ['cutter', 'belt-plain'],   // buttons cut with a cookie cutter; a belt with no buckle
   patch: ['hat'],               // a patch cut from another hat colour, in place of the craft papers
   scarf: ['snow'],              // a snow white scarf, in place of one in the hat colour
-  hood: ['hat', 'straw'],       // the inside of a hoodie's hood in the hat colour or in straw, in place of night
+  hood: ['night'],              // a hoodie's hood with its inside showing, in night paper, in place of the hood cut with the doll
   hoodbelt: ['strap', 'strings'],   // on a hoodie: a straw strap, or a buckle on the drawstrings, in place of the belt
   face: ['snow'],               // a snow white moustache, in place of a straw one
   nightcap: ['same'],           // every nightcap flops the same way, in place of each its own way
@@ -188,7 +188,8 @@ function body(lk, v = STILL) {
       const H = [[-6 + n, 33], [7 + n, 33], [8, 39], [17, 41 + v.sh], [hw, 51], [hw, 66], [21.5, 61 + v.sh], ...waist(1), [24.5, 95.5], [23.2, 100.5 + v.hemY * 0.5], [21.5, 101],
         [23 + lg, 137], [31 + lg + v.boot, 139], [32 + lg + v.boot, 150], [7 + lg, 150], [3.5, 112], [-2.5, 112], [-6 - lg, 150 - v.foot], [-30 - lg, 150 - v.foot], [-29 - lg, 141], [-22 - lg, 138],
         [-20.5, 101], [-22.2, 100.5 - v.hemY * 0.5], [-23.5, 95.5], ...waist(-1).reverse(), [-20.5, 61 - v.sh], [-hw, 65], [-hw, 50], [-16, 41 - v.sh], [-7 + n, 39]];
-      out.push(H, hoodOf(v).shell);
+      // the hood, down behind the head: cut with the doll, it stands out on both sides of the neck
+      out.push(H, lk.alt.hood === 'night' ? hoodOf(v).shell : HOOD.map(([x, y]) => [x + v.hx * 0.4, y]));
       break;
     }
     case 'dress': {
@@ -211,10 +212,11 @@ function body(lk, v = STILL) {
   return out;
 }
 
-/* ---------- the hood of a hoodie, lying down behind the neck ----------
-   Its outside is cut with the doll: it rises over each shoulder beside the neck. Its inside is a second
-   piece glued within that rim, from under the jaw down to a point at the front, where the two sides of
-   the hood meet and the drawstrings come out. */
+/* ---------- the hood of a hoodie ----------
+   HOOD is the hood down behind the head, cut with the doll. With alt hood 'night' it is drawn another
+   way: its outside is cut with the doll and rises over each shoulder, and its inside is a second piece,
+   of night paper, from under the jaw down to a point at the front, where the drawstrings come out. */
+const HOOD = [[-19.5, 45], [-20.5, 36], [-16.5, 28], [-9, 33], [1.5, 35], [12, 33], [19.5, 28], [23, 36], [21.5, 45]];
 function hoodOf(v = STILL) {
   const cx = 1.5 + v.hx, cy = 19 + v.hy, nx = 0.5 + v.hx * 0.6, rot = 0.08 + v.ht, c = Math.cos(rot), s = Math.sin(rot);
   const both = (right) => [...right.map(([x, y]) => [cx + x, y]), ...right.map(([x, y]) => [cx - x, y]).reverse()];
@@ -257,7 +259,7 @@ function parts(lk, v = STILL) {
   const f = face(lk, v), fr = FRONT[lk.outfit] || FRONT.plain, holes = [], holeKinds = [], glued = [];
   const put = (kind, paper, lift, polys, o = {}) => glued.push({ kind, paper, lift, polys, ...o });
   const cut = (kind, ...polys) => { for (const p of polys) { holes.push(p); holeKinds.push(kind); } };
-  const hoodie = lk.outfit === 'hoodie', hood = hoodie ? hoodOf(v) : null, hb = lk.front === 'belt' && hoodie ? (lk.alt.hoodbelt || 'belt') : null;
+  const hoodie = lk.outfit === 'hoodie', hood = hoodie && lk.alt.hood === 'night' ? hoodOf(v) : null, hb = lk.front === 'belt' && hoodie ? (lk.alt.hoodbelt || 'belt') : null;
   // the cut in the chest
   if (lk.chest) cut('chest', ...chestCut(lk.alt.chest === 'raisin' && lk.chest === 'bell' ? 'raisin' : lk.chest, fr.chest));
   // a hoodie's pocket is cut on three sides, so it lifts a little: the fourth side is a fold
@@ -271,12 +273,14 @@ function parts(lk, v = STILL) {
   if (lk.front === 'belt' && !hoodie) { const [y, h, w] = fr.belt; cut('belt', [[-w + 0.5, y], [w + 0.5, y + 0.2], [w + 0.5, y + h], [-w + 0.5, y + h - 0.2]]); }
 
   // what is glued on, bottom first
-  if (hoodie) {
+  if (hood) {
     // the inside of the hood, and the drawstrings that come out where its two sides meet under the chin
-    put('hood', lk.alt.hood === 'hat' ? 'hat' : lk.alt.hood === 'straw' ? 'straw' : 'night', 0.8, [hood.lining], { onPaper: true });
+    put('hood', 'night', 0.8, [hood.lining], { onPaper: true });
     const [vx, vy] = hood.vee, ends = [[vx - 3.1, 52.4], [vx + 3.5, 52]];
     put('strings', 'straw', 0.6, [strip([[vx - 1.9, vy + 0.8], [vx - 2.6, vy + 3.6], ends[0]], 1.3), strip([[vx + 2.1, vy + 0.8], [vx + 2.9, vy + 3.4], ends[1]], 1.3),
       ...ends.map(([x, y]) => circlePts(x, y + 0.3, 1.25, 9))], { onPaper: true });
+  } else if (hoodie) {   // the drawstrings of the hood, under everything at the neck
+    put('strings', 'straw', 0.6, [strip([[f.fx - 3.6, 39.5], [f.fx - 4.1, 46], [f.fx - 4.4, 52.5]], 1.3), strip([[f.fx + 3.4, 39.5], [f.fx + 3.9, 46], [f.fx + 4.5, 51.5]], 1.3)], { onPaper: true });
   }
   if (cookies && !cutter && fr.pocket) put('buttons', 'straw', 0.9, fr.buttons.map(([x, y]) => fluted(x, y, fr.br, 9)), { onPaper: true, overHole: ['pocket'] });
   if (fr.pocket) { const [t, b] = fr.pocket; put('pocket', 'birch', 0.7, [[[-14.6, b - 0.4], [-10.2, t + 1.2], [11.2, t + 1.2], [15.6, b - 0.4]]], { onPaper: true }); }
@@ -288,7 +292,7 @@ function parts(lk, v = STILL) {
     if (lk.alt.front !== 'belt-plain') put('buckle', hb === 'strap' ? 'night' : 'straw', 0.8, buckleOf([0.5, y + h / 2]), { onPaper: true });
   } else if (hb === 'strings') {
     // a buckle the two drawstrings go through, under the chin
-    put('buckle', 'straw', 0.8, buckleOf([hood.vee[0] + 0.3, 49.6], 4.6, 2.8), { onPaper: true });
+    put('buckle', 'straw', 0.8, hood ? buckleOf([hood.vee[0] + 0.3, 49.6], 4.6, 2.8) : buckleOf([f.fx - 0.1, 46.4], 5.6, 2.8), { onPaper: true });
   } else if (lk.front === 'belt' && lk.alt.front !== 'belt-plain') {
     const [y, h] = fr.belt;
     put('buckle', 'straw', 0.8, buckleOf([0.5, y + h / 2]), { onPaper: true, overHole: ['belt'] });

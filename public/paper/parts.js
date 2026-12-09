@@ -493,7 +493,7 @@ class PCord extends Piece {
 
 /* <p-chain count players hats alt> A chain of tonttus cut from one folded strip. Its width comes from CSS,
    and its height follows. players="1 2 3" cuts each one as its player answered and gives it that player's hat.
-   alt="hood:hat": cut them all with one of the other tries for a look (Doll.ALTERNATIVES).
+   alt="hood:night": cut them all with one of the other tries for a look (Doll.ALTERNATIVES).
    hats="11" puts plain lingonberry hats on the first eleven, as the Census does.
    chain.hat(i) is the hat of elf i, for motion. chain.feet is where each elf stands. */
 class PChain extends Piece {
