@@ -62,6 +62,7 @@ mg-cut { display: block; position: relative; z-index: 0; box-sizing: border-box;
 /* a sticker lies across the lower part of its present; what the ? box held lies in front of it */
 .mg-box > p-sticker { position: absolute; left: 0; right: 0; bottom: 10%; width: max-content; margin: 0 auto; z-index: 2; }
 .mg-box > .mg-content { position: absolute; z-index: 1; }
+.mg-box > p-sticker.mg-low { bottom: -4%; }   /* the Krampus box: under the mask, so the mask still shows */
 /* nobody grabbed it, or the sack stayed shut: toned down */
 .mg-none .mg-whole, .mg-none .mg-price { opacity: 0.42; }
 

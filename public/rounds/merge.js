@@ -120,7 +120,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
   // A present's cut is as wide as this, for a slot of width P: the tall one is narrower.
   const CUT_W = { cube: 0.92, tall: 0.74, flat: 1, mystery: 0.92, sack: 0.9, krampus: 0.92 };
   // Words for the table, escaped, and a name with a hyphen in it never broken at the hyphen.
-  const nb = (text) => Parts.esc(text).replace(/\S*-\S*/g, (w) => `<span class="mg-nb">${w}</span>`);
+  const nb = (text) => Parts.esc(text).replace(/ \(/g, '\u00a0(').replace(/\S*-\S*/g, (w) => `<span class="mg-nb">${w}</span>`);
   const label = (it) => (it.k === 'gift' ? fmt(it.v) : it.k === 'mystery' ? '? box' : it.k === 'sack' ? 'Quorum' : 'Krampus');
 
   // The row of presents: as big as the room allows, up to --mg-present, each slot as wide
@@ -230,7 +230,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
     root.mg = g;
     const later = root.querySelector('.mg-later');
     const put = (box, html) => { box.insertAdjacentHTML('beforeend', html); return box.lastElementChild; };
-    const sticker = (box, text, seed, loss) => put(box, `<p-sticker class="mg-sticker" seed="${seed}"${loss ? ' tone="loss"' : ''} style="opacity:0.001">${esc(text)}</p-sticker>`);
+    const sticker = (box, text, seed, loss, cls = '') => put(box, `<p-sticker class="mg-sticker ${cls}" seed="${seed}"${loss ? ' tone="loss"' : ''} style="opacity:0.001">${esc(text)}</p-sticker>`);
     const jobs = [];
     s.items.forEach((it, i) => {
       const r = s.row[i];
@@ -238,7 +238,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
       if (it.k !== 'sack') {
         g.halves[i] = [];
         for (const half of ['left', 'right']) {
-          jobs.push(() => { g.halves[i].push(put(box, `<mg-cut class="mg-half" name="${r.name}" print="${r.print}" half="${half}" seed="${7000 + i * 31}" tilt="${it.tilt}" style="opacity:0.001"></mg-cut>`)); });
+          jobs.push(() => { g.halves[i].push(put(box, `<mg-cut class="mg-half" name="${r.name === 'mystery' ? 'cube' : r.name}" print="${r.print}" half="${half}" seed="${7000 + i * 31}" tilt="${it.tilt}" style="opacity:0.001"></mg-cut>`)); });
         }
       }
       if (it.k === 'gift') jobs.push(() => { g.win[i] = sticker(box, `+${fmt(it.v)}`, 8700 + i, false); });
@@ -250,7 +250,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
         });
         if (b.v) jobs.push(() => { (b.v > 0 ? g.win : g.loss)[i] = sticker(box, signed(b.v), 8760, b.v < 0); });
       }
-      if (it.k === 'krampus') jobs.push(() => { g.loss[i] = sticker(box, `−${s.krampus.fine} each`, 8770, true); });
+      if (it.k === 'krampus') jobs.push(() => { g.loss[i] = sticker(box, `−${s.krampus.fine} each`, 8770, true, 'mg-low'); });
     });
     s.crew.forEach((p, k) => {
       jobs.push(() => { g.piles.set(p.pid, put(later, `<p-token class="mg-pile kit-piled" player="${esc(p.pid)}" on seed="${9300 + k * 17}" style="opacity:0.001"></p-token>`)); });
@@ -405,7 +405,13 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
       tear();
       stamp(root.querySelector('.mg-conflict'));
     }
-    if (it.k === 'mystery') show(g.content, 2, 'drop');
+    if (it.k === 'mystery') {
+      show(g.content, 2, 'drop');
+      // open, the ? box has the price of what it held
+      const price = slot.querySelector('.mg-price');
+      const v = g.s.box.v;
+      if (price) { price.textContent = v < 0 ? signed(v) : fmt(v); Parts.request(price); }
+    }
     if (r.look === 'none' || r.look === 'shut') dim();
     if (r.look === 'win' || r.look === 'push' || (r.look === 'dud' && g.loss[i])) {
       show(g.win[i] || g.loss[i], 4, 'stick');
@@ -445,7 +451,7 @@ const mgReady = typeof MergeCut !== 'undefined' ? Promise.resolve(true) : new Pr
   // biggest pile-up in the head tonttu's note.
   function mgEnd(o, esc) {
     const size = o.top.length === 1 ? 'large' : '';
-    const tags = o.top.slice(0, 4).map((p, k) => `<p-tag${size ? ` class="${size}"` : ''} player="${esc(p.pid)}" paper="straw" seed="${8300 + k * 23}"><span class="name" data-fit="${tok('--tv-name-small', 40)}">${esc(p.name)}</span><p-sticker seed="${8611 + k}">+${fmt(o.best)}</p-sticker></p-tag>`).join('');
+    const tags = o.top.slice(0, 4).map((p, k) => `<p-tag${size ? ` class="${size}"` : ''} player="${esc(p.pid)}" paper="straw" seed="${8300 + k * 23}"><span class="name" data-fit="${tok('--tv-name-small', 40)}">${esc(p.name)}</span><p-sticker seed="${8611 + k}" paper="birch">+${fmt(o.best)}</p-sticker></p-tag>`).join('');
     const title = o.top.length > 1 ? 'Best mergers' : o.top.length ? 'Best merger' : 'Everything ripped';
     return `<div class="p-scene mg mg-end" style="--candle-x:40%;--candle-y:46%">
       <p-word class="p-title" seed="41">${title}</p-word>
