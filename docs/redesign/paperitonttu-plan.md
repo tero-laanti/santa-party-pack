@@ -791,6 +791,14 @@ That is about 50 agent sessions and 12 to 15 hours of your time, most of it spen
 - **Hold after this round:** built on party-night now.
 - **Host customisation:** proposed in `host-settings.md`, waiting for a yes. It replaces "2 to 4 replays at a time".
 
+**Decided on 9 December:**
+
+- **Tonttu claims** stay as today, with the host picking the name. **No one-line rule** on the phone.
+- **The word on screen (3):** "tonttu" is allowed on screen. This overrides the voice guide's "elf".
+- **Names (10):** up to 16 characters stay. The cap is not 12.
+- **Census (10):** five questions.
+- **Hats and the lobby questions:** every look comes from the lobby questions, and that includes the stripes. The hat colour still comes from join order, so 16 players never share one. The questions are being redrafted. **The lobby hands out no points**, so the +50 for a hash collision and the +100 for Snowflake Server go.
+
 1. **Drawn or real paper.** Choice A is drawn paper only. Choice B is drawn paper plus a craft evening for shapes and sounds. Choice C is photographed paper as the picture itself. I recommend A now, and B whenever you feel like it. Nothing waits for it. I advise against C.
 2. **Fonts.** Barlow Semi Condensed with Besley, or Finlandica with Alfa Slab One. I recommend the first pair, confirmed by spike S1. This needs your OK for the downloads.
 3. **The word on screen.** The screens say "elf", as the voice guide asks, and Paperitonttu stays the name of the look. Or "tonttu" is allowed on screen. I recommend "elf".

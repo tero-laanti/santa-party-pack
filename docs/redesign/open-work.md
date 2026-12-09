@@ -30,14 +30,11 @@
 
 - **Host settings.** The proposal is [host-settings.md](host-settings.md): how replays run, relaxed timers, your own LEM callers, Census questions, Tonttu words and more. It needs your yes before it's built.
 - **Sound.** Pick from [sound-suggestions.md](sound-suggestions.md). Suno could make the four cues that are hardest to find: the fanfare, the sad sound, the jingle and the lobby kantele loop.
-- **Tonttu claims from the claimer's own phone**, and **a one-sentence rule on the phone** with each round's first question. Both are explained in chat. They're small, so say yes or no.
+- **The redrafted lobby questions.** Each answer cuts a part of your tonttu, and one of them now decides the stripes. No points. Waiting for your review.
 - **The open Paperitonttu decisions**, as the build reaches them. These are in section 10 of [paperitonttu-plan.md](paperitonttu-plan.md):
-  - "elf" on screen
   - the new rounds
   - 12 poses a second
-  - names of 12 letters or fewer
   - dropping phone.html
-  - five Census questions
   - an 8 s scoreboard
 - **The eight new round ideas** in [new-game-ideas-2.md](new-game-ideas-2.md).
 - **Merging party-night into main**, and pushing it.
