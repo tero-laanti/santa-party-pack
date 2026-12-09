@@ -36,6 +36,9 @@ const HELP = `Shots: pictures of every TV scene and phone screen, with the check
   <package>            the folder the pictures go to: shots/<package>/
   --rounds a,b         the rounds to play, by id (see public/games.js). Without it, the default pack
   --players 8|12|16    how many play, the test phone included (default 8). "8,16" plays both at once
+  --split N            plays the rounds in N rooms at once, each a short game of its own.
+                       Much faster, but the rounds no longer follow each other in one
+                       game: finish a package with one whole run, without --split
   --intro              with --rounds: also the lobby questions and the pack's opening
   --names long|short   long (default): names as long as the game allows, one of them the widest
                        there is. short: the test players' own names
@@ -64,7 +67,7 @@ return to the lobby (with --strict also warnings and fit-check findings), 2 wron
 function readArgs(argv) {
   const o = { rounds: null, players: [8], intro: false, names: 'long', seed: 1, sofa: false, fallback: false, page: null, strict: false,
     marks: true, sound: false, hostScreens: false, phone: 0, repo: path.join(HERE, '..'), out: null, port: 3961, debugPort: 9961,
-    timeout: 0, selfTest: false, pkg: null, child: false };
+    timeout: 0, selfTest: false, pkg: null, child: false, split: 1, part: 0 };
   const need = (i, flag) => { if (i >= argv.length) fail(`${flag} needs a value`); return argv[i]; };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -89,6 +92,8 @@ function readArgs(argv) {
     else if (a === '--timeout') o.timeout = Number(need(++i, a));
     else if (a === '--self-test') o.selfTest = true;
     else if (a === '--child') o.child = true;
+    else if (a === '--split') o.split = Number(need(++i, a));
+    else if (a === '--part') o.part = Number(need(++i, a));
     else if (a.startsWith('--')) fail(`unknown option ${a}`);
     else if (!o.pkg) o.pkg = a;
     else fail(`one package name, please: got "${o.pkg}" and "${a}"`);
@@ -98,6 +103,7 @@ function readArgs(argv) {
   if (!/^[\w.-]+$/.test(o.pkg)) fail('the package name is a folder name: letters, numbers, dots and dashes');
   if (!o.players.length || o.players.some((n) => !Number.isInteger(n) || n < 2 || n > 16)) fail('--players is 8, 12 or 16 (2 to 16 work), or a list such as 8,16');
   if (!['long', 'short'].includes(o.names)) fail('--names is long or short');
+  if (!Number.isInteger(o.split) || o.split < 1 || o.split > 9) fail('--split is a number of rooms, 2 to 9');
   if (![0, 360, 390].includes(o.phone)) fail('--phone is 360 or 390');
   if (!Number.isInteger(o.seed) || o.seed < 0) fail('--seed is a whole number');
   for (const p of [o.port, o.debugPort]) if (!Number.isInteger(p) || p === 3030 || p < 1024) fail('ports: the relay on 3961 to 3969 and Chrome on 9961 to 9969, and never 3030');
@@ -642,13 +648,14 @@ function writeHtml(out, run, entries) {
 // ====================================================================================
 async function playGame(o, players) {
   const t0 = Date.now();
-  const out = path.join(o.out || path.join(HERE, '..', 'shots'), o.pkg, `p${players}`);
+  const room = `p${players}${o.part ? `-${o.part}` : ''}`;
+  const out = path.join(o.out || path.join(HERE, '..', 'shots'), o.pkg, room);
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
-  const tag = `[${o.pkg} p${players}]`;
+  const tag = `[${o.pkg} ${room}]`;
   const secs = () => Math.round((Date.now() - t0) / 100) / 10;
   const log = (...a) => console.log(`${tag} ${String(secs().toFixed(1)).padStart(6)}s`, ...a);
-  const run = { title: `${o.pkg}, ${players} players`, package: o.pkg, players, rounds: o.rounds || 'default pack', seed: o.seed, names: o.names,
+  const run = { title: `${o.pkg}, ${players} players${o.part ? `, room ${o.part}` : ''}`, package: o.pkg, players, rounds: o.rounds || 'default pack', seed: o.seed, names: o.names,
     fallback: o.fallback, repo: o.repo, errors: [], warnings: [], known: [], notes: [], sheets: [], returned: false, summary: [], fitText: '' };
   let roundNow = 'start';
   const said = new Set();
@@ -841,7 +848,7 @@ async function playGame(o, players) {
       // The final board stays until Back to lobby: let the winners and the awards come up, then go back.
       if (s.phase === 'final') {
         if (!finalAt) finalAt = Date.now();
-        if ((s.done && s.quiet >= 2000) || Date.now() - finalAt > 90e3) {
+        if ((s.done && s.quiet >= 1500) || Date.now() - finalAt > 90e3) {
           if (!s.done) run.notes.push({ page: 'tv', kind: 'final', text: 'The final board never said it was done.', round: roundNow, t: secs() });
           if (s.h !== tvShot) await shootTv('final');
           hand.seen = null;
@@ -863,7 +870,7 @@ async function playGame(o, players) {
         continue;
       }
       // Waits and reveals: on to the next one as soon as this one has its pictures.
-      if (hooks.pending && hooks.naps && !shot && !s.ask && s.live === 0 && s.phase === 'play' && !hand.due
+      if (hooks.pending && hooks.naps && !shot && !s.ask && s.live === 0 && (s.phase === 'play' || (s.phase === 'final' && !s.done)) && !hand.due
         && ((s.h === tvShot && s.quiet >= 700) || Date.now() - lastSkip > 7000)) {
         if (s.h !== tvShot) await shootTv(name, { moving: true });
         await tv.ev('Practice.skip(); "ok"');
@@ -902,6 +909,17 @@ async function playGame(o, players) {
   if (summary.length) console.log(run.fitText.split('\n').slice(0, 14).map((l) => `${tag}      | ${l}`).join('\n') + (summary.length > 12 ? `\n${tag}      | … all of it is in ${path.join(out, 'fit.txt')}` : ''));
   log(`${run.ok ? 'PASS' : 'FAIL'}  ${path.join(out, 'index.html')}`);
   return run.ok ? 0 : 1;
+}
+
+// The rounds of the default pack, asked of the game itself.
+async function defaultRounds(o) {
+  const browser = startBrowser({ debugPort: o.debugPort, relayPort: o.port, repo: o.repo, onError: () => {}, onWarning: () => {}, onNote: () => {} });
+  try {
+    await browser.connect();
+    const tv = await browser.open(`http://localhost:${o.port}/?practice`, { name: 'tv', width: 1920, height: 1080 });
+    await tv.until("typeof Practice === 'object' && Practice.state().games.length > 0");
+    return await tv.ev('Practice.state().games.filter((g) => g.on).map((g) => g.id)');
+  } finally { await browser.stop(); }
 }
 
 // ====================================================================================
@@ -1115,15 +1133,34 @@ if (o.selfTest) {
   process.exit(await selfTest(o));
 } else if (o.page) {
   process.exit((await shootPage(o)).code);
-} else if (o.players.length > 1 && !o.child) {
+} else if ((o.players.length > 1 || o.split > 1) && !o.child) {
   // Several rooms at once: one copy of this script for each, on ports of its own.
-  const args = process.argv.slice(2);
-  const strip = (list, flag) => { const i = list.indexOf(flag); return i < 0 ? list : [...list.slice(0, i), ...list.slice(i + 2)]; };
-  const rest = ['--players', '--port', '--debug-port'].reduce(strip, args);
-  const codes = await Promise.all(o.players.map((n, i) => new Promise((resolve) => {
-    const kid = spawn(process.execPath, [fileURLToPath(import.meta.url), ...rest, '--players', String(n), '--port', String(o.port + i), '--debug-port', String(o.debugPort + i), '--child'], { stdio: 'inherit' });
+  const t0 = Date.now();
+  let parts = [null];
+  if (o.split > 1) {
+    const ids = o.rounds || await defaultRounds(o);
+    const n = Math.min(o.split, ids.length);
+    parts = Array.from({ length: n }, (_, i) => ids.filter((_, k) => k % n === i)); // dealt like cards, so each room keeps the pack's order
+  }
+  const jobs = o.players.flatMap((players) => parts.map((rounds, i) => ({ players, rounds, part: parts.length > 1 ? i + 1 : 0 })));
+  if (jobs.length > 9) fail(`that is ${jobs.length} rooms at once, and there are ports for 9`);
+  if (o.port + jobs.length - 1 > 3969 && o.port >= 3961 && o.port <= 3969) fail(`${jobs.length} rooms from port ${o.port} go past 3969: start lower`);
+  let rest = process.argv.slice(2);
+  for (const [flag, takesValue] of [['--players', 1], ['--port', 1], ['--debug-port', 1], ['--split', 1], ['--rounds', 1], ['--intro', 0]]) {
+    const i = rest.indexOf(flag);
+    if (i >= 0) rest = [...rest.slice(0, i), ...rest.slice(i + 1 + takesValue)];
+  }
+  const codes = await Promise.all(jobs.map((job, i) => new Promise((resolve) => {
+    const args = [...rest, '--players', String(job.players), '--port', String(o.port + i), '--debug-port', String(o.debugPort + i), '--child'];
+    if (job.rounds) args.push('--rounds', job.rounds.join(','), '--part', String(job.part));
+    else if (o.rounds) args.push('--rounds', o.rounds.join(','));
+    // The lobby questions and the pack's opening are played once: in the first room.
+    if (job.rounds ? job.part === 1 && (o.intro || !o.rounds) : o.intro) args.push('--intro');
+    const kid = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args], { stdio: 'inherit' });
     kid.on('exit', (code) => resolve(code === null ? 1 : code));
   })));
+  const failed = codes.filter((c) => c !== 0).length;
+  console.log(`[${o.pkg}] ${jobs.length} rooms in ${Math.round((Date.now() - t0) / 1000)} s: ${failed ? `${failed} FAIL` : 'all PASS'}`);
   process.exit(Math.max(...codes));
 } else {
   process.exit(await playGame(o, o.players[0]));
