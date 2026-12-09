@@ -159,8 +159,9 @@ function chLayReplay(scene, entries, size) {
       if (e && e.drawing) PaperDraw.easel(canvas, e.drawing);
     }
   }
-  // the tags, each under the middle of its sheet, inside the edges, and clear of the tag
-  // before it on the same row
+  // the tags, each under the middle of its sheet (or the longest sheet, when words too
+  // long for a square made one longer), inside the edges, and clear of the tag before it
+  const low = Math.max(W, ...[...scene.querySelectorAll('.ch-sheet')].map((s) => s.offsetHeight));
   const tags = [...scene.querySelectorAll('.ch-credit')];
   const lastRight = [-Infinity, -Infinity];
   tags.forEach((tag, i) => {
@@ -173,7 +174,7 @@ function chLayReplay(scene, entries, size) {
     left = Math.max(left, lastRight[row] + 18);
     lastRight[row] = left + w;
     tag.style.left = chPx(left);
-    tag.style.top = chPx(y - 16 + W - 14 + row * (tagH + 10));
+    tag.style.top = chPx(y - 16 + low - 14 + row * (tagH + 10));
   });
 }
 // Link i of a replay comes in: its sheet, then its tag.

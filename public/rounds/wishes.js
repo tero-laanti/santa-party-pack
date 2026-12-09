@@ -55,8 +55,24 @@ const wsVotes = (n) => `${n} ${n === 1 ? 'vote' : 'votes'}`;
 // A small turn for note k, the same each time that note is shown.
 const wsTilt = (k) => [-0.5, 0.35, -0.25, 0.45, -0.4, 0.3, -0.2, 0.5][k % 8];
 const wsTitle = '<p-word class="p-title" seed="47">Secret Santa from Hell</p-word>';
-// Up to this many catches share a screen while the room reads them and votes.
+// Up to five catches share a screen while the room reads them and votes, and the reveal
+// shows five. A long catch takes the room of two or three: a page holds about ten lines
+// of words (a line being some 44 letters), so it ends above the foot at a size the sofa reads.
 const WS_PAGE = 5;
+const WS_PAGE_LINES = 10;
+const wsLines = (c) => Math.max(1, Math.ceil(String(c.text).length / 44));
+function wsPages(list) {
+  const pages = [];
+  let page = [];
+  let lines = 0;
+  for (const c of list) {
+    if (page.length && (page.length >= WS_PAGE || lines + wsLines(c) > WS_PAGE_LINES)) { pages.push(page); page = []; lines = 0; }
+    page.push(c);
+    lines += wsLines(c);
+  }
+  if (page.length) pages.push(page);
+  return pages;
+}
 
 // <ws-pin> The pin that holds a catch to its wish: a round head of snow paper, cut in
 // a few facets as scissors cut a circle, with the catch's number printed on it in ink.
@@ -161,7 +177,7 @@ function wsRow(text, num, k, o = {}) {
   return `<div class="ws-row${o.win ? ' ws-win' : ''}">
         <p-sheet class="ws-note" torn${paper}${o.dull ? ' dull' : ''} tilt="${wsTilt(k)}" seed="${4800 + k * 3}"><ws-pin seed="${4850 + k}"${num ? '' : ' class="ws-plain"'}>${num ? `<span>${num}</span>` : ''}</ws-pin><span class="ws-nt">${text}</span></p-sheet>
         ${o.under || ''}
-        ${o.win ? `<p-shape class="ws-rosette" name="rosette" size="${o.small ? 80 : 96}" seed="${7350 + k * 11}" style="opacity:0.001"></p-shape>` : ''}
+        ${o.win ? `<p-shape class="ws-rosette" name="rosette" size="96" seed="${7350 + k * 11}" style="opacity:0.001"></p-shape>` : ''}
       </div>`;
 }
 
@@ -207,14 +223,14 @@ function wsReadScene(o, api) {
 // 4. The reveal of one wish: the catches again, most votes first, each with its writer's
 //    tag under it and the votes stuck beside the tag, and the wisher's own pick marked.
 //    The best is straw, and its rosette waits out of sight until the rest has landed.
-//    Up to eight; more than that only happens when few could vote, and then the catches
-//    that got a vote are shown, with a line for the rest.
+//    The first page's worth of them, most votes first (see wsPages), and a line for the rest.
 function wsRevealScene(o, api) {
   const { esc } = api;
   const ranked = [...o.list].sort((a, b) => b.votes - a.votes || o.list.indexOf(a) - o.list.indexOf(b));
-  const shown = ranked.length > 8 ? ranked.filter((c) => c.votes > 0).slice(0, 8) : ranked;
-  const rest = ranked.length - shown.length;
-  const two = shown.length > 5;
+  const shown = wsPages(ranked)[0];
+  const rest = ranked.slice(shown.length);
+  const got = rest.filter((c) => c.votes > 0).length;
+  const none = rest.length - got;
   const many = o.list.length > 1;
   const wisher = api.get(o.wish.pid);
   const rows = shown.map((c) => {
@@ -222,13 +238,15 @@ function wsRevealScene(o, api) {
     const p = api.get(c.pid);
     const stickers = `${c.votes ? `<p-sticker seed="${8620 + k}">${wsVotes(c.votes)}</p-sticker>` : ''}${c.pick && wisher ? `<p-sticker class="ws-pick" paper="birch" seed="${8640 + k}"><span data-fit="34">${esc(wisher.name)}'s pick</span></p-sticker>` : ''}`;
     const under = `<div class="ws-by"><p-tag class="small"${p ? ` player="${esc(c.pid)}"` : ''}${c.win ? ' paper="straw"' : ''} seed="${9500 + k * 13}"><span class="name" data-fit="34">${esc(p ? p.name : 'Someone who left')}</span></p-tag>${stickers}</div>`;
-    return wsRow(esc(c.text), many ? k + 1 : 0, k, { win: c.win, dull: !c.votes, under, small: two });
+    return wsRow(esc(c.text), many ? k + 1 : 0, k, { win: c.win, dull: !c.votes, under });
   }).join('');
-  const tail = rest ? `<div class="ws-pager p-paint">${rest} more ${rest === 1 ? 'catch' : 'catches'} got no votes.</div>` : '';
+  const more = (n) => `${n} more ${n === 1 ? 'catch' : 'catches'}`;
+  const line = got && none ? `${more(got)} got votes too, and ${none} got none.` : got ? `${more(got)} got votes too.` : none ? `${more(none)} got no votes.` : '';
+  const tail = line ? `<div class="ws-pager p-paint">${line}</div>` : '';
   return `<div class="p-scene ws ws-reveal" style="--candle-x:22%;--candle-y:42%">
     ${wsTitle}
     ${Kit.corner(o.of, o.i + 1, `Wish ${o.i + 1} of ${o.of}`)}
-    ${wsBoard({ cls: `ws-shown${two ? ' ws-two' : ''}`, seed: 4760 + o.i, wish: esc(wsSaid(o.wish.text)), who: wsWho(o.wish, api), rows, tail })}
+    ${wsBoard({ cls: 'ws-shown', seed: 4760 + o.i, wish: esc(wsSaid(o.wish.text)), who: wsWho(o.wish, api), rows, tail })}
   </div>`;
 }
 
@@ -252,16 +270,14 @@ function wsShrink(sheets, fits, least) {
     if (!smaller) return;
   }
 }
-// A board: the wish takes four lines at most, a catch two (three on a board of two
-// columns), and the whole board ends above floor.
+// A board: the wish takes four lines at most, a catch two, and the whole board ends above floor.
 function wsFitBoard(scene, floor) {
   const board = scene.querySelector('.ws-board');
   if (!board) return;
   const wish = board.querySelector('.ws-wish');
   Kit.fitStrip(wish, '.ws-wt', { lines: 4, least: wsTok('--ws-least', 40) });
-  const two = board.classList.contains('ws-two');
   const notes = [...board.querySelectorAll('.ws-note')];
-  for (const s of notes) Kit.fitStrip(s, '.ws-nt', { lines: two ? 3 : 2, least: wsTok('--ws-least', 40), leading: 1.15 });
+  for (const s of notes) Kit.fitStrip(s, '.ws-nt', { lines: 2, least: wsTok('--ws-least', 40), leading: 1.15 });
   const bottom = () => board.offsetTop + board.offsetHeight;
   wsShrink(notes, () => bottom() <= floor, wsTok('--ws-least', 40));
   wsShrink(notes, () => bottom() <= floor, wsTok('--tv-label', 34));
@@ -362,7 +378,7 @@ ROUNDS.wishes = {
       wish.n = i;
       // Up to five catches share a screen; more go on pages that turn while the room
       // reads and votes. The wish stays where it lies when a page turns.
-      const pages = inPages(list, WS_PAGE);
+      const pages = wsPages(list);
       let turns = 0;
       const stopPages = turnPages(pages.length, (k) => {
         const again = turns++ > 0;

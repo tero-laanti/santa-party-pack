@@ -49,7 +49,7 @@
    tags under them (chain.js puts each one under its sheet). */
 .ch-run { position: absolute; left: 0; right: 0; justify-content: center; }
 .ch-link { position: relative; flex: none; width: var(--ch-w); height: 8px; }
-.ch-sheet { position: absolute; left: 0; top: -16px; width: var(--ch-w); height: var(--ch-w); display: flex; align-items: center; justify-content: center; padding: var(--ch-pad); font-size: var(--ch-say); line-height: 1.15; text-align: center; }
+.ch-sheet { position: absolute; left: 0; top: -16px; width: var(--ch-w); min-height: var(--ch-w); display: flex; align-items: center; justify-content: center; padding: var(--ch-pad); font-size: var(--ch-say); line-height: 1.15; text-align: center; }
 .ch-five .ch-sheet { font-size: var(--ch-say-five); }
 .ch-say { display: block; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
 /* a drawing: ink and cut-outs on the sheet, inside a margin, as on the phone */
