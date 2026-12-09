@@ -14,7 +14,7 @@
   --tt-tag-pad: 134px;     /* a tag beyond its name: the hole, the hat and the ends */
   --tt-tag-w: 500px;
   --tt-tag-h: 76px;
-  --tt-overhang: 100px;    /* a done mission's sticker, past the end of its note */
+  --tt-overhang: 112px;    /* a done mission's sticker, past the end of its note */
   --tt-name: 48px;         /* names in the debrief */
   --tt-gap: 30px;          /* between the columns of the debrief */
   --tt-twine: 52px;        /* the twine runs on past the first tag's hole: it keeps inside the edge */
@@ -57,7 +57,7 @@
   max-width: calc(var(--tv-w) - 2 * var(--tv-edge-x) - var(--tt-twine) - 2 * var(--tt-tag-w) - 2 * var(--tt-gap) - var(--tt-overhang)); }
 /* a long word on a narrow note is set smaller (data-fit), never cut */
 .tt-wt { flex: 1 1 auto; min-width: 0; overflow: hidden; padding: 0.06em 0 0; }
-.tt-done { position: absolute; left: calc(100% - 30px); top: -14px; }
+.tt-done { position: absolute; left: calc(100% - 18px); top: -14px; }
 
 /* ---------- Phone: your secret mission ---------- */
 /* The note takes the room the rest leaves. Folded, it is as big as its upper half, stamped;
