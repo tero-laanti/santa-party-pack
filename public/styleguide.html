@@ -213,6 +213,7 @@ p-key.ph-mission { width: 70px; min-width: 0; height: var(--ph-second-h); paddin
 .pp { justify-content: space-between; gap: 4px; }
 .pp-result { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: calc(52px * var(--u)); padding: 0 16px; font-size: var(--prompt); line-height: 1.2; }
 .pp-row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pp-results > p-sheet { flex: 1 1 0; }   /* the three tones of a result: the win is the sticker on the tag above */
 .pp-tags { flex: none; gap: 12px; padding-left: 20px; }
 .pp p { flex: none; margin: 0; }
 .pp-q { font-size: var(--question); line-height: 1.3; }
@@ -571,7 +572,7 @@ function phoneParts() {
   ${phoneHead(me, mine)}
   <p-tag class="pp-won" player="${me.pid}" tilt="-0.5" seed="21"><span class="name">${esc(me.name)}</span><p-sticker seed="8">${Parts.signed(100)}</p-sticker></p-tag>
   <p class="pp-p p-paint">11 of 16 said yes. You guessed 11.</p>
-  <p-sheet class="pp-result" dull tilt="0.5" seed="22"><span>No points this time.</span></p-sheet>
+  <div class="pp-row pp-results"><p-sheet class="pp-result" tone="loss" tilt="0.5" seed="22"><span>No points</span></p-sheet><p-sheet class="pp-result" tone="plain" tilt="-0.6" seed="23"><span>No winner</span></p-sheet></div>
   <p class="pp-q p-paint">A question is this big.</p>
   <p class="pp-p p-paint">A prompt is this big.</p>
   <p class="p-paint soft">No word is smaller than these.</p>
@@ -594,7 +595,7 @@ const BOARDS = {
   moves: { kind: 'tv', name: 'Moves', about: 'One of each move. Play sweeps the table, drops the board back in and runs them in turn. A click on a move plays that one.', build: moves, play: playMoves,
     wire: () => table.addEventListener('click', (e) => { const cell = e.target.closest('.m-cell'); if (cell) playMove(cell.dataset.move); }) },
   phone: { kind: 'phone', name: 'A phone screen', about: 'The Census guess asks for one decision and has one big key. Play taps the keys.', build: phoneCensus, wire: wirePhone, play: taps },
-  'phone-parts': { kind: 'phone', name: 'Phone pieces', about: 'The header, a win as a sticker on your own tag, a miss as a plain slip, the sizes of words, tags, the torn slip of points taken away and every kind of key.', build: phoneParts },
+  'phone-parts': { kind: 'phone', name: 'Phone pieces', about: 'The header, then the three results: a win as a sticker on your own tag, a loss as a torn slip and a plain result as a birch slip. The sizes of words, tags, the torn sticker of points taken away and every kind of key.', build: phoneParts },
 };
 
 /* How long the longest frame was while something ran. A play that begins by laying out a scene says when
@@ -653,7 +654,7 @@ async function showGuide() {
     ['Seen with', [opt('Usual sight', !sight, address({ cvd: null })), opt('No green cones', sight === 'deutan', address({ cvd: 'deutan' })), opt('No red cones', sight === 'protan', address({ cvd: 'protan' })), opt('No blue cones', sight === 'tritan', address({ cvd: 'tritan' }))]],
     ['Hats', Paper.HAT_SETS.map((s) => opt(HAT_NAMES[s], hat === s, address({ hats: s })))],
     ['Motion', [opt('12 poses, smooth slides', mode === 'mix', address({ motion: 'mix' })), opt('12 poses', mode === 12, address({ motion: '12' })), opt('24 poses', mode === 24, address({ motion: '24' })), opt('Smooth', mode === 0, address({ motion: 'smooth' }))]],
-    ['Points taken away', [opt('A torn slip', Parts.TONES.loss !== 'lingon', address({ loss: null })), opt('A lingonberry slip', Parts.TONES.loss === 'lingon', address({ loss: 'lingon' }))]],
+    ['A loss', [opt('A torn lingonberry slip', Parts.TONES.loss === 'lingon', address({ loss: null })), opt('A torn birch slip', Parts.TONES.loss === 'birch', address({ loss: 'birch' }))]],
     ['Players', [8, 12, 16].map((n) => opt(`${n} players`, count === n, address({ players: String(n) })))],
   ];
   const tv = (id, b) => `<section class="g-board"><h2><a href="${address({ board: id })}">${b.name}</a>${b.play ? `<button class="g-play" data-play="${id}">Play</button>` : ''}</h2><p>${b.about}</p>

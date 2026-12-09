@@ -96,7 +96,8 @@ p-sheet, p-tag, p-sticker, p-token, p-hat, p-word, p-cord, p-chain, p-elf, p-tim
 p-sheet { background: var(--birch); color: var(--ink); }
 p-sheet[paper="straw"], p-sheet[tone="win"] { background: var(--straw); }
 p-sheet[paper="spruce"] { background: var(--spruce); color: var(--pale); }
-p-sheet[paper="lingon"], html.loss-lingon p-sheet[tone="loss"] { background: var(--lingon); color: var(--pale); }
+p-sheet[paper="lingon"], p-sheet[tone="loss"] { background: var(--lingon); color: var(--pale); }
+html.loss-birch p-sheet[tone="loss"]:not([paper]) { background: var(--birch); color: var(--ink); }
 p-sheet[paper="night"] { background: var(--night); color: var(--pale); }
 p-sheet[paper="snow"] { background: var(--snow); }
 
@@ -183,9 +184,10 @@ p-sticker {
   background: var(--straw);
   white-space: nowrap;
 }
-/* What a round took away: a plain slip with a torn end. Right and wrong have no colours. */
-p-sticker.loss, p-sticker[tone="loss"] { background: var(--birch); }
-html.loss-lingon p-sticker.loss, html.loss-lingon p-sticker[tone="loss"] { color: var(--pale); background: var(--lingon); }
+/* What a round took away: a lingonberry slip with a torn end, the only red on a scoreboard.
+   --loss-paper: birch makes it a plain one. */
+p-sticker.loss, p-sticker[tone="loss"] { color: var(--pale); background: var(--lingon); }
+html.loss-birch p-sticker.loss, html.loss-birch p-sticker[tone="loss"] { color: var(--ink); background: var(--birch); }
 .p-table.phone p-sticker { height: 34px; padding: 0 10px; font-size: var(--body); }
 
 /* ---------- cut letters ---------- */

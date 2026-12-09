@@ -55,9 +55,11 @@
   /* Scoreboard. together: the stickers land on both cords at once. plan: one
      cord after the other, as the plan first had it. Try with ?beat=plan. */
   --score-beat: together;
-  /* Points taken away. birch: a plain slip with a torn end, because the plan gives right
-     and wrong no colours. lingon: a lingonberry slip. Try with ?loss=lingon. */
-  --loss-paper: birch;
+  /* Points taken away, and a result that went badly. Either way the slip has a torn end.
+     lingon: a lingonberry slip with pale words. Red is for losses and for nothing else on
+     a scoreboard or a result, as the game promises today. birch: a plain birch slip, as
+     the plan's section 2.2 has it (right and wrong have no colours). Try with ?loss=birch. */
+  --loss-paper: lingon;
   /* Scoreboard. on: the totals count up after the stickers. off: they change at once.
      Try with ?count=off. */
   --score-count: on;
