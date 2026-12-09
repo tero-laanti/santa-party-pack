@@ -45,12 +45,12 @@
 // api.ask also takes { seconds, onLive, botLines } (see ask below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
 // drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
-// A choice can also have apart: n, the first n options lie apart under the list, as
-// a different tag ("Nobody brought it" under the names), and hats: a colour for each
-// option (or null), so a name has its player's hat (api.players()[i].color).
 // mission, census, pad (a timing challenge), tap (one big live button),
 // intro (a round's story) and break (the wait while the host holds the pack
 // between two rounds).
+// A choice can also have apart: n, the first n options lie apart under the list, as
+// a different tag ("Nobody brought it" under the names), and hats: a colour for each
+// option (or null, or { colour, answers: Doll.code(p.answers) } to cut it as they answered).
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);

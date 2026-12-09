@@ -796,8 +796,9 @@
               else text = `${others(r, p.pid)} grabbed the Krampus box too.`;
             }
             if (robbed.has(p.pid)) text += ` The Krampus box took ${robbed.get(p.pid)} from you.`;
-            const head = d ? signed(d) : i === undefined ? 'No grab' : res[i].look === 'rip' ? 'Merge conflict' : 'No points';
-            ch.update(p, { phase: 'result', head, line: text });
+            const head = d ? signed(d) : i === undefined ? 'No grab' : res[i].look === 'rip' ? 'Merge conflict' : 'No points this time.';
+            // Krampus took something: a real loss, red on the phone even when a grab made up for it
+            ch.update(p, { phase: 'result', head, line: text, fail: robbed.has(p.pid) });
           }
           if (cuts) cuts.finish();
           mgSum(root);

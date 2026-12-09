@@ -167,7 +167,7 @@ if (typeof VIEWS !== 'undefined') {
     // or a loss, and a plain one otherwise.
     const resultScreen = () => {
       const h = String(view.head || '');
-      const tone = h.startsWith('+') ? 'win' : h.startsWith('−') || h === 'Merge conflict' ? 'loss' : 'plain';
+      const tone = h.startsWith('+') ? 'win' : h.startsWith('−') || h === 'Merge conflict' || view.fail ? 'loss' : 'plain';
       const sheet = el('p-sheet', { class: 'ph-result mg-result', tone, seed: '71', tilt: '-0.6' },
         el('div', { class: `ph-big${h.length <= 6 ? ' short' : ''}`, text: h }),
         el('div', { class: 'ph-said', text: String(view.line || '') }));

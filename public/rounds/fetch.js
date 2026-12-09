@@ -231,7 +231,7 @@ ROUNDS.fetch = {
         // names, as a tag of its own, and each name has its hat.
         options: ['Nobody brought it', ...crew.map((p) => p.name)],
         apart: 1,
-        hats: [null, ...crew.map((p) => p.color)],
+        hats: [null, ...crew.map((p) => ({ colour: p.color, answers: p.answers ? Doll.code(p.answers) : '' }))],
       }), { seconds: FETCH_SECONDS });
       const choice = got.get(judge.pid);
       const winner = choice !== undefined && choice > 0 && choice <= crew.length ? crew[choice - 1] : null;

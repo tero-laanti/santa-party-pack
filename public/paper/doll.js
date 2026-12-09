@@ -400,15 +400,14 @@ function hatShape(shape, R, side = 1, fit = 'full') {
    aoBlur, edge, side, fit, striped, bobble, marked }. Its origin is the middle of its lower edge, at x, y.
    The old switches still work: striped is the stripes, bobble the bobble hat, brim true the snow brim.
    marked says whose seat it is (plan 2.6): true for players 9 to 16, who wear the colours of 1 to 8 with
-   two snow stripes whatever they answered (a patch stays on too); false for players 1 to 8, whose
-   "stripes" answer is one wide snow band, so that no two of sixteen players wear the same hat.
+   two snow stripes whatever they answered (a patch stays on too); false for players 1 to 8, whose hats
+   are plain even when they answered "stripes" (a patch stays), so no two of sixteen wear the same hat.
    Returns { layers, bw, hg, tip, low, high }: low and high are how far it reaches below and above its origin. */
 function hat(o = {}) {
   const lk = o.look || null;
   const shape = o.shape || (lk ? lk.shape : o.bobble ? 'bobble' : 'tall');
   const asked = o.pattern || (lk ? lk.pattern : o.striped ? 'stripes' : 'plain');
-  const band = o.marked === false && asked === 'stripes';
-  const pattern = o.marked === true && asked !== 'patch' ? 'stripes' : asked;
+  const pattern = o.marked === true && asked !== 'patch' ? 'stripes' : o.marked === false && asked === 'stripes' ? 'plain' : asked;
   const seatStripes = o.marked === true;
   const brim = o.brim === true ? 'snow' : o.brim || (lk ? lk.brim : 'none');
   const alt = (lk && lk.alt) || o.alt || {};
@@ -428,7 +427,7 @@ function hat(o = {}) {
   const stripes = pattern === 'stripes' || seatStripes ? (g) => {
     g.save(); g.translate(ox, oy);
     if (sh.bands) {
-      for (const b of band ? [sh.bands[1]] : sh.bands) {
+      for (const b of sh.bands) {
         const poly = b.map(([x, y]) => [x * k, y * k]);
         snowBand(g, poly);
         g.lineWidth = Math.max(0.8, 1.1 * k);
@@ -437,8 +436,8 @@ function hat(o = {}) {
       }
     } else {
       g.rotate(stripeRot * DEG);
-      for (const t of band ? [(sh.stripes[0] + sh.stripes[1]) / 2] : sh.stripes) {
-        const yy = -hg * t, th = hg * sh.thick * (band ? 1.7 : o.wideStripes ? 1.25 : 1);
+      for (const t of sh.stripes) {
+        const yy = -hg * t, th = hg * sh.thick * (o.wideStripes ? 1.25 : 1);
         snowBand(g, [[X0, yy - th / 2], [X0 + XW, yy - th / 2], [X0 + XW, yy + th / 2], [X0, yy + th / 2]]);
         g.fillStyle = Paper.rgba('--shade-rgb', 0.28); g.fillRect(X0, yy + th / 2 - 0.4, XW, Math.max(1, 1.3 * k));
         g.fillStyle = Paper.rgba('--light-rgb', 0.35); g.fillRect(X0, yy - th / 2 - 0.5, XW, Math.max(0.8, 1 * k));

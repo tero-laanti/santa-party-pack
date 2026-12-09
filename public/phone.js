@@ -1202,11 +1202,17 @@ function choiceView(view) {
   // apart: the first options lie apart under the list, a tag of another kind (not one of the names).
   // hats: an option that is a player has their hat (the colour names the seat, Paper.seatOf).
   const apart = Math.max(0, Math.min(view.options.length - 1, Number(view.apart) || 0));
+  // A hat is a colour, or { colour, answers } (Doll.code): then it is cut as that player answered.
   const hatOf = (index) => {
-    const c = Array.isArray(view.hats) ? view.hats[index] : null;
+    const v = Array.isArray(view.hats) ? view.hats[index] : null;
+    const c = v && typeof v === 'object' ? v.colour : v;
     if (!c || !paper) return null;
+    const code = v && typeof v === 'object' && v.answers ? String(v.answers) : null;
     const seat = Paper.seatOf(c), h = seat >= 0 ? Paper.hatFor(seat) : { colour: c, striped: false };
-    return el('p-hat', { class: 'ph-opt-hat', colour: h.colour, striped: h.striped || null, seed: String(395 + index), 'aria-hidden': 'true' });
+    // players 1 to 8 wear plain hats, 9 to 16 two snow stripes (plan 2.6); a patch stays
+    const asked = code ? Doll.look(code).pattern : 'plain';
+    return el('p-hat', { class: 'ph-opt-hat', colour: h.colour, answers: code, striped: h.striped && asked !== 'patch' ? true : null,
+      pattern: !h.striped && asked === 'stripes' ? 'plain' : null, seed: String(395 + index), 'aria-hidden': 'true' });
   };
   const buttons = view.options.map((text, index) => key([
     ...(view.nums ? [el('span', { class: 'num', text: String(view.nums[index]) })] : []),

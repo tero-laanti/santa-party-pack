@@ -218,7 +218,7 @@ built with the same helpers, which are globals of `phone.js`.
 | `intro` | The round's name in cut letters and its story. |
 | `break` | Your tag with your points, your place, and for the host the Carry on strip. |
 | `text` | The question on a torn strip, a birch pad to write on, and Send. With `drawing`, the drawing lies on the table as the TV shows it: a cut-paper sweater (`<pd-sweater>`), or ink and cut-outs on a birch sheet for a blank drawing. |
-| `choice` | The question and the answers as birch tags. With `nums` it's a vote: a tap turns a tag straw, and the Send vote strip sends it. Without, the tap sends. `apart: n`: the first n answers lie apart under the list as a wide tag ("Nobody brought it" under the names). `hats: [colour or null, ...]`: an answer that is a player shows their hat. |
+| `choice` | The question and the answers as birch tags. With `nums` it's a vote: a tap turns a tag straw, and the Send vote strip sends it. Without, the tap sends. `apart: n`: the first n answers lie apart under the list as a wide tag ("Nobody brought it" under the names). `hats: [colour or { colour, answers } or null, ...]`: an answer that is a player shows their hat, cut as they answered with `answers` (Doll.code). |
 | `draw` | The drawing view (Ugly Sweater, Chimney Whispers). |
 
 A choice never scrolls while that can be helped, at 360 by 640 too. Tags stay at
