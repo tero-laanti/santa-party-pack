@@ -115,7 +115,7 @@ function swAsk(M, mode, crew) {
   return html.replace(/<\/div>\s*$/, `${more}\n  </div>`);
 }
 
-// The room's candles: a snow candle for each player, standing over that player's token
+// The room's candles: a birch candle for each player, standing over that player's token
 // in the foot, which spaces its tokens so (tv.js, renderWho): 66 px tokens, 46 px apart,
 // closer when the row would be wider than the table. The wick and the flame are glued to
 // the candle and come in with it. The flame lies out of sight until its player holds
@@ -131,7 +131,7 @@ function swCandles(crew) {
   return `<div class="sw-candles">${crew.map((p, i) => {
     const R = Paper.RNG(5101 + i * 7);
     const x = W / 2 + (i - (n - 1) / 2) * (T + gap);
-    return `<p-sheet class="sw-candle" data-pid="${Parts.esc(p.pid)}" paper="snow" cut="3" seed="${5300 + i * 7}" tilt="${R.sym(1.2).toFixed(2)}" style="left:${swPx(x - wax / 2)};height:${Math.round(tall + R.sym(12))}px">`
+    return `<p-sheet class="sw-candle" data-pid="${Parts.esc(p.pid)}" paper="birch" cut="3" seed="${5300 + i * 7}" tilt="${R.sym(1.2).toFixed(2)}" style="left:${swPx(x - wax / 2)};height:${Math.round(tall + R.sym(12))}px">`
       + `<i class="sw-wick"></i><span class="sw-flame"><p-shape name="flame" size="${flame}" seed="${5200 + i * 7}"></p-shape></span></p-sheet>`;
   }).join('')}</div>`;
 }
@@ -308,7 +308,7 @@ function swTwoLines(root) {
 // Nobody sent a time: the head tonttu's one line, beside the round's own piece.
 function swNone(M, mode) {
   const prop = mode === 'candle'
-    ? `<p-sheet class="sw-candle sw-none-candle" paper="snow" cut="4" seed="${5390 + M.seed}" tilt="-1.4"><i class="sw-wick"></i></p-sheet>`
+    ? `<p-sheet class="sw-candle sw-none-candle" paper="birch" cut="4" seed="${5390 + M.seed}" tilt="-1.4"><i class="sw-wick"></i></p-sheet>`
     : `<p-shape class="sw-none-star" name="straw-star" size="${Paper.num('--sw-prop', 340)}" seed="${6400 + M.seed}"></p-shape>`;
   return `<div class="p-scene sw sw-none sw-is-${mode}" style="--candle-x:30%;--candle-y:42%">
     <p-word class="p-title" seed="${41 + M.seed}">${Parts.esc(M.name)}</p-word>

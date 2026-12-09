@@ -94,9 +94,10 @@ VIEWS.pad = (view) => {
   let onEnd = null;
 
   if (view.mode === 'candle') {
-    // A snow candle with its wick, and the tissue flame over it, cut out of sight.
+    // A birch candle with its wick, and the tissue flame over it, cut out of sight. Snow is
+    // for small trims only (plan, 2.2), and this candle fills the pad.
     const flame = el('span', { class: 'sw-flame' }, el('sw-shape', { name: 'flame', seed: '402' }));
-    stage.append(flame, el('i', { class: 'sw-wick' }), el('p-sheet', { class: 'sw-wax', paper: 'snow', cut: '4', tilt: '0.4', seed: '401' }));
+    stage.append(flame, el('i', { class: 'sw-wick' }), el('p-sheet', { class: 'sw-wax', paper: 'birch', cut: '4', tilt: '0.4', seed: '401' }));
     let start = null;
     let retried = false;
     const idle = () => { state('pad candle'); words('Press and hold'); };

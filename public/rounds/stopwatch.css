@@ -87,7 +87,7 @@ sw-shape { display: block; position: relative; z-index: 0; box-sizing: border-bo
 .sw-say { flex: none; min-height: 1.2em; padding: 0 4px; font-size: calc(var(--ph-button-text) * var(--u)); font-weight: 700; line-height: 1.2; text-align: center; }
 .sw-say.sw-face { font-size: calc(46px * var(--u)); }
 .sw-status { min-height: 2.7em; text-align: center; }
-/* Hold the Candle: a snow candle with a twine wick, and its tissue flame, which burns while you hold */
+/* Hold the Candle: a birch candle with a twine wick, and its tissue flame, which burns while you hold */
 .sw-pad .sw-flame { flex: none; width: calc(84px * var(--u)); margin-bottom: calc(-4px * var(--u)); opacity: 0.001; }
 .sw-pad.lit .sw-flame { opacity: 1; }
 .sw-pad .sw-wick { flex: none; width: 5px; height: calc(18px * var(--u)); background: var(--twine); }
