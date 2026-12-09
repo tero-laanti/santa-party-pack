@@ -85,7 +85,8 @@ who is in the room, change. A name is up to 16 characters.
 cuts its own. They come from Santa's Census, and `rounds/census.js` uses every piece:
 read it next to this. The TV loads both files after the other paper files. The phone
 loads `round-kit.js` only. Nothing in the kit runs by itself or plays a sound: a round
-calls `Kit.something`, and keeps its `api.sound` calls where they were.
+calls each piece by name (`Kit.ruler`, `Kit.pile` and so on), and keeps its
+`api.sound` calls where they were.
 
 ### Time and cutting
 

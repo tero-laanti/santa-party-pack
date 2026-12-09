@@ -20,7 +20,7 @@
 //   (class p-paint) and words on paper are ink.
 // What more than one round needs is in the round kit (paper/round-kit.js, its README
 //   section "Round kit"): the rules card, the corner, the timeline, cutting ahead, the
-//   ruler and the piles on it. A round calls Kit.something.
+//   ruler and the piles on it. A round calls them by name: Kit.ruler, Kit.pile and so on.
 // Pieces that come later in the same scene, such as this reveal, are cut ahead. Once
 //   the scene has arrived, Kit.ahead adds them one a frame, out of sight: opacity 0.001,
 //   because a piece that is hidden is not cut. At its moment Kit.bring lets each one drop
