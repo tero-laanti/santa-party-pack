@@ -82,9 +82,9 @@ rt-shape, rt-twine { display: block; position: relative; z-index: 0; box-sizing:
 .rt-mid { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 150px; display: flex; flex-direction: column; align-items: flex-start; }
 .rt-sub { margin: 16px 0 0 8px; font-size: var(--tv-seconds); line-height: 1.15; text-wrap: balance; }
 .rt-double { margin: 26px 0 0 8px; }
-.rt-label2 { margin: 40px 0 0 8px; font-size: var(--tv-note); line-height: 1.15; }
+.rt-label2 { margin: 28px 0 0 8px; font-size: var(--tv-note); line-height: 1.15; }
 .rt-tally { display: flex; align-items: flex-start; gap: 40px; margin: 20px 0 0 30px; }
-.rt-tally p-cord { width: 740px; align-items: flex-start; gap: 12px; }
+.rt-tally p-cord { width: 740px; align-items: flex-start; gap: 10px; }
 /* a tag as wide as a scoreboard's, so a long name is set smaller rather than running on */
 .rt-tally p-tag.small { width: var(--tv-tag-w); }
 .rt-tally p-tag.small > .name { flex: 1 1 auto; min-width: 0; overflow: hidden; }
