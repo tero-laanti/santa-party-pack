@@ -3,14 +3,11 @@
    from the round kit (paper/round-kit.css), and the awards of the last scene from the
    frame's final board (fn-award in paper/tv-frame.css). derby.js puts most pieces where
    they go itself, from the track's numbers (TRACK, TOTE). Every class of its own starts
-   with dy-. This file loads before paper.css, so a rule that changes a part names a dy-
-   class, which wins over its element rule. */
+   with dy-. This file loads after paper.css; a rule that changes a part still names a dy- class. */
 
-/* ---------- the round's cut-outs (<dy-cut>, derby-phone.js) ---------- */
-dy-cut { display: block; position: relative; z-index: 0; box-sizing: border-box; }
-/* with no canvas a cut-out is a plain patch of its paper */
-dy-cut:not(.p-painted) { background: var(--birch); }
-dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { background: var(--straw); }
+/* ---------- the round's shapes (p-shape name="dy-...", added in derby-phone.js) ---------- */
+/* with no canvas a shape is a plain patch of its paper: birch, and straw for a carrot or a dot */
+p-shape[name="dy-carrot"]:not(.p-painted), p-shape[name="dy-dot"]:not(.p-painted) { background: var(--straw); }
 
 /* ---------- TV: the head of a heat scene ---------- */
 /* the category's cut-out, a line in cut letters, and painted lines */
@@ -38,6 +35,7 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 .dy-names { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; margin-left: 14px; line-height: 1.04; }
 .dy-n { display: block; overflow: hidden; white-space: nowrap; padding: 0.06em 0; }
 .dy-names > .dy-on { margin-left: 0; padding-left: 0; }
+.dy-big .dy-names > .dy-on { font-size: var(--tv-initial); }   /* under a name of 48 px or more */
 /* each reindeer stands on its twine, the rider's hat on its back */
 .dy-deer { position: absolute; }
 .dy-rider { position: absolute; }
@@ -99,19 +97,19 @@ dy-cut[name="carrot"]:not(.p-painted), dy-cut[name="dot"]:not(.p-painted) { back
 .dy-pts { position: absolute; top: calc(50% - 30px); }
 .dy-place { left: 0; width: 96px; font-size: var(--tv-rank); line-height: 1; }
 .dy-marks { left: 732px; display: flex; align-items: center; gap: 8px; }
-.dy-rx .dy-time { left: 880px; width: 134px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
-.dy-pts { left: 1034px; }
+.dy-rx .dy-time { left: 900px; width: 134px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
+.dy-pts { left: 1054px; }
 /* the bets paid out, on a birch sheet */
-.dy-pay { position: absolute; left: 1220px; right: var(--tv-edge-x); top: 300px; padding: 22px 22px 24px; font-size: 38px; line-height: 1.2; }
+.dy-pay { position: absolute; left: 1220px; right: var(--tv-edge-x); top: 300px; padding: 22px 22px 24px; font-size: 40px; line-height: 1.2; }
 .dy-paytop { text-wrap: pretty; }
 .dy-paytop + .dy-paytop { margin-top: 14px; }
 .dy-dh { margin-top: 14px; }
 /* the dark horse's sticker, stuck on the corner of the sheet */
 .dy-dhs { position: absolute; right: 14px; top: -36px; }
 .dy-pay:has(> .dy-dhs) { padding-top: 34px; }   /* the first line clears the sticker */
-.dy-backers { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; font-size: 38px; line-height: 1.15; }
-.dy-backers.dy-many { gap: 0; font-size: var(--tv-label); }
-.dy-backer { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.dy-backers { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; font-size: 40px; line-height: 1.15; }
+.dy-backers.dy-many { gap: 0; font-size: 36px; }
+.dy-backer { display: flex; align-items: center; gap: 16px; min-height: 48px; }
 .dy-backers.dy-many .dy-backer { min-height: 42px; }
 .dy-backer p-hat { flex: none; --hat: 0.62; margin-right: 6px; }   /* a hat's tip hangs past its box */
 .dy-bname { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
