@@ -13,7 +13,7 @@ VIEWS.mission = (view) => {
   const words = el('div', { class: 'tt-in' });
   const shut = el('p-sheet', { class: 'tt-shut', fold: '0.86', tilt: '-0.6', seed: '250' },
     el('div', { class: 'tt-in' },
-      el('p-stamp', { tilt: '-6', seed: '252' }, 'CLASSIFIED'),
+      el('p-stamp', { ink: '', tilt: '-6', seed: '252' }, 'CLASSIFIED'),
       el('p', { text: 'Press and hold to unfold your mission.' })));
   const open = el('p-sheet', { class: 'tt-open', fold: '0.5', tilt: '-0.6', seed: '251' }, words);
   // (.hold is how a test hand finds what to hold.)

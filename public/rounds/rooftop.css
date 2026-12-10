@@ -5,11 +5,11 @@
    class of its own starts with rt- (rtp- on the phone). */
 
 :root {
-  --rt-roof-top: 764px;     /* the snowbank's roof: the fallen stand on it */
-  --rt-floor: 832px;        /* the roofs end here, clear of the foot while the phones answer */
+  --rt-roof-top: 736px;     /* the snowbank's roof: the fallen stand on it. The roofs are tall enough to read as roofs */
+  --rt-floor: 826px;        /* the roofs end here, clear of the 250 px foot while the phones answer */
   --rt-sleigh-x: 250px;     /* the sleigh's prow */
   --rt-sleigh-w: 830px;     /* room on its seats for 16 riders in two rows */
-  --rt-sleigh-bottom: 830px;
+  --rt-sleigh-bottom: 786px; /* the runners rest in the snow on the roof */
   --rt-seat-row: 54px;      /* the back row of riders sits this much higher than the front */
   --rt-bank-x: 1116px;      /* the first place in the snowbank */
   --rt-slot: 82px;          /* one fallen rider beside the next */

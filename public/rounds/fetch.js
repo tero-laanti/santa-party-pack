@@ -84,6 +84,7 @@ function frRules(n) {
     corner: Kit.corner(n, 0, `${n} items`),
     rules: ['Fetch what the TV shows.', 'First to the table by the TV wins.', 'Each find lights a candle.'],
     stamp: 'NO RUNNING',
+    stampInk: true,
     points: [`+${FETCH_POINTS} a candle`],
     prop: 'spruce',
     seed: 300,
@@ -103,7 +104,7 @@ function frAsk(s, esc) {
     <p-word class="p-title" seed="41">Fetch Request</p-word>
     ${Kit.corner(s.of, s.i + 1, `Item ${s.i + 1} of ${s.of}`)}
     <div class="fr-body">
-      <p-sheet class="fr-strip" torn tilt="-0.3" seed="${501 + s.i}"><span class="fr-st">Bring ${esc(s.item.what)}!</span><span class="fr-slot"><p-stamp class="fr-ok" tilt="-5" seed="91" style="opacity:0.001">200 OK</p-stamp><p-stamp class="fr-none" tilt="-4" seed="92" style="opacity:0.001">404 NOT FOUND</p-stamp></span></p-sheet>
+      <p-sheet class="fr-strip" torn tilt="-0.3" seed="${501 + s.i}"><span class="fr-st">Bring ${esc(s.item.what)}!</span><span class="fr-slot"><p-stamp ink class="fr-ok" tilt="-5" seed="91" style="opacity:0.001">200 OK</p-stamp><p-stamp class="fr-none" tilt="-4" seed="92" style="opacity:0.001">404 NOT FOUND</p-stamp></span></p-sheet>
     </div>
     ${frTree(s.of, s.lit, { hidden: s.i })}
     <div class="fr-want">

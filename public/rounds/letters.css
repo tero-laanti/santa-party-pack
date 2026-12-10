@@ -12,7 +12,7 @@
   --lt-end: 56px;          /* an ending on the vote and the reveal, four to a screen */
   --lt-end-two: 48px;      /* an ending on a reveal of two columns, eight to a screen */
   --lt-end-least: 40px;    /* the smallest an ending gets, so the longest still fits */
-  --lt-num: 96px;          /* the straw number beside an ending, as on the phones */
+  --lt-num: 96px;          /* the birch number beside an ending, as on the phones */
   --lt-envelope: 170px;    /* one envelope, landing as a letter comes in */
   --lt-floor: 812px;       /* nothing lies lower while the phones answer: the foot is under it */
 }
@@ -35,7 +35,7 @@
 /* ---------- TV: a letter read out ---------- */
 /* One birch sheet torn in half: Santa's start on the left half, the ending on the right
    half. The halves lie side by side, as tall as each other, with the tear between them. */
-.lt-stage { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 170px; bottom: 80px; display: flex; align-items: center; }
+.lt-stage { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 170px; bottom: 180px; display: flex; align-items: center; }
 .lt-letter { flex: 1 1 auto; display: flex; align-items: stretch; gap: 26px; }
 .lt-half { display: flex; align-items: center; min-height: 360px; line-height: 1.2; }
 .lt-half > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
@@ -45,13 +45,21 @@
 
 /* ---------- TV: the vote ---------- */
 /* Santa's half on top, smaller, and under it four endings to a screen, each on the other
-   half of a torn sheet with its straw number on the table beside it. */
+   half of a torn sheet with its birch number on the table beside it. */
 .lt-vote .lt-strip { min-height: 0; padding: 14px 34px 14px 46px; font-size: var(--lt-end); }
 .lt-list { align-self: stretch; display: flex; flex-direction: column; gap: 12px; margin-top: 26px; }
 .lt-row { display: flex; align-items: center; gap: 16px; }
 .lt-num { flex: none; min-width: 104px; text-align: right; font-size: var(--lt-num); }
 .lt-end { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; min-height: 92px; padding: 10px 34px 10px 64px; font-size: var(--lt-end); line-height: 1.15; }
 .lt-et { flex: 1 1 auto; min-width: 0; text-wrap: pretty; overflow-wrap: anywhere; }
+/* more than four letters: two columns of up to four, down then across (--lt-rows) */
+.lt-vote.lt-two .lt-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--lt-rows, 4), auto); grid-auto-flow: column; gap: 14px 36px; margin-top: 30px; }
+.lt-vote.lt-two .lt-num { min-width: 84px; font-size: 80px; }
+.lt-vote.lt-two .lt-end { min-height: 104px; padding: 10px 28px 10px 56px; font-size: var(--lt-end-two); }
+
+/* ---------- TV: the letters read so far, a row of envelopes under the one being read ---------- */
+.lt-read-pile { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); bottom: 70px; display: flex; justify-content: center; align-items: flex-end; gap: 8px; }
+.lt-read-pile > p-shape { flex: none; }
 
 /* ---------- TV: the reveal ---------- */
 /* Every ending that got a vote, most votes first, from the top, in one column, or in two

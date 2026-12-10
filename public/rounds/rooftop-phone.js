@@ -6,6 +6,7 @@
 //   rt-sleigh      a long, low sleigh, cut from birch, with snow runners
 //   rt-box, rt-box-b   two presents of the pile: birch with straw ribbons, because they are points
 //   rt-roof        cut to any box (<p-shape name="rt-roof" w h>): a roof with its snow and its chimney
+//   rt-streak      cut to any box: a sliver of snow, the wind of the ride
 // The rest come from the library: reindeer-run, parachute, rosette, snowflake, and the six
 // symbols that say what a roof's question compares (calendar, tally, ruler, reindeer-run,
 // weight, thermometer: when, how many, how long, how fast, how heavy, how cold or how far
@@ -56,6 +57,8 @@ if (typeof Shapes !== 'undefined') {
       ['straw', 'M50 15L36 2L31 13ZM50 15L64 2L69 13Z', { lift: 1.2 }],
     ] },
     'rt-roof': { cut: roof },
+    // a streak of wind, cut to any box: thick at the left, where it leaves the reindeer
+    'rt-streak': { cut: (W, H) => [['snow', [[[0, 0], [W * 0.3, H * 0.12], [W, H * 0.46], [W, H * 0.58], [W * 0.3, H * 0.92], [0, H]]], { lift: 0.8 }]] },
   });
 }
 

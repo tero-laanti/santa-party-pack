@@ -19,12 +19,14 @@
 //   the win. A range it misses is toned down, and a torn lingonberry sticker says the loss.
 //   The fact comes last, as the head tonttu's note, laid over the question.
 // - Santa's calibration report is a birch sheet with a stamp, the verdict is the head
-//   tonttu's note, and the awards for a win are straw rosettes. The awards for a loss lie
-//   on torn lingonberry slips: red is for losses here, and for nothing else.
+//   tonttu's note, and the awards for a win are straw rosettes. An award for a loss has its
+//   title on birch like the rest, and the loss on a lingonberry sticker beside it: red is for
+//   losses here, and for nothing else.
 // - Cashing out hangs everyone's name tag on twine, with the points on a straw sticker.
-// Everything stays above y 830 while the phones answer, so the foot is clear (a 250 px
-// foot too). Every sound plays where it always has. The round's own shapes (CsShapes,
-// <cs-shape>) are in casino-phone.js, which the TV loads too. The look is casino.css.
+// Everything stays above y 830 while the phones answer, so the 250 px foot is clear. Every
+// sound plays where it always has. The round's own shapes (cs-star, cs-chip and the rest) are
+// added to the library in casino-phone.js, which the TV loads too. Numbers are written the
+// game's one way (Parts.figure). The look is casino.css.
 // Every class of its own starts with cs-.
 'use strict';
 
@@ -44,13 +46,13 @@
   // kept as fractions so the ends come out exact; a year bar is ± whole years.
   // gain = multiplier − 1, what a winning bet adds.
   // need: the share of picks that must land inside for the bar to break even.
-  // shape: its paper cut-out (CsShapes, casino-phone.js).
+  // shape: its paper cut-out (added to the library in casino-phone.js).
   const BARS = [
-    { name: 'Star', shape: 'star', mult: 10, gain: [9, 1], lo: [19, 20], hi: [21, 20], years: 1, span: '±5 %', need: '1 in 10' },
-    { name: 'Bauble', shape: 'bauble', mult: 4, gain: [3, 1], lo: [3, 4], hi: [5, 4], years: 5, span: '±25 %', need: '1 in 4' },
-    { name: 'Stocking', shape: 'stocking', mult: 2, gain: [1, 1], lo: [1, 2], hi: [2, 1], years: 15, span: '÷2 to ×2', need: '1 in 2' },
-    { name: 'Sack', shape: 'sack', mult: 1.5, gain: [1, 2], lo: [1, 5], hi: [5, 1], years: 40, span: '÷5 to ×5', need: '2 in 3' },
-    { name: 'Sleigh', shape: 'sleigh', mult: 1.2, gain: [1, 5], lo: [1, 20], hi: [20, 1], years: 100, span: '÷20 to ×20', need: '5 in 6' },
+    { name: 'Star', shape: 'cs-star', mult: 10, gain: [9, 1], lo: [19, 20], hi: [21, 20], years: 1, span: '±5 %', need: '1 in 10' },
+    { name: 'Bauble', shape: 'cs-bauble', mult: 4, gain: [3, 1], lo: [3, 4], hi: [5, 4], years: 5, span: '±25 %', need: '1 in 4' },
+    { name: 'Stocking', shape: 'cs-stocking', mult: 2, gain: [1, 1], lo: [1, 2], hi: [2, 1], years: 15, span: '÷2 to ×2', need: '1 in 2' },
+    { name: 'Sack', shape: 'cs-sack', mult: 1.5, gain: [1, 2], lo: [1, 5], hi: [5, 1], years: 40, span: '÷5 to ×5', need: '2 in 3' },
+    { name: 'Sleigh', shape: 'cs-sleigh', mult: 1.2, gain: [1, 5], lo: [1, 20], hi: [20, 1], years: 100, span: '÷20 to ×20', need: '5 in 6' },
   ];
   const yearSpan = (b) => `±${b.years} ${b.years === 1 ? 'year' : 'years'}`;
 
@@ -217,8 +219,14 @@
   }
 
   // ---------- Formatting ----------
-  const SP = '\u202f'; // a narrow space between thousands, Finnish style
-  const fmt = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, SP);
+  // A number the one way the game writes them (Parts.figure): 4 350, with a narrow no-break
+  // space. fmt leaves the sign out; sign(n) writes +1 200 or −40. (The sim loads this file
+  // without the paper parts, and gets the same digits.)
+  const SP = '\u202f';
+  const fmt = (n) => (typeof Parts !== 'undefined' ? Parts.figure(Math.abs(n)) : String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, SP));
+  const sign = (n) => (typeof Parts !== 'undefined' ? Parts.figure(n, true) : `${n < 0 ? '\u2212' : '+'}${fmt(n)}`);
+  // The ink the bars are printed in on the cards: a shape's paper set to the ink's colour.
+  const csInk = () => Paper.token('--ink');
   // "187 888" in a text keeps its digits together on one line.
   const nb = (s) => String(s).replace(/(\d) (?=\d{3}\b)/g, `$1${SP}`);
   // Axis labels: 1 000, 100 000, 2 million, 1 billion.
@@ -228,7 +236,6 @@
     }
     return fmt(n);
   }
-  const MINUS = '\u2212';
 
   // ---------- Test players ----------
   // The question in play, so test players on the TV can guess believably.
@@ -339,12 +346,12 @@
   const WIDE = [5, 16, 36, 62, 100];
   const TILTS = [-0.6, 0.4, -0.3, 0.5, -0.4];
 
-  // The round's own shapes are in casino-phone.js, which the phone loads. The TV loads it
-  // here, once, when the round first runs.
+  // The round's own shapes are added in casino-phone.js, which the phone loads. When index.html
+  // doesn't load it, the TV loads it here, once, when the round first runs.
   let csReady = null;
   function loadShapes() {
     if (!csReady) {
-      csReady = typeof CsShapes !== 'undefined' ? Promise.resolve(true) : new Promise((resolve) => {
+      csReady = Shapes.get('cs-chip') ? Promise.resolve(true) : new Promise((resolve) => {
         const s = document.createElement('script');
         s.src = 'rounds/casino-phone.js';
         s.onload = () => resolve(true);
@@ -360,7 +367,7 @@
   // (span, while the phones answer) and an error bar printed in ink, as wide as the bar is.
   function csCard(b, k, span) {
     return `<p-sheet class="cs-card" seed="${740 + k}" tilt="${TILTS[k]}">
-      <cs-shape class="cs-ci" name="${b.shape}" paper="ink" seed="${760 + k}" tilt="${-TILTS[k] * 2}"></cs-shape>
+      <p-shape class="cs-ci" name="${b.shape}" paper="${csInk()}" seed="${760 + k}" tilt="${-TILTS[k] * 2}"></p-shape>
       <span class="cs-cn">${b.name}</span><span class="cs-cm">×${b.mult}</span>
       ${span ? `<span class="cs-cs">${span}</span>` : ''}
       <i class="cs-err" style="--w:${WIDE[k]}%"></i>
@@ -377,6 +384,7 @@
       lead: 'Your spirit turns into points at the end.',
       rules: ['Guess the number on your phone.', 'Pick a bar. Narrow bars pay more.', 'Bet spirit. Inside the bar, it comes back multiplied.'],
       stamp: 'NO REFUNDS',
+      stampInk: true,
       points: [`Start with ${START}`, '20 on ×4 wins 60'],
       seed: 300,
     });
@@ -384,7 +392,7 @@
   }
 
   // The question on its torn strip, with its symbol at the start.
-  const csStrip = (q, i, cls, esc) => `<p-sheet class="${cls}" torn tilt="-0.3" seed="${331 + i}"><cs-shape class="cs-sym" name="${symOf(q)}" seed="${351 + i}" tilt="-3"></cs-shape><span class="cs-qt">${esc(Kit.keep(nb(q.ask)))}</span></p-sheet>`;
+  const csStrip = (q, i, cls, esc) => `<p-sheet class="${cls}" torn tilt="-0.3" seed="${331 + i}"><p-shape class="cs-sym" name="${symOf(q)}" seed="${351 + i}" tilt="-3"></p-shape><span class="cs-qt">${esc(Kit.keep(nb(q.ask)))}</span></p-sheet>`;
 
   // One question while the phones answer: the strip, what to do, and the five bars with the
   // ranges they make.
@@ -410,11 +418,11 @@
     const n = rows.length;
     const size = n <= 8 ? 'roomy' : n <= 12 ? 'mid' : 'dense';
     const S = {
-      roomy: { h: 64, gap: 10, strip: 30, sticker: 50, hat: 74 },
-      mid: { h: 52, gap: 6, strip: 26, sticker: 46, hat: 64 },
-      dense: { h: 41, gap: 2, strip: 22, sticker: 40, hat: 54 },
+      roomy: { h: 74, gap: 10, strip: 36, sticker: 58, hat: 84 },
+      mid: { h: 54, gap: 2, strip: 28, sticker: 48, hat: 68 },
+      dense: { h: 42, gap: 0, strip: 26, sticker: 42, hat: 58 },
     }[size];
-    const top = Paper.num('--cs-rows-top', 278);
+    const top = Paper.num('--cs-rows-top', 292);
     const axis = makeAxis(q, rows);
     const t0 = clampPx(axis.x(q.truth[0]));
     const t1 = clampPx(axis.x(q.truth[1]));
@@ -441,7 +449,7 @@
         const aw = S.strip * 2.2;
         // and the words for it, on the chart's side of the arrow
         const say = `<span class="cs-far p-paint" data-r="${k}" style="${right ? `right:${px(1920 - (AXIS + W - aw - 10))}` : `left:${px(AXIS + aw + 10)}`};top:${px(y)};height:${S.h}px">off the chart</span>`;
-        piece = `<cs-shape class="cs-arrow" data-r="${k}" name="${right ? 'arrow-r' : 'arrow-l'}" seed="${4300 + k}" tilt="0" style="left:${px(AXIS + (right ? W - aw : 0))};top:${px(mid - aw * 0.3)};width:${px(aw)}"></cs-shape>${say}`;
+        piece = `<p-shape class="cs-arrow" data-r="${k}" name="${right ? 'cs-arrow-r' : 'cs-arrow-l'}" seed="${4300 + k}" tilt="0" style="left:${px(AXIS + (right ? W - aw : 0))};top:${px(mid - aw * 0.3)};width:${px(aw)}"></p-shape>${say}`;
         r.box = null;
       } else {
         if (b - a < 14) {
@@ -460,7 +468,7 @@
       const outX = betX + COL.bet + COL.gap;
       // what came of it, brought in once the truth is down
       if (r.bet === 0) later.push(`<span class="cs-out cs-zero p-paint" data-k="${k}" style="opacity:0.001;left:${px(outX)};top:${px(y)};width:${COL.out}px;height:${S.h}px">no bet</span>`);
-      else later.push(`<p-sticker class="cs-out"${r.hit ? '' : ' tone="loss"'} data-k="${k}" seed="${4500 + k}" style="opacity:0.001;left:${px(outX)};top:${px(mid - S.sticker / 2)};height:${S.sticker}px">${r.hit ? `+${fmt(r.win)}` : `${MINUS}${fmt(r.bet)}`}</p-sticker>`);
+      else later.push(`<p-sticker class="cs-out"${r.hit ? '' : ' tone="loss"'} data-k="${k}" seed="${4500 + k}" style="opacity:0.001;left:${px(outX)};top:${px(mid - S.sticker / 2)};height:${S.sticker}px">${r.hit ? sign(r.win) : sign(-r.bet)}</p-sticker>`);
       if (r.hit && r.bet && r.box) later.push(`<p-sheet class="cs-hit" paper="straw" seed="${4200 + k}" tilt="0" lift="1.8"${r.box.torn} data-k="${k}" style="opacity:0.001;left:${px(r.box.x)};top:${px(r.box.y)};width:${px(r.box.w)};height:${px(S.strip)}"></p-sheet>`);
       return `${hat}
         <span class="cs-who p-paint" style="left:${px(COL.left + S.hat)};top:${px(y)};width:${COL.who - S.hat}px;height:${S.h}px"><span class="name" data-fit="34">${esc(r.name)}</span></span>
@@ -479,9 +487,11 @@
     const answer = `<p-sticker class="cs-answer" seed="620" tilt="-2" style="opacity:0.001;top:${px(top - 64)}" data-x="${(AXIS + tl + tw / 2).toFixed(1)}">It's ${esc(d.say)}</p-sticker>`;
     const note = `<p-sheet class="cs-note" paper="spruce" seed="2230" tilt="0.3" style="opacity:0.001"><span class="cs-fact">${esc(d.fact)}</span>${d.bail ? `<span class="cs-bail">${esc(d.bail)}</span>` : ''}</p-sheet>`;
     return `<div class="p-scene cs cs-rev cs-${size}" style="--candle-x:34%;--candle-y:36%">
+      <p-word class="p-title" seed="341">Korvatunturi's Casino</p-word>
+      ${Kit.corner(d.of, d.i + 1, `Question ${d.i + 1} of ${d.of}`)}
       ${csStrip(q, d.i, 'cs-head', esc)}
       <div class="cs-chart">${line}${ruler}</div>
-      <div class="cs-later">${truth}${later.join('')}${answer}${note}</div>
+      <div class="cs-later">${truth}${later.join('')}${note}${answer}</div>
     </div>`;
   }
 
@@ -510,7 +520,7 @@
         : good ? `<span class="cs-ck"><p-sticker seed="${5100 + k}" tilt="-2.5">Paid off</p-sticker></span>`
           : `<span class="cs-ck"><p-sticker tone="loss" seed="${5110 + k}" tilt="2">Didn't pay</p-sticker></span>`;
       return `<div class="cs-cr${n ? '' : ' none'}">
-        <cs-shape class="cs-ci" name="${b.shape}" paper="ink" seed="${5120 + k}" tilt="${TILTS[k] * 2}"></cs-shape>
+        <p-shape class="cs-ci" name="${b.shape}" paper="${csInk()}" seed="${5120 + k}" tilt="${TILTS[k] * 2}"></p-shape>
         <b class="cs-cn">${b.name}</b>
         <span class="cs-cc">${n ? `${hits} of ${n} hit` : 'Nobody picked it'}</span>
         <span class="cs-ce">needs ${b.need}</span>
@@ -520,9 +530,9 @@
     const awards = o.awards.map((a, k) => {
       const tag = `<p-tag player="${esc(a.pid)}"${a.win ? ' paper="straw"' : ''} seed="${5200 + k * 7}"><span class="name" data-fit="40">${esc(a.name)}</span></p-tag>`;
       return `<div class="cs-award${a.win ? ' win' : ' loss'}">
-        ${a.win ? `<cs-shape class="cs-rosette" name="rosette" seed="${5230 + k}" tilt="${k % 2 ? 3 : -3}"></cs-shape>` : '<i class="cs-rosette"></i>'}
+        ${a.win ? `<p-shape class="cs-rosette" name="rosette" seed="${5230 + k}" tilt="${k % 2 ? 3 : -3}"></p-shape>` : '<i class="cs-rosette"></i>'}
         <div class="cs-aw">
-          <p-sheet class="cs-at"${a.win ? '' : ' tone="loss"'} seed="${5240 + k}" tilt="${k % 2 ? 0.5 : -0.5}">${esc(a.title)}</p-sheet>
+          <div class="cs-atl"><p-sheet class="cs-at" seed="${5240 + k}" tilt="${k % 2 ? 0.5 : -0.5}">${esc(a.title)}</p-sheet>${a.lost ? `<p-sticker class="cs-al" tone="loss" seed="${5250 + k}" tilt="2">${sign(-a.lost)}</p-sticker>` : ''}</div>
           ${tag}
           <div class="cs-ad p-paint">${esc(a.detail)}</div>
         </div>
@@ -531,7 +541,7 @@
     return `<div class="p-scene cs cs-report" style="--candle-x:30%;--candle-y:40%">
       <p-word class="p-title" seed="345">Santa's calibration report</p-word>
       <div class="cs-left">
-        <p-sheet class="cs-cal" seed="5300" tilt="-0.3">${lines}<p-stamp class="cs-audit" tilt="-6" seed="91">AUDITED</p-stamp></p-sheet>
+        <p-sheet class="cs-cal" seed="5300" tilt="-0.3">${lines}<p-stamp class="cs-audit" ink tilt="-6" seed="91">AUDITED</p-stamp></p-sheet>
         <p-sheet class="cs-verdict" paper="spruce" seed="2231" tilt="0.4">${esc(o.verdict)}</p-sheet>
       </div>
       <div class="cs-awards">${awards || '<div class="cs-noaw p-paint">Nobody bet any Christmas spirit, and there are no awards.</div>'}</div>
@@ -556,23 +566,6 @@
       ${shown.length ? `<div class="cs-board${cols.length > 1 ? ' two' : ''}">${cols.map(col).join('')}</div>` : '<div class="cs-noaw p-paint">Nobody sat down at the table.</div>'}
       ${board.length > shown.length ? `<div class="cs-more p-paint">and ${board.length - shown.length} more</div>` : ''}
     </div>`;
-  }
-
-  // A name too wide for its tag even at 34 px (no space to break at, such as sixteen W's)
-  // goes onto two lines, as the scoreboard does it (tv.js, twoLines: a round can't call it).
-  // A name with no space is cut in half, so that it reads as one name on two lines.
-  function csTwo(root) {
-    const range = document.createRange();
-    for (const el of root.querySelectorAll('p-tag > .name[data-fit]')) {
-      range.selectNodeContents(el);
-      if (range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5) continue;
-      el.classList.add('two');
-      const chars = [...el.textContent.trim()];
-      if (chars.length > 1 && !chars.some((ch) => /\s/.test(ch))) {
-        const cut = Math.ceil(chars.length / 2);
-        el.innerHTML = `<span class="half">${Parts.esc(chars.slice(0, cut).join(''))}</span><span class="half">${Parts.esc(chars.slice(cut).join(''))}</span>`;
-      }
-    }
   }
 
   ROUNDS.casino = {
@@ -606,10 +599,8 @@
       api.show(csRules(questions.length));
       api.sound('slideLong');
       // The shapes of the questions are traced while the rules are read.
-      if (typeof CsShapes !== 'undefined' && CsShapes) {
-        const warm = [['calendar', 96], ['tally', 96], ['ruler', 96], ['rosette', 92], ['arrow-r', 48], ['arrow-l', 48]];
-        warm.forEach((one, k) => later(3000 + k * 200, () => CsShapes.warm([one])));
-      }
+      const warm = [['calendar', 96], ['tally', 96], ['ruler', 96], ['rosette', 92], ['cs-arrow-r', 48], ['cs-arrow-l', 48]];
+      warm.forEach((one, k) => later(3000 + k * 200, () => Shapes.warm([one])));
       await api.sleep(RULES_MS);
       flush();
 
@@ -655,7 +646,7 @@
           picks[a.bar].n++;
           if (hit) picks[a.bar].hits++;
           if (s.bailout) bailouts.set(pid, (bailouts.get(pid) || 0) + 1);
-          const row = { pid, name: p ? p.name : 'Elf', color: p ? p.color : '#999', guess: a.guess, bar: a.bar, pct: a.bet, lo, hi, hit, before, ...s, q: i };
+          const row = { pid, name: p ? p.name : 'Elf', guess: a.guess, bar: a.bar, pct: a.bet, lo, hi, hit, before, ...s, q: i };
           rows.push(row);
           events.push(row);
         }
@@ -667,7 +658,7 @@
           const r = byPid.get(p.pid);
           if (!r) return [p.pid, 'No bet this time', `It was ${say}. You have ${fmt(spiritOf(p.pid))} Christmas spirit.`];
           const title = r.bet === 0 ? (r.hit ? 'Inside, no bet' : 'Outside, no bet')
-            : r.hit ? `+${fmt(r.win)}` : `${MINUS}${fmt(r.bet)}`;
+            : r.hit ? sign(r.win) : sign(-r.bet);
           return [p.pid, title, `It was ${say}, ${r.hit ? 'inside' : 'outside'} your bar. You have ${fmt(r.after)} Christmas spirit.${r.bailout ? " Santa's bailout topped you up." : ''}`];
         });
         let told = false;
@@ -705,13 +696,25 @@
             Motion.appear(el, lead);
           };
           let staged = false;
-          const root = api.show(csReveal(q, rows, { i, say, fact, bail }, api), {
+          const root = api.show(csReveal(q, rows, { i, of: questions.length, say, fact, bail }, api), {
             max: 1200,
             skip: (scene) => [scene.querySelector('.cs-later')],
             after: (scene) => {
-              Kit.fitStrip(scene.querySelector('.cs-head'), '.cs-qt', { least: 34 });
-              // the answer's sticker over the truth, kept inside the chart
+              const head = scene.querySelector('.cs-head');
+              Kit.fitStrip(head, '.cs-qt', { least: 30 });
+              // the head tonttu's note covers the whole question when it lands on it, and its
+              // words keep above the answer's sticker
+              const note = scene.querySelector('.cs-note');
               const st = scene.querySelector('.cs-answer');
+              note.style.minHeight = px(head.offsetHeight + 8);
+              let size = parseFloat(getComputedStyle(note).fontSize);
+              const over = () => note.offsetTop + note.offsetHeight > st.offsetTop - 2;
+              while (over() && size > 34) {
+                size -= 2;
+                note.style.fontSize = px(size);
+              }
+              if (over()) note.style.lineHeight = '1.05';
+              // the answer's sticker over the truth, kept inside the chart
               const w = st.offsetWidth;
               const x = Number(st.dataset.x);
               st.style.left = px(Math.max(AXIS - 30, Math.min(1856 - w, x - w / 2)));
@@ -766,15 +769,15 @@
       const wins = bets.filter((e) => e.hit).sort((a, b) => b.win - a.win || a.bar - b.bar);
       const misses = bets.filter((e) => !e.hit).sort((a, b) => a.bar - b.bar || b.bet - a.bet);
       const awards = [];
-      const award = (title, e, detail, win) => {
+      const award = (title, e, detail, win, lost = 0) => {
         const p = api.get(e.pid);
-        awards.push({ title, pid: e.pid, name: p ? p.name : e.name, detail, win });
+        awards.push({ title, pid: e.pid, name: p ? p.name : e.name, detail, win, lost });
       };
       const barName = (e) => BARS[e.bar].name;
-      if (wins.length) award('High roller', wins[0], `+${fmt(wins[0].win)} in one bet, on the ${barName(wins[0])}`, true);
+      if (wins.length) award('High roller', wins[0], `${sign(wins[0].win)} in one bet, on the ${barName(wins[0])}`, true);
       const eye = bets.filter((e) => e.hit && e.bar === 0 && e !== wins[0]).sort((a, b) => b.win - a.win)[0];
-      if (eye) award('Bullseye', eye, `+${fmt(eye.win)} inside a ${barName(eye)} bar`, true);
-      if (misses.length) award('Confidently wrong', misses[0], `Lost ${fmt(misses[0].bet)} on the ${barName(misses[0])}`, false);
+      if (eye) award('Bullseye', eye, `${sign(eye.win)} inside a ${barName(eye)} bar`, true);
+      if (misses.length) award('Confidently wrong', misses[0], `Lost ${fmt(misses[0].bet)} on the ${barName(misses[0])}`, false, misses[0].bet);
       if (awards.length < 3 && bailouts.size) {
         const [pid, times] = [...bailouts].sort((a, b) => b[1] - a[1])[0];
         const e = events.find((x) => x.pid === pid);
@@ -782,7 +785,7 @@
       }
 
       if (total) {
-        api.show(csReport({ picks, verdict, awards }, api), { after: csTwo });
+        api.show(csReport({ picks, verdict, awards }, api), { after: (scene) => Parts.twoLines(scene) });
         api.sound('drumroll');
         later(1500, () => api.sound('win'));
         for (const p of api.players()) api.view(p, api.wait('Calibration report', 'Look at the TV.'));
@@ -794,10 +797,10 @@
       const board = [...played].map((pid) => {
         const p = api.get(pid);
         const e = events.find((x) => x.pid === pid);
-        return { pid, p: p || { name: e ? e.name : 'Elf', color: e ? e.color : '#999' }, spirit: spiritOf(pid), pts: points(spiritOf(pid)) };
+        return { pid, p: p || { name: e ? e.name : 'Elf' }, spirit: spiritOf(pid), pts: points(spiritOf(pid)) };
       }).sort((a, b) => b.spirit - a.spirit || a.p.name.localeCompare(b.p.name, 'fi'));
       for (const r of board) api.score(r.pid, r.pts);
-      api.show(csCash(board, api), { after: csTwo });
+      api.show(csCash(board, api), { after: (scene) => Parts.twoLines(scene) });
       api.sound('win');
       for (const p of api.players()) {
         const r = board.find((x) => x.pid === p.pid);

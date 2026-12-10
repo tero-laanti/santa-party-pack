@@ -40,26 +40,33 @@ async function ornamentCheck(api) {
     const what = a === null ? q.a.filter((_, k) => counts[i][k] === most).join(' or ') : q.a[a];
     return `<div class="ck-row"><span>${esc(what)}</span><span class="soft">${most} of ${done.length}</span></div>`;
   }).join('');
-  const elves = (list, cls = '') => `<div class="ck-elves${list.length > 2 ? ' three' : list.length > 1 ? ' two' : ''} ${cls}">${list.slice(0, 3).map((p, i) => `<p-elf player="${esc(p.pid)}"${i % 2 ? ' turned' : ''}></p-elf>`).join('')}</div>`;
+  // The three cards fill the table across: as wide as fit side by side inside the edges, with
+  // the rows at 38 px, and the dolls as big as leave the card on the screen. tv-frame.css has the rest
+  // of their look; these sizes are the check's own, so they go on the cards.
+  const cardW = Math.floor((Paper.num('--tv-w', 1920) - 2 * Paper.num('--tv-edge-x', 64) - 2 * 40) / 3);
+  const card = `width:${cardW}px;min-height:780px;font-size:38px;line-height:1.1`;
+  const head = 'font-size:52px';
+  const elfW = (n) => (n > 2 ? 128 : n > 1 ? 160 : 170);
+  const elves = (list, cls = '') => `<div class="ck-elves${list.length > 2 ? ' three' : list.length > 1 ? ' two' : ''} ${cls}">${list.slice(0, 3).map((p, i) => `<p-elf player="${esc(p.pid)}"${i % 2 ? ' turned' : ''} style="width:${elfW(Math.min(3, list.length))}px"></p-elf>`).join('')}</div>`;
   // A list of names breaks between names, not inside one.
   const names = (list) => api.andList(list.map((p) => `<span class="ck-nm">${esc(p.name)}</span>`));
   api.show(`<div class="p-scene ck" style="--candle-x:50%;--candle-y:42%">
     <p-word class="p-title" seed="41">Hash collision check</p-word>
     <div class="ck-cards">
-      <p-sheet class="ck-card" seed="801" tilt="-0.8">
-        <h3>The office tonttu</h3>
+      <p-sheet class="ck-card" seed="801" tilt="-0.8" style="${card}">
+        <h3 style="${head}">The office tonttu</h3>
         <div class="soft">What most of you answered</div>
-        <div class="ck-elves"><p-elf answers="${Doll.code(consensus)}" hat colour="straw" seed="5"></p-elf></div>
+        <div class="ck-elves"><p-elf answers="${Doll.code(consensus)}" hat colour="straw" seed="5" style="width:150px"></p-elf></div>
         <div class="ck-rows">${rows}</div>
       </p-sheet>
-      <p-sheet class="ck-card" seed="802" tilt="0.6">
-        <h3>${groups.length ? 'Hash collision' : 'No twins, but these two came close'}</h3>
+      <p-sheet class="ck-card" seed="802" tilt="0.6" style="${card}">
+        <h3 style="${head}">${groups.length ? 'Hash collision' : 'No twins, but these two came close'}</h3>
         ${elves(twins)}
         <div>${names(twins.slice(0, 4))}${twins.length > 4 ? ` and ${twins.length - 4} more` : ''}</div>
         ${groups.length ? `<div class="soft">${groups.length > 1 ? `And ${groups.length - 1} more ${groups.length === 2 ? 'collision' : 'collisions'}.` : 'Same answers to all seven.'}</div><p-stamp tilt="-3" seed="90">HASH COLLISION</p-stamp>` : `<div class="soft">${near.d} ${near.d === 1 ? 'answer' : 'answers'} apart</div>`}
       </p-sheet>
-      <p-sheet class="ck-card" seed="803" tilt="-0.5">
-        <h3>Snowflake Server</h3>
+      <p-sheet class="ck-card" seed="803" tilt="-0.5" style="${card}">
+        <h3 style="${head}">Snowflake Server</h3>
         ${elves(flakes)}
         <div>${names(flakes.slice(0, 3))}${flakes.length > 3 ? ` and ${flakes.length - 3} more` : ''}</div>
         <div class="soft">The rarest answers in the room.</div>

@@ -1,16 +1,15 @@
 /* Korvatunturi's Casino in paper: the TV scenes (casino.js) and the phone's three steps
    (casino-phone.js). Sizes and colours come from public/paper/tokens.css, and the rules card
    and the ruler from the round kit (paper/round-kit.css). The few that only the casino has
-   are the --cs- tokens below. Every class of its own starts with cs-. This file loads before
-   paper.css, so a rule that changes a part names a cs- class, which wins over its element
-   rule. */
+   are the --cs- tokens below. Every class of its own starts with cs-, and a rule that changes
+   a part names one. */
 
 :root {
-  --cs-rows-top: 278px;    /* the reveal's first row: under the question and the answer's sticker */
+  --cs-rows-top: 292px;    /* the reveal's first row: under the title row, the question and the answer's sticker */
 }
 
-/* The round's own cut shapes (<cs-shape>, casino-phone.js), on both pages. */
-cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizing: border-box; width: 100px; }
+/* The round's own shapes (p-shape name="cs-...", added in casino-phone.js) keep their width. */
+.cs p-shape, .cs-p p-shape { flex: none; }
 
 /* ---------- TV: every casino scene ---------- */
 /* The question, the line under it and the bars stand in one column. */
@@ -48,35 +47,40 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
 
 /* ---------- TV: the reveal ---------- */
 .cs-ruler .kit-tick > span { white-space: nowrap; }
-/* The question at the top, the answer's sticker under it, the rows of ranges, and the ruler.
-   casino.js puts every piece where it lies. */
-.cs-rev .cs-head { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: var(--tv-edge-y); display: flex; align-items: center; gap: 26px; min-height: 104px; padding: 14px 40px 14px 22px; font-size: var(--tv-note); line-height: 1.2; }
-.cs-head .cs-sym { width: 66px; }
+/* The title row as in every scene, the question under it (two lines at most, ending by 224 px),
+   the answer's sticker under that, the rows of ranges, and the ruler. casino.js puts every
+   piece where it lies. */
+.cs-rev .cs-head { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 122px; display: flex; align-items: center; gap: 22px; padding: 8px 36px 8px 20px; font-size: 36px; line-height: 1.2; }
+.cs-head .cs-sym { width: 52px; }
 .cs-chart, .cs-later { position: absolute; inset: 0; pointer-events: none; }
 .cs-chart > *, .cs-later > * { position: absolute; left: 0; top: 0; }
 /* who: the hat and the name, painted on the table */
-.cs-hat { --hat: 0.62; }
-.cs-roomy .cs-hat { --hat: 0.92; }
-.cs-mid .cs-hat { --hat: 0.76; }
+.cs-hat { --hat: 0.72; }
+.cs-roomy .cs-hat { --hat: 1.04; }
+.cs-mid .cs-hat { --hat: 0.82; }
 .cs-who { display: flex; align-items: center; font-size: var(--tv-name-small); line-height: 1; white-space: nowrap; }
-.cs-roomy .cs-who { font-size: 48px; }
+.cs-roomy .cs-who { font-size: var(--tv-total); }
 .cs-mid .cs-who { font-size: var(--tv-note); }
 .cs-who > .name { display: block; max-width: 100%; }
 /* what was bet, and on which bar */
 .cs-stake { display: flex; align-items: center; justify-content: flex-end; font-size: var(--tv-label); line-height: 1; white-space: nowrap; }
+.cs-mid .cs-stake { font-size: 36px; }
 .cs-roomy .cs-stake { font-size: var(--tv-sticker); }
 /* A range the truth missed is toned down. One that bet nothing was dull from the start. */
 .cs-off { opacity: 0.42; }
 /* a range all off the chart: an arrow at the edge, and the words */
 .cs-chart > .cs-far { left: auto; display: flex; align-items: center; font-size: var(--tv-label); line-height: 1; white-space: nowrap; color: var(--pale-soft); }
 /* what came of it: a straw sticker for a win, a torn lingonberry one for a loss */
-.cs-later > p-sticker.cs-out { padding: 0 14px; font-size: var(--tv-label); }
-.cs-roomy .cs-later > p-sticker.cs-out { font-size: var(--tv-sticker); }
-.cs-later > .cs-zero { display: flex; align-items: center; font-size: var(--tv-label); line-height: 1; }
+.cs-later > p-sticker.cs-out { padding: 0 14px; font-size: 36px; }
+.cs-mid .cs-later > p-sticker.cs-out { font-size: var(--tv-initial); }
+.cs-roomy .cs-later > p-sticker.cs-out { font-size: var(--tv-note); }
+.cs-later > .cs-zero { display: flex; align-items: center; font-size: 36px; line-height: 1; }
+.cs-roomy .cs-later > .cs-zero { font-size: var(--tv-note); }
 /* the answer, the one big straw thing, over the straw that marks it on every row */
 .cs-later > .cs-answer { height: 60px; padding: 0 22px; font-size: var(--tv-sticker); }
-/* The head tonttu's line at the end lies over the question: the fact, and who Santa bailed out. */
-.cs-later > .cs-note { left: var(--tv-edge-x); top: calc(var(--tv-edge-y) - 4px); width: calc(1920px - 2 * var(--tv-edge-x)); min-height: 112px; display: flex; justify-content: center; flex-direction: column; gap: 4px; padding: 14px 30px 16px; font-size: var(--tv-name-small); line-height: 1.15; text-wrap: pretty; }
+/* The head tonttu's line at the end lies over the question, under the title row: the fact,
+   and who Santa bailed out. casino.js makes it as tall as the question and fits its words. */
+.cs-later > .cs-note { left: var(--tv-edge-x); top: 118px; width: calc(1920px - 2 * var(--tv-edge-x)); display: flex; justify-content: center; flex-direction: column; gap: 2px; padding: 10px 30px 12px; font-size: var(--tv-name-small); line-height: 1.15; text-wrap: pretty; }
 .cs-note .cs-bail { color: var(--pale-soft); }
 
 /* ---------- TV: nobody bet ---------- */
@@ -101,7 +105,9 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
 .cs-award { display: flex; align-items: flex-start; gap: 22px; }
 .cs-rosette { flex: none; width: 84px; height: 104px; }
 .cs-aw { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.cs-atl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .cs-at { padding: 8px 22px 10px; font-size: var(--tv-note); line-height: 1.1; }
+.cs-al { height: 52px; padding: 0 16px; font-size: var(--tv-sticker); }
 .cs-aw > p-tag { width: 100%; height: 76px; font-size: var(--tv-name-small); }
 .cs-ad { font-size: var(--tv-label); line-height: 1.2; }
 .cs-noaw { font-size: var(--tv-note); line-height: 1.2; }
@@ -156,7 +162,7 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
 .cs-chips { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(8px * var(--u)) calc(10px * var(--u)); justify-items: center; }
 .cs-chip { appearance: none; -webkit-appearance: none; position: relative; display: grid; place-items: center; width: min(100%, calc(104px * var(--u))); aspect-ratio: 1; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 .cs-chip:focus { outline: none; }
-.cs-chip > cs-shape { position: absolute; inset: 0; width: 100%; }
+.cs-chip > p-shape { position: absolute; inset: 0; width: 100%; }
 .cs-cw { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.05; }
 .cs-cw b { font-size: max(var(--ph-floor), calc(22px * var(--u))); }
 .cs-cw span { font-size: var(--ph-floor); color: var(--ink-soft); }
@@ -166,3 +172,5 @@ cs-shape { display: block; position: relative; z-index: 0; flex: none; box-sizin
   .cs-disp { height: calc(74px * var(--u)); }
   .cs-chip { width: min(100%, calc(92px * var(--u))); }
 }
+/* Send before a chip is picked: shaded like an off key, but a tap still reaches it and gets the hint */
+p-key.cs-idle > .p-dim { opacity: 1; }

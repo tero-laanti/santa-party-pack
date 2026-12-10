@@ -42,7 +42,7 @@ function ttNote(seed) {
   return `<p-sheet class="tt-note" fold="0.5" tilt="2.4" seed="${seed}">
     <span class="tt-line">Get <i class="tt-blank"></i></span>
     <span class="tt-line">to say <i class="tt-blank"></i></span>
-    <p-stamp tilt="-7" seed="${seed + 1}">CLASSIFIED</p-stamp>
+    <p-stamp ink tilt="-7" seed="${seed + 1}">CLASSIFIED</p-stamp>
   </p-sheet>`;
 }
 

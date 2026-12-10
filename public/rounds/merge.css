@@ -7,8 +7,9 @@
 
 :root {
   --mg-present: 230px;     /* the widest a present's slot gets: fewer presents are no bigger */
-  --mg-gap: 34px;          /* the least room between two slots */
-  --mg-floor: 690px;       /* the presents stand on this line, their price tags under it */
+  --mg-gap: 16px;          /* the least room between two slots */
+  --mg-edge: 52px;         /* the row of presents runs as wide as the strip over it */
+  --mg-floor: 728px;       /* the presents stand on this line, their price tags under it (above y 830) */
   --mg-sink: 0.62;         /* the lowest token of a pile lies this much of a token over its present's top */
   --mg-price: 40px;        /* the words on a price tag */
   --mg-price-pad: 58px;    /* a price tag beyond its words: the hole end and the other end */
@@ -16,8 +17,8 @@
   --mg-line-least: 38px;   /* a long reveal line is set smaller, down to this, to stay on two lines */
   --mg-news: 52px;         /* what is new, on the strip */
   --mg-news-least: 40px;
-  --mg-tags-gap: 192px;    /* from the presents' line to the first row of name tags */
-  --mg-tags-pitch: 84px;   /* one row of name tags to the next */
+  --mg-tags-gap: 180px;    /* from the presents' line to the first row of name tags */
+  --mg-tags-pitch: 80px;   /* one row of name tags to the next */
 }
 
 /* A cut-out of this round (merge-phone.js) is a piece like any other. */

@@ -8,7 +8,7 @@
 :root {
   --ml-black: #26262c;     /* a black cat, a chalkboard, a top hat: a paper darker than the night table */
   --ml-brown: #8a5a2b;     /* a brown cat, the teddy bears */
-  --ml-reveal: 0.9;        /* the picture in the reveal, against its size while it was shown */
+  --ml-reveal: 0.808;      /* the picture in the reveal (1109 px wide), against its size while it was shown */
   --ml-who-pitch: 140px;   /* one row of tokens under the answers, hats and all */
   --ml-dim: 0.48;          /* how bright the reveal leaves everything but the answer */
   --ml-tag-w: 820px;       /* a tag of the memory dump */
@@ -23,21 +23,24 @@
 }
 
 /* ---------- TV: a picture ---------- */
-/* A picture is 1232 by 704 px of pieces laid straight on the table: memory.js places each. */
+/* A picture is 1372 by 784 px of pieces laid straight on the table: memory.js places each. */
 .ml-pic { position: absolute; left: 0; top: 0; }
-.ml-pic > *, .ml-over > ml-cut { position: absolute; }
-ml-cut { display: block; position: absolute; z-index: 0; box-sizing: border-box; }
+.ml-pic > *, .ml-over > .ml-cut { position: absolute; }
+/* a cut-out of the picture (a shape memory.js adds): no birch box while it waits to be cut */
+p-shape.ml-cut { display: block; position: absolute; z-index: 0; box-sizing: border-box; }
+p-shape.ml-cut:not(.p-painted) { background: none; }
 /* the words printed on a piece: a pennant, a sign, the sleigh */
 .ml-t { position: absolute; transform: translate(-50%, -50%); font: 700 1em/1 var(--font-text); white-space: nowrap; letter-spacing: 0.02em; }
 .ml-t.ink { color: var(--ink); }
 .ml-t.pale { color: var(--pale); }
 .ml-t.cut { font-family: var(--font-cut); }
 /* a picture still to come is cut here, out of sight, where it will lie */
-.ml-keep { position: absolute; width: 1232px; height: 704px; opacity: 0.001; pointer-events: none; }
+.ml-keep { position: absolute; width: 1372px; height: 784px; opacity: 0.001; pointer-events: none; }
 
 /* ---------- TV: loading ---------- */
-/* Where the picture lies: under the title, in the middle, clear of the foot. */
-.ml-box { position: absolute; width: 1232px; height: 704px; }
+/* Where the picture lies: in the middle, over where the title was (it goes while the picture
+   is shown), and clear of the foot. */
+.ml-box { position: absolute; width: 1372px; height: 784px; }
 .ml-count, .ml-gc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .ml-file { font-size: var(--tv-note); line-height: 1.15; letter-spacing: 0.02em; }
 .ml-num { margin: 10px 0 0; font-size: var(--tv-numeral); line-height: 0.8; padding: 0 0 0.05em; }
@@ -58,8 +61,17 @@ ml-cut { display: block; position: absolute; z-index: 0; box-sizing: border-box;
 .ml-ot { flex: 1 1 auto; min-width: 0; }
 .ml-votes { flex: none; padding-left: 24px; font-size: var(--tv-total); }
 .ml-right { z-index: 1; }   /* the answer cut from straw, laid over its own slip */
-/* what to do, painted where the picture was */
-.ml-say { position: absolute; left: 747px; width: 1109px; top: 420px; text-align: center; font-size: 56px; line-height: 1.3; }
+/* While the phones answer: the answers on big slips, two by two in the middle of the room,
+   and under them the garbage collector's slip, kept from the picture, beside what to do.
+   The answer reveal takes them away and lays the answers down the left. */
+.ml-wait { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 300px; display: flex; flex-direction: column; align-items: center; gap: 44px; }
+.ml-grid { display: grid; grid-template-columns: repeat(2, 800px); gap: 26px 48px; }
+.ml-big { display: flex; align-items: center; height: 112px; padding: 0 40px 0 46px; font-size: 60px; line-height: 1; white-space: nowrap; }
+.ml-big > .ml-ot { overflow: hidden; }
+.ml-gone { display: flex; align-items: center; gap: 72px; }
+.ml-gone > .ml-slip { flex: none; gap: 16px; padding: 30px 52px 28px; }
+.ml-gone > .ml-slip p-stamp { font-size: 46px; }
+.ml-say { font-size: var(--tv-note); line-height: 1.3; }
 
 /* ---------- TV: the reveal ---------- */
 /* how many got it, and their tokens, under the answers */
@@ -67,11 +79,13 @@ ml-cut { display: block; position: absolute; z-index: 0; box-sizing: border-box;
 .ml-who { position: absolute; left: 64px; top: 800px; width: 620px; height: 210px; pointer-events: none; }
 .ml-who > p-token { position: absolute; }
 /* The picture again on the right, a little smaller, its answer lit. */
-.ml-slot { position: absolute; left: 747px; top: 300px; width: 1232px; height: 704px; transform: scale(var(--ml-reveal)); transform-origin: 0 0; pointer-events: none; }
+.ml-slot { position: absolute; left: 747px; top: 300px; width: 1372px; height: 784px; transform: scale(var(--ml-reveal)); transform-origin: 0 0; pointer-events: none; }
 .ml-over { position: absolute; inset: 0; }
 /* everything but the answer, toned down piece by piece: the table between them stays the table */
 .ml-pic.ml-lit > .ml-off { filter: brightness(var(--ml-dim)) saturate(0.7); }
-.ml-mark { position: absolute; height: 56px; padding: 0 16px; font-size: 42px; }
+.ml-mark { position: absolute; height: 62px; padding: 0 18px; font-size: 47px; }   /* 50 px high once the picture is set down smaller */
+.ml-over .ml-slip { padding: 44px 70px 40px; }
+.ml-over .ml-slip p-stamp { font-size: 58px; }
 /* a question about something that was never there: the slip with the stamp */
 .ml-trick { position: absolute; transform: translate(-50%, -50%); }   /* memory.js sets where: clear of what the question was about */
 

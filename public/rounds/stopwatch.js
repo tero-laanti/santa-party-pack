@@ -45,6 +45,7 @@ const STOPWATCH = {
     // The points are stuck on the last, so it is the rule they are for.
     rules: ['Hold the candle on your phone.', "There's no clock, so count in your head.", 'Let go at exactly 7.00 seconds.'],
     stamp: 'NTP DOWN',
+    stampInk: true,
     points: ['1st +150', '2nd +100', '3rd +50', 'Within 0.5 s +50'],
     title: 'Closest to 7.00 seconds',
     off: (ms) => Math.abs(ms - 7000),
@@ -78,6 +79,7 @@ const STOPWATCH = {
     lead: 'The star falls on your phone.',
     rules: ['Tap the star the moment it appears.', 'Tap too early and that try counts as 999 ms.', 'You get three tries, and the middle one counts.'],
     stamp: 'SLO 300 MS',
+    stampInk: true,
     points: ['1st +150', '2nd +100', '3rd +50', 'Under 300 ms +50'],
     title: 'Fastest reactions',
     off: (ms) => ms,
@@ -124,6 +126,7 @@ function swAsk(M, mode, crew) {
     lead: M.lead || '',
     rules: M.rules,
     stamp: M.stamp,
+    stampInk: true,
     points: M.points,
     prop: mode === 'star' ? 'straw-star' : '',
     propSize: Paper.num('--sw-prop', 340),

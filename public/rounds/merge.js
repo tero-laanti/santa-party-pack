@@ -118,7 +118,7 @@
   function rowOf(items) {
     const most = tok('--mg-present', 200);
     const gap = tok('--mg-gap', 34);
-    const room = tok('--tv-w', 1920) - 2 * tok('--tv-edge-x', 64);
+    const room = tok('--tv-w', 1920) - 2 * tok('--mg-edge', 52);
     const font = Paper.token('--font-text');
     const tagW = items.map((it) => Paper.textWidth(label(it), tok('--mg-price', 40), font, 700) + tok('--mg-price-pad', 58));
     const shape = items.map((it) => MergeCut.look(it));
@@ -268,7 +268,8 @@
     d.res.forEach((r, i) => { for (const pid of r.who) if (g.piles.has(pid)) items.push({ v: i, el: g.piles.get(pid) }); });
     Kit.pile(items, {
       x: (i) => s.row[i].cx, w: T + tok('--kit-token-gap', 4), lo: ex + T / 2, hi: tok('--tv-w', 1920) - ex - T / 2,
-      pitch: tok('--kit-pitch', 88), room: (i) => base(i) - (stripBottom + hatUp + 12),
+      // a pile never closes up over its hats: when it is too tall it stands as columns side by side
+      pitch: tok('--kit-pitch', 88), least: tok('--kit-pitch', 88), room: (i) => base(i) - (stripBottom + hatUp + 12),
     });
     for (const it of items) {
       it.el.style.left = px(it.x - T / 2);
@@ -308,37 +309,68 @@
       }
       g.shownTags.push(tag);
     });
-    g.more = list.length > fit ? `and ${list.length - fit} more` : '';
+    g.scored = list.length;
     g.none = list.length ? '' : 'Nobody scored in this grab.';
     jobs.push(() => mgPlaceTags(root));
     return jobs;
   }
 
-  // The name tags of the end of the grab, in rows of three, each row in the middle.
+  // The name tags of the end of the grab, in rows of three at most, each row in the middle.
+  // Two rows: a row takes only as many tags as fit between the edges, and the tags that don't
+  // fit in two rows are counted in "and N more", which goes last in the second row.
   function mgPlaceTags(root) {
     const g = root.mg;
     const floor = tok('--mg-floor', 680);
     const W = tok('--tv-w', 1920);
+    const room = W - 2 * tok('--tv-edge-x', 64);
     const top0 = floor + tok('--mg-tags-gap', 186);
     const pitch = tok('--mg-tags-pitch', 84);
     const gap = 70;
     const sw = (tag) => tag.offsetWidth + 6 + (tag.querySelector('p-sticker') || { offsetWidth: 0 }).offsetWidth;
-    const cells = g.shownTags.map((tag) => ({ el: tag, w: sw(tag) }));
-    if (g.more || g.none) {
-      const later = root.querySelector('.mg-later');
-      later.insertAdjacentHTML('beforeend', `<div class="mg-more p-paint" style="opacity:0.001">${g.more || g.none}</div>`);
-      g.moreEl = later.lastElementChild;
-      cells.push({ el: g.moreEl, w: g.moreEl.offsetWidth });
+    const later = root.querySelector('.mg-later');
+    const tags = g.shownTags.map((tag) => ({ el: tag, w: sw(tag) }));
+    // the line under the tags: how many more scored, or that nobody did
+    const line = (text) => {
+      if (!g.moreEl) {
+        later.insertAdjacentHTML('beforeend', '<div class="mg-more p-paint" style="opacity:0.001"></div>');
+        g.moreEl = later.lastElementChild;
+      }
+      g.moreEl.textContent = text;
+      return { el: g.moreEl, w: g.moreEl.offsetWidth };
+    };
+    const rowsOf = (cells) => {
+      const rows = [];
+      let row = [];
+      let used = 0;
+      for (const c of cells) {
+        if (row.length && (row.length === 3 || used + gap + c.w > room)) { rows.push(row); row = []; used = 0; }
+        used += (row.length ? gap : 0) + c.w;
+        row.push(c);
+      }
+      if (row.length) rows.push(row);
+      return rows;
+    };
+    let shown = tags.length;
+    let rows;
+    for (;;) {
+      const extra = g.scored - shown;
+      const cells = tags.slice(0, shown);
+      if (extra > 0) cells.push(line(`and ${extra} more`));
+      else if (g.none) cells.push(line(g.none));
+      rows = rowsOf(cells);
+      if (rows.length <= 2 || shown === 0) break;
+      shown--;
     }
-    for (let r = 0; r * 3 < cells.length; r++) {
-      const row = cells.slice(r * 3, r * 3 + 3);
+    if (g.moreEl && g.scored - shown <= 0 && !g.none) { g.moreEl.remove(); g.moreEl = null; }
+    g.shownTags = g.shownTags.slice(0, shown);
+    rows.forEach((row, r) => {
       let x = (W - (row.reduce((a, c) => a + c.w, 0) + gap * (row.length - 1))) / 2;
       for (const c of row) {
         c.el.style.left = px(x);
         c.el.style.top = px(top0 + r * pitch + (c.el === g.moreEl ? 8 : 0));
         x += c.w + gap;
       }
-    }
+    });
     if (g.note) {
       g.note.style.left = px((W - g.note.offsetWidth) / 2);
       g.note.style.top = px(floor + tok('--mg-line-gap', 88));
@@ -370,6 +402,9 @@
       }
       if (foot) foot.style.visibility = 'hidden';
     }
+    // a bare twine at the bottom, once every token has flown up, would look as if something failed to load
+    const row = root.querySelector('.mg-who');
+    if (row && row.style.opacity !== '0' && ![...row.querySelectorAll('p-token')].some((t) => t.style.visibility !== 'hidden')) Motion.vanish(row, quiet ? 0 : 3);
     const show = (el, lead, move = 'drop') => { if (!el) return; if (quiet) el.style.opacity = ''; else Kit.bring(el, lead, move); };
     const stamp = (el) => {
       if (!el || g.stamped) return;
