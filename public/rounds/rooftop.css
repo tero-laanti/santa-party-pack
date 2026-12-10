@@ -10,11 +10,11 @@
   --rt-sleigh-x: 250px;     /* the sleigh's prow */
   --rt-sleigh-w: 830px;     /* room on its seats for 16 riders in two rows */
   --rt-sleigh-bottom: 786px; /* the runners rest in the snow on the roof */
-  --rt-seat-row: 54px;      /* the back row of riders sits this much higher than the front */
+  --rt-seat-row: 46px;      /* the back row of riders sits this much higher than the front: its hats keep under the line above */
   --rt-bank-x: 1116px;      /* the first place in the snowbank */
   --rt-slot: 82px;          /* one fallen rider beside the next */
   --rt-bank-row: 110px;     /* the second row of the snowbank, higher, clear of the hats in front */
-  --rt-card-label: 46px;    /* the words of an option, on its card */
+  --rt-card-label: 42px;    /* the words of an option, on its card: two lines and the answer fit its 172 px */
 }
 
 /* the round's own pieces are pieces as the library's are */
@@ -27,12 +27,12 @@ rt-twine { display: block; position: relative; z-index: 0; box-sizing: border-bo
 .rt-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
 .rt-sym { flex: none; }
 /* the two options, each a birch card, and between them the roof's pile */
-.rt-pair { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 272px; height: 190px; display: flex; align-items: stretch; gap: 22px; }
+.rt-pair { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 272px; height: 172px; display: flex; align-items: stretch; gap: 22px; }
 .rt-slot { flex: 1 1 0; min-width: 0; display: grid; }
 .rt-slot > .rt-card { grid-area: 1 / 1; }
-.rt-card { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12px 36px 14px; font-size: var(--rt-card-label); line-height: 1.1; }
+.rt-card { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px 36px; font-size: var(--rt-card-label); line-height: 1.1; }
 .rt-label { text-wrap: balance; }
-.rt-val { font-size: 56px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rt-val { font-size: 52px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* the option that lost: its ink goes soft, and the straw card lies over the one that won */
 .rt-card.rt-quiet { color: var(--ink-soft); }
 .rt-gold { z-index: 1; }
@@ -42,7 +42,7 @@ rt-twine { display: block; position: relative; z-index: 0; box-sizing: border-bo
 .rt-box { width: 72px; }
 .rt-box.box-b { width: 60px; }
 /* what to do, painted under the cards, and then what happened in its place */
-.rt-say { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 472px; font-size: var(--tv-note); line-height: 1.15; text-align: center; text-wrap: balance; }
+.rt-say { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 452px; font-size: var(--tv-note); line-height: 1.15; text-align: center; text-wrap: balance; }
 
 /* ---------- TV: the roofs, the sleigh and the snowbank ---------- */
 .rt-ground { position: absolute; inset: 0; pointer-events: none; }
@@ -57,7 +57,7 @@ rt-twine { display: block; position: relative; z-index: 0; box-sizing: border-bo
 /* a player on the sleigh or in the snowbank: a token, and what came with it */
 .rt-who { position: absolute; width: var(--tv-token); height: var(--tv-token); }
 /* the hats are a size smaller here, so two rows of riders keep under the line above */
-.rt-who > p-token { --hat: 1.1; }
+.rt-who > p-token { --hat: 1; }
 /* the parachute over a rider who jumps, and folded beside them once they are down */
 .rt-chute { position: absolute; }
 .rt-chute.up { width: 120px; left: -27px; bottom: calc(100% + 20px); }

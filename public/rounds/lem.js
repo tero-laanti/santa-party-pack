@@ -178,7 +178,7 @@ function lemRules(calls) {
     stamp: 'BETA',
     stampInk: true,
     points: [`Most common word +${ELF_POINTS}`],
-    prop: 'hat-santa',
+    prop: 'keyboard',
     seed: 500,
   });
 }
@@ -455,7 +455,30 @@ async function elfHotline(api, beats) {
           if (room < named.length) who.insertAdjacentHTML('beforeend', `<span class="lem-also p-paint" style="opacity:0.001">and ${named.length - room} more</span>`);
           const plus = box && box.querySelector('.lem-plus');
           if (plus) who.append(plus);
-          root.querySelector('.lem-left').append(who);
+          const left = root.querySelector('.lem-left');
+          left.append(who);
+          // The reveal keeps above the foot, where the room's row of tokens stays: under a
+          // long reply fewer names stand on tags, and "and N more" says the rest. A reply so
+          // long that not even one row fits keeps every name, and the row of tokens goes.
+          const names = [...who.querySelectorAll('.lem-name')];
+          const floor = Paper.num('--lem-floor', 830) - 4;
+          const low = () => left.offsetTop + who.offsetTop + who.offsetHeight > floor;
+          if (low()) {
+            const had = who.querySelector('.lem-also');
+            const was = had ? had.textContent : null;
+            const also = had || document.createElement('span');
+            if (!had) { also.className = 'lem-also p-paint'; also.style.opacity = '0.001'; names[names.length - 1].after(also); }
+            let shown = names.length;
+            while (shown > 1 && low()) {
+              names[--shown].style.display = 'none';
+              names[shown - 1].after(also);
+              also.textContent = `and ${named.length - shown} more`;
+            }
+            if (low()) {   // it does not fit: everything as it was
+              names.forEach((t) => { t.style.display = ''; });
+              if (had) { had.textContent = was; names[names.length - 1].after(had); } else also.remove();
+            } else names.slice(shown).forEach((t) => t.remove());
+          }
         }
         const items = await lemLay(root, side, lemTally({ shown, pick, scorers, tied, top, more: list.length - shown.length, line, stamp: dreamt }, esc));
         if (here(root)) {

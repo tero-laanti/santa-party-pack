@@ -154,7 +154,8 @@ function chLayReplay(scene, entries, size) {
   const ex = chTok('--tv-edge-x', 64);
   const tvW = chTok('--tv-w', 1920);
   const top = 168;
-  const bottom = chTok('--tv-h', 1080) - chTok('--tv-edge-y', 44);
+  // above the foot, where the room's row of tokens stays under the replay
+  const bottom = chTok('--ch-floor', 812);
   const two = size >= 4;
   const tagH = chTok('--tv-tag-small-h', 66);
   // from the tops of the pegs, 22 px over a sheet, to the lower edge of the last row of tags
