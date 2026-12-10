@@ -4,7 +4,7 @@ This guide says what each round does, how to run the night and how the code fits
 
 ## Rounds
 
-The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. 15 of the 16 are ticked to begin with: Catch the Falling Star isn't, so tick it if you want it. With their stories the 15 take about 61 minutes, and they play in this order:
+The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. 13 of the 16 are ticked to begin with: Chimney Whispers, Catch the Falling Star and Letters to Santa aren't, so tick them if you want them. With their stories the 13 take about 51 minutes, and they play in this order:
 
 | | Round | Ends at about |
 |---|---|---|
@@ -13,22 +13,20 @@ The host picks the rounds on their phone before the game starts, and the (i) bes
 | 3 | Ugly Sweater | 7 min |
 | 4 | Merry Merge Conflict | 11 min |
 | 5 | Memory Leak | 14 min |
-| 6 | Chimney Whispers | 21 min |
-| 7 | Hold the Candle | 22 min |
-| 8 | Rooftop Run | 27 min |
-| 9 | Large Elf Model | 33 min |
-| 10 | Fetch Request | 36 min |
-| 11 | Korvatunturi's Casino | 42 min |
-| 12 | Secret Santa | 48 min |
-| 13 | Santa's Census | 52 min |
-| 14 | Reindeer Derby | 58 min |
-| 15 | Letters to Santa | 61 min |
+| 6 | Hold the Candle | 15 min |
+| 7 | Rooftop Run | 20 min |
+| 8 | Large Elf Model | 26 min |
+| 9 | Fetch Request | 29 min |
+| 10 | Korvatunturi's Casino | 35 min |
+| 11 | Secret Santa | 41 min |
+| 12 | Santa's Census | 45 min |
+| 13 | Reindeer Derby | 51 min |
 
-The times count the playing only, so add the [breaks](#breaks) you take. Rooftop Run ends about halfway, which makes it a good round to break after. A second break after Letters to Santa leaves room for a speech before the final scores.
+The times count the playing only, so add the [breaks](#breaks) you take. Rooftop Run ends a little before halfway, which makes it a good round to break after. A second break after Reindeer Derby leaves room for a speech before the final scores.
 
-The order keeps the long writing and drawing rounds apart, with a quick or loud round between them, and spreads out the three that need everyone's eyes on the TV. **Reset to recommended** in the round picker ticks those 15 again.
+The order keeps the long writing and drawing rounds apart, with a quick or loud round between them, and spreads out the three that need everyone's eyes on the TV. **Reset to recommended** in the round picker ticks those 13 again.
 
-Eight of the rounds make a short pack of about 25 minutes:
+Seven of the rounds make a short pack of about 22 minutes:
 
 - **Undercover Tonttu** gives everyone a target and a secret word, and the missions run all game. See [Missions](#missions).
 - The warm-up is **Gift Race Condition**. Everyone loads one present onto Santa's sleigh by tapping COMMIT once. Two taps less than 0.45 seconds apart are a merge conflict, which tips the sleigh over and starts the load again. Each player can load only one present an attempt: tapping again does nothing. A full sleigh is worth 200 points to everyone. If it still isn't full after 90 seconds, everyone gets 10 points for each present in the best attempt.
@@ -37,11 +35,9 @@ Eight of the rounds make a short pack of about 25 minutes:
 - **Santa's Census** asks six yes-or-no questions, such as whether you've ever replied all by accident. Everyone answers in secret, then guesses how many people said yes. A guess spot on scores 100, one off 50 and two off 20. With 8 or more players it's 150, 80, 40, and 10 for three off.
 - **Fetch Request** names an item, and whoever brings one to the table by the TV first lights one more light on the tree. The host judges on their phone.
 - **Large Elf Model** is Santa's hotline. Two callers write in, and the room writes Santa's replies one word at a time. Then the room votes on another call: first Aura of Revontuli AI, then the caller left (see Extra rounds). A word goes in once a night: sent again, it doesn't count. Small words such as "a", "the", "to" and "you" are exempt (`ELF_FREE` in `lem.js`). The TV lists the words used up under the reply, and a phone says so as you type one. Everyone guesses the next word, and the most common one goes in. From the fourth word on, a phone can choose **End here** instead. If that's the most common answer, the reply ends there, and everyone who chose it scores 35 as for a word. A reply that nobody ends stops at 8 words.
-- **Letters to Santa** is the final. It plays last whichever rounds the host picks, and it pays double, which the TV says on its title card and the phones when the vote opens. Everyone finishes the same letter, and the room votes for the best ending. Each vote is worth 200 points. With nine or more letters the TV shows them four to a page, each ending in full, and turns the page every 6 seconds while the room votes.
 
-The other seven fill the hour. For a shorter night, untick them in the round picker:
+The other six fill the hour. For a shorter night, untick them in the round picker:
 
-- **Chimney Whispers** (about 6.5 min) is broken telephone with drawings. You write a line, the next player draws it, the one after that describes the drawing, and so on. Up to 8 players, everyone starts a chain. With more, there's a chain for every two players, and about half the room works each step while the rest watch the TV. Then the room votes for the funniest chain. Each vote is worth 100 points to whoever started the chain and 50 to everyone else who worked on it. The results show the top three chains in full, every line and drawing. Chains tied with the third come too, on pages that turn.
 - In **Secret Santa** (about 6.5 min), up to eight of you make a wish. The others grant each wish with a catch, and the room votes for the best catch. Each vote is worth 30 points, and the wisher's own vote counts double.
 - **Merry Merge Conflict** (about 4 min) has four grabs. There's a present under the tree for every player, each with a price tag and a number, and everyone grabs one on their phone by its number. If you're the only one on a present, it's yours, but if two or more grab it, it rips and nobody gets it. Grab 2 has most presents worth the same, and grab 3 small ones and one big one. Then the room votes on an extra grab with a Krampus box, which steals from the leader when one player grabs it alone. With 8 players or more there are two Krampus boxes. If both are grabbed alone, the second one steals from the next player down, so nobody is robbed twice in one grab. After it the room votes on one last grab with the quorum sack, which never rips and pays out when enough players grab it together. The reveal saves a drum roll for the Krampus boxes, for a last present worth more than any other, or else for the last two presents when they still decide something for two or more players.
 - **Rooftop Run** (about 5 min) puts the whole room on the sleigh. Each roof asks which of two things is bigger, older, faster or colder. A right answer keeps you aboard to share the roof's presents. A wrong one drops you in the snowbank and loses your sack, unless you jumped off first to keep it. A rider who is right alone takes a third of the roof's presents, rounded up, instead of all of them. That holds for the last rider left on the sleigh too. From the snowbank you keep guessing, and each right guess banks a present. There are three rides, and the last one, on Christmas Eve, counts double.
@@ -49,7 +45,11 @@ The other seven fill the hour. For a shorter night, untick them in the round pic
 - In **Korvatunturi's Casino** (about 5.5 min), you bet on error bars. Everyone starts with 100 Christmas spirit, and there are five numbers to guess. For each one you pick an error bar and bet as much spirit as you dare, and a narrower bar pays more if the answer lands inside it. At the end your spirit turns into points, rounded to 10 and capped at 800.
 - **Reindeer Derby** (about 6 min) runs in heats, and everyone rides once. A few riders race through three quick questions on their phones, while everyone else bets up to five carrots, on one reindeer or several. The winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and if it wins, its backers' winnings double, or go up by half in a heat of two riders. There are never more than four heats.
 
-**Catch the Falling Star** (about 1 min) is off by default, so tick it in the round picker if you want it. It's a stopwatch round too: you tap the star the moment it appears on your phone. You get three tries, and the middle one counts.
+Three rounds are off by default, so tick them in the round picker if you want them.
+
+- **Chimney Whispers** (about 6.5 min) is broken telephone with drawings. You write a line, the next player draws it, the one after that describes the drawing, and so on. Up to 8 players, everyone starts a chain. With more, there's a chain for every two players, and about half the room works each step while the rest watch the TV. Then the room votes for the funniest chain. Each vote is worth 100 points to whoever started the chain and 50 to everyone else who worked on it. The results show the top three chains in full, every line and drawing. Chains tied with the third come too, on pages that turn.
+- **Letters to Santa** (about 3 min) is the final. It plays last whichever rounds the host picks, and it pays double, which the TV says on its title card and the phones when the vote opens. Everyone finishes the same letter, and the room votes for the best ending. Each vote is worth 200 points. With nine or more letters the TV shows them four to a page, each ending in full, and turns the page every 6 seconds while the room votes.
+- **Catch the Falling Star** (about 1 min) is a stopwatch round too: you tap the star the moment it appears on your phone. You get three tries, and the middle one counts.
 
 The stopwatch rounds time everything on the phone itself, so a slow network makes no difference. A candle still held when the time runs out doesn't count.
 

@@ -18,9 +18,8 @@
 - **Santa's Census.** Who has ever replied all by accident? Guess how many said yes.
 - **Secret Santa.** Make a wish. Everyone else grants it, with a catch.
 - **Fetch Request.** Santa names a thing. First to bring one to the TV wins.
-- **Letters to Santa.** Finish Santa's letter. The best ending wins double.
 
-Plus Memory Leak, Chimney Whispers and Catch the Falling Star, music in ten Christmas genres, and a final board with awards. From 3 to 16 players.
+Plus Memory Leak, Chimney Whispers, Catch the Falling Star and Letters to Santa, music in ten Christmas genres, and a final board with awards. From 3 to 16 players.
 
 <p align="center">
   <img src="docs/readme/sweaters.jpg" alt="The ugliest sweater results on the TV" width="32%">

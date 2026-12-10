@@ -274,7 +274,7 @@ ROUNDS.letters = {
     'Finish the letter on your phone. The room votes for the best ending.',
   ],
   mins: 3,
-  on: true,
+  on: false, // off by default since 10 Dec: tick it in the round picker
   kind: 'round',
   final: true, // the pack's final: it plays last and pays double (see tv.js)
   async run(api) {
