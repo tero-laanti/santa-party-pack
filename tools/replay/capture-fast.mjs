@@ -272,7 +272,7 @@ try {
   log('GAMES order', await ev(tv, 'GAMES.map((g) => g.id).join(",")'));
   log('plan', await ev(tv, 'plan.join(",")'));
 
-  let votedShot = null; let missionAt = false;
+  let votedShot = null; let missionAt = false; let shotAsk = null;
   let lastTv = null; let lastPhone = null; let askId = null; let askAt = 0; let lastSkip = Date.now(); let wasPlay = false; let finalAt = 0;
   const deadline = Date.now() + 40 * 60e3;
   while (Date.now() < deadline) {
@@ -295,11 +295,12 @@ try {
     }
     const round = await roundName();
     // Test-only: when the named round starts, the host confirms one mission, as from the host's phone.
-    if (process.env.MISSION_AT && round === process.env.MISSION_AT && !missionAt) {
+    // MISSION_ASK=1 waits until the round's first question has its picture, so the slip lies over a foot with tokens in it.
+    if (process.env.MISSION_AT && round === process.env.MISSION_AT && !missionAt && (!process.env.MISSION_ASK || (s.ask && shotAsk === s.ask))) {
       missionAt = true;
       log('mission', await ev(tv, `(() => { const p = [...players.values()].find((q) => q.mission && !q.mission.done); if (!p) return 'nobody has one'; completeMission(p.pid); return p.name + ' now has ' + p.score; })()`));
     }
-    if (s.h !== lastTv && s.quiet >= 900) { lastTv = s.h; await shot(tv, 'tv', round, await ev(tv, tvText)); }
+    if (s.h !== lastTv && s.quiet >= 900) { lastTv = s.h; if (s.ask) shotAsk = s.ask; await shot(tv, 'tv', round, await ev(tv, tvText)); }
     const p = await ev(phone, `({ quiet: performance.now() - window.__phChange, h: __hash(document.body.innerHTML.replace(/\\b\\d+ s\\b/g, '')) })`);
     if (p.h !== lastPhone && p.quiet >= 600) { lastPhone = p.h; await shot(phone, 'phone', round, await ev(phone, phoneText)); }
     // A vote's clock redraws too often for the phone to look quiet: take it once per question.
@@ -319,7 +320,8 @@ try {
       const still = s.quiet >= 900 && s.h === lastTv;
       if (s.h !== lastTv) { lastTv = s.h; await shot(tv, 'tv', round, await ev(tv, tvText)); }
       const sceneNow = "__hash(document.querySelector('#scene').innerHTML + (document.querySelector('#banner').hidden ? '' : document.querySelector('#banner').innerHTML))";
-      await ev(tv, `(!pending && !liveRoutes.size && naps.size && (${!still} || ${sceneNow} === ${JSON.stringify(s.h)}) ? (skip(), 'skipped') : 'nothing')`);
+      // A scoreboard that is still beating (data-beat) is let finish, so its picture has the stickers.
+      await ev(tv, `(!pending && !liveRoutes.size && naps.size && !document.querySelector('#scene > [data-beat]') && (${!still} || ${sceneNow} === ${JSON.stringify(s.h)}) ? (skip(), 'skipped') : 'nothing')`);
       lastSkip = Date.now();
     }
   }

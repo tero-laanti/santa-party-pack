@@ -4,16 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Santa's Party Pack</title>
-<!-- The rounds that are not converted yet keep their old look, laid flat on the night table
-     by paper/legacy.css, so their sheets come before it. The frame around them, and the
-     screens of phone.js, are paper. -->
+<!-- theme.css first, for the few old class names still in use; the paper sheets after it win. -->
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="paper/tokens.css">
-<link rel="stylesheet" href="paper/legacy.css">
 <link rel="stylesheet" href="paper/paper.css">
 <link rel="stylesheet" href="paper/phone-frame.css">
-<!-- The rounds in paper come last, so a round's own rule wins a tie with a part's. A round
-     moves down here from the list above when it is converted. -->
+<!-- The rounds come last, so a round's own rule wins a tie with a part's. -->
 <link rel="stylesheet" href="rounds/tonttu.css">
 <link rel="stylesheet" href="rounds/race.css">
 <link rel="stylesheet" href="rounds/stopwatch.css">

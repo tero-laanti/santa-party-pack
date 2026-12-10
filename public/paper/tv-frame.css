@@ -3,24 +3,27 @@
    The stage is the table. tv.js draws its own scenes in paper: the lobby, the
    title card, the intro card, the scoreboard, the break, the finale and the lobby
    game's check. They go into #scene with the class paper, and fill the whole
-   1920 by 1080. A round that is not converted yet draws its old scene in #scene
-   without that class, laid out as it always was, and legacy.css lays it flat.
+   1920 by 1080. Every round sends paper too; markup that is not a paper scene
+   goes into #scene without that class, on the bare table.
    The foot under it is paper: the timer strip, and a token for each player.
 
-   Load it after tokens.css, legacy.css and paper.css. Sizes and colours come from
+   Load it after tokens.css and paper.css. Sizes and colours come from
    tokens.css. The few that only this frame has are named where they are used. */
 
 /* ---------- the stage ---------- */
+/* Round the stage, the wall. The stage is the table: theme.css gives #stage a plain background,
+   so the table's tile is put back here (Parts.start hands its picture down as --table-image). */
+body.tv { background: var(--wall); font-family: var(--font-text); }
+#stage.p-table { background-color: var(--night); background-image: var(--table-image, url('tiles/night.webp')); background-size: 1024px 1024px; }
 /* An old scene keeps the letters it was made with: the size, weight and line height
    of the old page, and its colour. */
-#scene:not(.paper) { font: 400 16px/normal var(--font-ui); color: var(--snow); } /* paper-ok: an old round's own sizes, judged by legacy.css and the round */
+#scene:not(.paper) { font: 400 16px/normal var(--font-text); color: var(--snow); } /* paper-ok: markup that is not paper keeps its own sizes */
 #scene.paper { position: absolute; inset: 0; z-index: 1; display: block; padding: 0; gap: 0; }
 #scene.paper > .p-scene { overflow: hidden; }
-/* The foot is as tall as the old foot and the old string of lights together, so an
-   old scene keeps the 886 px it was laid out in. That puts the row of tokens 20 px into
-   the bottom margin while phones answer. Once the rounds are paper, the foot can be the
-   plan's 250 px (--tv-foot), and the row moves up out of the margin. */
-#foot { position: relative; z-index: 2; flex: none; display: block; height: 194px; margin-top: auto; padding: 0; gap: 0; }
+/* The foot is the plan's 250 px (--tv-foot): while phones answer, a round keeps above
+   y 830 and the foot holds the time, how many are in and the row of tokens, all of it
+   clear of the 44 px bottom margin. */
+#foot { position: relative; z-index: 2; flex: none; display: block; height: var(--tv-foot); margin-top: auto; padding: 0; gap: 0; }
 #keys { z-index: 41; font-weight: 400; line-height: normal; }
 
 /* ---------- the foot, while phones answer ---------- */
@@ -31,14 +34,14 @@
 #f-time > p-timer { position: absolute; left: var(--tv-edge-x); top: 2px; }
 #f-info { position: absolute; right: var(--tv-edge-x); top: -8px; display: flex; align-items: baseline; gap: 44px; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
 #f-secs { font-size: var(--tv-seconds); }
-#f-who > p-cord { position: absolute; left: 0; right: 0; top: 104px; justify-content: center; gap: var(--f-gap, 46px); }
+#f-who > p-cord { position: absolute; left: 0; right: 0; top: var(--tv-foot-row); justify-content: center; gap: var(--f-gap, 46px); }
 #f-who p-token { --hat: 1.22; } /* the tallest hat stays clear of the words above the row */
 
 /* ---------- slips laid over any scene: the server is gone, a mission is done ---------- */
 /* The server's slip at the top centre. A mission's slip lies low across the foot
    instead (#stage is transformed, so fixed is the stage's own box), where it never covers a
-   round's title or its corner: the foot only has a row of tokens in it while phones answer,
-   and the slip goes after 6 s. */
+   round's title or its corner: the foot only has a row of tokens in it while phones answer
+   and under the reveal after, and the slip goes after 6 s. */
 #slips { position: absolute; left: 0; right: 0; top: var(--tv-edge-y); z-index: 42; display: flex; flex-direction: column; align-items: center; gap: 18px; pointer-events: none; }
 #status, #banner { display: flex; justify-content: center; }
 #banner { position: fixed; left: 0; right: 0; bottom: 26px; }
@@ -95,15 +98,19 @@
 .lb-rows p-tag.small > .name { font-size: var(--row-name, var(--tv-name-small)); }
 
 /* ---------- the lobby game's check, as the pack starts ---------- */
-.ck-cards { position: absolute; left: 0; right: 0; top: 160px; display: flex; justify-content: center; align-items: flex-start; gap: 40px; }
-.ck-card { flex: none; width: 540px; min-height: 700px; padding: 28px 30px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: var(--tv-label); line-height: 1.2; white-space: normal; }
-.ck-card h3 { margin: 0; font: inherit; font-size: var(--tv-note); line-height: 1.15; }
-.ck-card h3 + .soft { margin-top: -8px; }
-.ck-elves { display: flex; justify-content: center; align-items: flex-end; min-height: 250px; padding-top: 92px; } /* room for the tallest hats */
-.ck-elves p-elf { width: 170px; }
-.ck-elves.two p-elf { width: 150px; }
-.ck-elves.three p-elf { width: 128px; }
-.ck-rows { align-self: stretch; display: flex; flex-direction: column; gap: 2px; }
+/* Three cards across the whole table, from the title to the bottom margin: the room's
+   first look at the game after the lobby. Names and answers at 40 px. */
+.ck-cards { position: absolute; left: 0; right: 0; top: 150px; display: flex; justify-content: center; align-items: flex-start; gap: 44px; }
+.ck-card { flex: none; width: 568px; min-height: 840px; padding: 28px 32px 26px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; font-size: var(--tv-sticker); line-height: 1.2; white-space: normal; }
+.ck-card h3 { margin: 0; font: inherit; font-size: var(--tv-name); line-height: 1.12; }
+.ck-card h3 + .soft { margin-top: -10px; font-size: var(--tv-label); }
+.ck-elves { display: flex; justify-content: center; align-items: flex-end; min-height: 300px; padding-top: 140px; } /* room for the tallest hats */
+.ck-elves p-elf { width: 250px; }
+.ck-elves.two p-elf { width: 210px; }
+.ck-elves.three p-elf { width: 160px; }
+.ck-card:first-child .ck-elves { min-height: 0; padding-top: 70px; }
+.ck-card:first-child .ck-elves p-elf { width: 150px; } /* the office tonttu leaves room for the seven answers */
+.ck-rows { align-self: stretch; display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
 .ck-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .ck-row > :first-child { text-align: left; } /* a tie, "Accept all or Reject non-essential", goes onto two lines */
 .ck-row .soft { flex: none; white-space: nowrap; }
@@ -156,14 +163,18 @@ p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overfl
 .br-slip p-sheet .soft { display: block; font-size: var(--tv-note); }   /* the open missions: read from the sofa, not a footnote */
 .on-break > .p-title, .on-break > .p-corner, .on-break .sb-this { visibility: hidden; } /* the slip takes their place */
 .sb p-tag > .total { text-align: right; } /* a total pinned to its widest keeps to the right edge */
+.sb p-tag > .plus { color: inherit; } /* theme.css paints any .plus green */
 
 /* ---------- the finale ---------- */
 .p-scene > .awards.later { position: absolute; width: 0; height: 0; padding: 0; }
-.fn-podium { position: absolute; left: var(--tv-edge-x); bottom: 60px; width: 920px; height: 370px; }
+.fn-podium { position: absolute; left: var(--tv-edge-x); bottom: 60px; width: 920px; height: 300px; }
 .fn-step { position: absolute; bottom: 0; width: 300px; height: var(--step-h); }
 .fn-elves { position: absolute; left: 0; right: 0; bottom: calc(100% - 4px); display: flex; justify-content: center; align-items: flex-end; }
 .fn-elves p-elf { width: 170px; }
 .fn-elves.two p-elf { width: 136px; }
+/* the winner: about three times the lobby's elf, in Santa's hat; two who share first place a little smaller */
+.fn-elves.first p-elf { width: 330px; }
+.fn-elves.first.two p-elf { width: 230px; }
 .fn-block { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16px 10px 10px; gap: 8px; text-align: center; }
 .fn-place { font-family: var(--font-cut); font-weight: 900; font-size: 72px; line-height: 1; color: var(--ink); }
 /* a name a line, as big as the step allows, and on two lines when even 34 px is too wide */
@@ -172,8 +183,6 @@ p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overfl
 .fn-who > .nw.two { white-space: normal; overflow-wrap: anywhere; }
 .two > .half { display: block; white-space: nowrap; }
 .two > .half:first-child::after { content: "-"; }
-/* in an award a name goes onto the next line whole, and breaks inside only when it is wider than the line */
-.fn-names .nw { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 #scene .fn-awards { position: absolute; right: var(--tv-edge-x); top: 168px; width: 820px; height: 850px; padding: 0; display: block; animation: none; }
 .fn-page { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; }
 .fn-page.off { visibility: hidden; }
@@ -181,10 +190,11 @@ p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overfl
 .fn-rosette { position: absolute; left: 0; top: 0; }
 .fn-what { width: fit-content; max-width: 100%; padding: 8px 20px 10px; font-size: var(--tv-note); line-height: 1.15; }
 .fn-what > span { display: block; overflow: hidden; white-space: nowrap; }
-.fn-winners { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 40px; line-height: 1.12; }
-.fn-winners p-hat { flex: none; --hat: 0.9; }
-.fn-winners > p-hat:last-of-type { margin-right: 12px; } /* a hat's tip can hang past its box */
-.fn-names { flex: 0 1 auto; min-width: 0; }
+.fn-winners { display: flex; align-items: center; gap: 16px; margin-top: 14px; white-space: nowrap; }
+.fn-winners > p-tag { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.fn-winners.two > p-tag { max-width: calc(50% - 8px); } /* two names share the line, each fitted to its half */
+.fn-winners.more > p-tag { max-width: calc(50% - 100px); } /* and leave room for "and 3 more" */
+.fn-more { flex: none; font-size: var(--tv-label); }
 .fn-detail { margin-top: 4px; font-size: var(--tv-label); line-height: 1.2; }
 
 /* ---------- the TV moved to another tab ---------- */

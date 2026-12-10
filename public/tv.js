@@ -228,8 +228,8 @@ function candle(root) {
   }
 }
 
-// Puts a scene on the TV. A round that is not converted yet sends its old markup,
-// which public/paper/legacy.css lays flat on the table. Markup whose root is a
+// Puts a scene on the TV. Markup that is not a paper scene goes in as it is, on the
+// bare table, with no motion: every round now sends paper. Markup whose root is a
 // <div class="p-scene"> is a paper scene: see showPaper, which gets o and whose
 // root comes back.
 let sceneSeq = 0;
@@ -326,10 +326,15 @@ function bauble(p, cls = '') {
 // A dim face with its hat lying beside it is an answer still out; the hat goes on
 // when the answer is in. A phone that dropped out tips its token over. Above the
 // tokens: how many are in, the straw strip of the time, and the seconds.
+// Once the answers are in, the row stays under the reveal that follows (keepWho): the
+// room stays on the table. It goes when a scene reaches into it, at the next question,
+// and when the round ends.
 let whoJob = null;
+let whoKept = null; // the round run the row was kept for
 function renderWho(job) {
   const box = $('#f-who');
   const count = $('#f-count');
+  whoKept = null;
   if (!job) {
     whoJob = null;
     Motion.stopAll(box);
@@ -363,6 +368,42 @@ function renderWho(job) {
   const n = list.filter((p) => job.answers.has(p.pid)).length;
   count.textContent = `${n} of ${list.length} are in.`;
 }
+// The question is over: the time and the count go, the tokens stay as they are (a hat
+// still beside its token is an answer that never came) for as long as the scene leaves
+// them room.
+function keepWho(job) {
+  if (pending || whoJob !== job || !current || !$('#f-who').firstElementChild) { if (!pending) renderWho(null); return; }
+  $('#f-count').textContent = '';
+  whoKept = current.run;
+  whoCheck();
+}
+// Takes the kept row away when the round is over or the scene has a piece where the row
+// lies. Positions are read from the layout, so a piece still dropping in counts where it lands.
+let whoLook = 0;
+function whoCheck() {
+  whoLook = 0;
+  if (whoKept === null || pending) return;
+  const cord = $('#f-who > p-cord');
+  const scene = $('#scene');
+  const root = scene.firstElementChild;
+  if (!cord || !current || current.run !== whoKept || phase !== 'play' || !scene.classList.contains('paper') || !root) { renderWho(null); return; }
+  const tokens = cord.children;
+  if (!tokens.length) { renderWho(null); return; }
+  const foot = $('#foot');
+  const hat = 76; // a token's hat stands this far above the cord's row, and leans out to the side
+  const top = foot.offsetTop + cord.offsetTop - hat;
+  const left = cord.offsetLeft + tokens[0].offsetLeft - 36;
+  const last = tokens[tokens.length - 1];
+  const right = cord.offsetLeft + last.offsetLeft + last.offsetWidth + 48;
+  const at = (el) => { let x = 0, y = 0; for (let e = el; e && e !== scene; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y }; };
+  for (const el of root.querySelectorAll('*')) {
+    if (!(el instanceof HTMLElement) || !el.offsetWidth || !el.offsetHeight || el.offsetHeight > 900) continue;
+    const { x, y } = at(el);
+    if (y + el.offsetHeight > top && x < right && x + el.offsetWidth > left) { renderWho(null); return; }
+  }
+}
+const lookAgain = () => { if (whoKept !== null && !whoLook) whoLook = setTimeout(whoCheck, 120); };
+new MutationObserver(lookAgain).observe($('#scene'), { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
 
 // The time: a straw strip that loses one notch a second, 50 px a second and at
 // most 1500 px, with the seconds painted at the right. seconds: the whole time.
@@ -698,7 +739,7 @@ function aboutMe(p) {
     // Who the host can hand over to: the other people here, not the NPCs.
     const people = [...players.values()].filter((q) => q.online && !q.bot && q !== p)
       .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
-      .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q) }));
+      .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q), answers: codeOf(q) }));
     host = phase === 'lobby'
       ? {
         people,
@@ -724,12 +765,12 @@ function aboutMe(p) {
         // In name order, so the host finds the one who shouted quickly.
         agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
-          .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q) })),
+          .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q), answers: codeOf(q) })),
       };
   }
   const board = onBoard();
   return {
-    name: p.name, initial: lettersOf(p), color: p.color, score: p.score,
+    name: p.name, initial: lettersOf(p), color: p.color, score: p.score, answers: codeOf(p),
     // From the scores as they are now, so it's never a scoreboard behind.
     // A tie goes to the phone in words: 'joint 3rd of 12' ('=3rd' is for the board).
     rank: board.includes(p) && board.some((q) => q.score > 0) ? inWords(placeIn(board, p)) : '',
@@ -985,7 +1026,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       for (const p of missing) setView(p, waitView(job.skipped ? 'The host moved on' : "Time's up", 'Look at the TV.'));
       Sound.play(missing.length ? 'timeUp' : 'allIn');
       refreshHost();
-      setTimeout(() => { renderWho(null); resolve(job.answers); }, 700);
+      setTimeout(() => { keepWho(job); resolve(job.answers); }, 700);
     };
     if (onLive) liveRoutes.set(job.id, (p, v) => { if (job.views.has(p.pid)) onLive(p, v); });
     pending = job;
@@ -1299,6 +1340,8 @@ function legacyBits(answers) {
 }
 const seatOf = (p) => Math.max(0, COLORS.indexOf(p.color));
 const finished = (p) => !!p.answers && Doll.complete(p.answers);
+// A player's lobby answers as a code ("0211021"), for a phone to cut their hat from, or null.
+const codeOf = (p) => (p.answers ? Doll.code(p.answers) : null);
 
 // A phone sent its answers: all seven every time, and seven nulls to start over.
 function setAnswers(p, raw) {
@@ -1656,7 +1699,7 @@ function cutLines(text, max, size, floor) {
 // points and winners, red only for a loss.
 const PROPS = {
   tonttu: 'hat-santa', race: 'sleigh', sweater: 'sweater', merge: 'presents', memory: 'laptop', chain: 'chimney',
-  candle: 'candle', rooftop: 'roof', elf: 'keyboard', fetch: 'sack', casino: 'gem', wishes: 'krampus', star: 'straw-star',
+  candle: 'candle', rooftop: 'roof', elf: 'keyboard', fetch: 'sack', casino: 'gem', wishes: 'gift', star: 'straw-star',
   census: 'tally', derby: 'reindeer-run', letters: 'envelope',
 };
 const propOf = (game) => (Shapes.get(PROPS[game.id]) ? PROPS[game.id] : 'gift');
@@ -1754,17 +1797,21 @@ let boardStill = false;
 // they hang: place is what is painted beside the tag, total what the tag says now and
 // final what it says at the end of the beat. hold: the sticker waits out of sight.
 // The hidden .board under it lists the final places for the tools in tools/replay.
+// How many tags hang on the first cord. Up to 16, the cords come out as even as they can
+// while the second keeps to five tags up to 13 players, where the late slip lies under it,
+// and the first to eight: 9 players hang 5 and 4, not 8 and a lonely 1.
+const perCord = (n) => (n <= 16 ? Math.min(8, Math.max(Math.ceil(n / 2), n - 5)) : Math.ceil(n / 2));
 function boardScene(cls, title, line, rows, o = {}) {
   const n = rows.length;
   const one = n <= 8;
-  const per = n <= 16 ? 8 : Math.ceil(n / 2);
+  const per = perCord(n);
   const cols = one ? [rows] : [rows.slice(0, per), rows.slice(per)];
   const slip = o.slip === false ? '' : one ? lateSlip(true) : n <= 13 ? lateSlip() : '';
   const tag = (r) => `<p-tag class="${[one ? 'large' : '', r.covered ? 'line covered' : ''].join(' ').trim()}" player="${esc(r.p.pid)}" seed="${8200 + seatOf(r.p) * 23}"${r.lead && !r.covered ? ' paper="straw"' : ''} data-pid="${esc(r.p.pid)}" data-total="${r.total}" data-final="${r.final}">`
     + `<span class="name" data-fit="34">${esc(r.p.name)}</span><b class="total">${Parts.digits(r.fit ?? r.total)}</b>`
     + (r.plus ? `<span class="plus"${r.hold ? ' style="visibility:hidden"' : ''}><p-sticker${r.plus < 0 ? ' tone="loss"' : ''} seed="${8600 + seatOf(r.p)}">${Parts.signed(r.plus)}</p-sticker></span>` : '')
     + '</p-tag>';
-  return `<div class="p-scene sb ${cls}${one ? ' sb-one' : ''}${n > 16 ? ' sb-many' : ''}" style="--candle-x:29%;--candle-y:37%">
+  return `<div class="p-scene sb ${cls}${one ? ' sb-one' : ''}${n > 16 ? ' sb-many' : ''}"${o.beat ? ' data-beat' : ''} style="--candle-x:29%;--candle-y:37%">
     <p-word class="p-title" seed="41"${o.titleId ? ` id="${o.titleId}"` : ''}>${esc(title)}</p-word>
     ${corner(line)}
     ${slip}
@@ -1832,20 +1879,22 @@ function scoreboard(title) {
     lead: beat ? wasTop > 0 && was(p) === wasTop : top > 0 && p.score === top,
   }));
   const label = rounds > 1 ? `last ${rounds} rounds` : 'this round';
-  const root = showPaper(boardScene('', title, `After round ${played.length} of ${plan.length}`, rows, { label }), { still, after: beat ? fitForBeat : twoLines });
+  // data-beat: the board is still beating. The check tools wait for it to go before they skip
+  // the board, so their pictures show the stickers and the new order.
+  const root = showPaper(boardScene('', title, `After round ${played.length} of ${plan.length}`, rows, { label, beat }), { still, after: beat ? fitForBeat : twoLines });
   if (beat) {
     root.arrived.then((scene) => {
       if (!scene) return;
       const byPid = new Map([...scene.querySelectorAll('p-cord > p-tag')].map((t) => [t.dataset.pid, t]));
       const ranks = [...scene.querySelectorAll('.sb-rank')];
       Motion.beat(scene, {
-        order: list.map((p) => byPid.get(p.pid)).filter(Boolean), perCord: list.length <= 16 ? 8 : Math.ceil(list.length / 2), before: 400, hold: 0,
+        order: list.map((p) => byPid.get(p.pid)).filter(Boolean), perCord: perCord(list.length), before: 400, hold: 0,
         after: (order) => {
           list.forEach((p, i) => { if (ranks[i]) ranks[i].textContent = placeOnly(p.rank); });
           // every leader is straw, and nobody is while nobody has scored
           order.forEach((t, i) => { const p = list[i]; const lead = top > 0 && p.score === top; if (lead !== (t.getAttribute('paper') === 'straw')) { if (lead) t.setAttribute('paper', 'straw'); else t.removeAttribute('paper'); } });
         },
-      });
+      }).finally(() => scene.removeAttribute('data-beat'));
     });
   }
   return list;
@@ -1949,6 +1998,7 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
     stopTimer();
     played.push(game.id);
     current = null;
+    if (!pending) renderWho(null); // the row kept under the last reveal goes with the round
     save();
     // The scores after each big round; the quick ones go straight on.
     if (!ending && game.kind === 'round' && i < list.length - 1) {
@@ -1975,7 +2025,9 @@ const each = (detail) => {
   return lead ? `${lead[0]} each${detail.slice(lead[0].length)}` : `${detail} each`;
 };
 // The steps of the finale: 2nd on the left, 1st in the middle, 3rd on the right,
-// each with its elves standing on it and its place and names on the paper.
+// each with its elves standing on it and its place and names on the paper. The winner's
+// own elf stands on the first step at about three times its size in the lobby, in Santa's
+// hat (plan 3.6). The steps are low, so the big elf and its hat stay under the title.
 function podium(list, place) {
   const at = (n) => list.filter((p) => place(p) === n);
   const step = (n, x, h) => {
@@ -1983,23 +2035,25 @@ function podium(list, place) {
     if (!who.length) return '';
     const elves = who.slice(0, 2);
     return `<div class="fn-step" style="left:${x}px;--step-h:${h}px">
-      <div class="fn-elves${elves.length > 1 ? ' two' : ''}">${elves.map((p, i) => `<p-elf player="${esc(p.pid)}"${i % 2 ? ' turned' : ''}></p-elf>`).join('')}</div>
+      <div class="fn-elves${n === 1 ? ' first' : ''}${elves.length > 1 ? ' two' : ''}">${elves.map((p, i) => `<p-elf player="${esc(p.pid)}"${i % 2 ? ' turned' : ''}${n === 1 ? ' santa' : ''}></p-elf>`).join('')}</div>
       <p-sheet class="fn-block"${n === 1 ? ' paper="straw"' : ''} seed="${700 + n}" tilt="0">
         <b class="fn-place">${ordinal(n)}</b>
         <span class="fn-who">${who.slice(0, 2).map((w) => `<span class="nw" data-fit="34">${esc(w.name)}</span>`).join('')}${who.length > 2 ? `<span class="nw">and ${who.length - 2} more</span>` : ''}</span>
       </p-sheet>
     </div>`;
   };
-  return `<div class="fn-podium">${step(2, 0, 300)}${step(1, 310, 370)}${step(3, 620, 250)}</div>`;
+  return `<div class="fn-podium">${step(2, 0, 250)}${step(1, 310, 300)}${step(3, 620, 220)}</div>`;
 }
-// One award: a straw rosette, the title on a birch strip, and the winners' hats and names.
+// One award: a straw rosette, the title on a birch strip, and each winner on a straw
+// name tag with their hat, as every name in the game hangs on a tag. Two tags at most:
+// a third winner and more are counted after them.
 function awardHtml(a, i) {
   const winners = a.winners;
   const detail = a.detail ? (winners.length > 1 ? each(a.detail) : a.detail) : '';
   return `<div class="fn-award" data-i="${i}">
     <p-shape class="fn-rosette" name="rosette" size="86" seed="${7300 + i * 11}"></p-shape>
     <p-sheet class="fn-what" paper="birch" seed="${7400 + i * 11}" tilt="-0.6"><span data-fit="34">${esc(a.title)}</span></p-sheet>
-    <div class="fn-winners p-paint">${winners.slice(0, 2).map((w) => `<p-hat player="${esc(w.pid)}"></p-hat>`).join('')}<span class="fn-names">${winners.length > 2 ? `${winners.slice(0, 2).map((w) => `<span class="nw">${esc(w.name)}</span>`).join(', ')} and ${winners.length - 2} more` : andList(winners.map((w) => `<span class="nw">${esc(w.name)}</span>`))}</span></div>
+    <div class="fn-winners${winners.length > 1 ? ' two' : ''}${winners.length > 2 ? ' more' : ''}">${winners.slice(0, 2).map((w, k) => `<p-tag class="small" player="${esc(w.pid)}" paper="straw" seed="${7500 + i * 11 + k * 5}"><span class="name" data-fit="34">${esc(w.name)}</span></p-tag>`).join('')}${winners.length > 2 ? `<span class="fn-more p-paint">and ${winners.length - 2} more</span>` : ''}</div>
     ${detail ? `<div class="fn-detail p-paint soft" data-fit="34">${esc(detail)}</div>` : ''}
   </div>`;
 }

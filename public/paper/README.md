@@ -1,7 +1,7 @@
 # public/paper
 
 The paper look: the engine (`paper.js`, `doll.js`, `shapes.js`, `parts.js`,
-`motion.js`), its tokens and sheets (`tokens.css`, `paper.css`, `legacy.css`), the
+`motion.js`), its tokens and sheets (`tokens.css`, `paper.css`, `tv-frame.css`, `phone-frame.css`), the
 round kit (`round-kit.js`, `round-kit.css`), the sounds (`sound.js`, `sounds/`) and
 what the TV and the phones agree on. This file holds the agreements, and how to use
 the round kit.
@@ -99,6 +99,15 @@ calls each piece by name (`Kit.ruler`, `Kit.pile` and so on), and keeps its
 So a reveal is: `Kit.ahead` cuts its pieces out of sight while the phones answer,
 `finish()` when the answers are in, then `Kit.beats().later(...)` brings each piece in
 with `Kit.bring`, at the moments the round's sounds play.
+
+The foot during a reveal: once the answers are in, the time and the count go, and the
+row of tokens stays where it was, every hat as it ended (a hat beside its token is an
+answer that never came). It stays for as long as no piece of the scene lies where the
+row does, and goes at the next question, at the end of the round, or as soon as a piece
+reaches into it (the frame reads the scene's layout each time it changes). So a reveal
+either keeps above the foot, as its question did, and the room stays on the table under
+it, or uses the whole height, and the row makes way. Either way, never leave the bottom
+quarter empty on purpose.
 
 ### Words
 

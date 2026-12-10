@@ -7,6 +7,6 @@
 .orn-big .ornament { width: 180px; height: 212px; }
 .orn-small { align-self: center; }
 .orn-small .ornament { width: 76px; height: 90px; }
-.phone .hash { text-align: center; font: 600 34px ui-monospace, Menlo, Consolas, monospace; color: var(--gold); }
+.phone .hash { text-align: center; font: 600 34px ui-monospace, Menlo, Consolas, monospace; color: var(--straw); }
 .phone .radar { text-align: center; font-size: 17px; line-height: 1.35; }
 .chip.again { align-self: center; }

@@ -142,6 +142,7 @@
   --tv-edge-x: 64px;
   --tv-edge-y: 44px;
   --tv-foot: 250px;           /* the strip along the bottom where players sit while they answer */
+  --tv-foot-row: 124px;      /* from the top of the foot to its cord of tokens: the tokens end 10 px above the bottom margin */
   --tv-title: 82px;
   --tv-round: 150px;          /* the name of a round on its title card */
   --tv-numeral: 372px;        /* one big number */
