@@ -342,14 +342,16 @@ function renderWho(job) {
     count.textContent = '';
     return;
   }
-  const list = job.expect;
+  // in the order the players came, as on every board, so each finds their place
+  const seats = [...players.keys()];
+  const list = job.expect.slice().sort((a, b) => seats.indexOf(a.pid) - seats.indexOf(b.pid));
   const key = list.map((p) => p.pid).join(' ');
   let cord = box.firstElementChild;
   if (whoJob !== job || !cord || cord.dataset.key !== key) {
     whoJob = job;
     syncPaper();
     // 112 px from token to token, closer when more than sixteen are asked.
-    const gap = Math.max(6, Math.min(46, (1792 - list.length * 66) / Math.max(1, list.length - 1)));
+    const gap = Math.max(6, Math.min(46, (1752 - list.length * 66) / Math.max(1, list.length - 1)));
     box.innerHTML = `<p-cord seed="900" data-key="${esc(key)}" style="--f-gap:${gap.toFixed(1)}px">${list.map((p, i) => `<p-token player="${esc(p.pid)}" seed="${9100 + i * 13}"${job.answers.has(p.pid) ? ' on' : ''}${p.online ? '' : ' away'}></p-token>`).join('')}</p-cord>`;
     cord = box.firstElementChild;
     const fresh = cord;
@@ -390,7 +392,7 @@ function whoCheck() {
   const tokens = cord.children;
   if (!tokens.length) { renderWho(null); return; }
   const foot = $('#foot');
-  const hat = 76; // a token's hat stands this far above the cord's row, and leans out to the side
+  const hat = 66; // the tallest hat stands about 60 px above the cord's row, and leans out to the side
   const top = foot.offsetTop + cord.offsetTop - hat;
   const left = cord.offsetLeft + tokens[0].offsetLeft - 36;
   const last = tokens[tokens.length - 1];
@@ -1424,6 +1426,10 @@ function joinSheet(url, m) {
   const cut = where.indexOf('/');
   const one = Paper.textWidth(where, compact ? 48 : Paper.num('--tv-address', 54), Paper.token('--font-text'), 700) <= colW || cut < 1;
   const address = one ? esc(where) : `${esc(where.slice(0, cut))}<br>${esc(where.slice(cut))}`;
+  // A code of wide letters (WMRM) gets smaller letters, so it stays on the card.
+  const codeAt = Paper.num('--tv-code', 120);
+  const codeW = Paper.textWidth(ROOM, codeAt, Paper.token('--font-cut'), 900) * 1.06 + 0.18 * codeAt; // with its letter spacing
+  const codeSize = codeW > colW ? Math.floor(codeAt * colW / codeW) : 0;
   // Opened on this computer, the address is one the phones can't reach.
   const warn = LOCAL_HOSTS.test(new URL(url).hostname)
     ? `<p-sheet class="lb-warn" seed="131" tilt="-2.2" style="left:${quiet + 8}px;top:${quiet + Math.round(side / 2) - 160}px;width:${side - 16}px"><b class="lb-warn-h">LOCALHOST</b>Phones can't open this address. Connect this computer to the Wi-Fi the phones use.</p-sheet>`
@@ -1437,7 +1443,7 @@ function joinSheet(url, m) {
         <div class="lb-how">Join on your phone</div>
         <div class="lb-url">${address}</div>
         <div class="lb-lbl">Room code</div>
-        <div class="lb-code">${esc(ROOM)}</div>
+        <div class="lb-code"${codeSize ? ` style="font-size:${codeSize}px"` : ''}>${esc(ROOM)}</div>
         <div class="lb-fi">Onko täällä kilttejä lapsia?</div>
       </div>${warn}
     </p-sheet>`,
@@ -1556,7 +1562,7 @@ function refreshLobby() {
   });
 
   // The name tags, in rows under the chain, each as near under its own elf as the others allow.
-  const rowsTop = chainTop + elfH + 12;
+  const rowsTop = chainTop + elfH + 8;
   const rowsKey = `${elfW} ${rowsTop} ${list.map((p) => `${p.pid}:${p.name}:${Doll.code(p.answers)}`).join('|')}`;
   if (rowsKey !== L.rowsKey) {
     L.rowsKey = rowsKey;
@@ -1586,7 +1592,7 @@ function planRows(list) {
   let k = list.length <= 6 ? 1 : list.length <= 12 ? 2 : 3;
   while (k < 4 && rowsOf(k).some((row) => !fits(row, 34))) k++;
   const tagH = k <= 2 ? 66 : k === 3 ? 60 : 56;
-  const rowGap = k <= 2 ? 10 : k === 3 ? 6 : 4;
+  const rowGap = k <= 2 ? 6 : k === 3 ? 6 : 4;
   return { rows: rowsOf(k), tagH, pitch: tagH + rowGap, height: k * tagH + (k - 1) * rowGap };
 }
 // A row whose names don't fit at 40 px gets smaller letters, down to the 34 px floor.

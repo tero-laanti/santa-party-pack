@@ -156,6 +156,7 @@ p.ph-error:empty { min-height: 0; }
 .ph-wait { justify-content: center; align-items: stretch; text-align: center; }
 .ph-wait .ph-elfbox { flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding-top: 6px; }
 .ph-wait .ph-words { flex: none; display: flex; flex-direction: column; gap: calc(12px * var(--u)); padding-bottom: calc(18px * var(--u)); }
+.ph-wait::after { content: ''; flex: 0.5 1 0; min-height: 0; } /* a third of the room left goes under the words, so the tonttu and its words stand nearer the middle */
 .ph-wait .ph-text { font-size: var(--prompt); line-height: 1.25; text-wrap: balance; }
 /* what you sent: a slip that is done with */
 .ph-sent { display: flex; flex-direction: column; gap: 4px; align-self: center; max-width: 100%; min-width: 60%; padding: 10px 16px 12px; font-size: var(--body); line-height: 1.3; text-align: left; color: var(--ink); overflow-wrap: anywhere; }
@@ -308,7 +309,7 @@ pd-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .ph-hold .ph-fill + span { position: relative; z-index: 1; }
 .ph-hold.holding .ph-fill { transform: scaleX(1); transition: transform 1s linear; }
 /* a round in the picker: a key you tick, with its blurb, and an (i) beside it */
-.ph-pick { display: flex; align-items: stretch; gap: 8px; }
+.ph-pick { display: flex; align-items: stretch; gap: 14px; } /* the i key's torn edge stays clear of the round's */
 .ph-pick > .ph-btn:first-child { flex: 1 1 auto; min-width: 0; }
 .ph-pick > .ph-btn:first-child > p-key { display: flex; align-items: center; gap: 12px; height: auto; min-height: calc(64px * var(--u)); padding: 8px 14px; white-space: normal; text-align: left; }
 /* the tick: a slot pressed into the key, and a straw square with an ink tick when the round is in */

@@ -34,7 +34,7 @@ body.tv { background: var(--wall); font-family: var(--font-text); }
 #f-time > p-timer { position: absolute; left: var(--tv-edge-x); top: 2px; }
 #f-info { position: absolute; right: var(--tv-edge-x); top: -8px; display: flex; align-items: baseline; gap: 44px; font-size: var(--tv-note); line-height: 1.15; white-space: nowrap; }
 #f-secs { font-size: var(--tv-seconds); }
-#f-who > p-cord { position: absolute; left: 0; right: 0; top: var(--tv-foot-row); justify-content: center; gap: var(--f-gap, 46px); }
+#f-who > p-cord { position: absolute; left: 0; right: 0; top: var(--tv-foot-row); justify-content: center; gap: var(--f-gap, 46px); padding-right: 40px; } /* the last token's hat lies beside it, inside the margin */
 #f-who p-token { --hat: 1.22; } /* the tallest hat stays clear of the words above the row */
 
 /* ---------- slips laid over any scene: the server is gone, a mission is done ---------- */
@@ -143,9 +143,9 @@ body.tv { background: var(--wall); font-family: var(--font-text); }
 .sb-col > p-cord { position: absolute; left: 106px; top: 204px; gap: 20px; }
 /* eight players or fewer: one cord of taller tags in the middle, and the tall late slip beside it */
 .sb-one .sb-col-0 { left: calc((1920px - 222px - var(--tv-tag-large-w)) / 2 - 106px); }
-.sb-one .sb-ranks, .sb-one .sb-col > p-cord { top: 178px; }
-.sb-one .sb-col > p-cord { gap: 10px; }
-.sb-one .sb-rank { height: var(--tv-tag-large-h); margin-bottom: 10px; }
+.sb-one .sb-ranks, .sb-one .sb-col > p-cord { top: 172px; } /* eight tall tags end at y 1014, clear of the bottom margin */
+.sb-one .sb-col > p-cord { gap: 6px; }
+.sb-one .sb-rank { height: var(--tv-tag-large-h); margin-bottom: 6px; }
 .sb-one .sb-this { top: 124px; left: calc(106px + var(--tv-tag-large-w) + 58px - 110px); }
 /* more than sixteen on the board: two longer cords of shorter tags */
 .sb-many .sb-col > p-cord { gap: 6px; }
