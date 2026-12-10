@@ -83,7 +83,8 @@ function chStepScene(step, steps, drawing, count) {
   const lines = count > 8 ? [Math.ceil(count / 2), Math.floor(count / 2)] : [count];
   const per = Math.max(1, lines[0]);
   const ex = chTok('--tv-edge-x', 64);
-  const room = { top: 292, bottom: chTok('--ch-floor', 812) };
+  // under the strip: one line of words on the first step, two on the others
+  const room = { top: step ? 360 : 292, bottom: chTok('--ch-floor', 812) };
   const chim = chTok('--ch-chimney', 200);
   const chimH = Math.round((chim * 104) / 80);
   const from = ex + Math.round(chim * 0.74);         // the twine comes out of the chimney's side
@@ -95,7 +96,8 @@ function chStepScene(step, steps, drawing, count) {
   const block = lines.length * (h + 6) + (lines.length - 1) * apart;
   const top = Math.round((room.top + room.bottom - block) / 2 + 22);
   const twines = lines.map((_, l) => top + l * (h + 6 + apart));
-  const chimTop = Math.max(room.top, Math.round(twines[0] - chimH * 0.3));
+  // the chimney stands across the twines, so each comes out from behind it
+  const chimTop = Math.max(room.top, Math.round((twines[0] + twines[twines.length - 1]) / 2 - chimH / 2));
   let k = 0;
   const cords = lines.map((n, l) => `<p-cord class="ch-hang" seed="${5100 + l}" style="top:${twines[l] - 4}px;gap:${gap}px"><div class="p-stop ch-end"></div>${Array.from({ length: n }, () => {
     const i = k++;

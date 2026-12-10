@@ -293,12 +293,21 @@ function wsFitBoard(scene, floor, centre = false) {
   if (!board) return;
   // pages that turn keep the wish where it lies: they stay at the top, at the usual size
   if (board.classList.contains('ws-paged')) centre = false;
-  if (centre && board.querySelectorAll('.ws-note').length <= 4) board.classList.add('ws-roomy');
   const wish = board.querySelector('.ws-wish');
-  Kit.fitStrip(wish, '.ws-wt', { lines: 4, least: wsTok('--ws-least', 40) });
   const notes = [...board.querySelectorAll('.ws-note')];
-  for (const s of notes) Kit.fitStrip(s, '.ws-nt', { lines: 2, least: wsTok('--ws-least', 40), leading: 1.15 });
   const bottom = () => board.offsetTop + board.offsetHeight;
+  const fit = () => {
+    Kit.fitStrip(wish, '.ws-wt', { lines: 4, least: wsTok('--ws-least', 40) });
+    for (const s of notes) Kit.fitStrip(s, '.ws-nt', { lines: 2, least: wsTok('--ws-least', 40), leading: 1.15 });
+  };
+  if (centre && notes.length <= 4) board.classList.add('ws-roomy');
+  fit();
+  // bigger only where it fits as it is: otherwise the usual size, fitted again
+  if (board.classList.contains('ws-roomy') && bottom() > floor) {
+    board.classList.remove('ws-roomy');
+    for (const s of [wish, ...notes]) s.style.fontSize = '';
+    fit();
+  }
   wsShrink(notes, () => bottom() <= floor, wsTok('--ws-least', 40));
   wsShrink(notes, () => bottom() <= floor, wsTok('--tv-label', 34));
   if (centre && bottom() < floor) board.style.top = `${Math.round(board.offsetTop + (floor - bottom()) / 2)}px`;
