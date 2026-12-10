@@ -706,6 +706,7 @@
               // words keep above the answer's sticker
               const note = scene.querySelector('.cs-note');
               const st = scene.querySelector('.cs-answer');
+              note.style.minHeight = px(head.offsetHeight + 8);
               let size = parseFloat(getComputedStyle(note).fontSize);
               const over = () => note.offsetTop + note.offsetHeight > st.offsetTop - 2;
               while (over() && size > 34) {
@@ -713,7 +714,6 @@
                 note.style.fontSize = px(size);
               }
               if (over()) note.style.lineHeight = '1.05';
-              note.style.minHeight = px(head.offsetHeight + 8);
               // the answer's sticker over the truth, kept inside the chart
               const w = st.offsetWidth;
               const x = Number(st.dataset.x);

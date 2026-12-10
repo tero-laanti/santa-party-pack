@@ -138,8 +138,9 @@
     const amount = (p) => Math.round((spirit * p) / 100);
     const tooBig = () => (year ? `A year up to ${view.max}, please.` : "That's more than the keypad holds.");
     const say = (text, calm = false) => status.say(text, calm);
-    // Send looks off until a chip is picked; a tap on it then says so, calmly.
-    const ready = () => { if (send.face && !send.disabled) send.face.toggleAttribute('disabled', pct === null); };
+    // Send looks off until a chip is picked; a tap on it then says so, calmly. Only the shade
+    // shows (cs-idle): a disabled face would swallow the tap, and the hint with it.
+    const ready = () => { if (send.face) send.face.classList.toggle('cs-idle', !send.disabled && pct === null); };
     const sent = () => send.disabled && send.querySelector('.ph-lab') && send.querySelector('.ph-lab').textContent === 'Sending…';
 
     // ---- Step 1: the guess, printed on a birch sheet ----

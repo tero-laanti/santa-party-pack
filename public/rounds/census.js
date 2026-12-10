@@ -306,7 +306,7 @@ function cnVerdict(o, api) {
       <div class="cn-vlabel p-paint">The room's worst guess</div>
       <p-sheet class="cn-q" torn tilt="0.28" seed="331"><span class="cn-qt">${esc(Kit.keep(o.worst.q))}</span><p-stamp tilt="-6" seed="89">WAY OFF</p-stamp></p-sheet>
       <div class="cn-vline p-paint">The room guessed ${o.worst.avg.toFixed(1)} on average. It was ${o.worst.yes} of ${o.worst.of}.</div>
-      <p-chain class="cn-vchain" count="${Math.max(1, o.worst.of)}" hats="${Math.max(0, Math.min(o.worst.of, o.worst.yes))}" seed="7" tilt="-0.2" style="width:${Math.floor(Math.max(1, o.worst.of) * Math.min(96, 1600 / Math.max(1, o.worst.of)))}px"></p-chain>
+      <p-chain class="cn-vchain" count="${Math.max(1, o.worst.of)}" hats="${Math.max(0, Math.min(o.worst.of, o.worst.yes))}" seed="7" tilt="-0.2" style="width:${Math.floor(Math.max(1, o.worst.of) * Math.min(84, 1600 / Math.max(1, o.worst.of)))}px"></p-chain>
       ${o.best.length ? `<div class="cn-best">
         <div class="cn-vlabel p-paint">Best guesser${o.best.length > 1 ? 's' : ''}, with ${o.top} points</div>
         <p-cord seed="8150">${tags}</p-cord>

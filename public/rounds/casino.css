@@ -172,3 +172,5 @@
   .cs-disp { height: calc(74px * var(--u)); }
   .cs-chip { width: min(100%, calc(92px * var(--u))); }
 }
+/* Send before a chip is picked: shaded like an off key, but a tap still reaches it and gets the hint */
+p-key.cs-idle > .p-dim { opacity: 1; }

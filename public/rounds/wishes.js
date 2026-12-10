@@ -352,7 +352,8 @@ function wsDrop(board, fits) {
   const pager = board.querySelector('.ws-pager');
   let got = Number(pager?.dataset.got || 0);
   let none = Number(pager?.dataset.none || 0);
-  for (let rows = [...board.querySelectorAll('.ws-row')]; !fits() && rows.length > 1;) {
+  // a winner's row (ws-win, with its rosette) always stays, even in a tie of many
+  for (let rows = [...board.querySelectorAll('.ws-row:not(.ws-win)')]; !fits() && rows.length && board.querySelectorAll('.ws-row').length > 1;) {
     const row = rows.pop();
     if (Number(row.dataset.votes || 0) > 0) got++; else none++;
     row.remove();
