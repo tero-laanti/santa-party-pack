@@ -2,7 +2,7 @@
 
 **An hour of Christmas party games for the office.** One TV, everyone's phone, and nothing to install. Scan the code, cut out your tonttu, and spend the evening tearing presents out of your colleagues' hands.
 
-<p align="center"><img src="docs/readme/hero.jpg" alt="Torn presents in Merry Merge Conflict on the TV, and a phone grabbing present number 1" width="900"></p>
+<p align="center"><img src="docs/readme/hero.jpg" alt="A chain of paper tonttu holding hands in the snow under the title, Santa in his sleigh, and two paper phones" width="900"></p>
 
 ## What you'll be doing
 
