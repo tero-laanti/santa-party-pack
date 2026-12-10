@@ -481,6 +481,17 @@ function lint(repo, opts = {}) {
       stats.cues = cues.length; stats.recorded = recorded.length;
     }
   }
+  // The song list: paper/music.js plays what songs.json lists, and Slopfest has no
+  // server to list the folder, so the file must match it (the server rewrites it at start).
+  const musicDir = path.join(repo, 'public/paper/music');
+  if (fs.existsSync(musicDir)) {
+    const songs = fs.readdirSync(musicDir).filter((n) => /\.(mp3|m4a|ogg|opus|wav|webm)$/i.test(n) && !n.startsWith('.')).sort()
+      .map((n) => `paper/music/${encodeURIComponent(n)}`);
+    const listFile = path.join(musicDir, 'songs.json');
+    let listed = null;
+    try { listed = JSON.parse(fs.readFileSync(listFile, 'utf8')); } catch { /* missing or broken */ }
+    if (JSON.stringify(listed) !== JSON.stringify(songs)) add('public/paper/music/songs.json', 1, 'music', 'does not list the songs in its folder: start the server once (node server/server.js) and it writes the list again');
+  }
   // Round scripts share one page, so two of them can't declare the same name at
   // the top level: the second file would fail to load. The TV page loads tv.js and
   // the rounds' TV files; the phone page loads phone.js and the *-phone.js files.

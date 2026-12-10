@@ -211,7 +211,7 @@ function stringsOf(file, src) {
 // ---------- The files ----------
 const ls = (dir, re) => (fs.existsSync(path.join(repo, dir))
   ? fs.readdirSync(path.join(repo, dir)).filter((f) => re.test(f)).sort().map((f) => path.join(dir, f)) : []);
-const files = [...ls('public', /\.(js|html|css)$/), ...ls('public/rounds', /\.(js|css)$/), ...ls('server', /\.js$/), ...ls('.', /^README\.md$/)];
+const files = [...ls('public', /\.(js|html|css)$/), ...ls('public/rounds', /\.(js|css)$/), ...ls('server', /\.js$/), ...ls('.', /^README\.md$/), ...ls('docs', /^host-guide\.md$/)];
 const sources = new Map(files.map((f) => [f, fs.readFileSync(path.join(repo, f), 'utf8')]));
 
 // The secret mission words, from MISSION_WORDS wherever it's defined. An entry

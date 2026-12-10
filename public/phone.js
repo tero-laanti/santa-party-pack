@@ -314,7 +314,7 @@ function whichScreen() {
       el('p', { class: 'ph-label', text: 'Is this a phone, or the screen everyone watches?' })),
     el('div', { class: 'ph-grow' }),
     el('div', { class: 'ph-row middle' }, key('Play on this one', { seed: 122, tilt: 0.6, onclick: () => joinScreen() })),
-    mainKey('This is the TV', { onclick: () => { location.href = '/tv'; }, seed: 121 })));
+    mainKey('This is the TV', { onclick: () => { location.href = '/index.html'; }, seed: 121 })));
 }
 
 function joinScreen(error = '') {

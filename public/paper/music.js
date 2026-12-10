@@ -2,7 +2,8 @@
 // is one song, and its name is what the TV shows, as it is written: "Christmas EDM.mp3"
 // shows as "Christmas EDM". Dashes and underscores read as spaces, and a number in
 // front with a dash only orders the files. Drop files in the folder and they're in:
-// the server lists them at /music.json. With no files there is simply no music.
+// they are listed in paper/music/songs.json, which the server writes again at each
+// start (and paper-lint checks). With no files there is simply no music.
 //
 //   Music.start(level)  'board' under the scores, 'quiet' (softer) while the phones
 //                       answer against the clock. Nothing playing: a song at random,
@@ -38,7 +39,7 @@ const Music = (() => {
   let paused = !!kept.paused;
   const keep = () => { try { localStorage.setItem('music', JSON.stringify({ db, paused })); } catch { /* a browser that keeps nothing */ } };
 
-  let songs = null; // [{ file, name }], once /music.json has answered
+  let songs = null; // [{ file, name }], once songs.json has answered
   let last = null; // the file that played last, so the next start picks another
   let now = null; // { audio, gain, name, file }
   let parked = null; // the song stop() faded out, paused, and when: { song, at }
@@ -51,7 +52,7 @@ const Music = (() => {
       .replace(/[-_]+/g, ' ').trim();
     return base ? base[0].toUpperCase() + base.slice(1) : 'Music';
   };
-  fetch('/music.json').then((r) => (r.ok ? r.json() : [])).catch(() => [])
+  fetch('/paper/music/songs.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
     .then((list) => {
       songs = (Array.isArray(list) ? list : []).filter((f) => typeof f === 'string').map((file) => ({ file, name: named(file) }));
       if (wanted) start(wanted);

@@ -92,15 +92,6 @@ function isLocal(req) {
 function serve(req, res) {
   const url = new URL(req.url, 'http://x');
   let rel = decodeURIComponent(url.pathname);
-  if (rel === '/music.json') {
-    // The songs in public/paper/music/, for paper/music.js: drop a file in and it plays.
-    fs.readdir(path.join(PUBLIC, 'paper', 'music'), (err, names) => {
-      const songs = err ? [] : names.filter((n) => /\.(mp3|m4a|ogg|opus|wav|webm)$/i.test(n) && !n.startsWith('.')).sort()
-        .map((n) => `paper/music/${encodeURIComponent(n)}`);
-      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(songs));
-    });
-    return;
-  }
   if (rel === '/lan.json') {
     // Lets the TV page print a join address that phones on the same Wi-Fi can open.
     // fixed: the address comes from JOIN_URL, so the TV uses it wherever it is opened.
@@ -112,7 +103,7 @@ function serve(req, res) {
   // The bare address is for phones, so the QR code and the address on the TV stay short.
   // The TV is /tv, and the computer the server runs on (localhost) gets the TV at / too.
   if (rel === '/') rel = isLocal(req) ? '/index.html' : '/phone.html';
-  else if (rel === '/tv' || rel === '/tv/') rel = '/index.html';
+  else if (rel === '/tv' || rel === '/tv/') rel = '/index.html'; // an old link: the keys now go to /index.html
   else if (rel.endsWith('/')) rel += 'index.html';
   const file = path.join(PUBLIC, rel);
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403).end(); return; }
@@ -318,6 +309,24 @@ server.on('error', (err) => {
   else console.error(`The server couldn't start: ${err && err.message}`);
   process.exit(1);
 });
+
+// ---------- The song list ----------
+// paper/music.js plays the songs that public/paper/music/songs.json lists. It is a
+// file, not a reply of this server, since on Slopfest the platform serves the page and
+// this server only gets /ws. So each start writes it again here when the folder has
+// changed, and a song dropped in plays after a restart. On Slopfest public/ isn't
+// next to the server and nothing is written. (paper-lint checks the file too.)
+function writeSongList() {
+  const dir = path.join(PUBLIC, 'paper', 'music');
+  try {
+    const songs = fs.readdirSync(dir).filter((n) => /\.(mp3|m4a|ogg|opus|wav|webm)$/i.test(n) && !n.startsWith('.')).sort()
+      .map((n) => `paper/music/${encodeURIComponent(n)}`);
+    const file = path.join(dir, 'songs.json');
+    const text = `${JSON.stringify(songs, null, 2)}\n`;
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) fs.writeFileSync(file, text);
+  } catch { /* no public/ here (Slopfest), or it can't be written: the list as it is */ }
+}
+writeSongList();
 
 server.listen(PORT, () => {
   listening = true;
