@@ -8,12 +8,10 @@
 <!-- The paper look. tv-frame.css is the frame around every scene: the lobby, the cards,
      the scoreboard, the finale and the foot. -->
 <link rel="stylesheet" href="paper/tokens.css">
-<link rel="stylesheet" href="paper/legacy.css">
 <link rel="stylesheet" href="paper/paper.css">
 <link rel="stylesheet" href="paper/tv-frame.css">
 <link rel="stylesheet" href="paper/round-kit.css">
-<!-- The rounds in paper come last, so a round's own rule wins a tie with a part's. A round
-     moves down here from the list above when it is converted. -->
+<!-- The rounds come last, so a round's own rule wins a tie with a part's. -->
 <link rel="stylesheet" href="rounds/tonttu.css">
 <link rel="stylesheet" href="rounds/race.css">
 <link rel="stylesheet" href="rounds/sweater.css">
@@ -78,7 +76,10 @@
 <script src="rounds/rooftop-phone.js"></script>
 <script src="rounds/rooftop.js"></script>
 <script src="rounds/memory.js"></script>
+<!-- these two add their rounds' shapes to the library, for both pages -->
+<script src="rounds/casino-phone.js"></script>
 <script src="rounds/casino.js"></script>
+<script src="rounds/derby-phone.js"></script>
 <script src="rounds/derby.js"></script>
 <script src="games.js"></script>
 <script src="paper/sound.js"></script>

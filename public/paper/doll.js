@@ -48,7 +48,7 @@ const ALTERNATIVES = {
   chest: ['raisin'],            // a raisin cut in the chest for maksa, in place of the bell
   front: ['cutter', 'belt-plain'],   // buttons cut with a cookie cutter; a belt with no buckle
   patch: ['hat'],               // a patch cut from another hat colour, in place of the craft papers
-  scarf: ['snow'],              // a snow white scarf, in place of one in the hat colour
+  scarf: ['hat'],               // a scarf in the hat colour, in place of a snow white one (plan 2.6: a player's colour is on the hat and nowhere else)
   hood: ['night'],              // a hoodie's hood with its inside showing, in night paper, in place of the hood cut with the doll
   hoodbelt: ['strap', 'strings'],   // on a hoodie: a straw strap, or a buckle on the drawstrings, in place of the belt
   face: ['snow'],               // a snow white moustache, in place of a straw one
@@ -298,7 +298,7 @@ function parts(lk, v = STILL) {
     put('buckle', 'straw', 0.8, buckleOf([0.5, y + h / 2]), { onPaper: true, overHole: ['belt'] });
   }
   if (lk.front === 'scarf') {
-    const t = f.scarfTop, x = f.fx - 1.5, paper = lk.alt.scarf === 'snow' ? 'snow' : 'hat';
+    const t = f.scarfTop, x = f.fx - 1.5, paper = lk.alt.scarf === 'hat' ? 'hat' : 'snow';
     // on a hoodie it is wound tighter, so the hood shows on both sides of it
     const sx = lk.outfit === 'hoodie' ? 0.84 : 1, tight = (polys) => polys.map((p) => p.map(([px, py]) => [x + (px - x) * sx, py]));
     put('scarf', paper, 1.1, tight([[[x - 17.8, t + 0.2], [x - 9, t + 1.9], [x, t + 2.4], [x + 9, t + 1.7], [x + 18.4, t - 0.2], [x + 19, t + 6], [x + 17.4, t + 13.2],

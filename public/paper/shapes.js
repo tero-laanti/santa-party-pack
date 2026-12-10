@@ -136,15 +136,20 @@ const LIB = {
     ['spruce', circle(52, 40, 7), { lift: 1 }],
   ] },
   chimney: { w: 80, h: 104, parts: [
-    ['birch', 'M20 26L60 26L64 102L16 102Z', { tone: 0.12 }],
+    // a brick stack: its courses are slots cut through the birch, so the night shows between them
+    ['birch', 'M20 26L60 26L64 102L16 102ZM22 44L58 44L58 46L22 46ZM39 46L41 46L41 58L39 58ZM21 58L59 58L59 60L21 60ZM29 60L31 60L31 72L29 72ZM49 60L51 60L51 72L49 72ZM21 72L59 72L59 74L21 74ZM39 74L41 74L41 86L39 86ZM20 86L60 86L60 88L20 88ZM29 88L31 88L31 100L29 100ZM49 88L51 88L51 100L49 100Z', { eo: true, tone: 0.12 }],
     ['snow', 'M12 12C22 4 58 4 68 12L70 30L60 26L52 32L42 26L32 33L22 27L10 31Z', { lift: 1.4 }],
   ] },
-  roof: { w: 120, h: 84, parts: [
-    ['birch', 'M80 34L80 14L94 14L94 50Z', { tone: 0.18 }],
-    ['birch', 'M4 80L60 16L116 80Z', { lift: 1.8 }],
-    ['snow', 'M60 8L96 50L86 54L78 46L68 56L60 47L50 57L42 47L32 55L24 50Z', { lift: 1.5 }],
+  // a house seen from the front: the roof hangs over the wall at both eaves, with a chimney on
+  // one side and lit-less windows cut out of the wall, so from the sofa it reads as a roof, not a hill
+  roof: { w: 120, h: 100, parts: [
+    ['birch', 'M78 38L78 10L93 10L93 50Z', { tone: 0.2 }],
+    ['birch', 'M17 50L103 49L104 97L16 98ZM29 60L47 60L47 76L29 76ZM73 60L91 60L91 76L73 76ZM53 73L67 73L67 97L53 97Z', { eo: true, tone: 0.1 }],
+    ['birch', 'M2 60L60 7L118 60L106 65L60 23L14 65Z', { lift: 1.8, tone: 0.22 }],
+    ['snow', 'M7 55L60 5L113 55L108 58L60 14L12 58Z', { lift: 1.5 }],
+    ['snow', 'M76 10L95 10L95 5L76 5Z', { lift: 1.2 }],
   ] },
-  moon: { w: 90, h: 100, parts: [['straw', 'M58 5A46 46 0 1 0 86 74A38 38 0 1 1 58 5Z']] },
+  moon: { w: 90, h: 100, parts: [['birch', 'M58 5A46 46 0 1 0 86 74A38 38 0 1 1 58 5Z']] },
   rosette: { w: 100, h: 124, parts: [
     ['straw', 'M34 66L20 120L35 110L44 121L52 70ZM66 66L82 119L67 110L58 121L48 70Z'],
     ['straw', star(50, 44, 42, 34, 14), { lift: 1.8 }],
@@ -153,8 +158,8 @@ const LIB = {
   scissors: { w: 100, h: 104, parts: [
     ['snow', 'M53 52L24 5L18 9L46 56Z'],
     ['snow', 'M47 52L76 5L82 9L54 56Z', { lift: 1.6 }],
-    ['lingon', `${circle(32, 82, 15)}${circle(32, 82, 7.5)}M43 54L52 50L43 70L34 68Z`, { eo: true }],
-    ['lingon', `${circle(68, 82, 15)}${circle(68, 82, 7.5)}M57 54L48 50L57 70L66 68Z`, { eo: true }],
+    ['birch', `${circle(32, 82, 15)}${circle(32, 82, 7.5)}M43 54L52 50L43 70L34 68Z`, { eo: true, tone: 0.22 }],
+    ['birch', `${circle(68, 82, 15)}${circle(68, 82, 7.5)}M57 54L48 50L57 70L66 68Z`, { eo: true, tone: 0.22 }],
   ] },
 
   /* ---- Fetch Request ---- */
@@ -183,7 +188,7 @@ const LIB = {
 
   /* ---- quiz categories ---- */
   note: { w: 96, h: 100, parts: [
-    ['straw', `M34 18L84 8L84 22L40 31L40 80L34 80Z M78 14L84 14L84 70L78 70Z ${oval(27, 80, 13, 10)}${oval(71, 70, 13, 10)}`],
+    ['birch', `M34 18L84 8L84 22L40 31L40 80L34 80Z M78 14L84 14L84 70L78 70Z ${oval(27, 80, 13, 10)}${oval(71, 70, 13, 10)}`],
   ] },
   reel: { w: 110, h: 104, parts: [
     ['straw', 'M70 80L104 86L102 100L60 94Z'],
@@ -194,10 +199,11 @@ const LIB = {
 
   /* ---- Merge, Rooftop Run and Derby ---- */
   coal: { w: 100, h: 92, parts: [
-    ['ink', 'M22 38L42 14L68 16L90 40L83 72L56 86L27 80L11 60Z'],   // coal is the one black thing: it shows by its pale facets
-    ['birch', 'M26 39L43 19L55 31L38 48Z', { lift: 0.7 }],
-    ['birch', 'M61 21L68 21L85 40L72 36Z', { lift: 0.7 }],
-    ['birch', 'M45 60L62 56L55 73Z', { lift: 0.7 }],
+    // coal costs points (Merge), so it is cut from lingonberry, as a loss is: ink is for words. Its facets are a darker red
+    ['lingon', 'M22 38L42 14L68 16L90 40L83 72L56 86L27 80L11 60Z'],
+    ['@stamp', 'M26 39L43 19L55 31L38 48Z', { lift: 0.7, tone: 0.25 }],
+    ['@stamp', 'M61 21L68 21L85 40L72 36Z', { lift: 0.7, tone: 0.25 }],
+    ['@stamp', 'M45 60L62 56L55 73Z', { lift: 0.7, tone: 0.25 }],
   ] },
   // a folded gem cut from straw: it is worth points
   gem: { w: 100, h: 92, parts: [
@@ -259,41 +265,43 @@ const LIB = {
 
   /* ---- decoration ---- */
   mitten: { w: 100, h: 104, parts: [
-    ['lingon', 'M30 44C30 8 70 8 70 44L70 54L79 46C88 40 96 52 87 61L70 77L70 84L30 84Z'],
+    ['birch', 'M30 44C30 8 70 8 70 44L70 54L79 46C88 40 96 52 87 61L70 77L70 84L30 84Z', { tone: 0.12 }],
     ['snow', 'M25 80L75 79L76 99L24 100Z', { lift: 1.2 }],
   ] },
   bell: { w: 100, h: 100, parts: [
     ['ink', circle(50, 86, 8.5)],
-    ['straw', 'M50 6C56 6 59 11 58 16C75 22 77 45 79 63L90 78L10 78L21 63C23 45 25 22 42 16C41 11 44 6 50 6Z', { lift: 2 }],
+    ['birch', 'M50 6C56 6 59 11 58 16C75 22 77 45 79 63L90 78L10 78L21 63C23 45 25 22 42 16C41 11 44 6 50 6Z', { lift: 2 }],
   ] },
   heart: { w: 100, h: 96, parts: [
-    ['straw', 'M50 92L9 46C-1 26 19 7 38 13C44 15 48 20 50 26C52 20 56 15 62 13C81 7 101 26 91 46Z'],
+    ['birch', 'M50 92L9 46C-1 26 19 7 38 13C44 15 48 20 50 26C52 20 56 15 62 13C81 7 101 26 91 46Z', { tone: 0.24 }],
     ['birch', 'M50 74L24 45C18 33 29 24 39 27C45 29 48 34 50 40C52 34 55 29 61 27C71 24 82 33 76 45Z', { lift: 0.9 }],
   ] },
   pig: { w: 104, h: 96, parts: [
-    ['straw', 'M14 50C5 46 6 34 13 38', { s: 3.2, cap: 'round' }],
-    ['straw', `M14 52C14 31 34 25 54 25C70 25 82 31 88 41L98 45L98 59L89 61C87 71 81 77 75 79L75 93L64 93L62 81L41 81L39 93L28 93L28 77C18 71 14 63 14 52Z${circle(80, 45, 2.8)}`, { eo: true }],
-    ['straw', 'M68 28L77 12L85 32Z', { lift: 1.2 }],
+    ['birch', 'M14 50C5 46 6 34 13 38', { s: 3.2, cap: 'round', tone: 0.12 }],
+    ['birch', `M14 52C14 31 34 25 54 25C70 25 82 31 88 41L98 45L98 59L89 61C87 71 81 77 75 79L75 93L64 93L62 81L41 81L39 93L28 93L28 77C18 71 14 63 14 52Z${circle(80, 45, 2.8)}`, { eo: true }],
+    ['birch', 'M68 28L77 12L85 32Z', { lift: 1.2, tone: 0.12 }],
   ] },
   mug: { w: 104, h: 100, parts: [
-    ['lingon', 'M74 40C96 38 96 74 71 74', { s: 8 }],
-    ['lingon', 'M17 26L77 25L72 94L22 95Z', { lift: 2 }],
-    ['snow', 'M19 42L76 41L75 53L20 54Z', { lift: 0.8 }],
+    ['birch', 'M74 40C96 38 96 74 71 74', { s: 8, tone: 0.12 }],
+    ['birch', 'M17 26L77 25L72 94L22 95Z', { lift: 2 }],
+    ['spruce', 'M19 42L76 41L75 53L20 54Z', { lift: 0.8 }],
   ] },
 
   /* ---- the stamps of the drawing round that are not above ---- */
   snowman: { w: 90, h: 110, parts: [
     ['snow', `${circle(45, 80, 26)}${circle(45, 47, 19)}${circle(45, 22, 13)}`],
-    ['lingon', 'M29 33L61 32L62 39L50 40L54 56L46 57L43 40L29 40Z', { lift: 0.9 }],
+    ['spruce', 'M29 33L61 32L62 39L50 40L54 56L46 57L43 40L29 40Z', { lift: 0.9 }],
     ['straw', 'M45 20L60 24L45 27Z', { lift: 1 }],
     ['night', `${circle(45, 68, 2.6)}${circle(45, 80, 2.6)}${circle(40, 17, 2)}${circle(50, 17, 2)}`, { lift: 0.5 }],
   ] },
   // a birch present tied with twine, a bow on its lid
   gift: { w: 100, h: 100, parts: [['birch', CUBE.body], ['birch', CUBE.lid, { lift: 1.5 }]], ties: [[[50, 21], [50, 99]]], bow: [50, 21] },
+  // a drawing stamp whose red is the point: a candy cane is striped red and white
   candycane: { w: 80, h: 110, parts: [
     ['snow', 'M24 102L24 36A19 19 0 0 1 62 36L62 46', { s: 14 }],
     ['lingon', 'M24 96L24 36A19 19 0 0 1 62 36L62 44', { s: 14.5, dash: [7, 10], lift: 0.7 }],
   ] },
+  // a drawing stamp whose red is the point: the bug is a ladybird
   bug: { w: 100, h: 100, parts: [
     ['birch', 'M26 44L7 35M24 58L4 58M28 72L9 84M74 44L93 35M76 58L96 58M72 72L91 84M43 15L34 3M57 15L66 3', { s: 5 }],
     ['birch', circle(50, 23, 13)],
@@ -385,7 +393,7 @@ function outline(name, sh, i, k, half) {
 }
 
 /* The layers of a shape, for Paper.paintPiece. o: { width: how wide in px, height (for a shape cut to
-   its box), seed, paper: another paper for its main part, half: 'left' or 'right' for one half of a
+   its box), seed, paper: another paper for its main part (a paper's name, ink or @token, as a part's), half: 'left' or 'right' for one half of a
    shape that is torn in two }. */
 function layers(name, o = {}) {
   const sh = get(name);
@@ -407,7 +415,7 @@ function layers(name, o = {}) {
     if (!polys.length) return;
     const opt = part[2] || {}, first = out.length === 0;
     out.push({
-      polys, paper: o.paper && i === main ? o.paper : colourOf(part[0]),
+      polys, paper: colourOf(o.paper && i === main ? o.paper : part[0]),
       lift: (opt.lift ?? (first ? 2 : 1.3)) * Math.max(0.5, Math.min(1.3, k)), ao: first ? 0.13 : 0.08, aoBlur: first ? 6 * Math.min(1, k) : 3,
       seed: seed + i * 13, wave: 0.05, edge, ...(opt.tone ? { tone: Paper.rgba('--shade-rgb', opt.tone) } : {}),
     });

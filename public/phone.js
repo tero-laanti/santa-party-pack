@@ -4,8 +4,8 @@
 // your secret mission, and for the host the controls.
 //
 // The look is Paperitonttu (public/paper/): the page is the night table, and the
-// screens of this file and the lobby are cut paper. A round that is not converted
-// yet draws itself with screen(), in its old look laid flat by paper/legacy.css.
+// screens of this file and the lobby are cut paper. screen() is the plain way in, with
+// no paper and no motion, for markup that is not a paper screen.
 'use strict';
 
 const $ = (sel) => document.querySelector(sel);
@@ -159,26 +159,30 @@ function cutTitle(text, cls = '') {
 const paint = (tag, cls, text) => el(tag, { class: `${cls} p-paint`, text });
 // What went wrong on a screen, under its answers: pale words on a torn lingonberry slip, as red
 // is for losses and failures and lingonberry words can't be read on the night table. Calm news
-// that is no failure, such as "Sending…", is soft paint on the table. line.say(text, calm).
+// that is no failure, such as "Sending…", is soft paint on the table. A nudge, such as "Tap one
+// first.", is nothing lost: ink on a birch slip. line.say(text, how): how is true for calm news,
+// 'hint' for a nudge, and nothing for a failure.
 function statusLine(seed = 366) {
   const words = el('span');
   const slip = el('p-sheet', { class: 'ph-slip', paper: 'lingon', torn: true, tilt: '-0.6', seed: String(seed), hidden: true }, words);
   const calm = el('span', { class: 'ph-calm p-paint', hidden: true });
   const line = el('div', { class: 'ph-error', role: 'status' }, slip, calm);
-  line.say = (text, quiet = false) => {
+  line.say = (text, how = false) => {
     const t = String(text || '');
+    const quiet = how === true;
     line.classList.toggle('on', !!t);
     calm.hidden = !t || !quiet;
     slip.hidden = !t || quiet;
-    if (quiet) calm.textContent = t;
-    else if (t && words.textContent !== t) { words.textContent = t; wake(slip); }
+    if (quiet) { calm.textContent = t; return; }
+    const paper = how === 'hint' ? 'birch' : 'lingon';
+    if (t && (words.textContent !== t || slip.getAttribute('paper') !== paper)) { slip.setAttribute('paper', paper); words.textContent = t; wake(slip); }
     else if (t) wake(slip);
   };
   return line;
 }
 
 // ---------- Screens ----------
-// A round that is not converted yet: its old look, laid flat on the night table.
+// Markup that is not a paper screen: put in as it is, on the night table.
 function screen(...children) {
   begin('legacy');
   const main = $('#main');
@@ -479,7 +483,8 @@ function meChanged() {
   if (!paper) return;
   const seat = me && me.color ? Paper.seatOf(me.color) : -1;
   const hat = myHat || (seat >= 0 ? { seat } : me && me.color ? { colour: me.color } : { seat: 0 });
-  const code = myAnswers ? Doll.code(myAnswers) : '';
+  // what this phone cut, or else what the TV kept (another phone, or a reload that lost them)
+  const code = myAnswers ? Doll.code(myAnswers) : (me && typeof me.answers === 'string' && me.answers) || '';
   const who = me ? me.name : name;
   const sig = JSON.stringify([hat, code, who]);
   if (sig === meSig) return;
@@ -812,7 +817,7 @@ function roundsSheet() {
 function knowPlayers(list) {
   if (!paper) return;
   const mine = Paper.players.get('me');
-  const known = [...(mine ? [mine] : []), ...list.map((q) => ({ pid: q.pid, name: q.name, color: q.color, letters: q.initial }))];
+  const known = [...(mine ? [mine] : []), ...list.map((q) => ({ pid: q.pid, name: q.name, color: q.color, letters: q.initial, answers: q.answers ?? null }))];
   Paper.setPlayers(known);
 }
 const personTag = (q, onclick, seed) => {
@@ -1236,7 +1241,7 @@ function choiceView(view) {
     // Until a tag is picked the strip keeps its place, but isn't there.
     setOff(sendKey, true, false);
     sendKey.style.visibility = 'hidden';
-    sendKey.addEventListener('click', () => { if (pick === null) { say('Tap one first.'); return; } go(pick); });
+    sendKey.addEventListener('click', () => { if (pick === null) { say('Tap one first.', 'hint'); return; } go(pick); });
   }
   const options = el('div', { class: 'ph-options' }, ...buttons.slice(apart));
   const aside = apart ? el('div', { class: 'ph-aside' }, ...buttons.slice(0, apart)) : null;

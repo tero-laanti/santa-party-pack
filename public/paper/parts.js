@@ -519,7 +519,7 @@ class PChain extends Piece {
     for (let i = 0; i < this._n; i++) {
       const hat = document.createElement('p-hat');
       const pid = this._pids[i];
-      if (pid) hat.setAttribute('player', pid); else this.plainHat(hat, i);
+      if (pid && !this.hasAttribute('santa')) hat.setAttribute('player', pid); else this.plainHat(hat, i);
       hat.setAttribute('seed', String(this._seed + 5700 + i * 5));
       hat.className = 'p-chain-hat';
       hat.hidden = true;
@@ -682,8 +682,9 @@ class PQr extends Piece {
   }
 }
 
-/* <p-elf player | answers hat colour alt turned> One tonttu, cut on its own. player: cut as that player
-   answered, with their hat. answers="0211021": cut as those answers say, without a player ("02-1---" while
+/* <p-elf player | answers hat colour alt turned santa> One tonttu, cut on its own. player: cut as that player
+   answered, with their hat. santa: it wears Santa's hat instead, lingonberry with a snow brim and a
+   bobble (plan 3.6: the winner of the night). answers="0211021": cut as those answers say, without a player ("02-1---" while
    some are still out). The old bits="010010" still work. hat: give it its hat, in colour (lingonberry when
    nothing says). alt="chest:raisin": cut one of the other tries for a look (Doll.ALTERNATIVES).
    turned: it faces the other way, so a row of them can alternate as a folded chain does.
@@ -694,6 +695,10 @@ class PElf extends PChain {
   looks() { if (this._pids.length) return super.looks(); const a = this.answers(); return a ? [Doll.look(a, this.getAttribute('alt'))] : []; }
   colours() { return this._pids.length ? super.colours() : [this.getAttribute('colour') || 'lingon']; }
   plainHat(hat) {
+    if (this.hasAttribute('santa')) {
+      for (const [k, v] of [['colour', 'lingon'], ['shape', 'bobble'], ['brim', 'snow'], ['pattern', 'plain']]) hat.setAttribute(k, v);
+      return;
+    }
     hat.setAttribute('colour', this.getAttribute('colour') || 'lingon');
     const a = this.answers();
     if (a) hat.setAttribute('answers', Doll.code(a));

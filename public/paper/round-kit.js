@@ -235,16 +235,16 @@ const Kit = (() => {
   // for words that go above the row (the frame's count lies at footTop - 8).
   const footTop = () => {
     const f = document.getElementById('foot');
-    return Paper.num('--tv-h', 1080) - ((f && f.offsetHeight) || 194);
+    return Paper.num('--tv-h', 1080) - ((f && f.offsetHeight) || Paper.num('--tv-foot', 250));
   };
   function whoRow(crew, o = {}) {
     const esc = Parts.esc;
     const n = crew.length;
     const T = Paper.num('--tv-token', 66);
-    const gap = Math.max(6, Math.min(46, (1792 - n * T) / Math.max(1, n - 1)));
+    const gap = Math.max(6, Math.min(46, (1752 - n * T) / Math.max(1, n - 1))); // 40 px kept for the hat lying beside the last token
     const on = o.on || new Set();
     const tokens = crew.map((p, i) => `<p-token player="${esc(p.pid)}" seed="${9100 + i * 13}"${on.has(p.pid) ? ' on' : ''}${p.online === false ? ' away' : ''}></p-token>`).join('');
-    return `<p-cord class="kit-who${o.cls ? ` ${o.cls}` : ''}" seed="${o.seed || 900}" style="top:${footTop() + 104}px;--f-gap:${gap.toFixed(1)}px">${tokens}</p-cord>`;
+    return `<p-cord class="kit-who${o.cls ? ` ${o.cls}` : ''}" seed="${o.seed || 900}" style="top:${footTop() + Paper.num('--tv-foot-row', 124)}px;--f-gap:${gap.toFixed(1)}px">${tokens}</p-cord>`;
   }
 
   // The rules card (plan 3.2), a whole scene: the round's name, its corner, one painted lead

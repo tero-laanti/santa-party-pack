@@ -216,7 +216,8 @@ function inTv() {
     };
   };
   // Of the pieces that were on their way when the scene got its picture: how many still are.
-  S.left = () => (S.arriving || []).filter((a) => a.playState === 'running' || a.pending).length;
+  // A scoreboard that is still beating (data-beat: the stickers, the count, the slide) counts as one.
+  S.left = () => (S.arriving || []).filter((a) => a.playState === 'running' || a.pending).length + ($('#scene > [data-beat]') ? 1 : 0);
   // again: the second picture of a scene, taken when its last piece is in.
   S.look = (again) => {
     const scene = $('#scene'); const banner = $('#banner');
