@@ -1600,10 +1600,18 @@ function joinSheet(url, m) {
   const textX = quiet + side + 48;
   const colW = Paper.num('--tv-join-w', 1040) - textX - quiet;
   const where = url.replace(/^https?:\/\//, '').replace(/\?.*/, '').replace(/\/$/, ''); // the bare address: phones land on /
-  // The address on one line if it fits, or broken after the host.
-  const cut = where.indexOf('/');
-  const one = Paper.textWidth(where, compact ? 48 : Paper.num('--tv-address', 54), Paper.token('--font-text'), 700) <= colW || cut < 1;
-  const address = one ? esc(where) : `${esc(where.slice(0, cut))}<br>${esc(where.slice(cut))}`;
+  // The address on one line if it fits. If not, it breaks after a dot or before a slash, as
+  // santas-party-pack. / slopfest.dev, and a line that still doesn't fit gets smaller letters.
+  const urlAt = compact ? 48 : Paper.num('--tv-address', 54);
+  const wide = (s) => Paper.textWidth(s, urlAt, Paper.token('--font-text'), 700);
+  const lines = [];
+  for (const piece of where.split(/(?<=\.)|(?=\/)/)) {
+    if (lines.length && wide(lines[lines.length - 1] + piece) <= colW) lines[lines.length - 1] += piece;
+    else lines.push(piece);
+  }
+  const widest = Math.max(...lines.map(wide));
+  const urlSize = widest > colW ? Math.floor(urlAt * colW / widest) : 0;
+  const address = lines.map(esc).join('<br>');
   // A code of wide letters (WMRM) gets smaller letters, so it stays on the card.
   const codeAt = Paper.num('--tv-code', 120);
   const codeW = Paper.textWidth(ROOM, codeAt, Paper.token('--font-cut'), 900) * 1.06 + 0.18 * codeAt; // with its letter spacing
@@ -1619,7 +1627,7 @@ function joinSheet(url, m) {
       <p-qr text="${esc(url)}" module="${m}" style="left:${quiet}px;top:${quiet}px"></p-qr>
       <div class="lb-txt" style="left:${textX}px;width:${colW}px">
         <div class="lb-how">Join on your phone</div>
-        <div class="lb-url">${address}</div>
+        <div class="lb-url"${urlSize ? ` style="font-size:${urlSize}px"` : ''}>${address}</div>
         <div class="lb-lbl">Room code</div>
         <div class="lb-code"${codeSize ? ` style="font-size:${codeSize}px"` : ''}>${esc(ROOM)}</div>
         <div class="lb-fi">Onko täällä kilttejä lapsia?</div>
