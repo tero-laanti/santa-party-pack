@@ -55,6 +55,11 @@ const wsVotes = (n) => `${n} ${n === 1 ? 'vote' : 'votes'}`;
 // A small turn for note k, the same each time that note is shown.
 const wsTilt = (k) => [-0.5, 0.35, -0.25, 0.45, -0.4, 0.3, -0.2, 0.5][k % 8];
 const wsTitle = '<p-word class="p-title" seed="47">Secret Santa from Hell</p-word>';
+// The corner's diamonds, smaller from eight on, so they keep clear of the long title.
+function wsCorner(units, done, line) {
+  const html = Kit.corner(units, done, line);
+  return units < 8 ? html : html.replace(/style="width:\d+px"/, `style="width:${units * 34}px"`);
+}
 // Up to five catches share a screen while the room reads them and votes, and the reveal
 // shows five. A long catch takes the room of two or three: a page holds about ten lines
 // of words (a line being some 44 letters), so it ends above the foot at a size the sofa reads.
@@ -174,7 +179,7 @@ function wsBoard(o) {
 // show (no number when it is the only one). o.under: what hangs under the note.
 function wsRow(text, num, k, o = {}) {
   const paper = o.win ? ' paper="straw"' : '';
-  return `<div class="ws-row${o.win ? ' ws-win' : ''}">
+  return `<div class="ws-row${o.win ? ' ws-win' : ''}"${o.votes !== undefined ? ` data-votes="${o.votes}"` : ''}>
         <p-sheet class="ws-note" torn${paper}${o.dull ? ' dull' : ''} tilt="${wsTilt(k)}" seed="${4800 + k * 3}"><ws-pin seed="${4850 + k}"${num ? '' : ' class="ws-plain"'}>${num ? `<span>${num}</span>` : ''}</ws-pin><span class="ws-nt">${text}</span></p-sheet>
         ${o.under || ''}
         ${o.win ? `<p-shape class="ws-rosette" name="rosette" size="96" seed="${7350 + k * 11}" style="opacity:0.001"></p-shape>` : ''}
@@ -230,7 +235,7 @@ function wsReadScene(o, api) {
   const tail = o.pages > 1 ? `<div class="ws-pager p-paint">Catches ${first} to ${first + o.page.length - 1} of ${o.list.length}</div>` : '';
   return `<div class="p-scene ws ws-read" style="--candle-x:22%;--candle-y:42%">
     ${wsTitle}
-    ${Kit.corner(o.of, o.i + 1, `Wish ${o.i + 1} of ${o.of}`)}
+    ${wsCorner(o.of, o.i + 1, `Wish ${o.i + 1} of ${o.of}`)}
     ${wsBoard({ cls: o.pages > 1 ? 'ws-paged' : '', seed: 4760 + o.i, wish: esc(wsSaid(o.wish.text)), who: wsWho(o.wish, api), rows, tail })}
   </div>`;
 }
@@ -253,16 +258,21 @@ function wsRevealScene(o, api) {
     const p = api.get(c.pid);
     const stickers = `${c.votes ? `<p-sticker seed="${8620 + k}">${wsVotes(c.votes)}</p-sticker>` : ''}${c.pick && wisher ? `<p-sticker class="ws-pick" paper="birch" seed="${8640 + k}"><span data-fit="34">${esc(wisher.name)}'s pick</span></p-sticker>` : ''}`;
     const under = `<div class="ws-by"><p-tag class="small"${p ? ` player="${esc(c.pid)}"` : ''}${c.win ? ' paper="straw"' : ''} seed="${9500 + k * 13}"><span class="name" data-fit="34">${esc(p ? p.name : 'Someone who left')}</span></p-tag>${stickers}</div>`;
-    return wsRow(esc(c.text), many ? k + 1 : 0, k, { win: c.win, dull: !c.votes, under });
+    return wsRow(esc(c.text), many ? k + 1 : 0, k, { win: c.win, dull: !c.votes, under, votes: c.votes });
   }).join('');
-  const more = (n) => `${n} more ${n === 1 ? 'catch' : 'catches'}`;
-  const line = got && none ? `${more(got)} got votes too, and ${none} got none.` : got ? `${more(got)} got votes too.` : none ? `${more(none)} got no votes.` : '';
-  const tail = line ? `<div class="ws-pager p-paint">${line}</div>` : '';
+  const line = wsMore(got, none);
+  const tail = `<div class="ws-pager p-paint" data-got="${got}" data-none="${none}">${line}</div>`;
   return `<div class="p-scene ws ws-reveal" style="--candle-x:22%;--candle-y:42%">
     ${wsTitle}
-    ${Kit.corner(o.of, o.i + 1, `Wish ${o.i + 1} of ${o.of}`)}
+    ${wsCorner(o.of, o.i + 1, `Wish ${o.i + 1} of ${o.of}`)}
     ${wsBoard({ cls: 'ws-shown', seed: 4760 + o.i, wish: esc(wsSaid(o.wish.text)), who: wsWho(o.wish, api), rows, tail })}
   </div>`;
+}
+
+// The line under a reveal for the catches it has no room for.
+function wsMore(got, none) {
+  const more = (n) => `${n} more ${n === 1 ? 'catch' : 'catches'}`;
+  return got && none ? `${more(got)} got votes too, and ${none} got none.` : got ? `${more(got)} got votes too.` : none ? `${more(none)} got no votes.` : '';
 }
 
 // Too few wishes: the head tonttu's line on a spruce note, where the strip lay.
@@ -300,17 +310,54 @@ function wsFitBoard(scene, floor, centre = false) {
     Kit.fitStrip(wish, '.ws-wt', { lines: 4, least: wsTok('--ws-least', 40) });
     for (const s of notes) Kit.fitStrip(s, '.ws-nt', { lines: 2, least: wsTok('--ws-least', 40), leading: 1.15 });
   };
+  const shown = board.classList.contains('ws-shown');
   if (centre && notes.length <= 4) board.classList.add('ws-roomy');
   fit();
+  if (shown) wsSide(board);
   // bigger only where it fits as it is: otherwise the usual size, fitted again
   if (board.classList.contains('ws-roomy') && bottom() > floor) {
     board.classList.remove('ws-roomy');
     for (const s of [wish, ...notes]) s.style.fontSize = '';
     fit();
+    if (shown) wsSide(board);
   }
   wsShrink(notes, () => bottom() <= floor, wsTok('--ws-least', 40));
-  wsShrink(notes, () => bottom() <= floor, wsTok('--tv-label', 34));
+  // a reveal keeps its catches at 40 px: the last ones go to the line under them instead
+  if (shown) wsDrop(board, () => bottom() <= floor);
+  else wsShrink(notes, () => bottom() <= floor, wsTok('--tv-label', 34));
   if (centre && bottom() < floor) board.style.top = `${Math.round(board.offsetTop + (floor - bottom()) / 2)}px`;
+}
+// On a reveal a catch that fits on one line beside its writer's tag and stickers has them
+// at the right end of its own note, so it takes one line of the board, not two.
+function wsSide(board) {
+  for (const row of board.querySelectorAll('.ws-row')) {
+    const note = row.querySelector('.ws-note');
+    const by = row.querySelector('.ws-by');
+    const words = note && note.querySelector('.ws-nt');
+    if (!by || !words) continue;
+    row.classList.remove('ws-side');
+    note.style.paddingRight = '';
+    const size = parseFloat(getComputedStyle(note).fontSize);
+    row.classList.add('ws-side');
+    note.style.paddingRight = `${Math.ceil(by.offsetWidth) + (row.classList.contains('ws-win') ? 130 : 34) + 28}px`;
+    if (Math.round(words.offsetHeight / (size * 1.15)) > 1) {
+      row.classList.remove('ws-side');
+      note.style.paddingRight = '';
+    }
+  }
+}
+// The lowest catches of a reveal go, one at a time, until the board fits, and the line
+// under it counts them in. The best ones are first, so one of them always stays.
+function wsDrop(board, fits) {
+  const pager = board.querySelector('.ws-pager');
+  let got = Number(pager?.dataset.got || 0);
+  let none = Number(pager?.dataset.none || 0);
+  for (let rows = [...board.querySelectorAll('.ws-row')]; !fits() && rows.length > 1;) {
+    const row = rows.pop();
+    if (Number(row.dataset.votes || 0) > 0) got++; else none++;
+    row.remove();
+    if (pager) pager.textContent = wsMore(got, none);
+  }
 }
 const wsFitRead = (scene) => wsFitBoard(scene, wsTok('--ws-floor', 812), true);
 const wsFitReveal = (scene) => wsFitBoard(scene, wsTok('--tv-h', 1080) - wsTok('--tv-edge-y', 44), true);

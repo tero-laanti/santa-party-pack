@@ -58,6 +58,7 @@ ws-pin.p-painted { background: none; }
 ws-pin.ws-plain { --ws-pin: 34px; }
 /* what lies under the catches: which page of them is on the table, or how many more there are */
 .ws-pager { grid-area: 2 / 2; justify-self: end; margin-top: 12px; font-size: var(--tv-label); line-height: 1.15; }
+.ws-pager:empty { display: none; }
 
 /* the example under the strip, while the catches are written: the same, smaller */
 .ws-eg { align-self: stretch; margin-top: 26px; }
@@ -90,6 +91,11 @@ ws-pin.ws-plain { --ws-pin: 34px; }
 .ws-by > p-tag { flex: none; }
 .ws-by > p-sticker { flex: none; }
 .ws-pick { background: var(--birch); }
+/* a catch short enough has its tag and stickers on its own line, at the note's right end
+   (wishes.js sets the note's right padding to make room for them) */
+.ws-side > .ws-note { padding-bottom: 12px; }
+.ws-side > .ws-by { position: absolute; top: 0; bottom: 0; right: 34px; flex-wrap: nowrap; max-width: none; margin: 0; z-index: 1; }
+.ws-side.ws-win > .ws-by { right: 130px; }
 .ws-rosette { position: absolute; right: 12px; top: -28px; }
 
 /* ---------- TV: too few wishes ---------- */

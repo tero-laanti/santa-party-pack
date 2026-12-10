@@ -828,21 +828,29 @@ function mlLoad(o, esc) {
   </div>`;
 }
 
-// One question while the phones answer: the question on its strip, its answers on birch
-// slips down the left, and where the picture was. The reveal's pieces lie in it out of
-// sight: the answer's straw slip, the votes, and in .ml-slot the picture and what lights
-// up the answer in it.
+// One question while the phones answer: the question on its strip, its answers on big birch
+// slips two by two in the middle of the room, and under them the garbage collector's slip
+// and what to do. The reveal's pieces lie in it out of sight: the answers again on slips
+// down the left, the answer's straw slip, the votes, and in .ml-slot the picture and what
+// lights up the answer in it.
 const ML_OPT = { top: 300, h: 76, gap: 12 };
 function mlAsk(o, esc) {
   const { q } = o;
-  const opts = q.options.map((t, k) => `<p-sheet class="ml-opt" tilt="${[-0.5, 0.4, -0.3, 0.6][k % 4]}" seed="${720 + k}" style="top:${k * (ML_OPT.h + ML_OPT.gap)}px"><span class="ml-ot">${esc(t)}</span><span class="ml-votes" style="opacity:0.001"></span></p-sheet>`).join('');
+  const big = q.options.map((t, k) => `<p-sheet class="ml-big" tilt="${[0.4, -0.5, 0.6, -0.3][k % 4]}" seed="${740 + k}"><span class="ml-ot">${esc(t)}</span></p-sheet>`).join('');
+  const opts = q.options.map((t, k) => `<p-sheet class="ml-opt" tilt="${[-0.5, 0.4, -0.3, 0.6][k % 4]}" seed="${720 + k}" style="opacity:0.001;top:${k * (ML_OPT.h + ML_OPT.gap)}px"><span class="ml-ot">${esc(t)}</span><span class="ml-votes" style="opacity:0.001"></span></p-sheet>`).join('');
   const right = `<p-sheet class="ml-opt ml-right" paper="straw" tilt="0.8" seed="730" style="opacity:0.001;top:${q.answer * (ML_OPT.h + ML_OPT.gap)}px"><span class="ml-ot">${esc(q.options[q.answer])}</span><span class="ml-votes"></span></p-sheet>`;
   return `<div class="p-scene ml ml-ask" style="--candle-x:24%;--candle-y:44%">
     <p-word class="p-title" seed="41">Memory Leak</p-word>
     ${Kit.corner(o.of, o.i + 1, `Picture ${o.i + 1}, question ${o.j + 1} of ${o.n}`)}
     <p-sheet class="ml-q" torn tilt="-0.3" seed="${341 + o.i * 3 + o.j}"><span class="ml-qt">${esc(q.q)}</span></p-sheet>
     <div class="ml-opts" style="top:${ML_OPT.top}px">${opts}${right}</div>
-    <div class="ml-say p-paint">The picture is gone.<br>Answer from memory, on your phone.</div>
+    <div class="ml-wait">
+      <div class="ml-grid">${big}</div>
+      <div class="ml-gone">
+        <p-sheet class="ml-slip" tilt="-1.2" seed="611"><p-stamp ink tilt="-5" seed="93">GARBAGE COLLECTED</p-stamp><span class="ml-bytes">0 bytes reachable</span></p-sheet>
+        <div class="ml-say p-paint">The picture is gone.<br>Answer from memory, on your phone.</div>
+      </div>
+    </div>
     <div class="ml-said p-paint" style="opacity:0.001"></div>
     <div class="ml-who"></div>
     <div class="ml-slot">
@@ -850,6 +858,15 @@ function mlAsk(o, esc) {
     </div>
     ${mlKeep()}
   </div>`;
+}
+
+// An answer too long for its big slip is set smaller, 2 px at a time, down to 40 px.
+function mlFitBig(root) {
+  for (const slip of root.querySelectorAll('.ml-big')) {
+    const words = slip.querySelector('.ml-ot');
+    let px = parseFloat(getComputedStyle(slip).fontSize);
+    while (words.scrollWidth > words.clientWidth + 1 && px > 40) { px -= 2; slip.style.fontSize = `${px}px`; }
+  }
 }
 
 // The reveal's pieces, cut one a frame while the phones answer: the straw frame round the
@@ -897,7 +914,6 @@ function mlReveal(root, d) {
   const g = root && root.isConnected && root.mlReveal;
   if (!g) return none;
   const here = () => root.isConnected;
-  const say = root.querySelector('.ml-say');
   const said = root.querySelector('.ml-said');
   const slips = [...root.querySelectorAll('.ml-opt:not(.ml-right)')];
   const right = root.querySelector('.ml-right');
@@ -918,15 +934,18 @@ function mlReveal(root, d) {
   return {
     answer() {
       if (!here()) return;
-      Motion.vanish(say);
-      Kit.bring(right, 0, 'stick');
+      // the big slips and the garbage collector's go first, then the answers come down the left
+      for (const el of root.querySelectorAll('.ml-wait .p-piece, .ml-wait .p-paint')) Motion.vanish(el);
+      slips.forEach((el, k) => Kit.bring(el, 1 + k));
+      const lead = 1 + slips.length;
+      Kit.bring(right, lead, 'stick');
       for (const el of [...slips, right]) {
         const v = el.querySelector('.ml-votes');
         v.style.opacity = '';
-        Motion.appear(v, 2);
+        Motion.appear(v, lead + 2);
       }
       said.style.opacity = '';
-      Motion.appear(said, 4);
+      Motion.appear(said, lead + 4);
     },
     picture() {
       if (!here() || !pic) return;
@@ -1109,13 +1128,14 @@ ROUNDS.memory = {
         const root = api.show(mlAsk(o, esc), {
           after: (r) => {
             Kit.fitStrip(r.querySelector('.ml-q'), '.ml-qt', { lines: 1, least: 50 });
+            mlFitBig(r);
             for (const el of pic.box.children) { el.style.opacity = ''; el.classList.remove('ml-off'); }
             pic.box.classList.remove('ml-lit');
             pic.box.style.opacity = '0.001';
             r.querySelector('.ml-slot').prepend(pic.box);
             keep(r);
           },
-          skip: (r) => [r.querySelector('.ml-right'), r.querySelector('.ml-said'), r.querySelector('.ml-who'), r.querySelector('.ml-slot'), r.querySelector('.ml-keep')],
+          skip: (r) => [...r.querySelectorAll('.ml-opts > .ml-opt'), r.querySelector('.ml-said'), r.querySelector('.ml-who'), r.querySelector('.ml-slot'), r.querySelector('.ml-keep')],
         });
         if (root) cutter.soon(mlLaterJobs(root, o, api));
         cutter.on(root);

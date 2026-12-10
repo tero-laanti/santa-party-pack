@@ -61,8 +61,17 @@ p-shape.ml-cut:not(.p-painted) { background: none; }
 .ml-ot { flex: 1 1 auto; min-width: 0; }
 .ml-votes { flex: none; padding-left: 24px; font-size: var(--tv-total); }
 .ml-right { z-index: 1; }   /* the answer cut from straw, laid over its own slip */
-/* what to do, painted where the picture was */
-.ml-say { position: absolute; left: 747px; width: 1109px; top: 420px; text-align: center; font-size: 56px; line-height: 1.3; }
+/* While the phones answer: the answers on big slips, two by two in the middle of the room,
+   and under them the garbage collector's slip, kept from the picture, beside what to do.
+   The answer reveal takes them away and lays the answers down the left. */
+.ml-wait { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 300px; display: flex; flex-direction: column; align-items: center; gap: 44px; }
+.ml-grid { display: grid; grid-template-columns: repeat(2, 800px); gap: 26px 48px; }
+.ml-big { display: flex; align-items: center; height: 112px; padding: 0 40px 0 46px; font-size: 60px; line-height: 1; white-space: nowrap; }
+.ml-big > .ml-ot { overflow: hidden; }
+.ml-gone { display: flex; align-items: center; gap: 72px; }
+.ml-gone > .ml-slip { flex: none; gap: 16px; padding: 30px 52px 28px; }
+.ml-gone > .ml-slip p-stamp { font-size: 46px; }
+.ml-say { font-size: var(--tv-note); line-height: 1.3; }
 
 /* ---------- TV: the reveal ---------- */
 /* how many got it, and their tokens, under the answers */

@@ -131,7 +131,9 @@ function chReplayScene(entries, c, of, size, api) {
     const face = e.drawing
       ? `<canvas class="ch-pic" data-i="${i}"></canvas>`
       : `<span class="ch-say">${esc(e.text)}</span>`;
-    return `<div class="p-stop ch-link" data-i="${i}"><p-sheet class="ch-sheet${e.drawing ? ' ch-drawn' : ''}" tilt="${chTilt(c + i)}" seed="${5400 + i * 11 + c}"${hide}>${chPegs(5500 + i * 7)}${face}</p-sheet></div>`;
+    // the first sheet wears the chain's number, the number the vote calls it by
+    const num = i ? '' : `<p-sticker class="ch-no" paper="birch" seed="${5800 + c}">${c + 1}</p-sticker>`;
+    return `<div class="p-stop ch-link" data-i="${i}"><p-sheet class="ch-sheet${e.drawing ? ' ch-drawn' : ''}" tilt="${chTilt(c + i)}" seed="${5400 + i * 11 + c}"${hide}>${chPegs(5500 + i * 7)}${num}${face}</p-sheet></div>`;
   }).join('');
   const tags = entries.map((e, i) => {
     const p = e.pid ? api.get(e.pid) : null;
