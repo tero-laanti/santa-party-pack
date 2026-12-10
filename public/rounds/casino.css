@@ -5,7 +5,7 @@
    a part names one. */
 
 :root {
-  --cs-rows-top: 262px;    /* the reveal's first row: under the question and the answer's sticker */
+  --cs-rows-top: 292px;    /* the reveal's first row: under the title row, the question and the answer's sticker */
 }
 
 /* The round's own shapes (p-shape name="cs-...", added in casino-phone.js) keep their width. */
@@ -47,10 +47,11 @@
 
 /* ---------- TV: the reveal ---------- */
 .cs-ruler .kit-tick > span { white-space: nowrap; }
-/* The question at the top, the answer's sticker under it, the rows of ranges, and the ruler.
-   casino.js puts every piece where it lies. */
-.cs-rev .cs-head { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: var(--tv-edge-y); display: flex; align-items: center; gap: 26px; min-height: 104px; padding: 14px 40px 14px 22px; font-size: var(--tv-note); line-height: 1.2; }
-.cs-head .cs-sym { width: 66px; }
+/* The title row as in every scene, the question under it (two lines at most, ending by 224 px),
+   the answer's sticker under that, the rows of ranges, and the ruler. casino.js puts every
+   piece where it lies. */
+.cs-rev .cs-head { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 122px; display: flex; align-items: center; gap: 22px; padding: 8px 36px 8px 20px; font-size: 36px; line-height: 1.2; }
+.cs-head .cs-sym { width: 52px; }
 .cs-chart, .cs-later { position: absolute; inset: 0; pointer-events: none; }
 .cs-chart > *, .cs-later > * { position: absolute; left: 0; top: 0; }
 /* who: the hat and the name, painted on the table */
@@ -77,8 +78,9 @@
 .cs-roomy .cs-later > .cs-zero { font-size: var(--tv-note); }
 /* the answer, the one big straw thing, over the straw that marks it on every row */
 .cs-later > .cs-answer { height: 60px; padding: 0 22px; font-size: var(--tv-sticker); }
-/* The head tonttu's line at the end lies over the question: the fact, and who Santa bailed out. */
-.cs-later > .cs-note { left: var(--tv-edge-x); top: calc(var(--tv-edge-y) - 4px); width: calc(1920px - 2 * var(--tv-edge-x)); min-height: 112px; display: flex; justify-content: center; flex-direction: column; gap: 4px; padding: 14px 30px 16px; font-size: var(--tv-name-small); line-height: 1.15; text-wrap: pretty; }
+/* The head tonttu's line at the end lies over the question, under the title row: the fact,
+   and who Santa bailed out. casino.js makes it as tall as the question and fits its words. */
+.cs-later > .cs-note { left: var(--tv-edge-x); top: 118px; width: calc(1920px - 2 * var(--tv-edge-x)); display: flex; justify-content: center; flex-direction: column; gap: 2px; padding: 10px 30px 12px; font-size: var(--tv-name-small); line-height: 1.15; text-wrap: pretty; }
 .cs-note .cs-bail { color: var(--pale-soft); }
 
 /* ---------- TV: nobody bet ---------- */
@@ -103,7 +105,9 @@
 .cs-award { display: flex; align-items: flex-start; gap: 22px; }
 .cs-rosette { flex: none; width: 84px; height: 104px; }
 .cs-aw { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.cs-atl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .cs-at { padding: 8px 22px 10px; font-size: var(--tv-note); line-height: 1.1; }
+.cs-al { height: 52px; padding: 0 16px; font-size: var(--tv-sticker); }
 .cs-aw > p-tag { width: 100%; height: 76px; font-size: var(--tv-name-small); }
 .cs-ad { font-size: var(--tv-label); line-height: 1.2; }
 .cs-noaw { font-size: var(--tv-note); line-height: 1.2; }

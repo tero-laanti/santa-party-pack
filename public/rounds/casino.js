@@ -19,8 +19,9 @@
 //   the win. A range it misses is toned down, and a torn lingonberry sticker says the loss.
 //   The fact comes last, as the head tonttu's note, laid over the question.
 // - Santa's calibration report is a birch sheet with a stamp, the verdict is the head
-//   tonttu's note, and the awards for a win are straw rosettes. The awards for a loss lie
-//   on torn lingonberry slips: red is for losses here, and for nothing else.
+//   tonttu's note, and the awards for a win are straw rosettes. An award for a loss has its
+//   title on birch like the rest, and the loss on a lingonberry sticker beside it: red is for
+//   losses here, and for nothing else.
 // - Cashing out hangs everyone's name tag on twine, with the points on a straw sticker.
 // Everything stays above y 830 while the phones answer, so the 250 px foot is clear. Every
 // sound plays where it always has. The round's own shapes (cs-star, cs-chip and the rest) are
@@ -417,11 +418,11 @@
     const n = rows.length;
     const size = n <= 8 ? 'roomy' : n <= 12 ? 'mid' : 'dense';
     const S = {
-      roomy: { h: 76, gap: 12, strip: 36, sticker: 58, hat: 84 },
-      mid: { h: 55, gap: 4, strip: 28, sticker: 48, hat: 68 },
-      dense: { h: 44, gap: 0, strip: 26, sticker: 44, hat: 60 },
+      roomy: { h: 74, gap: 10, strip: 36, sticker: 58, hat: 84 },
+      mid: { h: 54, gap: 2, strip: 28, sticker: 48, hat: 68 },
+      dense: { h: 42, gap: 0, strip: 26, sticker: 42, hat: 58 },
     }[size];
-    const top = Paper.num('--cs-rows-top', 262);
+    const top = Paper.num('--cs-rows-top', 292);
     const axis = makeAxis(q, rows);
     const t0 = clampPx(axis.x(q.truth[0]));
     const t1 = clampPx(axis.x(q.truth[1]));
@@ -486,9 +487,11 @@
     const answer = `<p-sticker class="cs-answer" seed="620" tilt="-2" style="opacity:0.001;top:${px(top - 64)}" data-x="${(AXIS + tl + tw / 2).toFixed(1)}">It's ${esc(d.say)}</p-sticker>`;
     const note = `<p-sheet class="cs-note" paper="spruce" seed="2230" tilt="0.3" style="opacity:0.001"><span class="cs-fact">${esc(d.fact)}</span>${d.bail ? `<span class="cs-bail">${esc(d.bail)}</span>` : ''}</p-sheet>`;
     return `<div class="p-scene cs cs-rev cs-${size}" style="--candle-x:34%;--candle-y:36%">
+      <p-word class="p-title" seed="341">Korvatunturi's Casino</p-word>
+      ${Kit.corner(d.of, d.i + 1, `Question ${d.i + 1} of ${d.of}`)}
       ${csStrip(q, d.i, 'cs-head', esc)}
       <div class="cs-chart">${line}${ruler}</div>
-      <div class="cs-later">${truth}${later.join('')}${answer}${note}</div>
+      <div class="cs-later">${truth}${later.join('')}${note}${answer}</div>
     </div>`;
   }
 
@@ -529,7 +532,7 @@
       return `<div class="cs-award${a.win ? ' win' : ' loss'}">
         ${a.win ? `<p-shape class="cs-rosette" name="rosette" seed="${5230 + k}" tilt="${k % 2 ? 3 : -3}"></p-shape>` : '<i class="cs-rosette"></i>'}
         <div class="cs-aw">
-          <p-sheet class="cs-at"${a.win ? '' : ' tone="loss"'} seed="${5240 + k}" tilt="${k % 2 ? 0.5 : -0.5}">${esc(a.title)}</p-sheet>
+          <div class="cs-atl"><p-sheet class="cs-at" seed="${5240 + k}" tilt="${k % 2 ? 0.5 : -0.5}">${esc(a.title)}</p-sheet>${a.lost ? `<p-sticker class="cs-al" tone="loss" seed="${5250 + k}" tilt="2">${sign(-a.lost)}</p-sticker>` : ''}</div>
           ${tag}
           <div class="cs-ad p-paint">${esc(a.detail)}</div>
         </div>
@@ -693,16 +696,25 @@
             Motion.appear(el, lead);
           };
           let staged = false;
-          const root = api.show(csReveal(q, rows, { i, say, fact, bail }, api), {
+          const root = api.show(csReveal(q, rows, { i, of: questions.length, say, fact, bail }, api), {
             max: 1200,
             skip: (scene) => [scene.querySelector('.cs-later')],
             after: (scene) => {
               const head = scene.querySelector('.cs-head');
-              Kit.fitStrip(head, '.cs-qt', { least: 34 });
-              // the head tonttu's note covers the whole question when it lands on it
-              scene.querySelector('.cs-note').style.minHeight = px(head.offsetHeight + 8);
-              // the answer's sticker over the truth, kept inside the chart
+              Kit.fitStrip(head, '.cs-qt', { least: 30 });
+              // the head tonttu's note covers the whole question when it lands on it, and its
+              // words keep above the answer's sticker
+              const note = scene.querySelector('.cs-note');
               const st = scene.querySelector('.cs-answer');
+              let size = parseFloat(getComputedStyle(note).fontSize);
+              const over = () => note.offsetTop + note.offsetHeight > st.offsetTop - 2;
+              while (over() && size > 34) {
+                size -= 2;
+                note.style.fontSize = px(size);
+              }
+              if (over()) note.style.lineHeight = '1.05';
+              note.style.minHeight = px(head.offsetHeight + 8);
+              // the answer's sticker over the truth, kept inside the chart
               const w = st.offsetWidth;
               const x = Number(st.dataset.x);
               st.style.left = px(Math.max(AXIS - 30, Math.min(1856 - w, x - w / 2)));
@@ -757,15 +769,15 @@
       const wins = bets.filter((e) => e.hit).sort((a, b) => b.win - a.win || a.bar - b.bar);
       const misses = bets.filter((e) => !e.hit).sort((a, b) => a.bar - b.bar || b.bet - a.bet);
       const awards = [];
-      const award = (title, e, detail, win) => {
+      const award = (title, e, detail, win, lost = 0) => {
         const p = api.get(e.pid);
-        awards.push({ title, pid: e.pid, name: p ? p.name : e.name, detail, win });
+        awards.push({ title, pid: e.pid, name: p ? p.name : e.name, detail, win, lost });
       };
       const barName = (e) => BARS[e.bar].name;
       if (wins.length) award('High roller', wins[0], `${sign(wins[0].win)} in one bet, on the ${barName(wins[0])}`, true);
       const eye = bets.filter((e) => e.hit && e.bar === 0 && e !== wins[0]).sort((a, b) => b.win - a.win)[0];
       if (eye) award('Bullseye', eye, `${sign(eye.win)} inside a ${barName(eye)} bar`, true);
-      if (misses.length) award('Confidently wrong', misses[0], `Lost ${fmt(misses[0].bet)} on the ${barName(misses[0])}`, false);
+      if (misses.length) award('Confidently wrong', misses[0], `Lost ${fmt(misses[0].bet)} on the ${barName(misses[0])}`, false, misses[0].bet);
       if (awards.length < 3 && bailouts.size) {
         const [pid, times] = [...bailouts].sort((a, b) => b[1] - a[1])[0];
         const e = events.find((x) => x.pid === pid);

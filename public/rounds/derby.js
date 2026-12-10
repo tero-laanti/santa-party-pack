@@ -510,7 +510,7 @@ async function derbyRace(api, timers) {
   const paddockHtml = (h, cat, lanes, bets) => {
     const g = geo(lanes.length);
     return `<div class="p-scene dy dy-paddock" style="--candle-x:30%;--candle-y:40%">
-      ${title}${corner(h, `Heat ${h + 1} of ${heats.length}`)}
+      ${title}${corner(h + 1, `Heat ${h + 1} of ${heats.length}`)}
       ${headOf(cat, cat.name, [bets ? 'Riders, the questions come to your phones. Everyone else, get your carrots ready.'
         : 'Riders, the questions come to your phones. Faster answers break ties.'], 600 + h * 10, 'The questions are about')}
       ${track(lanes, g, false)}
@@ -534,7 +534,7 @@ async function derbyRace(api, timers) {
         <p-sticker class="dy-dark" seed="${8601 + i}" tilt="-3" style="opacity:0.001;left:${TOTE.dark}px;top:${px(pitch / 2 - 30)}">Dark horse ×2</p-sticker>
       </div>`).join('');
     return `<div class="p-scene dy dy-bets" style="--candle-x:30%;--candle-y:40%">
-      ${title}${corner(h, `Heat ${h + 1} of ${heats.length}`)}
+      ${title}${corner(h + 1, `Heat ${h + 1} of ${heats.length}`)}
       <div class="dy-body">
         <p-sheet class="dy-strip" torn tilt="-0.3" seed="${511 + h}"><span class="dy-st">Carrots on each rider</span><p-stamp class="dy-closed" ink tilt="-5" seed="91" style="opacity:0.001">BETS CLOSED</p-stamp></p-sheet>
         <div class="dy-say p-paint">Up to ${DERBY.carrots} carrots each, on your phone. The odds move as you bet.</div>
@@ -605,7 +605,7 @@ async function derbyRace(api, timers) {
 
   // ----- A leg: the head while the riders answer, and the reveal cut ahead, out of sight -----
   const legHtml = (h, i, cat, lanes) => `<div class="p-scene dy dy-leg" style="--candle-x:30%;--candle-y:40%">
-      ${title}${corner(h, `Heat ${h + 1} of ${heats.length}`)}
+      ${title}${corner(h + 1, `Heat ${h + 1} of ${heats.length}`)}
       ${headOf(cat, `Leg ${i + 1} of ${DERBY.legs}`, [`Questions about ${cat.name}`, "The riders have the question on their phones. You'll see it after."], 630 + i * 10)}
       ${track(lanes, geo(lanes.length), true)}
       <div class="dy-later"></div>

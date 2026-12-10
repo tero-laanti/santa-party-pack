@@ -78,10 +78,14 @@ p-shape[name="dy-carrot"]:not(.p-painted), p-shape[name="dy-dot"]:not(.p-painted
 .dy-q { left: 52px; right: 52px; top: 138px; display: flex; align-items: center; min-height: 118px; padding: 18px 34px 18px 46px; font-size: var(--tv-question); line-height: 1.2; }
 .dy-qt { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
 /* an answer: a birch card, the riders who picked it standing on it with their times */
-.dy-opt { height: 236px; }
+/* The answer has the card's top line to itself (it ends at 69 px). The riders' tokens stand
+   on the bottom edge under it, their hats on (a hat stands 56 px over its token at --hat 1.05),
+   their times under them, all inside the 82 px to 242 px band. */
+.dy-opt { height: 252px; }
 .dy-card { position: absolute; inset: 0; display: block; padding: 16px 26px 0; font-size: var(--tv-note); line-height: 1.2; }
 .dy-ct { display: block; white-space: nowrap; overflow: hidden; }
-.dy-pickers { position: absolute; left: 24px; right: 24px; bottom: 12px; height: 140px; display: flex; align-items: flex-end; gap: 20px; }
+.dy-pickers { position: absolute; left: 24px; right: 24px; top: 82px; bottom: 10px; display: flex; align-items: flex-end; gap: 20px; }
+.dy-pk { --hat: 1.05; }
 .dy-picker { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .dy-ptime { font-size: var(--tv-label); line-height: 1.1; color: var(--ink); white-space: nowrap; }
 .dy-hold { left: 0; top: 0; }

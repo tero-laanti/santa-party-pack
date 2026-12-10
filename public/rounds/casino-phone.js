@@ -137,7 +137,9 @@
     const send = mainKey('Send', { seed: 641, onclick: () => submit(false) });
     const amount = (p) => Math.round((spirit * p) / 100);
     const tooBig = () => (year ? `A year up to ${view.max}, please.` : "That's more than the keypad holds.");
-    const say = (text) => status.say(text);
+    const say = (text, calm = false) => status.say(text, calm);
+    // Send looks off until a chip is picked; a tap on it then says so, calmly.
+    const ready = () => { if (send.face && !send.disabled) send.face.toggleAttribute('disabled', pct === null); };
     const sent = () => send.disabled && send.querySelector('.ph-lab') && send.querySelector('.ph-lab').textContent === 'Sending…';
 
     // ---- Step 1: the guess, printed on a birch sheet ----
@@ -228,6 +230,7 @@
         }
         if (paper && moving()) Motion.press(b.querySelector('p-shape'));
         preview.textContent = outcome();
+        ready();
       });
       return b;
     }));
@@ -245,7 +248,7 @@
         if (bar === null) bar = Math.min(2, bars.length - 1);
         if (pct === null) pct = chips.includes(0) ? 0 : chips[0];
         step = 3;
-      } else if (bar === null) { step = 2; draw(); return; } else if (pct === null) { say('Pick a chip first.'); return; }
+      } else if (bar === null) { step = 2; draw(); return; } else if (pct === null) { say('Pick a chip first.', true); return; }
       setOff(send, true, false);
       setLabel(send, 'Sending…');
       keep();
@@ -296,6 +299,7 @@
           status);
       } else {
         preview.textContent = outcome();
+        ready();
         root = el('div', { class: 'ph-screen cs-p cs-bet' },
           meta, tabs,
           paint('p', 'ph-text cs-hint', `You have ${group(spirit)} Christmas spirit.`),
