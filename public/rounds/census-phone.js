@@ -28,7 +28,7 @@ VIEWS.census = (view) => {
   // on the last line when there is room there, so every line of the question has the
   // strip's whole width.
   const strip = (cls) => el('p-sheet', { class: `ph-question cn-strip ${cls}`.trim(), torn: true, tilt: '-0.5', seed: '301' },
-    prompt, el('p-stamp', { tilt: '-5.5', seed: '88' }, 'ANONYMOUS'));
+    prompt, el('p-stamp', { ink: '', tilt: '-5.5', seed: '88' }, 'ANONYMOUS'));
 
   // 1. Yes or no, low on the screen where the thumb is. The half you had picked is straw
   //    when you come back to change it.

@@ -24,7 +24,7 @@
 //   wrong fall, and their hats are knocked off. The pile flies into the sleigh, and the
 //   sacks get a straw sticker. The fact comes last, as the head tonttu's note.
 // - The end of a ride hangs what everyone banked on tags, and the awards are rosettes.
-// Everything stays above y 832 (--rt-floor) while the phones answer, so the foot is clear.
+// Everything stays above y 826 (--rt-floor) while the phones answer, so the 250 px foot is clear.
 // Every sound plays where it always has. The round's own shapes are in rooftop-phone.js,
 // which the TV loads too. The look is rooftop.css. Every class of its own starts with rt-.
 'use strict';
@@ -755,10 +755,17 @@
     function rtGround(o) {
       const g = geo();
       const u = g.sw / 300;
+      // The sleigh flies from roof to roof: the last roof drops away behind the left edge, the
+      // reindeer are over the gap, and the sleigh is over the next roof. The roofs are spruce,
+      // so the birch sleigh and the riders stand out on them, and the snowbank is snow.
       const roofs = [
-        [20, 340, g.roofTop + 36], [300, 830, g.roofTop + 22], [g.bx - 30, g.W - g.bx + 50, g.roofTop],
-      ].map(([x, w, top], i) => `<p-shape class="rt-roof" name="rt-roof" seed="${5200 + i * 7}" style="left:${px(x)};top:${px(top - 26)}" w="${w}" h="${g.floor - top + 26}">${i === 2
+        [-40, 150, g.roofTop + 50, 'spruce'], [g.sx + 70, g.bx - g.sx - 30, g.roofTop + 22, 'spruce'], [g.bx - 30, g.W - g.bx + 50, g.roofTop, 'snow'],
+      ].map(([x, w, top, paper], i) => `<p-shape class="rt-roof" name="rt-roof" paper="${paper}" seed="${5200 + i * 7}" style="left:${px(x)};top:${px(top - 26)}" w="${w}" h="${g.floor - top + 26}">${i === 2
         ? '<span class="rt-bankname">Snowbank</span><p-stamp class="rt-null" tilt="-3" seed="90">/dev/null</p-stamp>' : ''}</p-shape>`).join('');
+      // The wind of the ride: snow streaks trailing back from the reindeer, over the gap and in
+      // the sky, each thick where it starts and thin where it ends.
+      const wind = [[g.ex + 150, g.roofTop + 4, 190], [g.ex + 40, g.roofTop + 44, 150], [g.ex + 6, g.sb - 196, 250], [g.ex + 120, g.sb - 164, 170], [g.ex + 60, g.sb - 228, 120]]
+        .map(([x, y, w], i) => `<p-shape class="rt-wind" name="rt-streak" seed="${5260 + i * 5}" tilt="${i % 2 ? 1.2 : -0.8}" style="left:${px(x)};top:${px(y)}" w="${w}" h="${Math.round(w / 20)}"></p-shape>`).join('');
       // two reindeer, staggered, and the twine from the prow to their shoulders
       const deer = [[g.ex, g.sb - 140], [g.ex + 78, g.sb - 108]];
       const dk = 136 / 124;
@@ -773,15 +780,16 @@
       const bankers = o.bankers.map((p, i) => {
         const s = st(p);
         const [x, y] = slotOf(g, i);
-        const lies = s.how === 'fell' || s.how === 'late';
+        // on the next roof everyone in the snowbank has found their hat again: a hat tells who it is
         const chute = s.how === 'jumped' ? `<p-shape class="rt-chute down" name="parachute" seed="${5400 + i}"></p-shape>` : '';
-        return `<span class="rt-who rt-banked rt-${s.how}" data-pid="${api.esc(p.pid)}" style="left:${px(x)};top:${px(y)};z-index:${5 - Math.floor(i / g.perRow)}">${chute}<p-token player="${api.esc(p.pid)}"${lies ? '' : ' on'} seed="${9300 + i * 13}"></p-token></span>`;
+        return `<span class="rt-who rt-banked rt-${s.how}" data-pid="${api.esc(p.pid)}" style="left:${px(x)};top:${px(y)};z-index:${5 - Math.floor(i / g.perRow)}">${chute}<p-token player="${api.esc(p.pid)}" on seed="${9300 + i * 13}"></p-token></span>`;
       });
       // riders' back row, then the sleigh's body, so the front row sits in it
       const back = riders.filter((_, i) => seats[i].back).join('');
       const front = riders.filter((_, i) => !seats[i].back).join('');
       return `<div class="rt-ground">
         ${roofs}
+        ${wind}
         <rt-twine class="rt-twine" seed="5350" pts="${twine}"></rt-twine>
         ${herd}
         ${back}
@@ -1058,6 +1066,7 @@
       lead: "Santa is load testing the sleigh, and you're the load.",
       rules: ['Guess right to stay aboard and share the presents.', 'A wrong guess drops you in the snow, sack and all.', "Jump off while you're ahead to keep your sack."],
       stamp: 'LOAD TEST',
+      stampInk: true,
       points: ['A lone survivor takes a third', 'The last ride has double piles'],
       seed: 500,
       propHtml: `<div class="rt-team">

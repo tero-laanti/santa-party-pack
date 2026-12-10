@@ -36,8 +36,9 @@
 .lem-s2 { letter-spacing: 0.05em; font-size: 1.04em; padding: 0.04em 0.42em 0.1em; }
 .lem-s3 { font-family: var(--font-cut); font-weight: 900; font-size: 1.06em; padding: 0.04em 0.22em 0.1em; }
 .lem-s4 { font-size: 0.94em; padding: 0.16em 0.34em 0.18em; }
-/* where the next word goes */
-.lem-caret { flex: none; font-size: 0.86em; line-height: 1; }
+/* where the next word goes. It takes no room in the row (no width, and a margin that gives the
+   gap back), so it never wraps onto a line of its own: it stands just after the last scrap. */
+.lem-caret { flex: none; width: 0; margin-left: -14px; position: relative; left: 12px; font-size: 0.86em; line-height: 1; white-space: nowrap; }
 
 /* The model's side: what it is doing while the phones answer, then what the room wrote. */
 .lem-side { position: absolute; right: var(--tv-edge-x); top: var(--lem-top); width: var(--lem-side); height: calc(var(--lem-tally-floor) - var(--lem-top)); display: flex; flex-direction: column; }

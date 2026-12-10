@@ -73,10 +73,12 @@ function swIn(group, lead = 0) {
 }
 // A group goes off the table, as a hand sweeps it. keep: it stays in the page, out of
 // sight, to come back (a page of the vote comes round again).
+// Returns the sweep, which ends once the group is off the table.
 function swOut(group, keep = false) {
-  if (!group || !group.isConnected) return;
-  Motion.sweep(group, { keep });
+  if (!group || !group.isConnected) return Promise.resolve();
+  const gone = Motion.sweep(group, { keep });
   if (keep && Motion.still()) group.style.opacity = '0';
+  return gone;
 }
 // How many answers are in, each time the foot's count goes up ("3 of 8 are in."):
 // onCount(from, to). Returns what stops it.
@@ -206,7 +208,7 @@ function swKnitScene(n) {
   return `<div class="p-scene sw sw-knit" style="--candle-x:24%;--candle-y:40%">
     ${swTitle}
     <div class="sw-body">
-      <p-sheet class="sw-q" torn tilt="-0.3" seed="7001"><span class="sw-qt">Knit the ugliest Christmas sweater you can.</span><p-stamp tilt="-5" seed="91">DRAFT</p-stamp></p-sheet>
+      <p-sheet class="sw-q" torn tilt="-0.3" seed="7001"><span class="sw-qt">Knit the ugliest Christmas sweater you can.</span><p-stamp ink tilt="-5" seed="91">DRAFT</p-stamp></p-sheet>
       <div class="sw-say p-paint">Draw on your phone and add stamps. Then someone else writes the slogan.</div>
     </div>
     ${swLinesHtml(Math.max(1, n))}
@@ -225,7 +227,7 @@ function swSloganScene(n) {
   return `<div class="p-scene sw sw-slogans" style="--candle-x:24%;--candle-y:40%">
     ${swTitle}
     <div class="sw-body">
-      <p-sheet class="sw-q" torn tilt="0.3" seed="7003"><span class="sw-qt">Someone knitted this for you. Give it a slogan.</span><p-stamp tilt="-5" seed="92">MARKETING</p-stamp></p-sheet>
+      <p-sheet class="sw-q" torn tilt="0.3" seed="7003"><span class="sw-qt">Someone knitted this for you. Give it a slogan.</span><p-stamp ink tilt="-5" seed="92">MARKETING</p-stamp></p-sheet>
       <div class="sw-say p-paint">The sweater is on your phone.</div>
     </div>
     ${swLinesHtml(n, { hung: true })}
@@ -405,6 +407,7 @@ function swAddCells(page, list, all, items, esc) {
   const rows = swVoteRows(all);
   const cords = [...page.querySelectorAll('.sw-vline')];
   for (const item of list) {
+    if (page.querySelector(`.sw-vcell[data-i="${items.indexOf(item)}"]`)) continue;   // cut already
     const r = rows.findIndex((row) => row.includes(item));
     const cord = cords[Math.max(0, r)];
     if (cord) cord.lastElementChild.insertAdjacentHTML('beforebegin', swVoteCell(item, items, esc));
@@ -421,7 +424,7 @@ function swVoteScene(pages, items, esc) {
     ${swTitle}
     ${pages.length > 1 ? Kit.corner(pages.length, 1, swRange(pages[0], items)) : ''}
     <div class="sw-body">
-      <p-sheet class="sw-q" torn tilt="-0.25" seed="7004"><span class="sw-qt">Which sweater wins the ugly contest?</span><p-stamp tilt="-4" seed="94">UNDER REVIEW</p-stamp></p-sheet>
+      <p-sheet class="sw-q" torn tilt="-0.25" seed="7004"><span class="sw-qt">Which sweater wins the ugly contest?</span><p-stamp ink tilt="-4" seed="94">UNDER REVIEW</p-stamp></p-sheet>
     </div>
     ${swVotePage(pages[0], 0, { items, W, esc })}
   </div>`;
@@ -440,7 +443,7 @@ function swResultCell(item, o) {
   const mark = v
     ? `<p-sticker class="sw-votes" seed="${8000 + i}">${v} ${v === 1 ? 'vote' : 'votes'}</p-sticker>`
     : (o.firstNone && o.firstNone.has(item) ? `<p-sheet class="sw-novotes" cut="4" seed="${8000 + i}" tilt="-2">No votes</p-sheet>` : '');
-  return `<div class="sw-result${item.win ? ' sw-win' : ''}${v ? '' : ' sw-unvoted'}">
+  return `<div class="sw-result${item.win ? ' sw-win' : ''}${v ? '' : ' sw-unvoted'}" data-i="${i}">
     <div class="sw-pic" style="width:${W}px;height:${swHigh(W)}px"><sw-sweater data-i="${i}" seed="${swSeed(i)}" style="width:${W}px"></sw-sweater>${mark ? `<div class="sw-mark">${mark}</div>` : ''}${item.win ? `<p-shape class="sw-rosette" name="rosette" seed="${8100 + i}" style="opacity:0.001"></p-shape>` : ''}</div>
     <div class="sw-text"><p-sheet class="sw-slogan"${item.win ? ' paper="straw"' : ''}${v ? '' : ' dull'} seed="${8200 + i}" tilt="${i % 2 ? 0.5 : -0.5}"><span class="sw-st">${o.esc(item.slogan || 'No slogan')}</span></p-sheet>${by('Knitted by', item.pid)}${item.by ? by('Slogan by', item.by) : ''}</div>
   </div>`;
@@ -594,7 +597,7 @@ ROUNDS.sweater = {
         if (rack && pages.length > 1) {
           const ahead = swAhead(rack);
           for (let p = 1; p < pages.length; p++) {
-            ahead.add(() => rack.insertAdjacentHTML('beforeend', swVotePage(pages[p], p, { items, W: voteW, esc, hidden: true, cells: false })));
+            ahead.add(() => { if (!pageOf(p)) rack.insertAdjacentHTML('beforeend', swVotePage(pages[p], p, { items, W: voteW, esc, hidden: true, cells: false })); });
             for (const item of pages[p]) ahead.add(() => swAddCells(pageOf(p), [item], pages[p], items, esc));
           }
         }
@@ -610,8 +613,10 @@ ROUNDS.sweater = {
         const missing = pages[k].filter((item) => !next.querySelector(`.sw-vcell[data-i="${items.indexOf(item)}"]`));
         swAddCells(next, missing, pages[k], items, esc);
       }
-      swOut(pageOf(showing), true);
-      Parts.painted().then(() => swIn(next, 3));
+      // the page that was showing goes off the table first, then the next one comes in:
+      // never both at once
+      const off = swOut(pageOf(showing), true);
+      Promise.all([off, Parts.painted()]).then(() => { if (showing === k) swIn(next, 0); });
       swCorner(rack, k + 1, swRange(pages[k], items));
       showing = k;
     });
@@ -652,15 +657,16 @@ ROUNDS.sweater = {
     const resPage = (k) => res && res.querySelector(`.sw-results[data-k="${k}"]`);
     // The rosettes land last, once the page is down.
     const rosettes = (page, lead) => page.querySelectorAll('.sw-rosette').forEach((r, j) => Kit.bring(r, lead + j * 2).then(() => { if (r.isConnected) Motion.hop(r); }));
+    let resAhead = null;
     if (res) {
       res.arrived.then((r) => { if (r) rosettes(resPage(0), 0); });
-      const ahead = swAhead(res);
+      resAhead = swAhead(res);
       for (let k = 1; k < ranked.length; k++) {
-        ahead.add(() => res.insertAdjacentHTML('beforeend', swResultPage(ranked[k], k, { ...ro, hidden: true, cells: false })));
+        resAhead.add(() => { if (!resPage(k)) res.insertAdjacentHTML('beforeend', swResultPage(ranked[k], k, { ...ro, hidden: true, cells: false })); });
         for (const item of ranked[k]) {
-          ahead.add(() => {
+          resAhead.add(() => {
             const page = resPage(k);
-            if (!page) return;
+            if (!page || page.querySelector(`.sw-result[data-i="${items.indexOf(item)}"]`)) return;
             page.insertAdjacentHTML('beforeend', swResultCell(item, ro));
             Parts.fitNames(page.lastElementChild);
             swFitSlogans(page.lastElementChild);
@@ -670,6 +676,7 @@ ROUNDS.sweater = {
     }
     const reveal = (k) => {
       if (!res || !res.isConnected) return;
+      if (resAhead) resAhead.finish();   // what is still queued for the pages is cut now, not into the page as it comes in
       let page = resPage(k);
       if (!page || page.children.length < ranked[k].length) {
         if (page) page.remove();
@@ -678,8 +685,9 @@ ROUNDS.sweater = {
         Parts.fitNames(page);
         swFitSlogans(page);
       }
-      swOut(resPage(k - 1));
-      Parts.painted().then(() => swIn(page, 3).then(() => rosettes(page, 0)));
+      // the page before goes off the table first, then this one comes in: never both at once
+      const off = swOut(resPage(k - 1));
+      Promise.all([off, Parts.painted()]).then(() => { if (page.isConnected) swIn(page, 0).then(() => rosettes(page, 0)); });
       swCorner(res, k + 1, `Page ${k + 1} of ${ranked.length}`);
     };
     // Each knitter hears how their own sweater did, and the one they wrote the

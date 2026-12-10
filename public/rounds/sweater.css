@@ -12,7 +12,7 @@
   --sw-gap: 34px;          /* between two sweaters on a line */
   --sw-walk: 560px;        /* a sweater on the catwalk, two to a screen */
   --sw-walk-four: 400px;   /* four to a screen, from 13 players on */
-  --sw-vote: 200px;        /* the widest a sweater gets on the vote's lines of eight */
+  --sw-vote: 250px;        /* the widest a sweater gets on the vote's lines of eight: the room under y 828 decides */
   --sw-vote-one: 300px;    /* on a line of four or fewer */
   --sw-result: 170px;      /* a sweater in the results, two columns */
   --sw-result-one: 210px;  /* one column, four or fewer */

@@ -11,7 +11,7 @@
 //   Santa's start on the left half and the ending on the right half. The corner's
 //   himmeli has a unit for every letter.
 // - The vote: Santa's half on top, and under it four endings to a screen, each on the
-//   other half of a torn sheet, with the straw number the phones show beside it. More
+//   other half of a torn sheet, with the birch number the phones show beside it. More
 //   than four go on pages that turn while the room votes.
 // - The reveal: every ending that got a vote, most votes first, with its writer's tag
 //   and the votes stuck on it. The best is cut from straw, and its rosette lands last.
@@ -42,7 +42,7 @@ function ltWrite(letter, esc) {
     <p-word class="p-title" seed="41">Letters to Santa</p-word>
     <div class="p-corner"><div class="p-paint">Double points</div></div>
     <div class="lt-body">
-      <p-sheet class="lt-strip" torn tilt="-0.3" seed="401"><span class="lt-st">${esc(letter)}</span><p-stamp tilt="-5" seed="90">ENDING NOT FOUND</p-stamp></p-sheet>
+      <p-sheet class="lt-strip" torn tilt="-0.3" seed="401"><span class="lt-st">${esc(letter)}</span><p-stamp ink tilt="-5" seed="90">ENDING NOT FOUND</p-stamp></p-sheet>
       <div class="lt-say p-paint">Finish the letter on your phone.</div>
     </div>
     <div class="lt-later"></div>
@@ -127,8 +127,12 @@ function ltWatch(root) {
 // One letter read out: a birch sheet torn in half, Santa's start on the left half and
 // the ending on the right. Nobody's name is on it yet. A short ending is cut bigger, so it
 // fills its half (one without a word too long for a line at that size).
+// Under the letter, the letters read so far lie in a row of envelopes, one more each time,
+// so the reading builds up as it goes: the newest drops in, the others are already there.
 function ltRead(letter, text, i, n, esc) {
   const big = text.length <= 24 && !/\S{13,}/.test(text);
+  const W = Math.min(110, Math.floor(1700 / Math.max(1, n)) - 8);
+  const read = Array.from({ length: i }, (_, k) => `<p-shape class="lt-done${k === i - 1 ? ' lt-new' : ''}" name="envelope" size="${W}" tilt="${[-3, 2, -1, 3, -2, 1][k % 6]}" seed="${7700 + k * 17}"></p-shape>`).join('');
   return `<div class="p-scene lt lt-read" style="--candle-x:30%;--candle-y:46%">
     <p-word class="p-title" seed="41">Letters to Santa</p-word>
     ${Kit.corner(n, i + 1, `Letter ${i + 1} of ${n}`)}
@@ -136,6 +140,7 @@ function ltRead(letter, text, i, n, esc) {
       <p-sheet class="lt-half lt-santa" torn tilt="-0.5" seed="${411 + i * 2}"><span>${esc(letter)}</span></p-sheet>
       <p-sheet class="lt-half lt-yours${big ? ' lt-big' : ''}" torn="left" tilt="0.4" seed="${412 + i * 2}"><span>${esc(text)}</span></p-sheet>
     </div></div>
+    ${read ? `<div class="lt-read-pile">${read}</div>` : ''}
   </div>`;
 }
 
@@ -149,9 +154,11 @@ function ltVote(letter, page, k, entries, pages, esc) {
     : '<div class="p-corner"><div class="p-paint">Vote on your phone.</div></div>';
   const rows = page.map((e) => {
     const n = entries.indexOf(e) + 1;
-    return `<div class="lt-row"><p-word class="lt-num" paper="straw" seed="${560 + n}">${n}</p-word><p-sheet class="lt-end" torn="left" tilt="${ltTilt(n)}" seed="${450 + n}"><span class="lt-et">${esc(e.text)}</span></p-sheet></div>`;
+    return `<div class="lt-row"><p-word class="lt-num" seed="${560 + n}">${n}</p-word><p-sheet class="lt-end" torn="left" tilt="${ltTilt(n)}" seed="${450 + n}"><span class="lt-et">${esc(e.text)}</span></p-sheet></div>`;
   }).join('');
-  return `<div class="p-scene lt lt-vote" style="--candle-x:26%;--candle-y:40%">
+  // more than four to a page: two columns, down then across, in the order of the numbers
+  const two = entries.length > 4;
+  return `<div class="p-scene lt lt-vote${two ? ' lt-two' : ''}" style="--candle-x:26%;--candle-y:40%;--lt-rows:${Math.ceil(page.length / 2)}">
     <p-word class="p-title" seed="41">Letters to Santa</p-word>
     ${corner}
     <div class="lt-body">
@@ -167,7 +174,7 @@ function ltVote(letter, page, k, entries, pages, esc) {
 // as the scoreboard does.
 function ltReveal(page, k, pages, entries, api) {
   const { esc } = api;
-  const two = page.length > 4;
+  const two = entries.length > 4;
   const cards = page.map((e) => {
     const i = entries.indexOf(e);
     const p = api.get(e.pid);
@@ -285,17 +292,18 @@ ROUNDS.letters = {
 
     // Read out one letter at a time, big, so the room laughs together.
     for (let i = 0; i < entries.length; i++) {
-      api.show(ltRead(letter, entries[i].text, i, entries.length, esc), { skip: still });
+      // the envelopes of the letters read before lie still: only the newest drops in
+      api.show(ltRead(letter, entries[i].text, i, entries.length, esc), { skip: (scene) => [...(still(scene) || []), ...scene.querySelectorAll('.lt-done:not(.lt-new)')] });
       api.sound('slide');
       await api.sleep(Math.min(6000, 2500 + entries[i].text.length * 40));
     }
 
-    // Then the vote, four endings to a screen, each in full and numbered as on the
-    // phones. More than four go on pages that turn while the room votes. The reveal
+    // Then the vote, each ending in full and numbered as on the phones: four to a screen in
+    // one column, or up to eight in two. More go on pages that turn while the room votes. The reveal
     // is one screen when eight or fewer wrote, and in pages of four when more did:
     // the letters that got a vote, most votes first, each with its writer and its votes.
     const many = entries.length > 8;
-    const votePages = inPages(entries, 4);
+    const votePages = inPages(entries, entries.length > 4 ? 8 : 4);
     let turns = 0;
     const stopPages = turnPages(votePages.length, (k) => {
       const again = turns++ > 0; // Santa's half is already on the table too

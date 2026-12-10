@@ -176,6 +176,7 @@ function lemRules(calls) {
     corner: Kit.corner(calls, 0, `${calls} calls`),
     rules: ["Guess the next word of Santa's reply.", 'The most common word goes in.', 'Everyone who sent it scores.'],
     stamp: 'BETA',
+    stampInk: true,
     points: [`Most common word +${ELF_POINTS}`],
     prop: 'hat-santa',
     seed: 500,
@@ -204,7 +205,7 @@ function lemCall(s, side, esc) {
       <p-sheet class="lem-msg" tilt="-0.3" seed="${701 + s.c}">
         <div class="lem-from"><b>${esc(caller.name)}</b><span class="lem-via">${esc(caller.via)}</span></div>
         <div class="lem-text" style="font-size:${fs}px">${lemText(caller.text, esc)}</div>
-        <p-stamp class="lem-sent" tilt="-6" seed="95" style="opacity:0.001">SENT</p-stamp>
+        <p-stamp ink class="lem-sent" tilt="-6" seed="95" style="opacity:0.001">SENT</p-stamp>
       </p-sheet>
       <div class="lem-reply" style="font-size:${lemSize(s.reply)}px">
         <p-shape class="lem-hat" name="hat-santa" size="104" tilt="-5" seed="712"></p-shape>

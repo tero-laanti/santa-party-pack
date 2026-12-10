@@ -69,6 +69,7 @@ function cnRules(count) {
     lead: 'Santa is counting office sins.',
     rules: ['Answer in secret.', 'Then guess how many said yes.', 'Points for a close guess.'],
     stamp: 'ANONYMOUS',
+    stampInk: true,
     points: ['Spot on +100', 'One off +50', 'Two off +20'],
     prop: 'tally',
   });
@@ -84,7 +85,7 @@ function cnAsk(s, esc) {
     <p-word class="p-title" seed="41">Santa's Census</p-word>
     ${Kit.corner(s.of, s.i + 1, `Question ${s.i + 1} of ${s.of}`)}
     <div class="cn-body">
-      <p-sheet class="cn-q" torn tilt="-0.32" seed="${301 + s.i}"><span class="cn-qt">${esc(Kit.keep(s.q))}</span><p-stamp tilt="-5.5" seed="88">ANONYMOUS</p-stamp></p-sheet>
+      <p-sheet class="cn-q" torn tilt="-0.32" seed="${301 + s.i}"><span class="cn-qt">${esc(Kit.keep(s.q))}</span><p-stamp ink tilt="-5.5" seed="88">ANONYMOUS</p-stamp></p-sheet>
       <div class="cn-say p-paint">Answer on your phone, then guess how many of the ${s.n} of you said yes.</div>
       <p-chain class="cn-chain" count="${Math.max(1, s.n)}" seed="0" tilt="0.25" style="width:${Math.floor(Math.max(1, s.n) * doll)}px"></p-chain>
     </div>
@@ -291,8 +292,9 @@ function cnReveal(root, d) {
   };
 }
 
-// Santa's verdict: the room's worst guess on its strip, with the screen's stamp, and the
-// best guessers on straw tags, threaded on one twine that wraps as a big tie needs.
+// Santa's verdict: the room's worst guess on its strip, with the screen's stamp, the room as
+// a chain of dolls with a hat on each who said yes, and the best guessers on straw tags,
+// threaded on one twine that wraps as a big tie needs.
 function cnVerdict(o, api) {
   const { esc } = api;
   const size = o.best.length === 1 ? 'large' : o.best.length > 4 ? 'small' : '';
@@ -304,6 +306,7 @@ function cnVerdict(o, api) {
       <div class="cn-vlabel p-paint">The room's worst guess</div>
       <p-sheet class="cn-q" torn tilt="0.28" seed="331"><span class="cn-qt">${esc(Kit.keep(o.worst.q))}</span><p-stamp tilt="-6" seed="89">WAY OFF</p-stamp></p-sheet>
       <div class="cn-vline p-paint">The room guessed ${o.worst.avg.toFixed(1)} on average. It was ${o.worst.yes} of ${o.worst.of}.</div>
+      <p-chain class="cn-vchain" count="${Math.max(1, o.worst.of)}" hats="${Math.max(0, Math.min(o.worst.of, o.worst.yes))}" seed="7" tilt="-0.2" style="width:${Math.floor(Math.max(1, o.worst.of) * Math.min(96, 1600 / Math.max(1, o.worst.of)))}px"></p-chain>
       ${o.best.length ? `<div class="cn-best">
         <div class="cn-vlabel p-paint">Best guesser${o.best.length > 1 ? 's' : ''}, with ${o.top} points</div>
         <p-cord seed="8150">${tags}</p-cord>
