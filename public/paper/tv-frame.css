@@ -192,6 +192,7 @@ p-tag > .name.two { font-size: 34px; line-height: 1; white-space: normal; overfl
 .fn-what > span { display: block; overflow: hidden; white-space: nowrap; }
 .fn-winners { display: flex; align-items: center; gap: 16px; margin-top: 14px; white-space: nowrap; }
 .fn-winners > p-tag { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.fn-winners.cut > p-tag { max-width: calc(100% - 200px); } /* room for "and 1 more" when a tie does not fit (fitAwards) */
 .fn-winners.two > p-tag { max-width: calc(50% - 8px); } /* two names share the line, each fitted to its half */
 .fn-winners.more > p-tag { max-width: calc(50% - 100px); } /* and leave room for "and 3 more" */
 .fn-more { flex: none; font-size: var(--tv-label); }

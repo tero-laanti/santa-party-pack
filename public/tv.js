@@ -2053,11 +2053,30 @@ function awardHtml(a, i) {
   return `<div class="fn-award" data-i="${i}">
     <p-shape class="fn-rosette" name="rosette" size="86" seed="${7300 + i * 11}"></p-shape>
     <p-sheet class="fn-what" paper="birch" seed="${7400 + i * 11}" tilt="-0.6"><span data-fit="34">${esc(a.title)}</span></p-sheet>
-    <div class="fn-winners${winners.length > 1 ? ' two' : ''}${winners.length > 2 ? ' more' : ''}">${winners.slice(0, 2).map((w, k) => `<p-tag class="small" player="${esc(w.pid)}" paper="straw" seed="${7500 + i * 11 + k * 5}"><span class="name" data-fit="34">${esc(w.name)}</span></p-tag>`).join('')}${winners.length > 2 ? `<span class="fn-more p-paint">and ${winners.length - 2} more</span>` : ''}</div>
+    <div class="fn-winners${winners.length > 1 ? ' two' : ''}${winners.length > 2 ? ' more' : ''}" data-n="${winners.length}">${winners.slice(0, 2).map((w, k) => `<p-tag class="small" player="${esc(w.pid)}" paper="straw" seed="${7500 + i * 11 + k * 5}"><span class="name" data-fit="34">${esc(w.name)}</span></p-tag>`).join('')}${winners.length > 2 ? `<span class="fn-more p-paint">and ${winners.length - 2} more</span>` : ''}</div>
     ${detail ? `<div class="fn-detail p-paint soft" data-fit="34">${esc(detail)}</div>` : ''}
   </div>`;
 }
 
+// Two tags that don't fit side by side, even with their names at 34 px: the first stays,
+// and the rest are counted after it.
+function fitAwards(root) {
+  const range = document.createRange();
+  // a name wider than its span, or than the tag it is on
+  const over = (el) => { range.selectNodeContents(el); const r = range.getBoundingClientRect(); return r.width > el.getBoundingClientRect().width + 0.5 || r.right > el.parentElement.getBoundingClientRect().right + 0.5; };
+  for (const w of root.querySelectorAll('.fn-winners.two')) {
+    if (![...w.querySelectorAll('span.name')].some(over) && w.scrollWidth <= w.clientWidth + 1) continue;
+    const tags = [...w.querySelectorAll(':scope > p-tag')];
+    tags.slice(1).forEach((t) => t.remove());
+    w.querySelector('.fn-more')?.remove();
+    w.classList.remove('two', 'more');
+    w.classList.add('cut');
+    w.insertAdjacentHTML('beforeend', `<span class="fn-more p-paint">and ${Number(w.dataset.n) - 1} more</span>`);
+    const name = tags[0].querySelector('span.name');
+    name.style.fontSize = '';
+    Parts.fitNames(w);
+  }
+}
 // The winners' line in cut letters, as big as the width of the table allows.
 const CROWN_FLOOR = 44;
 function crownSize(text) {
@@ -2140,7 +2159,7 @@ async function finale() {
       <p-word class="p-title" seed="41" style="font-size:${crownSize(winners)}px">${esc(winners)}</p-word>
       ${top > 0 ? podium(list, place) : ''}
       <div class="fn-awards awards" id="awards">${pages.map((pg, k) => `<div class="fn-page${k ? ' off' : ''}">${pg.map((a) => awardHtml(a, shown.indexOf(a))).join('')}</div>`).join('')}</div>
-    </div>`, { after: twoLines });
+    </div>`, { after: (r) => { twoLines(r); fitAwards(r); } });
     Sound.play('knock');
     // A second page of awards takes turns with the first, five seconds each.
     if (pages.length > 1) {

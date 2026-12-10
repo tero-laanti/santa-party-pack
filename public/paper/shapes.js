@@ -393,7 +393,7 @@ function outline(name, sh, i, k, half) {
 }
 
 /* The layers of a shape, for Paper.paintPiece. o: { width: how wide in px, height (for a shape cut to
-   its box), seed, paper: another paper for its main part, half: 'left' or 'right' for one half of a
+   its box), seed, paper: another paper for its main part (a paper's name, ink or @token, as a part's), half: 'left' or 'right' for one half of a
    shape that is torn in two }. */
 function layers(name, o = {}) {
   const sh = get(name);
@@ -415,7 +415,7 @@ function layers(name, o = {}) {
     if (!polys.length) return;
     const opt = part[2] || {}, first = out.length === 0;
     out.push({
-      polys, paper: o.paper && i === main ? o.paper : colourOf(part[0]),
+      polys, paper: colourOf(o.paper && i === main ? o.paper : part[0]),
       lift: (opt.lift ?? (first ? 2 : 1.3)) * Math.max(0.5, Math.min(1.3, k)), ao: first ? 0.13 : 0.08, aoBlur: first ? 6 * Math.min(1, k) : 3,
       seed: seed + i * 13, wave: 0.05, edge, ...(opt.tone ? { tone: Paper.rgba('--shade-rgb', opt.tone) } : {}),
     });
