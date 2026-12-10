@@ -258,7 +258,8 @@ function swWalkPlan(n) {
   const side = 30;    // from a sweater to its slogan
   const between = 60;   // from a slogan to the next sweater
   const T = Math.floor((tvW - 2 * ex - 2 * inset - between) / 2 - W - side);
-  const ys = [214, 214 + H + 72];
+  // the lower line's sweaters end above y 830, so the room's row of tokens stays in the foot
+  const ys = [176, 176 + H + 56];
   const xs = [ex + inset, ex + inset + W + side + T + between];
   return { per: 4, W, H, ys, xs, spots: ys.flatMap((y) => xs.map((x) => ({ x, y, sx: x + W + side, sw: T }))) };
 }
@@ -351,7 +352,7 @@ function swLayVote(page, scene) {
   if (!page || !page.isConnected) return;
   const body = scene && scene.querySelector('.sw-body');
   const top = body ? body.offsetTop + body.offsetHeight + 30 : 290;
-  const bottom = 828;
+  const bottom = 806;   // the slogans keep clear of the timer strip at the top of the foot
   const cords = [...page.querySelectorAll('.sw-vline')];
   const gap = SW_GAP;
   const under = 8;      // from a sweater's hem to its slogan

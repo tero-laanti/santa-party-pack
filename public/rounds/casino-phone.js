@@ -170,7 +170,7 @@
     };
     const toBars = () => {
       if (!valid()) {
-        say(digits === '' ? 'Type your guess first.' : guess() > view.max ? tooBig() : 'Type a bigger number.');
+        say(digits === '' ? 'Type your guess first.' : guess() > view.max ? tooBig() : 'Type a bigger number.', digits === '' ? 'hint' : false);
         return;
       }
       step = 2;
@@ -240,7 +240,7 @@
     function submit(quiet) {
       if (send.disabled) return;
       if (!valid()) {
-        if (!quiet) { step = 1; draw(); say('Type your guess first.'); }
+        if (!quiet) { step = 1; draw(); say('Type your guess first.', 'hint'); }
         return;
       }
       if (quiet) {
@@ -249,7 +249,7 @@
         if (bar === null) bar = Math.min(2, bars.length - 1);
         if (pct === null) pct = chips.includes(0) ? 0 : chips[0];
         step = 3;
-      } else if (bar === null) { step = 2; draw(); return; } else if (pct === null) { say('Pick a chip first.', true); return; }
+      } else if (bar === null) { step = 2; draw(); return; } else if (pct === null) { say('Pick a chip first.', 'hint'); return; }
       setOff(send, true, false);
       setLabel(send, 'Sending…');
       keep();

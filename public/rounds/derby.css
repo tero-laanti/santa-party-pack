@@ -103,8 +103,8 @@ p-shape[name="dy-carrot"]:not(.p-painted), p-shape[name="dy-dot"]:not(.p-painted
 .dy-marks { left: 732px; display: flex; align-items: center; gap: 8px; }
 .dy-rx .dy-time { left: 900px; width: 134px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
 .dy-pts { left: 1054px; }
-/* the bets paid out, on a birch sheet */
-.dy-pay { position: absolute; left: 1204px; right: var(--tv-edge-x); top: 300px; padding: 22px 22px 24px; font-size: 40px; line-height: 1.2; }
+/* the bets paid out, on a birch sheet, clear of the points stickers of the results */
+.dy-pay { position: absolute; left: 1232px; right: var(--tv-edge-x); top: 300px; padding: 22px 22px 24px; font-size: 40px; line-height: 1.2; }
 .dy-paytop { text-wrap: pretty; }
 .dy-paytop + .dy-paytop { margin-top: 14px; }
 .dy-dh { margin-top: 14px; }
@@ -117,6 +117,7 @@ p-shape[name="dy-carrot"]:not(.p-painted), p-shape[name="dy-dot"]:not(.p-painted
 .dy-backers.dy-many .dy-backer { min-height: 42px; }
 .dy-backer p-hat { flex: none; --hat: 0.62; margin-right: 6px; }   /* a hat's tip hangs past its box */
 .dy-bname { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
+.dy-bname.two { white-space: normal; line-height: 1.05; padding: 2px 0; }   /* a name cut in half by Parts.twoLines */
 .dy-bpts { flex: none; white-space: nowrap; }
 
 /* ---------- TV: the winners' enclosure ---------- */

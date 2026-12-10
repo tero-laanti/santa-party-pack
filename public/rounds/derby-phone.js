@@ -145,7 +145,7 @@ if (typeof VIEWS !== 'undefined') {
     };
     const add = (i) => {
       if (locked) return;
-      if (sum(bets) >= max) { say(`All ${max} carrots are down. Reset to move them.`); return; }
+      if (sum(bets) >= max) { say(`All ${max} carrots are down. Reset to move them.`, 'hint'); return; }
       bets[i]++;
       buzz(15);
       changed();

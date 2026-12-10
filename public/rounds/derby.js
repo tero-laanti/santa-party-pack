@@ -977,6 +977,8 @@ async function derbyRace(api, timers) {
         Kit.fitStrip(strip, '.dy-st', { lines: 1, least: 44 });
         const top = Math.max(300, strip.parentElement.offsetTop + strip.offsetTop + strip.offsetHeight + 34);
         for (const el of scene.querySelectorAll('.dy-results, .dy-pay')) el.style.top = px(top);
+        // a backer's name too long for its line even at 34 px (sixteen W's beside "+300 (max)") takes two
+        Parts.twoLines(scene, '.dy-bname[data-fit]');
       },
       skip: (scene) => [scene.querySelector('.dy-photo')],
     });

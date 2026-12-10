@@ -46,6 +46,8 @@
 .fr-later { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .fr-first, .fr-nobody { font-size: var(--tv-seconds); line-height: 1.15; text-align: center; }
 .fr-tag { margin-top: 20px; margin-right: 124px; }   /* the tag and its sticker stand in the middle together */
+/* as wide as the finder's name needs, so sixteen W's keep whole: fetch.js sets it smaller past this */
+.fr-tag.large { width: auto; min-width: var(--tv-tag-large-w); max-width: calc(100% - 124px); }
 .fr-tag > p-sticker { height: 64px; padding: 0 20px; }
 
 /* ---------- TV: the end ---------- */
