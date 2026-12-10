@@ -19,8 +19,12 @@
 //     painted ranks for second and third. The head tonttu's spruce note says how the
 //     room did.
 //   No times at all: the head tonttu's one line.
-// Gameplay, timing and points are as they have always been: 150, 100 and 50 for the
-// places (ties share), +50 for anyone close, and everything is revealed at once.
+// Catch the Falling Star pays 150, 100 and 50 for the places (ties share) and +50 for
+// anyone close, and everything is revealed at once. Hold the Candle is two rounds and up to
+// five more the room votes for (STOPWATCH.candle.extra), each
+// held, revealed and scored on its own: 75, 50 and 25 for the places and +25 for anyone
+// close. While the candle is held nothing shows the time: no clock on the TV or the phones,
+// and no ticks.
 // While the room answers, the reveal's pieces that don't depend on the times are cut
 // out of sight, one a frame (Kit.ahead): the letters of its title, the ruler's strip, the
 // target, the rosettes and everyone's token. The reveal is a scene of its own and takes
@@ -37,16 +41,21 @@ const STOPWATCH = {
     blurb: 'Let go at exactly 7.00 seconds.',
     intro: [
       'The NTP server went down on Friday, and nobody at Korvatunturi knows what time it is. Santa needs an elf with a reliable internal clock.',
-      "Hold the candle on your phone and let go at exactly 7.00 seconds. There's no clock, so count in your head.",
+      "Hold the candle on your phone and let go at exactly 7.00 seconds. There's no clock, so count in your head. Two rounds, and the room can vote for more.",
     ],
     on: true,
     seconds: 30,
+    rounds: 2,
+    extra: 5, // after the 2nd, the room votes on each one more, up to 5 more
+    pay: [75, 50, 25],
+    bonus: 25,
+    lead: 'Two rounds, each scored on its own. Then the room votes on more.',
     // the rules card: one short sentence a tag, and the screen's one stamp on the first.
     // The points are stuck on the last, so it is the rule they are for.
     rules: ['Hold the candle on your phone.', "There's no clock, so count in your head.", 'Let go at exactly 7.00 seconds.'],
     stamp: 'NTP DOWN',
     stampInk: true,
-    points: ['1st +150', '2nd +100', '3rd +50', 'Within 0.5 s +50'],
+    points: ['1st +75', '2nd +50', '3rd +25', 'Within 0.5 s +25'],
     title: 'Closest to 7.00 seconds',
     off: (ms) => Math.abs(ms - 7000),
     near: (ms) => Math.abs(ms - 7000) <= 500,
@@ -62,7 +71,7 @@ const STOPWATCH = {
     fine: 2500,
     label: (ms, last) => `${ms / 1000}${last ? ' s' : ''}`,
     band: [6500, 7500],
-    bandText: '+50 within 0.5 s',
+    bandText: '+25 within 0.5 s',
     target: '7.00 s',
     seed: 20,
   },
@@ -74,8 +83,11 @@ const STOPWATCH = {
       "Someone promised the board that Santa's wish desk catches every falling star in under 300 milliseconds. Now the elves have to deliver.",
       'Tap the star the moment it appears on your phone. You get three tries, and the middle one counts.',
     ],
-    on: true,
+    on: false, // off by default since 10 Dec: tick it in the round picker
     seconds: 40,
+    rounds: 1,
+    pay: [150, 100, 50],
+    bonus: 50,
     lead: 'The star falls on your phone.',
     rules: ['Tap the star the moment it appears.', 'Tap too early and that try counts as 999 ms.', 'You get three tries, and the middle one counts.'],
     stamp: 'SLO 300 MS',
@@ -104,7 +116,9 @@ const STOPWATCH = {
 const swPx = (v) => `${Math.round(v * 10) / 10}px`;
 // The corner, top right: the series the round belongs to. A quick round is one part, so
 // it has no himmeli of its own.
-const stCorner = (M) => `<div class="p-corner"><div class="p-paint">${Parts.esc(M.series)}</div></div>`;
+// A round of several says which one it is.
+const stRound = (M) => (M.at > M.rounds ? `Extra round ${M.at - M.rounds}` : `Round ${M.at} of ${M.rounds}`);
+const stCorner = (M) => `<div class="p-corner"><div class="p-paint">${Parts.esc(M.rounds > 1 && M.at ? stRound(M) : M.series)}</div></div>`;
 // A time where it lies on the reveal's ruler, kept to the axis's ends as the old timeline
 // kept it.
 const swVal = (M, ms) => Math.min(M.axis[1], Math.max(M.axis[0], ms));
@@ -112,7 +126,7 @@ const swVal = (M, ms) => Math.min(M.axis[1], Math.max(M.axis[0], ms));
 // own (a \n in d.stats), and keeps what belongs together on one line: a number and its unit,
 // "12 of 16", and "half a second, +50 each" with the words before "+50 each", so that is
 // never alone on the last line.
-const swKeep = (text) => text.replace(/(\d) (s|ms)\b/g, '$1\u00a0$2').replace(/(\d) of (\d)/g, '$1\u00a0of\u00a0$2').replace(/half a second/g, 'half\u00a0a\u00a0second').replace(/, \+50 each/g, ',\u00a0+50\u00a0each');
+const swKeep = (text) => text.replace(/(\d) (s|ms)\b/g, '$1\u00a0$2').replace(/(\d) of (\d)/g, '$1\u00a0of\u00a0$2').replace(/half a second/g, 'half\u00a0a\u00a0second').replace(/, \+(\d+) each/g, ',\u00a0+$1\u00a0each');
 
 // ---------- While the phones answer ----------
 
@@ -404,63 +418,84 @@ function stopwatch(mode) {
     series: M.series,
     blurb: M.blurb,
     intro: M.intro,
-    mins: 1,
+    mins: M.rounds > 1 ? 2 : 1,
     on: M.on,
     kind: 'quick',
     async run(api) {
-      const crew = api.players();
-      if (!crew.length) return;
-      // The candle burns on the TV while you hold it: just for show, it scores nothing.
-      const lit = new Set();
-      const root = api.show(swAsk(M, mode, crew));
-      const candles = new Map();
-      if (root) for (const c of root.querySelectorAll('.sw-candle[data-pid]')) candles.set(c.dataset.pid, c);
-      const ahead = root ? Kit.ahead(root, swAheadJobs(root, M, crew, api)) : null;
-      const got = await api.ask(crew, () => ({ kind: 'pad', mode, prompt: M.blurb }), {
-        seconds: M.seconds,
-        onLive: mode === 'candle' ? (p, v) => {
-          if (v.down) lit.add(p.pid);
-          else lit.delete(p.pid);
-          // lit while held, and its wick charred once let go
-          const c = candles.get(p.pid);
-          if (c && c.isConnected) { c.classList.toggle('sw-lit', lit.has(p.pid)); c.classList.toggle('sw-out', !lit.has(p.pid)); }
-        } : null,
-      });
-      const results = [...got].map(([pid, a]) => ({ pid, ms: a.ms, off: M.off(a.ms) })).sort((a, b) => a.off - b.off);
-      if (!results.length) {
-        api.show(swNone(M, mode));
-        await api.sleep(3000);
-        return;
+      // Everyone's closest time over the rounds, for Hold the Candle's award.
+      const closest = new Map();
+      const most = M.rounds + (M.extra || 0);
+      for (let at = 1; at <= most; at++) {
+        const results = await swRound({ ...M, at }, mode, api, at === most);
+        if (!results) break;
+        for (const r of results) if (!closest.has(r.pid) || r.off < closest.get(r.pid)) closest.set(r.pid, r.off);
+        // After the planned rounds, each more one is the room's to ask for.
+        if (at >= M.rounds && at < most && !(await api.extra({ title: 'One more candle?', line: `${at} rounds held so far. Up to ${most - at} more.` }))) break;
       }
-      // 150, 100 and 50 for the places on the podium (ties share), +50 for anyone close.
-      for (const r of results) {
-        r.place = 1 + results.filter((o) => o.off < r.off).length;
-        r.pts = ([0, 150, 100, 50][r.place] || 0) + (M.near(r.ms) ? 50 : 0);
-        api.score(r.pid, r.pts);
-        if (mode === 'star' && r.place === 1) api.award?.('Fastest star catch', r.pid, M.fmt(r.ms));
-      }
-
-      const byMs = [...results].sort((a, b) => a.ms - b.ms);
-      const near = results.filter((r) => M.near(r.ms)).length;
-      const name = (pid) => { const p = api.get(pid); return p ? p.name : ''; };
-      const close = near ? `${near} of ${results.length} got ${M.nearText}, +50${near > 1 ? ' each' : ''}.` : `Nobody got ${M.nearText}.`;
-      const stats = mode === 'star'
-        ? `${results.length > 2 ? `Half of you caught it within ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)}, and the slowest took ${M.fmt(byMs[byMs.length - 1].ms)}.\n` : ''}${close}`
-        : `${results.length > 2 ? `${name(byMs[0].pid)} let go first and ${name(byMs[byMs.length - 1].pid)} held on longest.\n` : ''}${close}`;
-      const podium = results.filter((r) => r.place <= 3).slice(0, 5);
-      // What was not cut ahead yet is cut now, in the scene that is still up.
-      if (ahead) ahead.finish();
-      const kept = root && root.isConnected ? root.swKept : null;
-      const board = swBoard(M, { mode, results, podium, stats, crew, name }, api, kept);
-      api.show(board.html, { after: (r) => { swTakeOver(r, kept, board); swTwoLines(r); } });
-      api.sound('win');
-      for (const r of results) {
-        const p = api.get(r.pid);
-        if (p) api.view(p, api.wait(r.pts ? `+${r.pts}` : M.fmt(r.ms), `${r.pts ? M.fmt(r.ms) : 'That'} puts you ${api.ordinal(r.place)} of ${results.length}.`, r.pts ? 'win' : 'loss'));
-      }
-      await api.sleep(9000);
+      if (mode !== 'candle' || !closest.size) return;
+      const top = Math.min(...closest.values());
+      for (const [pid, off] of closest) if (off === top) api.award?.('Steadiest hand', pid, `Off by ${M.fmt(off)}`);
     },
   };
+}
+
+// One round: the room holds or taps, then the reveal. Returns everyone's time, or false
+// when there was nobody, or no times at all.
+async function swRound(M, mode, api, last) {
+  const crew = api.players();
+  if (!crew.length) return false;
+  // The candle burns on the TV while you hold it: just for show, it scores nothing.
+  const lit = new Set();
+  const root = api.show(swAsk(M, mode, crew));
+  const candles = new Map();
+  if (root) for (const c of root.querySelectorAll('.sw-candle[data-pid]')) candles.set(c.dataset.pid, c);
+  const ahead = root ? Kit.ahead(root, swAheadJobs(root, M, crew, api)) : null;
+  const got = await api.ask(crew, () => ({ kind: 'pad', mode, prompt: M.rounds > 1 ? `${stRound(M)}: ${M.blurb.toLowerCase()}` : M.blurb }), { // voice-ok: the round, then what to do
+    seconds: M.seconds,
+    // No clock while the candle is held: it would count the seconds for you.
+    clockless: mode === 'candle',
+    onLive: mode === 'candle' ? (p, v) => {
+      if (v.down) lit.add(p.pid);
+      else lit.delete(p.pid);
+      // lit while held, and its wick charred once let go
+      const c = candles.get(p.pid);
+      if (c && c.isConnected) { c.classList.toggle('sw-lit', lit.has(p.pid)); c.classList.toggle('sw-out', !lit.has(p.pid)); }
+    } : null,
+  });
+  const results = [...got].map(([pid, a]) => ({ pid, ms: a.ms, off: M.off(a.ms) })).sort((a, b) => a.off - b.off);
+  if (!results.length) {
+    api.show(swNone(M, mode));
+    await api.sleep(3000);
+    return false;
+  }
+  // M.pay for the places on the podium (ties share), M.bonus for anyone close.
+  for (const r of results) {
+    r.place = 1 + results.filter((o) => o.off < r.off).length;
+    r.pts = ([0, ...M.pay][r.place] || 0) + (M.near(r.ms) ? M.bonus : 0);
+    api.score(r.pid, r.pts);
+    if (mode === 'star' && r.place === 1) api.award?.('Fastest star catch', r.pid, M.fmt(r.ms));
+  }
+
+  const byMs = [...results].sort((a, b) => a.ms - b.ms);
+  const near = results.filter((r) => M.near(r.ms)).length;
+  const name = (pid) => { const p = api.get(pid); return p ? p.name : ''; };
+  const close = near ? `${near} of ${results.length} got ${M.nearText}, +${M.bonus}${near > 1 ? ' each' : ''}.` : `Nobody got ${M.nearText}.`;
+  const stats = mode === 'star'
+    ? `${results.length > 2 ? `Half of you caught it within ${M.fmt(byMs[Math.floor((byMs.length - 1) / 2)].ms)}, and the slowest took ${M.fmt(byMs[byMs.length - 1].ms)}.\n` : ''}${close}`
+    : `${results.length > 2 ? `${name(byMs[0].pid)} let go first and ${name(byMs[byMs.length - 1].pid)} held on longest.\n` : ''}${close}`;
+  const podium = results.filter((r) => r.place <= 3).slice(0, 5);
+  // What was not cut ahead yet is cut now, in the scene that is still up.
+  if (ahead) ahead.finish();
+  const kept = root && root.isConnected ? root.swKept : null;
+  const board = swBoard(M, { mode, results, podium, stats, crew, name }, api, kept);
+  api.show(board.html, { after: (r) => { swTakeOver(r, kept, board); swTwoLines(r); } });
+  api.sound('win');
+  for (const r of results) {
+    const p = api.get(r.pid);
+    if (p) api.view(p, api.wait(r.pts ? `+${r.pts}` : M.fmt(r.ms), `${r.pts ? M.fmt(r.ms) : 'That'} puts you ${api.ordinal(r.place)} of ${results.length}.`, r.pts ? 'win' : 'loss'));
+  }
+  await api.sleep(last ? 9000 : 7000);
+  return results;
 }
 
 ROUNDS.candle = stopwatch('candle');

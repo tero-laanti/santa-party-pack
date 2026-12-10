@@ -37,22 +37,17 @@
 'use strict';
 
 const CENSUS_QUESTIONS = [
-  'Have you ever said "it works on my machine"?',
-  'Have you ever pretended to understand a word in a meeting?',
-  'Have you ever replied all by accident?',
-  'Do you have more than 20 browser tabs open right now?',
-  'Have you joined a video call in pyjama bottoms?',
-  'Have you ever tested something in production? (Sending a draft to a customer by mistake counts.)',
-  'Have you googled something your job title says you should already know?',
-  'Have you fixed something by turning it off and on again, and taken the credit?',
-  'Have you eaten the last joulutorttu in the office kitchen and said nothing?',
-  'Have you ever written "quick question" and then asked a long one?',
-  'Have you muted yourself on a call just to sigh?',
-  'Have you ever saved a file called final_final_v2?',
-  'Have you ever sent a message to the wrong chat?',
-  'Have you already bought all your Christmas presents?',
-  'Have you ever forgotten your laptop charger at home?',
-  "Have you ever laughed at a joke in a meeting that you didn't hear?",
+  'Have you ever slept at the office?',
+  'Have you already bought more than half of your Christmas presents?',
+  "Have you ever laughed along and hoped for the best when you didn't hear what was said?",
+  'Have you ever brewed coffee at the office?',
+  'Have you ever drunk a Monster Ultra White?', // voice-ok: the owner wants the brand, though Monster is also a mission word (10 Dec)
+  'Have you ever done a pull-up on the office pull-up bar?',
+  'Have you ever shipped AI-written code to production without reading it?',
+  'Have you ever run git blame on bad code and found your own name?',
+  'Have you ever bought a domain name for an idea and never used it?',
+  'Do you know the office Wi-Fi password by heart?',
+  'Have you already eaten Christmas porridge this December?',
 ];
 const CENSUS_COUNT = 5;
 
@@ -61,7 +56,13 @@ const CENSUS_COUNT = 5;
 // The rules card (plan 3.2, Kit.rulesCard): three birch tags threaded on one twine, a
 // straw numeral beside each and one short sentence on each. The points are straw stickers,
 // stuck on the last tag. The one stamp of the screen says the answers are anonymous.
-function cnRules(count) {
+// The points for a guess 0, 1, 2 (and 3) off. A room of 8 or more is harder to count,
+// so it pays more, and three off still scores.
+const CN_BIG = 8;
+const cnPay = (n) => (n >= CN_BIG ? [150, 80, 40, 10] : [100, 50, 20]);
+const cnOff = ['Spot on', 'One off', 'Two off', 'Three off'];
+
+function cnRules(count, n) {
   return Kit.rulesCard({
     cls: 'cn cn-rules',
     title: "Santa's Census",
@@ -70,7 +71,7 @@ function cnRules(count) {
     rules: ['Answer in secret.', 'Then guess how many said yes.', 'Points for a close guess.'],
     stamp: 'ANONYMOUS',
     stampInk: true,
-    points: ['Spot on +100', 'One off +50', 'Two off +20'],
+    points: cnPay(n).map((pts, d) => `${cnOff[d]} +${pts}`),
     prop: 'tally',
   });
 }
@@ -257,7 +258,7 @@ function cnReveal(root, d) {
     it.el.style.left = px(it.x - g.T / 2);
     it.el.style.top = px(g.row0 - it.lift);
     it.el.style.zIndex = String(it.row + 1);   // a token lies over the hat of the one under it
-    it.el.classList.toggle('kit-off', it.d > 2);   // no points: toned down, its letters still clear
+    it.el.classList.toggle('kit-off', it.d >= (d.pay || 3));   // no points: toned down, its letters still clear
   }
   const high = Math.max(0, ...piles.map((p) => p.rows));
   const hit = bull ? piles.find((p) => p.v === d.yes) : null;
@@ -332,8 +333,8 @@ ROUNDS.census = {
     // TV. Each question clears its timers, so a reveal the host skips can't play into
     // the next question or cover its view on a phone.
     const { later, flush } = Kit.beats();
-    api.show(cnRules(CENSUS_COUNT));
-    await api.sleep(6000);
+    api.show(cnRules(CENSUS_COUNT, api.players().length));
+    await api.hold(6000);
     const earned = new Map();
     const gaps = [];
     const questions = api.shuffle(CENSUS_QUESTIONS).slice(0, CENSUS_COUNT);
@@ -366,7 +367,8 @@ ROUNDS.census = {
       const avg = guesses.length ? guesses.reduce((s2, g) => s2 + g.guess, 0) / guesses.length : null;
       // Anything not cut yet is cut now, while nothing moves, and the reveal is laid out.
       if (ahead) ahead.finish();
-      const shown = cnReveal(root, { yes, pins, closest, avg });
+      const pay = cnPay(n);
+      const shown = cnReveal(root, { yes, pins, closest, avg, pay: pay.length });
       api.sound('drumroll');
       steps.forEach((s2, k) => later(s2 * 1000, () => { api.sound('pop'); shown.hat(k); }));
       later(total * 1000, () => shown.count());
@@ -374,7 +376,7 @@ ROUNDS.census = {
       later((total + 1.2) * 1000, () => shown.note());
       const notes = [];
       for (const g of pins) {
-        const pts = [100, 50, 20][g.d] || 0;
+        const pts = pay[g.d] || 0;
         if (pts) earned.set(g.pid, (earned.get(g.pid) || 0) + pts);
         notes.push([g.pid, pts, pts ? `+${pts}` : 'No points', `${yes} of ${n} said yes. You guessed ${g.guess}.`]);
       }

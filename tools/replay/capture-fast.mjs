@@ -277,7 +277,7 @@ try {
   const deadline = Date.now() + 40 * 60e3;
   while (Date.now() < deadline) {
     await sleep(250);
-    const s = await ev(tv, `({ phase, ask: pending ? pending.id : null, live: liveRoutes.size, quiet: performance.now() - window.__tvChange, h: __hash(document.querySelector('#scene').innerHTML + (document.querySelector('#banner').hidden ? '' : document.querySelector('#banner').innerHTML)) })`);
+    const s = await ev(tv, `({ phase, ask: pending ? pending.id : null, live: liveRoutes.size, holds: typeof holds === 'object' ? holds.size : 0, quiet: performance.now() - window.__tvChange, h: __hash(document.querySelector('#scene').innerHTML + (document.querySelector('#banner').hidden ? '' : document.querySelector('#banner').innerHTML)) })`);
     if (s.phase === 'play') wasPlay = true;
     if (wasPlay && s.phase === 'lobby') { await sleep(1500); await shot(tv, 'tv', 'lobby-after', await ev(tv, tvText)); await shot(phone, 'phone', 'lobby-after', await ev(phone, phoneText)); break; }
     // The final board stays until Back to lobby: let the reveal and the awards play out, then go back.
@@ -316,12 +316,13 @@ try {
     // used to arrive after the answer was up now and then, and the answer was gone
     // before its picture. So a skip needs a wait that is on, and for a scene that
     // stood still, the same scene as in the picture.
-    if (!s.ask && s.live === 0 && s.phase === 'play' && ((s.quiet >= 900 && s.h === lastTv) || Date.now() - lastSkip > 7000)) {
+    // A screen that waits for the host's Next (holds) is skipped as the host would, even with a live view open under it.
+    if (!s.ask && (s.live === 0 || s.holds > 0) && s.phase === 'play' && ((s.quiet >= 900 && s.h === lastTv) || Date.now() - lastSkip > 7000)) {
       const still = s.quiet >= 900 && s.h === lastTv;
       if (s.h !== lastTv) { lastTv = s.h; await shot(tv, 'tv', round, await ev(tv, tvText)); }
       const sceneNow = "__hash(document.querySelector('#scene').innerHTML + (document.querySelector('#banner').hidden ? '' : document.querySelector('#banner').innerHTML))";
       // A scoreboard that is still beating (data-beat) is let finish, so its picture has the stickers.
-      await ev(tv, `(!pending && !liveRoutes.size && naps.size && !document.querySelector('#scene > [data-beat]') && (${!still} || ${sceneNow} === ${JSON.stringify(s.h)}) ? (skip(), 'skipped') : 'nothing')`);
+      await ev(tv, `(!pending && (!liveRoutes.size || holds.size) && naps.size && !document.querySelector('#scene > [data-beat]') && (${!still} || ${sceneNow} === ${JSON.stringify(s.h)}) ? (skip(), 'skipped') : 'nothing')`);
       lastSkip = Date.now();
     }
   }

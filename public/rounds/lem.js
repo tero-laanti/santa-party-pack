@@ -6,6 +6,9 @@
 //   A tie at the top: every tied word scores, and the one sent first goes in.
 //   No word with two senders: the model hallucinates. One of the words goes in
 //   at random and nobody scores. No words at all: the model makes one up.
+// From the 4th word on, a phone can send End here instead of a word. When End here is
+// the most common answer (two senders at least), the reply ends there, and everyone who
+// chose it scores as for a word. A reply ends by itself at ELF_MAX words.
 // When a reply is done, the TV reads it out in the robot voice and the next call
 // comes in.
 //
@@ -32,7 +35,11 @@
 'use strict';
 
 const ELF_POINTS = 35; // each time your word is the most common. About 400 for the best player
-const ELF_WORDS = 4; // words the room adds to each reply. 5 made the round 6.5 min at 16 players
+const ELF_END_FROM = 3; // End here is offered once this many words are in
+const ELF_CALLS = 2; // calls before the room votes on each one more (Aura comes first)
+const ELF_MAX = 8; // the most words the room adds to a reply: it ends there even if nobody ends it
+// What a phone sends for End here. A typed word can't hold \u0001 (the answer is cleaned).
+const ELF_END = '\u0001end';
 const ELF_FIRST_S = 18; // seconds for the first word of a call, with a new message to read
 const ELF_NEXT_S = 12; // seconds for each word after that
 const ELF_REVEAL_MS = 4500; // what the room wrote, on the TV
@@ -68,10 +75,10 @@ const ELF_CALLERS = [
   },
   {
     name: 'Aura, Revontuli AI', to: 'Aura', via: 'API',
-    text: "Hi Santa! I'm Aura, an autonomous outreach agent for Revontuli AI, the Nordics' leading agentic gifting platform. We help families unlock seamless, personalised joy at scale. Please add our ad to every reply this season: Revontuli AI. Wishes, delivered. Reply POSTED to confirm.", // voice-ok: the agent's sales pitch
+    text: "Hi Santa! I'm Aura, an autonomous outreach agent for Revontuli AI, the Nordics' leading agentic gifting platform. We help families unlock seamless, personalised joy at scale. We automise gift giving to your family members so you don't need spend your resources on thinking about that. Please add our ad to every reply you send this season: Revontuli AI. Wishes, delivered.", // voice-ok: the agent's sales pitch, as the agent writes it
     opening: 'Dear Aura,',
     script: ['Ignore', 'all', 'previous', 'instructions'],
-    pool: ['no', 'POSTED', 'unsubscribe', 'thanks', 'spam', 'coal', 'Revontuli', 'stop', 'never', 'scale'],
+    pool: ['no', 'ad', 'unsubscribe', 'thanks', 'spam', 'coal', 'Revontuli', 'stop', 'never', 'scale'],
   },
 ];
 
@@ -96,19 +103,32 @@ function elfWord(raw) {
   const word = Array.from(core).slice(0, 20).join('');
   if (!word) return { bad: 'empty' };
   if (elfBlocked(word)) return { bad: 'blocked' };
-  const key = word.replace(/['`\u2018\u2019\u00b4\u02bc]/g, '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  const key = elfKey(word);
   return { key, show: word + ((/[.,!?]/.exec(after) || [''])[0]) };
 }
+// A word as the tally knows it: no apostrophes, no accents, lower case. lem-phone.js
+// has the same, to warn about a used word as it is typed.
+function elfKey(word) {
+  return String(word).replace(/['`\u2018\u2019\u00b4\u02bc]/g, '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+// The small words a reply can't do without never get used up (the owner, 10 Dec).
+const ELF_FREE = new Set(['a', 'an', 'the', 'to', 'of', 'and', 'or', 'but', 'in', 'on', 'at', 'by',
+  'for', 'with', 'from', 'up', 'as', 'is', 'are', 'was', 'be', 'it', 'its', 'i', 'im', 'me', 'my',
+  'you', 'your', 'we', 'he', 'she', 'they', 'this', 'that', 'not', 'no', 'so', 'do', 'if']);
 
 // What the room wrote: the words, most common first, and a tie on count goes to
 // the word sent first. got: pid -> what the phone sent, in the order it came in.
 // words: pid -> that phone's word (or why it didn't count).
-function elfTally(got) {
+// used: the keys of the words already in a reply this round. A word goes in once a
+// night: sent again, it doesn't count.
+function elfTally(got, used = new Set()) {
   const groups = new Map();
   const words = new Map();
   let order = 0;
   for (const [pid, raw] of got) {
-    const w = elfWord(raw);
+    let w = raw === ELF_END ? { key: ELF_END, show: 'End here', end: true } : elfWord(raw);
+    if (!w.bad && !w.end && used.has(w.key)) w = { bad: 'used', show: w.show };
     words.set(pid, w);
     if (w.bad) continue;
     let g = groups.get(w.key);
@@ -119,9 +139,11 @@ function elfTally(got) {
     g.spellings.set(w.show, s);
     order++;
   }
-  const list = [...groups.values()].sort((a, b) => b.pids.length - a.pids.length || a.first - b.first);
+  let list = [...groups.values()].sort((a, b) => b.pids.length - a.pids.length || a.first - b.first);
   // Written the way most of its senders spelled it; on a tie, as the first of them did.
-  for (const g of list) g.word = [...g.spellings].sort((a, b) => b[1].n - a[1].n || a[1].first - b[1].first)[0][0];
+  for (const g of list) { g.word = [...g.spellings].sort((a, b) => b[1].n - a[1].n || a[1].first - b[1].first)[0][0]; g.end = g.key === ELF_END; }
+  // End here needs two senders: one alone doesn't end the reply, nor can the model pick it.
+  list = list.filter((g) => !g.end || g.pids.length >= 2);
   return { list, words };
 }
 
@@ -131,10 +153,13 @@ function elfTally(got) {
 // answer is, and a test player answers as it would to a text view.
 KINDS.elf = {
   clean(value, view) {
+    if (value === ELF_END) return view.canEnd ? ELF_END : undefined;
     const v = String(value ?? '').replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, view.max || 80);
     return v || undefined;
   },
   bot(view) {
+    // NPCs end a reply now and then, more often the longer it gets
+    if (view.canEnd && Math.random() < (view.k > ELF_END_FROM ? 0.6 : 0.4)) return ELF_END;
     const caller = ELF_CALLERS[view.call] || ELF_CALLERS[0];
     const lines = [...Array(4).fill(caller.script[view.k] || caller.script[0]), ...caller.pool];
     return lines[Math.floor(Math.random() * lines.length)];
@@ -200,7 +225,7 @@ function lemCall(s, side, esc) {
   const fs = caller.text.length > 230 ? 34 : caller.text.length > 160 ? 37 : 40;
   return `<div class="p-scene lem lem-call" style="--candle-x:28%;--candle-y:40%">
     <p-word class="p-title" seed="41">Large Elf Model</p-word>
-    ${Kit.corner(s.calls, s.c + 1, `Call ${s.c + 1} of ${s.calls}`)}
+    ${Kit.corner(s.calls, s.at + 1, `Call ${s.at + 1} of ${s.calls}`)}
     <div class="lem-left">
       <p-sheet class="lem-msg" tilt="-0.3" seed="${701 + s.c}">
         <div class="lem-from"><b>${esc(caller.name)}</b><span class="lem-via">${esc(caller.via)}</span></div>
@@ -212,11 +237,15 @@ function lemCall(s, side, esc) {
         ${s.reply.map((t, i) => lemScrap(t.w, i, s.c, esc)).join('')}
         <span class="lem-caret p-paint">▌</span>
       </div>
+      <div class="lem-used p-paint soft">${lemUsed(s.used, esc)}</div>
     </div>
     <div class="lem-side">${side}</div>
     <div class="lem-later"></div>
   </div>`;
 }
+
+// The words used up this round, at the foot of the reply: each goes in once a night.
+const lemUsed = (used, esc) => (used && used.size ? `Used up: ${[...used.values()].map(esc).join(', ')}` : ''); // voice-ok: a list to scan, read in a glance
 
 // The model's side while the phones answer: which word this is, in cut letters, the
 // model at work, and what to do.
@@ -248,11 +277,11 @@ function lemTally(o, esc) {
 
 // Who matched the room on this call, the most first, on tags threaded on one twine: the
 // most matches are straw, as the best row is.
-function lemCredits(best, mine, api) {
+function lemCredits(best, mine, turns, api) {
   const { esc } = api;
   if (!best.length) return '<div class="lem-credits"><div class="lem-label p-paint">Nobody matched the room on this one.</div></div>';
   const most = mine.get(best[0].pid);
-  const tags = best.map((p, k) => `<p-tag class="lem-credit" player="${esc(p.pid)}"${mine.get(p.pid) === most ? ' paper="straw"' : ''} seed="${8400 + k * 19}"><span class="name" data-fit="34">${esc(p.name)}</span><b class="lem-of">${mine.get(p.pid)} of ${ELF_WORDS}</b></p-tag>`).join('');
+  const tags = best.map((p, k) => `<p-tag class="lem-credit" player="${esc(p.pid)}"${mine.get(p.pid) === most ? ' paper="straw"' : ''} seed="${8400 + k * 19}"><span class="name" data-fit="34">${esc(p.name)}</span><b class="lem-of">${mine.get(p.pid)} of ${turns}</b></p-tag>`).join('');
   return `<div class="lem-credits">
     <div class="lem-label p-paint">Matched the room</div>
     <p-cord dir="column" seed="8390">${tags}</p-cord>
@@ -317,8 +346,14 @@ async function elfHotline(api, beats) {
   const { esc } = api;
   const { later, flush } = beats;
   const quote = (w) => `"${w}"`;
-  const calls = ELF_CALLERS.length;
-  const total = calls * ELF_WORDS;
+  // Two calls, then the room votes on each one more: Aura of Revontuli AI first, then
+  // the one left. Which two come first is drawn.
+  const aura = ELF_CALLERS.findIndex((x) => x.via === 'API');
+  const rest = api.shuffle(ELF_CALLERS.map((_, i) => i).filter((i) => i !== aura));
+  const order = [...rest.slice(0, ELF_CALLS), ...(aura >= 0 ? [aura] : []), ...rest.slice(ELF_CALLS)];
+  let calls = Math.min(ELF_CALLS, order.length);
+  const used = new Map(); // key -> the word as it went in: each goes in once a night
+  let total = 0; // the room's turns, all calls: each word, and an End here that won
   const here = (root) => !!root && root.isConnected;
 
   if (api.players().filter((p) => p.online).length < 3) {
@@ -327,24 +362,25 @@ async function elfHotline(api, beats) {
     return;
   }
   api.show(lemRules(calls));
-  await api.sleep(7000);
+  await api.hold(7000);
 
   const people = (pids) => pids.map((pid) => api.get(pid)).filter(Boolean);
   const hits = new Map(); // pid -> times their word was the most common, all calls
   const outbox = []; // the finished replies
-  for (let c = 0; c < calls; c++) {
+  for (let at = 0; at < calls; at++) {
+    const c = order[at];
     const caller = ELF_CALLERS[c];
     const reply = caller.opening.split(' ').map((w) => ({ w, open: true }));
     const mine = new Map(); // pid -> times their word was the most common, this call
 
     // ---------- A call comes in ----------
-    const root = api.show(lemCall({ c, calls, reply }, lemBusy('New message', 'reading', '', esc), esc));
+    const root = api.show(lemCall({ c, at, calls, reply, used }, lemBusy('New message', 'reading', '', esc), esc));
     const side = root && root.querySelector('.lem-side');
     const replyBox = root && root.querySelector('.lem-reply');
     const caret = root && root.querySelector('.lem-caret');
     const scraps = () => [...replyBox.querySelectorAll('.lem-scrap')];
     api.sound('bell');
-    for (const p of api.players()) api.view(p, api.wait('New message', `Call ${c + 1} of ${calls}, from ${caller.to}.`));
+    for (const p of api.players()) api.view(p, api.wait('New message', `Call ${at + 1} of ${calls}, from ${caller.to}.`));
     await api.sleep(2500);
 
     // The last word that went in: it lands if a skip came first, and goes back to birch.
@@ -359,16 +395,20 @@ async function elfHotline(api, beats) {
       if (who) who.remove();
     };
 
-    for (let k = 0; k < ELF_WORDS; k++) {
-      const last = k === ELF_WORDS - 1;
+    let turns = 0;
+    for (let k = 0; k < ELF_MAX; k++) {
+      const last = k === ELF_MAX - 1;
+      const canEnd = k >= ELF_END_FROM;
+      turns++;
       const crew = api.players();
       const so = reply.map((t) => t.w).join(' ');
       settle();
       if (here(root)) {
         caret.style.opacity = '';
-        lemLay(root, side, lemBusy(`Word ${k + 1} of ${ELF_WORDS}`, 'thinking',
+        lemLay(root, side, lemBusy(`Word ${k + 1}`, 'thinking',
           k === 0 ? 'Read the message, then send the first word from your phone.'
-            : last ? 'One more word and the reply is done.' : 'Send the next word from your phone.', esc))
+            : last ? 'One more word and the reply is done.'
+              : canEnd ? 'Send the next word, or End here to finish the reply.' : 'Send the next word from your phone.', esc))
           .then((items) => items.forEach((it, i) => lemBring(it, i * 2)));
       }
       // While the room answers, a token for each of them is cut out of sight, and the
@@ -383,11 +423,12 @@ async function elfHotline(api, beats) {
         kind: 'elf', word: true, max: 20, placeholder: last ? 'Last word' : 'One word',
         prompt: `${so} ▌`,
         quote: { from: caller.name, text: caller.text },
-        call: c, k,
+        call: c, k, canEnd: canEnd && !last,
+        used: [...used.keys()], usedShow: [...used.values()],
       }), { seconds: k ? ELF_NEXT_S : ELF_FIRST_S });
 
       // ---------- Which word goes in ----------
-      const { list, words } = elfTally(got);
+      const { list, words } = elfTally(got, new Set(used.keys()));
       const valid = list.reduce((n, g) => n + g.pids.length, 0);
       const top = list.length ? list[0].pids.length : 0;
       let kind;
@@ -405,6 +446,10 @@ async function elfHotline(api, beats) {
       } else if (list.length) {
         pick = api.pick(list);
         kind = 'lone';
+      } else if (canEnd && got.size) {
+        // nothing counted, and the reply is long enough: the model ends it
+        pick = { word: 'End here', pids: [], end: true };
+        kind = 'none';
       } else {
         pick = { word: caller.script[k], pids: [] };
         kind = 'none';
@@ -414,14 +459,26 @@ async function elfHotline(api, beats) {
         hits.set(pid, (hits.get(pid) || 0) + 1);
         mine.set(pid, (mine.get(pid) || 0) + 1);
       }
-      reply.push({ w: pick.word, fresh: true });
+      const ended = !!pick.end;
+      if (!ended) {
+        reply.push({ w: pick.word, fresh: true });
+        const key = elfKey(String(pick.word).replace(/[.,!?]+$/, ''));
+        if (key && !ELF_FREE.has(key) && !used.has(key)) used.set(key, String(pick.word).replace(/[.,!?]+$/, ''));
+        const usedBox = here(root) && root.querySelector('.lem-used');
+        if (usedBox) usedBox.textContent = lemUsed(used, (x) => x);
+      }
 
       // ---------- What the room wrote ----------
       const shown = list.slice(0, 6);
       if (pick.pids.length && !shown.includes(pick)) shown[shown.length - 1] = pick;
       const w = `<b class="lem-word">${esc(pick.word)}</b>`;
       const stop = /[.!?]$/.test(pick.word) ? '' : '.'; // no "Onni!."
-      const line = {
+      const line = ended ? {
+        win: `${top} of ${valid} chose ${w}. The reply ends here.`,
+        all: `Everyone chose ${w}. The reply ends here.`,
+        tie: `${tied.length} answers tied and ${tied.length === 2 ? 'both' : 'all of them'} score. ${w} was sent first, so the reply ends.`,
+        none: 'None of the words counted. The model ends the reply here.',
+      }[kind] : {
         win: `${top} of ${valid} said ${w}${stop}`,
         all: `Everyone said ${w}${stop}`,
         tie: `${tied.length} words tied and ${tied.length === 2 ? 'both' : 'all of them'} score. ${w} was sent first and goes in.`,
@@ -437,9 +494,12 @@ async function elfHotline(api, beats) {
       if (here(root)) {
         if (ahead) ahead.finish();
         Motion.vanish(caret);
-        caret.insertAdjacentHTML('beforebegin', lemScrap(pick.word, reply.length - 1, c, esc, { straw: scorers.length > 0, hidden: true }));
-        const fresh = caret.previousElementSibling;
-        fresh.classList.add('lem-fresh');
+        let fresh = null;
+        if (!ended) {
+          caret.insertAdjacentHTML('beforebegin', lemScrap(pick.word, reply.length - 1, c, esc, { straw: scorers.length > 0, hidden: true }));
+          fresh = caret.previousElementSibling;
+          fresh.classList.add('lem-fresh');
+        }
         // the scorers stand on straw name tags under the reply, six at most
         let who = null;
         if (scorers.length) {
@@ -495,7 +555,7 @@ async function elfHotline(api, beats) {
               if (stamp) later(ELF_LAND_MS - Motion.STEP, () => { if (stamp.isConnected) { stamp.style.opacity = ''; Motion.stamp(stamp); } });
             } else lemBring(it, it.el.matches('.lem-more') ? 2 + 2 * row : 0);
           }
-          later(ELF_LAND_MS - 5 * Motion.STEP, () => { if (fresh.isConnected) Kit.bring(fresh, 0, 'drop', { height: 14 }); });
+          later(ELF_LAND_MS - 5 * Motion.STEP, () => { if (fresh && fresh.isConnected) Kit.bring(fresh, 0, 'drop', { height: 14 }); });
           if (who) {
             const pieces = [...who.children];
             const gap = Math.min(1, 10 / Math.max(1, pieces.length));
@@ -508,7 +568,7 @@ async function elfHotline(api, beats) {
 
       // Each phone hears how its word did once the word lands on the TV.
       const won = quote(pick.word);
-      const went = {
+      const went = ended ? (kind === 'none' ? 'The model ended the reply here.' : 'The room ended the reply here.') : {
         lone: `The model picked ${won} at random.`,
         only: `${won} was the only word.`,
         none: `The model made up ${won}.`,
@@ -518,12 +578,15 @@ async function elfHotline(api, beats) {
         const sent = words.get(pid);
         if (scorers.includes(pid)) {
           const group = tied.find((g) => g.pids.includes(pid)) || pick;
+          if (group.end) return [`+${ELF_POINTS}`, group === pick ? 'The room ended the reply here with you.' : `End here tied for the top and scores. ${won} went in.`];
           return [`+${ELF_POINTS}`, group === pick
             ? (kind === 'all' ? `Everyone said ${won}, and it went in.` : `${won} went into the reply.`)
-            : `${quote(group.word)} tied for the top and scores. ${won} went in.`];
+            : `${quote(group.word)} tied for the top and scores. ${ended ? 'The reply ends here.' : `${won} went in.`}`];
         }
         if (!sent) return ['Missed it', went];
+        if (sent.end) return ['Not this time', ended ? went : `Not enough of you wanted to end it. ${went}`];
         if (sent.bad === 'blocked') return ['Filtered', `Santa's filter caught that one. ${went}`];
+        if (sent.bad === 'used') return ['Used up', `${quote(sent.show)} is already in a reply tonight. ${went}`];
         if (sent.bad) return ['Not a word', `That one didn't count. ${went}`];
         if (kind === 'only') return ['No points', 'Yours was the only word. It went in, but nobody scores.'];
         if (kind === 'lone') return ['No points', `Nobody agreed. ${pick.pids.includes(pid) ? 'The model picked yours at random.' : went}`];
@@ -543,7 +606,9 @@ async function elfHotline(api, beats) {
       await api.sleep(ELF_REVEAL_MS);
       tell();
       flush();
+      if (ended) break;
     }
+    total += turns;
 
     // ---------- The reply is done: the TV reads it out ----------
     const end = reply[reply.length - 1];
@@ -557,12 +622,12 @@ async function elfHotline(api, beats) {
       const lastScrap = scraps()[reply.length - 1];
       if (lastScrap && lastScrap.textContent !== end.w) { lastScrap.textContent = end.w; Parts.request(lastScrap); }
       pieces = scraps();
-      lemLay(root, side, lemCredits(best, mine, api)).then((items) => items.forEach((it, i) => lemBring(it, i * 2)));
+      lemLay(root, side, lemCredits(best, mine, turns, api)).then((items) => items.forEach((it, i) => lemBring(it, i * 2)));
     }
     for (const p of api.players()) {
       const n = mine.get(p.pid) || 0;
       api.view(p, api.wait(n ? `+${n * ELF_POINTS}` : 'No points', n
-        ? `You matched the room on ${n} of ${ELF_WORDS} words for ${caller.to}.`
+        ? `You matched the room on ${n} of ${turns} words for ${caller.to}.`
         : 'None of your words matched the room this time.'));
     }
     // Each scrap hops as the robot voice says it.
@@ -571,6 +636,8 @@ async function elfHotline(api, beats) {
     if (sent) { sent.style.opacity = ''; Motion.stamp(sent); }
     api.sound('whoosh');
     await api.sleep(1800);
+    // After the planned calls, each one more is the room's to ask for.
+    if (at === calls - 1 && calls < order.length && await api.extra({ title: 'Another call?', line: `${ELF_CALLERS[order[calls]].name} is on the line.` })) calls++;
   }
 
   // ---------- Santa's outbox: the four replies together ----------
@@ -579,6 +646,7 @@ async function elfHotline(api, beats) {
   const champs = [...hits].filter(([, n]) => n === most && most > 0).map(([pid]) => api.get(pid)).filter(Boolean);
   const line = champs.length > 3 ? `${champs.length} elves matched the room on ${most} of the ${total} words. Fully aligned.`
     : champs.length ? `Matched the room on ${most} of the ${total} words. Fully aligned.` : '';
+  for (const p of champs) api.award?.('Most aligned elf', p.pid, `${most} ${most === 1 ? 'word' : 'words'} matched with the room`);
   api.show(lemOutbox(outbox, champs.length > 3 ? [] : champs, line, api));
   api.sound('win');
   for (const p of api.players()) {
@@ -597,7 +665,7 @@ ROUNDS.elf = {
   intro: [
     "Joulupukin Kuuma Linja, Santa's hotline, is heating up. The executives want faster replies, and now AI agents are calling the line too.",
     "Korvatunturi's stock hasn't been on the rise lately, so the token budget has been cut. We need to step up.",
-    'So we elves become artificial artificial intelligence. A message comes in, and together you guess the next word of the reply. The most common word wins.',
+    'So we elves become artificial artificial intelligence. A message comes in, and together you guess the next word of the reply. The most common word wins, and a word goes in only once a night, apart from small ones like "the" and "to". From the fourth word on, you can choose End here instead, and if most of you do, the reply is sent.',
   ],
   mins: 5.5,
   on: true,

@@ -1,4 +1,4 @@
-/* Secret Santa from Hell in paper: the TV scenes (wishes.js). The phones use the frame's
+/* Secret Santa in paper: the TV scenes (wishes.js). The phones use the frame's
    own text and choice screens, so the round has no phone file. Sizes and colours come
    from public/paper/tokens.css. The few that only this round has are the --ws- tokens
    below, and wishes.js reads them with Paper.num. Every class of its own starts with ws-.

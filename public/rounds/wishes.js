@@ -1,4 +1,4 @@
-// Secret Santa from Hell: up to eight players make a wish, the others grant each
+// Secret Santa: up to eight players make a wish, the others grant each
 // wish with a catch, and the room votes for the best catch of each wish. The
 // phones use the frame's own screens: text to write and choice to vote. The look is
 // wishes.css.
@@ -54,7 +54,7 @@ const wsSaid = (text) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 const wsVotes = (n) => `${n} ${n === 1 ? 'vote' : 'votes'}`;
 // A small turn for note k, the same each time that note is shown.
 const wsTilt = (k) => [-0.5, 0.35, -0.25, 0.45, -0.4, 0.3, -0.2, 0.5][k % 8];
-const wsTitle = '<p-word class="p-title" seed="47">Secret Santa from Hell</p-word>';
+const wsTitle = '<p-word class="p-title" seed="47">Secret Santa</p-word>';
 // The corner's diamonds, smaller from eight on, so they keep clear of the long title.
 function wsCorner(units, done, line) {
   const html = Kit.corner(units, done, line);
@@ -378,7 +378,7 @@ function wsShowReveal(api, html) {
 
 ROUNDS.wishes = {
   id: 'wishes',
-  name: 'Secret Santa from Hell',
+  name: 'Secret Santa',
   blurb: 'Your wish comes true, but someone else writes the catch.',
   intro: [
     'The Secret Santa budget was cut to zero, so this year Santa grants wishes instead. HR wrote the fine print.',
@@ -450,6 +450,9 @@ ROUNDS.wishes = {
 
     // 3. One wish at a time: read the catches, vote, see who wrote what.
     const of = wishes.filter((w) => w.catches.length).length;
+    // Each writer's votes over all the wishes, for the award at the end. A catch that
+    // was alone on its wish got its vote for free, so it doesn't count here.
+    const tally = new Map();
     let i = -1;
     for (const wish of wishes) {
       const list = api.shuffle(wish.catches);
@@ -496,10 +499,68 @@ ROUNDS.wishes = {
       for (const c of list) {
         c.win = best > 0 && c.votes === best;
         api.score(c.pid, c.votes * per);
+        if (list.length > 1) tally.set(c.pid, (tally.get(c.pid) || 0) + c.votes);
       }
       api.sound('win');
       wsShowReveal(api, wsRevealScene({ wish, list, i, of }, api));
       await api.sleep(6000);
     }
+    const top = Math.max(0, ...tally.values());
+    for (const [pid, n] of tally) if (top > 0 && n === top) api.award?.('Best catch writer', pid, wsVotes(n));
   },
 };
+
+// ---------- Satan, now and then ----------
+// Wherever the round's name is on the TV, its Santa turns into Satan for a moment now
+// and then: the n hops over the t and the a, stays a second, and hops back. The first
+// time is a few seconds into the round's first screen (its title card or its story),
+// then about every 15 seconds while the name is up. Nothing says so.
+const WS_SATAN = { first: 3500, every: 15000, move: 500, stay: 1200, gone: 5000 };
+function wsSatanWord() {
+  for (const w of document.querySelectorAll('#scene p-word')) {
+    // The title card cuts the name in lines, each a word of its own.
+    const box = w.parentElement && w.parentElement.classList.contains('tc-name') ? w.parentElement : null;
+    const name = box ? [...box.querySelectorAll('p-word')].map((x) => x.text || '').join(' ') : w.text || '';
+    if (/Secret Santa/.test(name) && String(w.text || '').includes('Santa') && w.querySelector('.p-letter canvas')) return w;
+  }
+  return null;
+}
+function wsSatan(w) {
+  const at = String(w.text).replace(/ /g, '').indexOf('Santa');
+  const L = [...w.querySelectorAll('.p-letter')];
+  const [n, t, a] = [L[at + 2], L[at + 3], L[at + 4]];
+  if (!n || !t || !a) return;
+  const gap = a.offsetLeft - (t.offsetLeft + t.offsetWidth);
+  const tTo = n.offsetLeft; // the t lands where the n was
+  const aTo = tTo + t.offsetWidth + gap;
+  const nTo = aTo + a.offsetWidth + gap;
+  const total = 2 * WS_SATAN.move + WS_SATAN.stay;
+  const m = WS_SATAN.move / total;
+  // Smooth, as the rest of the paper moves: the n lifted over the others, each way.
+  const hop = (dx, dy) => [
+    { offset: 0, transform: 'none', easing: 'ease-out' },
+    { offset: m / 2, transform: `translate(${dx / 2}px, ${dy}px)`, easing: 'ease-in' },
+    { offset: m, transform: `translate(${dx}px, 0)` },
+    { offset: 1 - m, transform: `translate(${dx}px, 0)`, easing: 'ease-out' },
+    { offset: 1 - m / 2, transform: `translate(${dx / 2}px, ${dy}px)`, easing: 'ease-in' },
+    { offset: 1, transform: 'none' },
+  ];
+  n.animate(hop(nTo - n.offsetLeft, -0.35 * n.offsetHeight), { duration: total });
+  t.animate(hop(tTo - t.offsetLeft, 0), { duration: total });
+  a.animate(hop(aTo - a.offsetLeft, 0), { duration: total });
+}
+const wsSatanClock = { since: 0, seen: 0, last: 0 };
+if (typeof document !== 'undefined' && document.querySelector('#scene')) {
+  setInterval(() => {
+    const w = wsSatanWord();
+    const now = Date.now();
+    const c = wsSatanClock;
+    if (!w) return;
+    if (now - c.seen > WS_SATAN.gone) c.since = now; // the name is back after a while away: a new start
+    c.seen = now;
+    const due = c.last > c.since ? c.last + WS_SATAN.every : c.since + WS_SATAN.first;
+    if (now < due) return;
+    c.last = now;
+    wsSatan(w);
+  }, 250);
+}

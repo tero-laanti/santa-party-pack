@@ -80,7 +80,7 @@
     return 'Elf';
   }
 
-  // A round's minutes with its story: the TV shows the story for 4 seconds plus
+  // A round's minutes with its story: the story waits for the host's Next, so count about as long as it takes to read, 4 seconds plus
   // 2.5 words a second, from 8 to 25 seconds (showIntro in tv.js).
   function roundMins(g) {
     const story = g.intro || [];
@@ -146,7 +146,7 @@
     // After the last round: the mission debrief (still in play), then the final board.
     // During a break the host asked for, Skip carries on, as on the host's phone.
     setText($('#now'), s.paused ? 'Break' : s.round || (s.phase === 'final' ? 'Final scores' : 'Mission debrief'));
-    setText($('#skip .pr-lab'), s.paused ? 'Carry on' : 'Skip');
+    setText($('#skip .pr-lab'), s.paused ? 'Carry on' : s.next ? 'Next' : 'Skip');
     // The final board stays until Return to lobby, as on the host's phone.
     show($('#skip'), s.phase !== 'final');
     show($('#end'), s.phase !== 'final');

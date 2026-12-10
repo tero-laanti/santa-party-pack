@@ -47,10 +47,11 @@
      are still there: ?hats=sixteen (the sixteen colours of before, no stripes) or
      ?hats=sixteen-striped. */
   --hat-set: eight-striped;
-  /* Motion. mix: landings, stamps and drops in 12 poses a second, slides smooth.
-     12 and 24: everything in that many poses a second. smooth: nothing stepped.
-     Try with ?motion=mix, ?motion=12, ?motion=24 or ?motion=smooth. */
-  --motion: mix;
+  /* Motion. smooth: nothing stepped, at the screen's own frame rate (the owner's
+     choice, 10 Dec: the stop motion read as a low frame rate). mix: landings, stamps
+     and drops in 12 poses a second, slides smooth. 12 and 24: everything in that many
+     poses a second. Try with ?motion=mix, ?motion=12, ?motion=24 or ?motion=smooth. */
+  --motion: smooth;
   /* Paper grain, in percent of the tiles as drawn. 0 is flat colour, 200 is the most.
      Try with ?grain=60. ?flat is the same as ?grain=0 and loads no tiles. */
   --grain: 100;

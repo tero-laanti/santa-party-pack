@@ -28,12 +28,27 @@ const LETTERS = [
   ["Dear Santa, the office needs one thing, and it's…", 'a second fridge'],
 ];
 
+const LT_PICKS = 3; // openings the room picks from
+const LT_PICK_S = 15; // seconds to pick
 const ltPx = (v) => `${Math.round(v * 10) / 10}px`;
 // A small turn for the sheet of ending k, the same each time that ending is shown.
 const ltTilt = (k) => [-0.35, 0.3, -0.2, 0.4, -0.3, 0.22, -0.42, 0.18][k % 8];
 const ltVotes = (n) => `${n} ${n === 1 ? 'vote' : 'votes'}`;
 
 // ---------- The scenes ----------
+
+// First the room picks how the letter starts: three openings, numbered as on the phones.
+function ltPick(picks, esc) {
+  const rows = picks.map(([open], i) => `<div class="lt-row"><p-word class="lt-num" seed="${560 + i + 1}">${i + 1}</p-word><p-sheet class="lt-end" torn="left" tilt="${ltTilt(i + 1)}" seed="${450 + i + 1}"><span class="lt-et">${esc(open)}</span></p-sheet></div>`).join('');
+  return `<div class="p-scene lt lt-vote lt-pick" style="--candle-x:26%;--candle-y:40%">
+    <p-word class="p-title" seed="41">Letters to Santa</p-word>
+    <div class="p-corner"><div class="p-paint">Vote on your phone.</div></div>
+    <div class="lt-body">
+      <div class="lt-say p-paint">Which letter do we write? Pick how it starts.</div>
+      <div class="lt-list">${rows}</div>
+    </div>
+  </div>`;
+}
 
 // While the room writes: Santa's half on its strip with the stamp, what to do, and the
 // table under it where the envelopes land (.lt-later, filled by ltMailJobs).
@@ -264,9 +279,22 @@ ROUNDS.letters = {
   final: true, // the pack's final: it plays last and pays double (see tv.js)
   async run(api) {
     const { esc } = api;
-    const [letter, example] = LETTERS[Math.floor(Math.random() * LETTERS.length)];
     // The title stays where it lay when the next scene has the same one.
     const still = (scene) => [scene.querySelector('.p-title')];
+    // The room picks the letter: three openings, 15 seconds. The most votes wins, and a
+    // tie is settled at random. Alone with nobody to vote, the first of the three it is.
+    const picks = api.shuffle(LETTERS.slice()).slice(0, LT_PICKS);
+    let chosen = picks[0];
+    if (api.players().length > 1) {
+      api.show(ltPick(picks, esc), { after: ltFitVote, skip: still });
+      const got = await api.ask(api.players(), () => ({ kind: 'choice', prompt: 'How does the letter start?', options: picks.map(([open]) => open), nums: picks.map((_, i) => i + 1) }), { seconds: LT_PICK_S });
+      const count = picks.map(() => 0);
+      for (const [, i] of got) if (Number.isInteger(i) && i >= 0 && i < count.length) count[i]++;
+      const most = Math.max(...count);
+      chosen = api.pick(picks.filter((_, i) => count[i] === most));
+      api.sound('slide');
+    }
+    const [letter, example] = chosen;
     const desk = api.show(ltWrite(letter, esc), {
       after: (scene) => Kit.fitStrip(scene.querySelector('.lt-strip'), '.lt-st'),
       skip: (scene) => [scene.querySelector('.lt-later')],

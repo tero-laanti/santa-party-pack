@@ -207,7 +207,7 @@ ROUNDS.fetch = {
     const lights = []; // the winner of each item, or null
 
     api.show(frRules(items.length));
-    await api.sleep(8000);
+    await api.hold(8000);
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
@@ -256,6 +256,7 @@ ROUNDS.fetch = {
     for (const pid of lights) if (pid) counts.set(pid, (counts.get(pid) || 0) + 1);
     const most = Math.max(0, ...counts.values());
     const stars = [...counts].filter(([, n]) => n === most && most > 0).map(([pid]) => api.get(pid)).filter(Boolean);
+    for (const p of stars) api.award?.('Fastest fetcher', p.pid, `${most} ${most === 1 ? 'candle' : 'candles'} lit`);
     const label = most === 1 ? (stars.length > 1 ? 'One candle each' : 'Lit the only candle') : `Lit the most, ${stars.length > 1 ? `${most} each` : `${most} of ${items.length}`}`;
     api.show(frEnd({ of: items.length, lights, lit, full, stars, label }, esc));
     api.sound('win');

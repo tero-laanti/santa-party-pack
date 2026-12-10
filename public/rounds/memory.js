@@ -193,9 +193,11 @@ const ML = (() => {
   // A picture never gets two questions of the same group.
   function count(id, q, n, lo, hi, spot, marks = null, group = id, markR = 20) {
     // Four numbers in a row around the right one, never below lo - 1 or above hi + 2.
+    // Half the time a small count starts at None, as the trick question does, so a None
+    // on the phone is not the answer by itself: the trick's None is right, this one wrong.
     const min = Math.max(0, lo - 1);
-    const from = int(Math.max(min, n - 3), Math.min(n, hi + 2 - 3));
-    return { id, group, type: 'count', q, options: [0, 1, 2, 3].map((k) => String(from + k)), answer: n - from, spot, marks, markR };
+    const from = n >= 1 && n <= 3 && coin(0.5) ? 0 : int(Math.max(min, n - 3), Math.min(n, hi + 2 - 3));
+    return { id, group, type: 'count', q, options: [0, 1, 2, 3].map((k) => (from + k ? String(from + k) : 'None')), answer: n - from, spot, marks, markR };
   }
   function colourQ(id, q, name, palette, spot, group = id) {
     const others = mixed(palette.filter((c) => c !== name)).slice(0, 3);
@@ -787,7 +789,8 @@ const ML = (() => {
 })();
 
 // ---------- The scenes ----------
-const ML_PICS = 3;
+const ML_PICS = 2; // and the room votes on one more after them (ML_EXTRA)
+const ML_EXTRA = 1;
 // Where a picture lies on the table while it is shown, and where its next one is cut.
 const ML_AT = { left: 274, top: 40 };
 
@@ -978,7 +981,7 @@ function mlDump(o, api) {
   const heap = cords.map((list, c) => `<p-cord dir="column" seed="${8170 + c}">${list.map((h) => tag(h, k++)).join('')}</p-cord>`).join('');
   return `<div class="p-scene ml ml-dump${cords.length > 1 ? ' two' : ''}" style="--candle-x:30%;--candle-y:40%">
     <p-word class="p-title" seed="41">Memory dump</p-word>
-    ${Kit.corner(ML_PICS, ML_PICS, `After ${o.asked} questions`)}
+    ${Kit.corner(o.pics, o.pics, `After ${o.asked} questions`)}
     <div class="ml-heap">${heap}</div>
     <p-sheet class="ml-verdict" paper="spruce" tilt="0.6" seed="2230">${o.verdict.map((v) => `<p>${esc(v)}</p>`).join('')}</p-sheet>
   </div>`;
@@ -1002,7 +1005,8 @@ ROUNDS.memory = {
     const PICTURES = ML_PICS;
     const SHOW = [7, 6, 6]; // seconds each picture stays in memory
     const ASK = 10; // seconds for each question
-    const scenes = api.shuffle(ML.SCENES).slice(0, PICTURES).map((make) => make());
+    const scenes = api.shuffle(ML.SCENES).slice(0, PICTURES + ML_EXTRA).map((make) => make());
+    let planned = PICTURES; // how many pictures the room plays: one more if it votes for it
     const game = { yesNo: false };
     // pid -> { name, color, marks: [] } where each question asked is 1 (right), 0 (wrong) or -1 (no answer)
     const heap = new Map();
@@ -1056,18 +1060,18 @@ ROUNDS.memory = {
     const rules = api.show(mlRules(POINTS), { after: (root) => { root.insertAdjacentHTML('beforeend', mlKeep()); keep(root); }, skip: (root) => [...root.querySelectorAll('.ml-keep')] });
     cutter.on(rules);
     for (const p of api.players()) api.view(p, api.wait('Memory Leak', 'Read the rules on the TV.'));
-    await api.sleep(8000);
+    await api.hold(8000);
 
-    for (let i = 0; i < scenes.length; i++) {
+    for (let i = 0; i < planned; i++) {
       const scene = scenes[i];
       cutter.stop();
       pic = next;
       next = null;
-      for (const p of api.players()) api.view(p, api.wait('Eyes on the TV', `Picture ${i + 1} of ${scenes.length} is coming up on the TV, and it won't stay long.`));
+      for (const p of api.players()) api.view(p, api.wait('Eyes on the TV', `Picture ${i + 1} of ${planned} is coming up on the TV, and it won't stay long.`));
       // Loading: a countdown where the picture will lie. Whatever of it isn't cut yet is cut
       // now, before anything moves.
       let num = null;
-      const load = api.show(mlLoad({ i, of: scenes.length, file: scene.file }, esc), {
+      const load = api.show(mlLoad({ i, of: planned, file: scene.file }, esc), {
         after: (root) => {
           pic.box.style.opacity = '0.001';
           root.querySelector('.ml-box').append(pic.box);
@@ -1116,7 +1120,7 @@ ROUNDS.memory = {
       api.sound('tear');
       await api.sleep(2200);
 
-      const qs = ML.questionsFor(scene, i === scenes.length - 1, game);
+      const qs = ML.questionsFor(scene, i === PICTURES - 1, game); // the trick may come on the 2nd picture
       for (let j = 0; j < qs.length; j++) {
         const q = qs[j];
         const crew = api.players();
@@ -1124,7 +1128,7 @@ ROUNDS.memory = {
         cutter.stop();
         // The next picture is cut while the room answers about this one.
         if (j === 0 && i + 1 < scenes.length) { next = ML.cutJobs(scenes[i + 1]); cutter.later(next.jobs); }
-        const o = { q, i, j, n: qs.length, of: scenes.length, crew };
+        const o = { q, i, j, n: qs.length, of: planned, crew };
         const root = api.show(mlAsk(o, esc), {
           after: (r) => {
             Kit.fitStrip(r.querySelector('.ml-q'), '.ml-qt', { lines: 1, least: 50 });
@@ -1178,6 +1182,8 @@ ROUNDS.memory = {
         }
         await api.sleep(4000);
       }
+      // After the planned pictures, one more is the room's to ask for.
+      if (i === planned - 1 && planned < scenes.length && await api.extra({ title: 'One more picture?', line: `Memory Leak, after ${planned} pictures.` })) planned++;
     }
     cutter.stop();
 
@@ -1191,6 +1197,7 @@ ROUNDS.memory = {
     if (!list.length) return;
     const top = list[0].right;
     const leaks = top > 0 ? list.filter((h) => h.right === top) : [];
+    for (const h of leaks) api.award?.('Biggest memory leak', h.pid, `${top} ${top === 1 ? 'answer' : 'answers'} right`);
     // "7 of 9", or "7 each" when they were not all asked as many.
     const outOf = (hs, n) => (hs.every((h) => h.of === hs[0].of) ? `${n} of ${hs[0].of}` : `${n} each`);
     const verdict = [];
@@ -1198,7 +1205,7 @@ ROUNDS.memory = {
     else if (leaks.length > 3) verdict.push(`${leaks.length} elves remembered the most, ${outOf(leaks, top)}.`);
     else verdict.push(`${api.andList(leaks.map((h) => h.name))} remembered the most, ${outOf(leaks, top)}.`);
     const shown = [...heap.keys()].map((pid) => list.find((h) => h.pid === pid));
-    api.show(mlDump({ shown, leaks, verdict, asked }, api));
+    api.show(mlDump({ shown, leaks, verdict, asked, pics: planned }, api));
     api.sound('win');
     for (const h of list) {
       const p = api.get(h.pid);

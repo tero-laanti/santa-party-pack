@@ -96,3 +96,7 @@
    inside its sheet, so the word box stays above Send. */
 .lem-write .ph-quote { flex: 0 1 auto; min-height: calc(110px * var(--u)); }
 .lem-write .ph-quote > p { min-height: 0; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* the words used up tonight: under the reply on the TV, under the question on the phone */
+.lem-used { margin-top: -14px; font-size: var(--tv-label); line-height: 1.2; }
+.lem-write .lem-used { margin: 0; font-size: var(--ph-floor); line-height: 1.25; }

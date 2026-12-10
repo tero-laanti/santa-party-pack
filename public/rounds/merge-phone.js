@@ -11,9 +11,10 @@
 //    torn with it, so two halves laid in one place come apart with Motion.tear.
 //    MergeCut.look(item) says which shape a present of the round is.
 // 2. VIEWS.grab, the phone view: the same presents as on the TV, in the same order and
-//    cut. Tap one to grab it, tap another to switch. The last grab before the bell
-//    counts. The TV confirms each grab, and until it does the phone sends it again every
-//    1.5 s.
+//    cut, each with the number it has on the TV. Tap one to grab it, tap another to
+//    switch. The last grab before the bell counts. The TV confirms each grab, and until it
+//    does the phone sends it again every 1.5 s. Keys too many for the screen scroll, and
+//    the line under them says how many are below.
 'use strict';
 
 const MergeCut = (() => {
@@ -53,8 +54,8 @@ const MergeCut = (() => {
     ['ink', circle(50, 88, 4.8), { lift: 0.5 }],
   ] });
 
-  // The cut of a present by its paper colour number c (0 to 10): its form and its print.
-  // No two of the eleven are alike. form names the cut for sizes: cube, tall, flat, mystery,
+  // The cut of a present by its number c (0 to 11): its form and its print. No two of the
+  // twelve are alike. form names the cut for sizes: cube, tall, flat, mystery,
   // sack or krampus. name is the shape.
   const ORDER = ['cube', 'tall', 'flat'];
   const look = (it) => {
@@ -81,7 +82,9 @@ if (typeof VIEWS !== 'undefined') {
     const fmt = (n) => String(Math.abs(Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     const label = (it) => (it.k === 'gift' ? fmt(it.v) : it.k === 'mystery' ? '? box' : it.k === 'sack' ? 'Quorum' : 'Krampus');
     const named = (it) => (it.k === 'gift' ? `the ${fmt(it.v)}` : it.k === 'mystery' ? 'the ? box'
-      : it.k === 'sack' ? 'the quorum sack' : 'the Krampus box');
+      : it.k === 'sack' ? 'the quorum sack' : 'a Krampus box');
+    // The present with its number, as the TV has it.
+    const numbered = (i) => `number ${i + 1}, ${named(items[i])}`;
 
     // Sends the grab, and again every 1.5 s until the TV confirms it.
     const push = () => {
@@ -107,16 +110,28 @@ if (typeof VIEWS !== 'undefined') {
     const meta = el('div', { class: 'ph-meta' }, paint('span', '', view.prompt || 'Grab a present'), badge || bell);
     const status = el('p', { class: 'ph-text p-paint mg-status', 'aria-live': 'polite' });
 
-    // A key for each present: the present cut out on it, and its price under it.
+    // A key for each present: its number in the corner, the present cut out on it, and its
+    // price under it.
     const keys = items.map((it, i) => {
       const lk = MergeCut ? MergeCut.look(it) : { name: 'gift' };
       const cut = el('p-shape', { name: lk.name, seed: String(300 + i * 7), tilt: String([-1.5, 1.2, -0.6, 1.6][i % 4]) });
-      const b = key([cut, el('span', { class: 'ph-lab mg-plab', text: label(it) })], { kind: '', seed: 340 + i, cls: 'mg-key', onclick: () => grab(i), aria: `Grab ${named(it)}` });
+      const b = key([el('span', { class: 'mg-pno', 'aria-hidden': 'true', text: String(i + 1) }), cut, el('span', { class: 'ph-lab mg-plab', text: label(it) })],
+        { kind: '', seed: 340 + i, cls: 'mg-key', onclick: () => grab(i), aria: `Grab ${numbered(i)}` });
       b.cut = cut;
       return b;
     });
-    const cols = items.length <= 4 ? 2 : items.length <= 9 ? 3 : 4;
+    const cols = items.length <= 4 ? 2 : 3;
     const grid = el('div', { class: 'mg-grid', role: 'group', 'aria-label': 'Presents', style: `--cols:${cols};--rows:${Math.ceil(items.length / cols)}` }, ...keys);
+    // When the keys don't all fit, the grid scrolls, its lower edge fades, and a line under
+    // it says how many are below (phone.js).
+    const more = typeof moreBelow === 'function' ? moreBelow(grid) : null;
+    // Measured without the fade's own room under the keys, which would make it overflow.
+    const fitScroll = () => {
+      if (!grid.isConnected) return;
+      grid.classList.remove('scroll');
+      grid.classList.toggle('scroll', grid.scrollHeight > grid.clientHeight + 4);
+      if (more) more.show();
+    };
 
     function paintState() {
       const open = phase === 'open';
@@ -128,7 +143,7 @@ if (typeof VIEWS !== 'undefined') {
       const it = items[pick];
       if (open) {
         status.textContent = pending ? 'Grabbing…'
-          : it ? `You grabbed ${named(it)}. You can switch until the bell.`
+          : it ? `You grabbed ${numbered(pick)}. You can switch until the bell.`
             : 'Tap to grab. You can switch until the bell.';
       } else status.textContent = phase === 'closed' ? 'The bell rang. Look at the TV.' : 'Look at the TV.';
       if (!open && badge && badge.isConnected) badge.replaceWith(bell);
@@ -157,10 +172,11 @@ if (typeof VIEWS !== 'undefined') {
         view.peek ? el('p-sheet', { class: 'mg-peek', paper: 'spruce', tilt: '-0.8', seed: '61' }, String(view.peek)) : null,
         view.rule ? paint('p', 'ph-text mg-rule', String(view.rule)) : null,
         grid,
+        more,
         status);
       paintState();
-      paperScreen(root, { after: fitCuts });
-      if (window.ResizeObserver) new ResizeObserver(fitCuts).observe(grid);
+      paperScreen(root, { after: () => { fitCuts(); requestAnimationFrame(fitScroll); } });
+      if (window.ResizeObserver) new ResizeObserver(() => { fitCuts(); fitScroll(); }).observe(grid);
     };
 
     // The result: your own sheet, straw for points, a torn lingonberry slip for a conflict

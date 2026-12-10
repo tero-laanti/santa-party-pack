@@ -18,6 +18,9 @@
 //                                  the grab to the reveal), so a host's Skip meant
 //                                  for the last part doesn't cut this one
 //   await api.sleep(ms)            wait (the host can skip it)
+//   await api.hold(ms)             a screen to read, such as the rules: it stays
+//                                  until the host taps Next. ms is only how long
+//                                  it waits while there is no host (NPCs alone).
 //   api.score(pid, points)         add points
 //   api.votePay(base, voters)      what one vote pays in a round the room votes
 //                                  in: the base, or less of it in a room of more
@@ -42,7 +45,7 @@
 //   api.letters(player), api.ink(colour)  those letters, and the colour to write
 //                                  them in on a player's colour, for a round that
 //                                  draws its own shape instead of a bauble
-// api.ask also takes { seconds, onLive, botLines } (see ask below).
+// api.ask also takes { seconds, onLive, botLines, paced, clockless } (see ask below).
 // Views a phone can show: wait, deck (the lobby game), text (optionally under a
 // drawing, with quick-pick chips), choice, draw (template 'sweater' or 'blank'),
 // mission, census, pad (a timing challenge), tap (one big live button),
@@ -146,10 +149,12 @@ const BOT_LINES = [
   'Glitter that finally leaves', 'A second monitor for my second monitor',
 ];
 
-const MAX_PLAYERS = 16; // people; test players do not count
+const MAX_PLAYERS = 16; // people here at once; test players and those who left do not count
+const BOARD_MAX = 16; // tags on a scoreboard: the top 16, as more can have played over the night
 const GRACE_MS = 8000; // a dropped phone gets this long to come back before the TV stops waiting for it
 const RECENT_MS = 60000; // a phone that dropped this recently is still dealt into new questions
 const HURRY_S = 15; // once most have answered, the rest get this long
+const HURRY_DRAW_S = 45; // the same for a drawing, which takes longer to finish (owner, 10 Dec)
 // ?test: B adds a test player and Space starts. ?practice: practice.html drives the
 // same test mode from its own bar (see Practice at the end of this file).
 const PRACTICE = new URLSearchParams(location.search).has('practice');
@@ -257,6 +262,10 @@ function showPaper(html, o = {}) {
   scene.className = 'paper';
   scene.innerHTML = html;
   const root = scene.firstElementChild;
+  // The scores and the final board, and each round's briefing: its title card, its story
+  // and its rules card.
+  boardMusic = !!root && ['sb', 'fn-night', 'tc', 'in', 'kit-rules'].some((c) => root.classList.contains(c));
+  music();
   candle(root);
   Parts.fitNames(root);
   if (o.after) o.after(root);
@@ -269,6 +278,29 @@ function showPaper(html, o = {}) {
   return root;
 }
 const here = (root) => root && root.isConnected && $('#scene').firstElementChild === root;
+
+// ---------- Music (paper/music.js) ----------
+// Music all night once the game starts (the owner's call, 10 Dec): quiet under the
+// scores and each round's briefing, and quieter under the rounds themselves, so the
+// round's own sounds and the spoken lines stay on top. A Christmas version of some
+// genre, with its name in the bottom corner. The lobby has its own loop.
+let boardMusic = false; // the scene is a scoreboard, a break, the final board or a round's briefing
+function music() {
+  if (typeof Music === 'undefined') return;
+  const want = phase === 'lobby' || ending ? null : boardMusic ? 'board' : 'quiet';
+  if (want) Music.start(want);
+  else if (Music.genre) Music.stop();
+}
+if (typeof Music !== 'undefined') {
+  Music.onchange = (genre) => {
+    const tag = $('#now-playing');
+    if (tag) {
+      tag.hidden = !genre;
+      if (genre) tag.textContent = `Now playing: ${genre}`; // voice-ok: the radio wording the owner asked for
+    }
+    refreshHost(); // the host's phone shows what plays, the volume and the pause
+  };
+}
 // The pieces of a scene drop in, in the order of the page, 2 steps apart, closer
 // together when there are many, so that the last has landed within --scene-max.
 // The bare table comes first, for two steps (BARE): the frame that first puts a new
@@ -605,7 +637,7 @@ function uniqueName(name, pid) {
 // People who count toward the cap: here now, or dropped a moment ago.
 function seats() {
   const now = Date.now();
-  return [...players.values()].filter((p) => !p.bot && (p.online || now - p.leftAt < RECENT_MS)).length;
+  return [...players.values()].filter((p) => !p.bot && !p.left && (p.online || now - p.leftAt < RECENT_MS)).length;
 }
 
 function goOffline(p) {
@@ -619,13 +651,51 @@ function goOffline(p) {
   if (pending) renderWho(pending);
 }
 
+// ---------- Leaving the game ----------
+// Anyone can leave from their phone, and the host can take someone out: a phone that
+// went home, a name typed twice. Either way they're out until they tap Join again: not
+// dealt into questions, not waited for, and not counted toward the room's 16. Their
+// points stay on the scores (the top 16 show there). Their phone says they're out.
+function goneView(p) {
+  const view = waitView(p.left === 'host' ? 'The host took you out' : 'You left the game',
+    phase === 'lobby' ? 'Tap Join again to come back.' : 'Your points stay on the scores. Tap Join again to come back.', 'plain');
+  return { ...view, back: true };
+}
+function letGo(p, byHost) {
+  if (!p || p.bot || p.left) return;
+  p.left = byHost ? 'host' : 'self';
+  p.online = false;
+  p.leftAt = 0; // long gone: nothing waits for them
+  if (hostPid === p.pid) hostPid = null; // the host's job goes to the next person here
+  setView(p, goneView(p));
+  checkHost();
+  if (phase === 'lobby') refreshLobby();
+  else if (pending) { renderWho(pending); checkDone(pending); }
+  refreshHost();
+  save();
+}
+// Join again: back in with the points they had, if there's a seat.
+function comeBack(p, m) {
+  if (p && !p.left) return;
+  if (p) {
+    if (seats() >= MAX_PLAYERS) {
+      setView(p, { ...waitView('The room is full', `${MAX_PLAYERS} is all the sleigh takes. Try again when someone leaves.`, 'plain'), back: true });
+      return;
+    }
+    delete p.left;
+  }
+  onMessage({ t: 'join', pid: m.pid, name: m.name || (p ? p.name : '') });
+}
+
 function onMessage(m) {
   if (m.t === 'join') {
     let p = players.get(m.pid);
+    // Someone who left stays out, phone or no phone, until they tap Join again.
+    if (p && p.left) { setView(p, goneView(p)); return; }
     if (!p) {
       if (phase === 'lobby') {
         // Free the seats of people who left the lobby a while ago.
-        for (const q of [...players.values()]) if (!q.online && !q.bot && Date.now() - q.leftAt >= RECENT_MS) players.delete(q.pid);
+        for (const q of [...players.values()]) if (!q.online && !q.bot && !q.left && Date.now() - q.leftAt >= RECENT_MS) players.delete(q.pid);
       }
       if (seats() >= MAX_PLAYERS) {
         tell(m.pid, { t: 'view', view: waitView('The room is full', `${MAX_PLAYERS} is all the sleigh takes. Get a glögi and heckle.`) });
@@ -674,7 +744,8 @@ function onMessage(m) {
     if (phase === 'lobby') refreshLobby();
   } else if (m.t === 'p') {
     const p = players.get(m.pid);
-    if (!p || !m.d) return;
+    if (m.d && m.d.t === 'back') { comeBack(p, m); return; }
+    if (!p || !m.d || p.left) return;
     const d = m.d;
     if (d.t === 'hello') {
       // A page that keeps saying hello would make the TV re-send big drawings.
@@ -684,7 +755,15 @@ function onMessage(m) {
     } else if (d.t === 'answer') receive(p, d.id, d.value);
     else if (d.t === 'live') onLive(p, d);
     else if (d.t === 'orn') { if (phase === 'lobby') setAnswers(p, Array.isArray(d.answers) ? d.answers : answersFromBits(d.bits)); }
+    else if (d.t === 'leave') letGo(p, false);
     else if (p !== vip()) return;
+    else if (d.t === 'host' && d.action === 'music' && typeof Music !== 'undefined') {
+      if (d.op === 'next') Music.next();
+      else if (d.op === 'louder') Music.louder(1);
+      else if (d.op === 'quieter') Music.louder(-1);
+      else if (d.op === 'pause') Music.pause(!!d.on);
+    }
+    else if (d.t === 'host' && d.action === 'remove') { const q = players.get(d.pid); if (q && q !== p) letGo(q, true); }
     else if (d.t === 'host' && d.action === 'handover') handOver(p, d.pid);
     else if (d.t === 'host' && d.action === 'back' && phase === 'final' && finaleDone) backToLobby();
     else if (d.t === 'start' && phase === 'lobby') runPack(Array.isArray(d.games) ? d.games.filter((id) => typeof id === 'string') : null);
@@ -722,6 +801,7 @@ const withPoints = (p, view) => (view && view.kind === 'wait' && view.tone === '
   ? { ...view, points: current ? current.gain[p.pid] || 0 : 0 } : view);
 
 function setView(p, view) {
+  if (p.left && !(view && view.back)) return; // out of the game: their phone keeps saying so
   view = withPoints(p, view);
   p.view = view;
   if (p.bot) return;
@@ -742,21 +822,29 @@ function aboutMe(p) {
     const people = [...players.values()].filter((q) => q.online && !q.bot && q !== p)
       .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
       .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q), answers: codeOf(q) }));
+    // Who the host can take out of the game: every other person, here or not.
+    const everyone = [...players.values()].filter((q) => !q.bot && !q.left && q !== p)
+      .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
+      .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q), answers: codeOf(q), away: !q.online }));
+    // The music, for the host's controls: what plays, the volume and the pause.
+    const tunes = typeof Music !== 'undefined' ? { songs: Music.songs().length, genre: Music.genre, db: Music.db, paused: Music.paused } : null;
     host = phase === 'lobby'
       ? {
-        people,
+        people, everyone, music: tunes,
         phase, players: active().length,
         resume: plan.filter((id) => !played.includes(id)).length,
         games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       }
       : {
-        phase, people,
+        phase, people, everyone, music: tunes,
         // Skip throws away unsent work while a question or a live view is open,
         // so the phone asks for a hold then.
         open: !!pending || liveRoutes.size > 0,
         // Nothing to skip, as in the moment between a question and its reveal:
         // a tap then does nothing, and the button is ready again for the reveal.
         idle: !pending && !liveRoutes.size && !naps.size,
+        // The screen waits for the host: the key says Next and takes a tap.
+        next: hostNext(),
         step: skipStep,
         // The final board has revealed everything, so Back to lobby can show.
         done: phase === 'final' && finaleDone,
@@ -765,7 +853,7 @@ function aboutMe(p) {
         canBreak: phase === 'play' && !missionsOver && !onBreak,
         breakAsked,
         // In name order, so the host finds the one who shouted quickly.
-        agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done)
+        agents: missionsOver ? [] : [...players.values()].filter((q) => q.mission && !q.mission.done && !q.left)
           .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
           .map((q) => ({ pid: q.pid, name: q.name, color: q.color, initial: lettersOf(q), answers: codeOf(q) })),
       };
@@ -866,6 +954,39 @@ function nap(ms) {
   waitStep();
   return wait;
 }
+// A screen to read: it stays until the host taps Next (a skip). With no host here,
+// only NPCs, it moves on by itself after ms, counted while there's no host.
+const holds = new Set();
+function hold(ms) {
+  if (ending) {
+    const now = Promise.resolve();
+    now.end = () => {};
+    return now;
+  }
+  let done;
+  const wait = new Promise((resolve) => {
+    let left = ms;
+    const tick = setInterval(() => { if (!vip() && (left -= 1000) <= 0) done(); }, 1000);
+    done = () => {
+      clearInterval(tick);
+      holds.delete(done);
+      if (naps.delete(done)) waitOver();
+      // Inside an open question or a live view (Gift Race's rules), waitOver says nothing,
+      // so the host's phone hears here that Next is gone.
+      if (pending || liveRoutes.size) refreshHost();
+      resolve();
+    };
+    naps.add(done);
+    holds.add(done);
+  });
+  wait.end = done;
+  waitStep();
+  // The same the other way: the host's phone hears that this screen waits for Next.
+  if (pending || liveRoutes.size) refreshHost();
+  return wait;
+}
+// The host's key says Next: a screen waits for them, or a paced question is open.
+const hostNext = () => holds.size > 0 || !!(pending && pending.paced);
 function skip() {
   if (pending) closeEarly(pending);
   else for (const done of [...naps]) done();
@@ -986,8 +1107,9 @@ function showBreak(board = true, pop = false, phones = true) {
 // The scores after the last round, with the top three lying face down as on the
 // final board, so a break before the finale doesn't give the winner away.
 function sealedBoard() {
-  const list = onBoard().sort((a, b) => b.score - a.score);
-  for (const p of list) p.rank = placeIn(list, p);
+  const all = onBoard().sort((a, b) => b.score - a.score);
+  for (const p of all) p.rank = placeIn(all, p);
+  const list = all.slice(0, BOARD_MAX); // everyone has a place; the board shows the top 16
   const top = list.length ? list[0].score : 0;
   const rows = list.map((p) => {
     const covered = top > 0 && list.filter((q) => q.score > p.score).length < 3;
@@ -1010,11 +1132,16 @@ function breakAgain() {
 // A player whose makeView returns null is not asked.
 // botLines are what test players type for a text view. onLive(player, value)
 // gets the live events phones send while the question is open.
-function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null } = {}) {
+// paced: no clock while there's a host. It closes when everyone has answered or
+// the host taps Next. With only NPCs it has the clock of seconds.
+// clockless: the deadline holds, but nothing shows it: no strip on the TV, no ticks.
+// early(job): asked after each answer; true ends the ask then (the extra-round vote).
+function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null, paced = false, clockless = false, early = null } = {}) {
   if (ending) return Promise.resolve(new Map());
   return new Promise((resolve) => {
-    const endAt = Date.now() + seconds * 1000;
-    const job = { id: `${LOAD}${++askSeq}`, expect: [], views: new Map(), answers: new Map(), done: false, botLines, seconds, endAt, ticks: [] };
+    paced = paced && !!vip();
+    const endAt = paced ? null : Date.now() + seconds * 1000;
+    const job = { id: `${LOAD}${++askSeq}`, expect: [], views: new Map(), answers: new Map(), done: false, botLines, seconds, endAt, paced, clockless, early, ticks: [] };
     job.finish = () => {
       if (job.done) return;
       job.done = true;
@@ -1024,6 +1151,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       pending = null;
       skipStep++;
       stopTimer();
+      music();
       const missing = job.expect.filter((p) => !job.answers.has(p.pid));
       for (const p of missing) setView(p, waitView(job.skipped ? 'The host moved on' : "Time's up", 'Look at the TV.'));
       Sound.play(missing.length ? 'timeUp' : 'allIn');
@@ -1033,6 +1161,7 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
     if (onLive) liveRoutes.set(job.id, (p, v) => { if (job.views.has(p.pid)) onLive(p, v); });
     pending = job;
     skipStep++;
+    music();
     for (const p of list) {
       const view = makeView(p);
       if (!view) { setView(p, waitView('Sit this one out', 'Look at the TV.')); continue; }
@@ -1043,8 +1172,8 @@ function ask(list, makeView, { seconds = 45, botLines = BOT_LINES, onLive = null
       if (p.bot) botAnswer(job, p, full);
     }
     refreshHost();
-    clock(job);
-    startTimer(seconds);
+    if (!paced) clock(job);
+    if (!paced && !clockless) startTimer(seconds);
     renderWho(job);
     checkDone(job);
   });
@@ -1056,6 +1185,7 @@ function clock(job) {
   job.ticks.forEach(clearTimeout);
   const left = job.endAt - Date.now();
   job.timer = setTimeout(() => timeUp(job), left);
+  if (job.clockless) return;
   job.ticks = [5, 4, 3, 2, 1].filter((s) => left > s * 1000).map((s) => setTimeout(() => Sound.play('tick'), left - s * 1000));
 }
 
@@ -1113,17 +1243,19 @@ function receive(p, id, value) {
   checkDone(job);
 }
 
-// Once three quarters of the room has answered, the rest get HURRY_S seconds,
-// so one slow phone does not hold up fifteen people.
+// Once three quarters of the room has answered, the rest get HURRY_S seconds (HURRY_DRAW_S
+// for a drawing), so one slow phone does not hold up fifteen people.
 function hurry(job) {
-  if (job.hurried || job.done || job.expect.length < 4) return;
+  if (job.hurried || job.done || job.paced || job.expect.length < 4) return;
   if (job.answers.size < Math.ceil(job.expect.length * 0.75)) return;
+  const draw = [...job.views.values()].some((v) => v && v.kind === 'draw');
+  const secs = draw ? HURRY_DRAW_S : HURRY_S;
   const left = job.endAt - Date.now();
-  if (left <= (HURRY_S + 3) * 1000) return;
+  if (left <= (secs + 3) * 1000) return;
   job.hurried = true;
-  job.endAt = Date.now() + HURRY_S * 1000;
+  job.endAt = Date.now() + secs * 1000;
   clock(job);
-  cutTimer(HURRY_S);
+  if (!job.clockless) cutTimer(secs);
   for (const p of job.expect) {
     if (job.answers.has(p.pid)) continue;
     const view = { ...job.views.get(p.pid), endAt: job.endAt };
@@ -1138,10 +1270,10 @@ const SKIP_S = 3;
 function closeEarly(job) {
   if (job.done || job.skipped) return;
   job.skipped = true;
-  if (job.endAt - Date.now() <= SKIP_S * 1000) return;
+  if (job.endAt != null && job.endAt - Date.now() <= SKIP_S * 1000) return;
   job.endAt = Date.now() + SKIP_S * 1000;
   clock(job);
-  cutTimer(SKIP_S);
+  if (!job.clockless) cutTimer(SKIP_S);
   for (const p of job.expect) {
     if (job.answers.has(p.pid)) continue;
     const view = { ...job.views.get(p.pid), endAt: job.endAt };
@@ -1152,8 +1284,54 @@ function closeEarly(job) {
 
 function checkDone(job) {
   if (job.done) return;
+  if (job.early && job.early(job)) { job.finish(); return; }
   const now = Date.now();
   if (job.expect.every((p) => job.answers.has(p.pid) || (!p.online && now - p.leftAt >= GRACE_MS))) job.finish();
+}
+
+// ---------- Extra round? ----------
+// After a round's own rounds, the room votes on one more, in 7 seconds. Half the room
+// or more on Extra round plays it; more than half on No ends it. Either ends the vote
+// at once, and when the time runs out the yes votes decide: half the room or more.
+const EXTRA_S = 7;
+function extraScene(title, line, yes, no) {
+  return `<div class="p-scene xv">
+    <p-word class="p-title" seed="71">${esc(title)}</p-word>
+    <div class="p-corner"><div class="p-paint">Vote on your phone.</div></div>
+    <div class="xv-body">
+      ${line ? `<div class="xv-say p-paint">${esc(line)}</div>` : ''}
+      <div class="xv-row">
+        <p-sheet class="xv-side" paper="straw" seed="72" tilt="-1.2"><span class="xv-what">${esc(yes)}</span><b class="xv-n">0</b></p-sheet>
+        <p-sheet class="xv-side" seed="73" tilt="1.1"><span class="xv-what">${esc(no)}</span><b class="xv-n">0</b></p-sheet>
+      </div>
+      <div class="xv-rule p-paint">Half the room is enough for one more.</div>
+    </div>
+  </div>`;
+}
+async function extraVote({ title = 'Extra round?', line = '', yes = 'Extra round', no = 'No more' } = {}) {
+  const voters = inPlay();
+  if (!voters.length || ending) return false;
+  const tally = (answers) => { const c = [0, 0]; for (const v of answers.values()) if (v === 0 || v === 1) c[v]++; return c; };
+  const root = show(extraScene(title, line, yes, no));
+  const counts = () => (root && root.isConnected ? root.querySelectorAll('.xv-n') : []);
+  const got = await ask(voters, () => ({ kind: 'choice', prompt: title, options: [yes, no] }), {
+    seconds: EXTRA_S,
+    early: (job) => {
+      const [y, n] = tally(job.answers);
+      counts().forEach((el, i) => { el.textContent = String(i ? n : y); });
+      const k = job.expect.length;
+      return k > 0 && (y * 2 >= k || n * 2 > k);
+    },
+  });
+  const [y, n] = tally(got);
+  counts().forEach((el, i) => { el.textContent = String(i ? n : y); });
+  const won = y * 2 >= voters.length;
+  const rule = root && root.querySelector('.xv-rule');
+  if (rule) rule.textContent = won ? `${yes}!` : 'That was the last one.';
+  if (root) root.classList.add(won ? 'xv-yes' : 'xv-no');
+  if (!ending) Sound.play(won ? 'fanfare' : 'slide');
+  await nap(1800);
+  return won && !ending;
 }
 
 // Test players answer by themselves, with a believable spread.
@@ -1266,7 +1444,7 @@ function save() {
     hold: onBreak ? [...onBreak.on] : null,
     current,
     players: [...players.values()].filter((p) => !p.bot)
-      .map(({ pid, name, color, score, answers, mission }) => ({ pid, name, color, score, answers, mission })),
+      .map(({ pid, name, color, score, answers, mission, left }) => ({ pid, name, color, score, answers, mission, ...(left ? { left } : {}) })),
     // What the scoreboards remember, so the next one still shows the change since the last.
     boards,
   }));
@@ -1285,7 +1463,7 @@ function restore() {
       // A page from before the elves kept the six cards of the old game as orn.
       const answers = Array.isArray(p.answers) ? Doll.read(p.answers) : answersFromBits(p.orn);
       const { orn, ...kept } = p;
-      players.set(p.pid, { mission: null, ...kept, answers: answers && answers.some((x) => x !== null) ? answers : null, score, rank: '', online: false, leftAt: Date.now(), bot: false, view: null });
+      players.set(p.pid, { mission: null, ...kept, answers: answers && answers.some((x) => x !== null) ? answers : null, score, rank: '', online: false, leftAt: p.left ? 0 : Date.now(), bot: false, view: null });
     }
     plan = saved.plan || [];
     played = saved.played || [];
@@ -1421,7 +1599,7 @@ function joinSheet(url, m) {
   const compact = side < 400;
   const textX = quiet + side + 48;
   const colW = Paper.num('--tv-join-w', 1040) - textX - quiet;
-  const where = url.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+  const where = url.replace(/^https?:\/\//, '').replace(/\?.*/, '').replace(/\/$/, ''); // the bare address: phones land on /
   // The address on one line if it fits, or broken after the host.
   const cut = where.indexOf('/');
   const one = Paper.textWidth(where, compact ? 48 : Paper.num('--tv-address', 54), Paper.token('--font-text'), 700) <= colW || cut < 1;
@@ -1458,7 +1636,7 @@ function refreshLobby() {
   const list = active();
   const host = vip();
   const left = plan.filter((id) => !played.includes(id));
-  const joinUrl = `${joinOrigin}/phone.html?room=${ROOM}`;
+  const joinUrl = `${joinOrigin}/?room=${ROOM}`;
   syncPaper();
   let L = lobbyNow;
   if (!L || !here(L.root)) {
@@ -1669,8 +1847,8 @@ function layLobbyRows(L, list, plan, elfW, top, arrive) {
 // upright beside a scoreboard of one cord.
 function lateSlip(tall = false) {
   if (seats() >= MAX_PLAYERS) return '';
-  const url = `${joinOrigin}/phone.html?room=${ROOM}`;
-  const where = url.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+  const url = `${joinOrigin}/?room=${ROOM}`;
+  const where = url.replace(/^https?:\/\//, '').replace(/\?.*/, '').replace(/\/$/, ''); // the bare address: phones land on /
   const cut = where.indexOf('/');
   const address = cut > 0 ? `${esc(where.slice(0, cut))}<br>${esc(where.slice(cut))}` : esc(where);
   return `<p-sheet class="late-slip${tall ? ' tall' : ''}" seed="130" lift="2.4" tilt="0">
@@ -1747,9 +1925,9 @@ function introOf(game) {
   const raw = Array.isArray(game.intro) ? game.intro : typeof game.intro === 'string' ? [game.intro] : [];
   return raw.map((t) => String(t).trim()).filter(Boolean);
 }
-// The story before a round's rules, on the TV and on every phone, for about as
-// long as it takes to read: 4 seconds plus 2.5 words a second, from 8 to 25
-// seconds. The host's Skip ends it with one tap. On the TV it is the head
+// The story before a round's rules, on the TV and on every phone, until the host
+// taps Next. With no host, only NPCs, it stays for about as long as it takes to
+// read: 4 seconds plus 2.5 words a second, from 8 to 25 seconds. On the TV it is the head
 // tonttu's note: a spruce sheet with the story on it.
 async function showIntro(game, name) {
   const text = introOf(game);
@@ -1767,7 +1945,7 @@ async function showIntro(game, name) {
     ${slip}
   </div>`);
   for (const p of active()) setView(p, { kind: 'intro', title: name, text });
-  await nap(ms);
+  await hold(ms);
 }
 
 // ---------- Pack flow ----------
@@ -1858,8 +2036,9 @@ const twoLines = (root) => Parts.twoLines(root);
 // quick ones get no board of their own), and so do the mission points. No change
 // shows no sticker.
 function scoreboard(title) {
-  const list = onBoard().sort((a, b) => b.score - a.score);
-  for (const p of list) p.rank = placeIn(list, p);
+  const all = onBoard().sort((a, b) => b.score - a.score);
+  for (const p of all) p.rank = placeIn(all, p);
+  const list = all.slice(0, BOARD_MAX); // everyone has a place; the board shows the top 16
   const scores = Object.create(null);
   for (const p of players.values()) scores[p.pid] = p.score;
   const again = !!boards && boards.after === played.length;
@@ -1876,15 +2055,16 @@ function scoreboard(title) {
   // Before the beat: the order and the places of the board before.
   const came = [...players.keys()];
   const before = beat ? [...list].sort((a, b) => was(b) - was(a) || came.indexOf(a.pid) - came.indexOf(b.pid)) : list;
-  const wasTop = before.length ? was(before[0]) : 0;
+  const wasTop = all.reduce((most, q) => Math.max(most, was(q)), 0); // the top before, shown or not
   const rows = before.map((p) => ({
     p, rank: placeOnly(p.rank), final: p.score, plus: since(p), hold: beat,
-    place: beat ? (wasTop > 0 ? placeOnly(placeIn(before.map((q) => ({ score: was(q) })), { score: was(p) })) : '') : placeOnly(p.rank),
+    place: beat ? (wasTop > 0 ? placeOnly(placeIn(all.map((q) => ({ score: was(q) })), { score: was(p) })) : '') : placeOnly(p.rank),
     total: beat ? was(p) : p.score,
     fit: beat ? widerOf(was(p), p.score) : p.score,
     lead: beat ? wasTop > 0 && was(p) === wasTop : top > 0 && p.score === top,
   }));
-  const label = rounds > 1 ? `last ${rounds} rounds` : 'this round';
+  // over the stickers: what they count, the points since the board before
+  const label = rounds > 1 ? `Points from the last ${rounds} rounds` : 'Points from this round';
   // data-beat: the board is still beating. The check tools wait for it to go before they skip
   // the board, so their pictures show the stickers and the new order.
   const root = showPaper(boardScene('', title, `After round ${played.length} of ${plan.length}`, rows, { label, beat }), { still, after: beat ? fitForBeat : twoLines });
@@ -1912,7 +2092,9 @@ function scoreboard(title) {
 function makeApi() {
   return {
     players: inPlay, all: () => [...players.values()], host: vip,
-    ask, esc, sleep: nap, shuffle, pick, bauble, initial, letters: lettersOf, ink: inkOn, ordinal, andList, speak, banner,
+    ask, esc, sleep: nap, hold,
+    // An extra-round vote: resolves true when the room wants one more. o: { title, line, yes, no }.
+    extra: (o) => (ending ? Promise.resolve(false) : extraVote(o)), shuffle, pick, bauble, initial, letters: lettersOf, ink: inkOn, ordinal, andList, speak, banner,
     // A scene: the old markup of a round, or a paper scene (see showPaper). Returns a paper scene's root.
     show: (html, o) => (ending ? null : show(html, o)),
     channel,
@@ -1969,7 +2151,7 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
   ending = false;
   missionsOver = false;
   breakAsked = false;
-  for (const p of [...players.values()]) if (!p.online && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
+  for (const p of [...players.values()]) if (!p.online && !p.left && Date.now() - p.leftAt >= RECENT_MS) players.delete(p.pid);
   checkHost();
   list.sort((a, b) => !!a.final - !!b.final); // the final plays last, wherever GAMES lists it
   if (!resume) {
@@ -2010,7 +2192,7 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
     if (!ending && game.kind === 'round' && i < list.length - 1) {
       scoreboard('Scores so far');
       for (const p of active()) setView(p, waitView('Scores so far', `You're ${inWords(p.rank)} with ${Parts.figure(p.score)} points.`));
-      await nap(6000);
+      await hold(6000);
     }
     // The break the host asked for: on those scores, or on scores it shows itself.
     if (breakAsked && !ending) await takeBreak(game.kind === 'round' && i < list.length - 1);
@@ -2027,7 +2209,7 @@ async function runPack(ids, { resume = false, intro = true, held = null } = {}) 
 
 // A detail shared by tied winners: "3 votes each", "320 points each in the census".
 const each = (detail) => {
-  const lead = /^[\d.,]+\s+\S+/.exec(detail);
+  const lead = /^[\d.,\u00a0\u2009\u202f]+\s+\S+/.exec(detail); // a figure may have thin spaces: 1 250 spirit
   return lead ? `${lead[0]} each${detail.slice(lead[0].length)}` : `${detail} each`;
 };
 // The steps of the finale: 2nd on the left, 1st in the middle, 3rd on the right,
@@ -2051,37 +2233,34 @@ function podium(list, place) {
   return `<div class="fn-podium">${step(2, 0, 250)}${step(1, 310, 300)}${step(3, 620, 220)}</div>`;
 }
 // One award: a straw rosette, the title on a birch strip, and each winner on a straw
-// name tag with their hat, as every name in the game hangs on a tag. Two tags at most:
-// a third winner and more are counted after them.
+// name tag with their hat, as every name in the game hangs on a tag. Every winner is
+// named: the tags wrap onto as many lines as they need.
 function awardHtml(a, i) {
   const winners = a.winners;
   const detail = a.detail ? (winners.length > 1 ? each(a.detail) : a.detail) : '';
   return `<div class="fn-award" data-i="${i}">
     <p-shape class="fn-rosette" name="rosette" size="86" seed="${7300 + i * 11}"></p-shape>
     <p-sheet class="fn-what" paper="birch" seed="${7400 + i * 11}" tilt="-0.6"><span data-fit="34">${esc(a.title)}</span></p-sheet>
-    <div class="fn-winners${winners.length > 1 ? ' two' : ''}${winners.length > 2 ? ' more' : ''}" data-n="${winners.length}">${winners.slice(0, 2).map((w, k) => `<p-tag class="small" player="${esc(w.pid)}" paper="straw" seed="${7500 + i * 11 + k * 5}"><span class="name" data-fit="34">${esc(w.name)}</span></p-tag>`).join('')}${winners.length > 2 ? `<span class="fn-more p-paint">and ${winners.length - 2} more</span>` : ''}</div>
+    <div class="fn-winners">${winners.map((w, k) => `<p-tag class="small" player="${esc(w.pid)}" paper="straw" seed="${7500 + i * 11 + k * 5}"><span class="name" data-fit="34">${esc(w.name)}</span></p-tag>`).join('')}</div>
     ${detail ? `<div class="fn-detail p-paint soft" data-fit="34">${esc(detail)}</div>` : ''}
   </div>`;
 }
 
-// Two tags that don't fit side by side, even with their names at 34 px: the first stays,
-// and the rest are counted after it.
-function fitAwards(root) {
-  const range = document.createRange();
-  // a name wider than its span, or than the tag it is on
-  const over = (el) => { range.selectNodeContents(el); const r = range.getBoundingClientRect(); return r.width > el.getBoundingClientRect().width + 0.5 || r.right > el.parentElement.getBoundingClientRect().right + 0.5; };
-  for (const w of root.querySelectorAll('.fn-winners.two')) {
-    if (![...w.querySelectorAll('span.name')].some(over) && w.scrollWidth <= w.clientWidth + 1) continue;
-    const tags = [...w.querySelectorAll(':scope > p-tag')];
-    tags.slice(1).forEach((t) => t.remove());
-    w.querySelector('.fn-more')?.remove();
-    w.classList.remove('two', 'more');
-    w.classList.add('cut');
-    w.insertAdjacentHTML('beforeend', `<span class="fn-more p-paint">and ${Number(w.dataset.n) - 1} more</span>`);
-    const name = tags[0].querySelector('span.name');
-    name.style.fontSize = '';
-    Parts.fitNames(w);
-  }
+// The awards roll up beside the podium like the credits of a film, all of them, slowly
+// and round and round. When they all fit, they stand still. The roll is cut twice (a
+// copy of paper pieces would come without their paint): the second lies under the
+// first, so the top comes back up as the bottom goes by, with no gap.
+const ROLL_PX_S = 45; // how fast the credits roll, px a second
+function rollAwards(root) {
+  const box = root.querySelector('.fn-awards');
+  const [roll, again] = box ? box.querySelectorAll('.fn-roll') : [];
+  if (!roll || !again) return;
+  // the second lies below the edge, out of sight, until the roll brings it up
+  if (roll.offsetHeight <= box.clientHeight) { again.remove(); return; }
+  const span = roll.offsetHeight;
+  const move = [{ transform: 'translateY(0)' }, { transform: `translateY(${-span}px)` }];
+  // A few seconds to read the first awards before they start to move.
+  for (const r of [roll, again]) r.animate(move, { duration: (span / ROLL_PX_S) * 1000, iterations: Infinity, delay: 4000 });
 }
 // The winners' line in cut letters, as big as the width of the table allows.
 const CROWN_FLOOR = 44;
@@ -2107,14 +2286,15 @@ async function finale() {
   finaleDone = false;
   save();
   refreshHost();
-  const list = onBoard().sort((a, b) => b.score - a.score);
-  for (const p of list) p.rank = placeIn(list, p);
+  const all = onBoard().sort((a, b) => b.score - a.score);
+  for (const p of all) p.rank = placeIn(all, p);
+  const list = all.slice(0, BOARD_MAX); // everyone has a place; the board shows the top 16
   const top = list.length ? list[0].score : 0;
   const place = (p) => list.filter((q) => q.score > p.score).length + 1;
   const steps = top > 0 ? [...new Set(list.map(place).filter((n) => n <= 3))].sort((a, b) => b - a) : [];
   const leaders = top > 0 ? list.filter((p) => p.score === top) : [];
   const winners = winnersLine(leaders);
-  const shown = awards.slice(-8);
+  const shown = awards; // every award of the night: they roll up like credits
   syncPaper(shown.flatMap((a) => a.winners));
   // A tag that lies face down has no place beside it yet: the place comes with the tag.
   const rows = list.map((p) => {
@@ -2160,27 +2340,12 @@ async function finale() {
   if (!steps.length) Sound.play('fanfare');
   // The winners on the steps, and the awards of the night beside them.
   if (shown.length) {
-    const pages = [shown.slice(0, 4), shown.slice(4, 8)].filter((pg) => pg.length);
     const root = showPaper(`<div class="p-scene fn-night finale" style="--candle-x:28%;--candle-y:48%">
       <p-word class="p-title" seed="41" style="font-size:${crownSize(winners)}px">${esc(winners)}</p-word>
       ${top > 0 ? podium(list, place) : ''}
-      <div class="fn-awards awards" id="awards">${pages.map((pg, k) => `<div class="fn-page${k ? ' off' : ''}">${pg.map((a) => awardHtml(a, shown.indexOf(a))).join('')}</div>`).join('')}</div>
-    </div>`, { after: (r) => { twoLines(r); fitAwards(r); } });
+      <div class="fn-awards awards" id="awards">${[0, 1].map((k) => `<div class="fn-roll"${k ? ' aria-hidden="true"' : ''}>${shown.map((a, i) => awardHtml(a, i)).join('')}</div>`).join('')}</div>
+    </div>`, { after: (r) => { twoLines(r); rollAwards(r); } });
     Sound.play('knock');
-    // A second page of awards takes turns with the first, five seconds each.
-    if (pages.length > 1) {
-      let k = 0;
-      const turn = () => {
-        if (run !== finaleRun || !here(root)) return;
-        const all = [...root.querySelectorAll('.fn-page')];
-        all[k].classList.add('off');
-        k = (k + 1) % all.length;
-        all[k].classList.remove('off');
-        dropIn(all[k], { max: 900 });
-        setTimeout(turn, 5000);
-      };
-      setTimeout(turn, 5000);
-    }
   }
   // Now the host can leave the board: the host's phone hears it with this view.
   finaleDone = true;
@@ -2236,6 +2401,7 @@ if (TEST) {
       return {
         room: ROOM, phase, round: next ? next.name : '', done: phase === 'final' && finaleDone,
         paused: !!onBreak, // a break is on, until the host carries on
+        next: !onBreak && hostNext(), // a screen waits for the host's Next
         bots: bots().length, people: active().filter((p) => !p.bot).length, muted: Sound.muted,
         games: GAMES.map((g) => ({ id: g.id, name: g.name, blurb: g.blurb, mins: g.mins, on: !!g.on, intro: introOf(g) })),
       };

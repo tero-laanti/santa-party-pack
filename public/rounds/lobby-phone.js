@@ -60,7 +60,8 @@ function deckScreen() {
   showStart();
 }
 
-// One question: where it is in the seven, the question on a torn strip, and three keys.
+// One question: where it is in the seven, the question, and three keys. The question is
+// printed on the table in the cut letters, so it reads as a heading and not as a fourth key.
 // Each question gets keys of its own, in a box of their own.
 function questionParts(i) {
   const q = Doll.QUESTIONS[i];
@@ -71,14 +72,14 @@ function questionParts(i) {
     onclick: (e) => choose(i, k, e.currentTarget, keys),
   })));
   return [
-    paint('p', 'ph-meta', `Question ${i + 1} of ${Doll.N} from North Pole HR`),
-    el('p-sheet', { class: `ph-question${q.q.length > 30 ? ' long' : ''}`, torn: true, tilt: '-0.5', seed: String(720 + i) }, q.q),
+    el('p', { class: 'ph-meta ph-hr-from p-paint' }, el('span', { text: 'North Pole HR' }), el('span', { text: `${i + 1} of ${Doll.N}` })),
+    el('h2', { class: `ph-hr-q p-paint${q.q.length > 30 ? ' long' : ''}`, text: q.q }),
     keys,
   ];
 }
 
 // An answer: the key turns straw and goes down, the scissors take a snip off your tonttu,
-// and it opens out again, cut the new way. "Tabs" and "Dark" leave it as it was, and the
+// and it opens out again, cut the new way. "Windows" and "Dark" leave it as it was, and the
 // snip and the straw key still say the answer was taken.
 function choose(i, k, button, keys) {
   if (deck.busy) return;
@@ -130,7 +131,7 @@ function recutElf(cut) {
   elf.hidden = old.hidden;
   if (cut) snip(box, old);
   old.replaceWith(elf);
-  if (cut && paper && moving()) painted().then(() => { if (elf.isConnected) Motion.elf(elf, 0, { side: deckAnswers.filter((x) => x !== null).length % 2 ? 'right' : 'left' }); });
+  if (cut && paper && moving()) painted().then(() => { if (elf.isConnected) Motion.elf(elf, 0, { side: deckAnswers.filter((x) => x !== null).length % 2 ? 'right' : 'left', steps: 5, smooth: true }); });
 }
 
 // A snip of birch falls off beside the tonttu and stays on the table. The last three stay.
@@ -152,7 +153,7 @@ function snip(box, elf) {
   const dx = side * (w * 0.3 + R() * w * 0.2);
   piece.land = top + dy + tall;
   const to = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${(side * (30 + R() * 80)).toFixed(0)}deg)`;
-  painted().then(() => { if (!piece.isConnected) return; if (moving()) Motion.fall(piece, to); else piece.style.transform = to; });
+  painted().then(() => { if (!piece.isConnected) return; if (moving()) Motion.fall(piece, to, { smooth: true }); else piece.style.transform = to; });
   deck.snips.push(piece);
   while (deck.snips.length > 3) deck.snips.shift().remove();
 }

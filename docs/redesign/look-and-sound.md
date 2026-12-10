@@ -108,7 +108,7 @@ Handmade, tactile and a little wonky: kitchen-table crafts by candlelight, straw
   - public-domain tonttu cards from 1906 to 1921 in Finna, and Rudolf Koivu's "Joulutouhu" (1932); the Helsinki City Museum asks for credit
   - CC0 paper textures from ambientCG
   - himmeli shapes drawn from the existing ornament code
-- **Motion**: stop-motion on twos (12 fps). Each piece drops in by hand and comes to rest up to 2 degrees off, and scores are paper strips sliding along a cord.
+- **Motion**: smooth, at the screen's own frame rate (the owner's call on 10 Dec 2026; it was planned as stop-motion on twos, 12 fps, which read as a low frame rate). Each piece drops in by hand and comes to rest up to 2 degrees off, and scores are paper strips sliding along a cord.
 - **Risks**: the most expensive direction, since it needs a craft session and scanning. A CSS imitation of paper slides straight back to today's look. Textures turn muddy on TVs, and Fraunces on cream reads as Claude-like.
 
 ### 3. Tussi ja teippi: felt-tip, sticky notes and tape (effort S)

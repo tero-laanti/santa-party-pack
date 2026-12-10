@@ -62,112 +62,109 @@
   // Every number and fact is checked against the source in the comment.
   const QUESTIONS = [
     // ---------- Years ----------
-    // https://en.wikipedia.org/wiki/Christmas_card (commissioned by Henry Cole, designed by J. C. Horsley, London 1843; sold for a shilling each)
-    { key: 'card', mode: 'year', truth: [1843, 1843], say: '1843',
-      ask: 'In what year did the first Christmas cards go on sale, in London?',
-      fact: 'Henry Cole ordered the design from the artist John Callcott Horsley, and each card cost a shilling.' },
-    // https://en.wikipedia.org/wiki/Jingle_Bells (published 16 September 1857 as "The One Horse Open Sleigh")
-    // https://airandspace.si.edu/stories/editorial/tom-staffords-jingle-bells-and-wally-schirras-harmonica (Gemini 6, 16 December 1965)
-    { key: 'jingle', mode: 'year', truth: [1857, 1857], say: '1857',
-      ask: 'In what year was "Jingle Bells" first published?',
-      fact: 'Its first title was "The One Horse Open Sleigh". In December 1965 two astronauts played it in orbit on a harmonica and sleigh bells.' },
-    // https://en.wikipedia.org/wiki/Rudolph_the_Red-Nosed_Reindeer (Robert L. May, 1939, for Montgomery Ward; 2.4 million copies the first year)
-    { key: 'rudolph', mode: 'year', topic: 'deer', truth: [1939, 1939], say: '1939',
-      ask: 'In what year was Rudolph the Red-Nosed Reindeer created?',
-      fact: 'Robert L. May wrote him for the Montgomery Ward department store, which gave away 2.4 million copies of the booklet that year.' },
-    // https://en.wikipedia.org/wiki/SMS (first SMS, "Merry Christmas", 3 December 1992, Neil Papworth, from a computer to a handset)
-    { key: 'sms', mode: 'year', truth: [1992, 1992], say: '1992',
-      ask: 'The first text message ever sent said "Merry Christmas". In what year?',
-      fact: "Neil Papworth typed it on a computer on 3 December, and it went to a colleague's handset." },
-    // https://en.wikipedia.org/wiki/Apollo_8 (Christmas Eve 1968 broadcast from lunar orbit; read from Genesis; most watched TV programme at the time)
-    { key: 'apollo8', mode: 'year', topic: 'apollo', truth: [1968, 1968], say: '1968',
-      ask: 'In what year did astronauts send a Christmas Eve message to Earth while circling the Moon?',
-      fact: 'The Apollo 8 crew read from the Book of Genesis. It was the most watched TV broadcast ever at the time.' },
-    // https://yle.fi/a/3-9323450 ("Joulupukin asuinpaikan eli Korvatunturin keksi vuonna 1927 Yleisradion Lastentunti-lähetyksen vetäjä Markus Rautio eli Markus-setä")
-    // https://fi.wikipedia.org/wiki/Markus_Rautio
-    { key: 'markus', mode: 'year', topic: 'korva', truth: [1927, 1927], say: '1927',
-      ask: 'In what year did Markus-setä tell children on Finnish radio that Santa lives on Korvatunturi?',
-      fact: "Markus Rautio, known as Markus-setä, hosted the children's hour on Yleisradio." },
-    // https://en.wikipedia.org/wiki/Christmas_lights (Edward H. Johnson, December 1882, New York, 80 red, white and blue bulbs)
-    { key: 'lights', mode: 'year', topic: 'lights', truth: [1882, 1882], say: '1882',
-      ask: 'In what year did the first Christmas tree with electric lights shine?',
-      fact: 'Edward H. Johnson, who worked with Edison, wired 80 red, white and blue bulbs by hand at his home in New York.' },
-    // https://en.wikipedia.org/wiki/Christmas_Tree_EXEC (December 1987; drew a tree, mailed itself to the contacts file; REXX; EARN, BITNET, VNET)
-    { key: 'worm', mode: 'year', truth: [1987, 1987], say: '1987',
-      ask: 'A worm drew a Christmas tree on your screen, then mailed itself to all your contacts and jammed networks worldwide. In what year?',
-      fact: "A student wrote Christmas Tree EXEC in REXX. It spread over BITNET, EARN and IBM's network." },
-    // https://en.wikipedia.org/wiki/Silent_Night (first performed Christmas Eve 1818, Oberndorf; words Joseph Mohr, music Franz Xaver Gruber)
-    { key: 'silent', mode: 'year', truth: [1818, 1818], say: '1818',
-      ask: 'In what year was "Silent Night" first sung?',
-      fact: 'Joseph Mohr wrote the words and Franz Xaver Gruber the tune. It was first heard on Christmas Eve in Oberndorf, Austria.' },
-    // https://en.wikipedia.org/wiki/A_Visit_from_St._Nicholas (first published anonymously in the Troy Sentinel, 23 December 1823)
-    { key: 'twas', mode: 'year', truth: [1823, 1823], say: '1823',
-      ask: 'In what year was the poem "The Night Before Christmas" first published?',
-      fact: "It appeared with no author's name in the Troy Sentinel, a New York newspaper, on 23 December." },
-    // https://santaclausvillage.info/news/first-building-of-santa-claus-village-roosevelt-cottage-turns-75/ (built summer 1950 in two weeks; visit 11 June 1950; now a souvenir shop)
-    { key: 'roosevelt', mode: 'year', topic: 'village', truth: [1950, 1950], say: '1950',
-      ask: 'Santa Claus Village began with a cabin built at the Arctic Circle for a visit by Eleanor Roosevelt. In what year?',
-      fact: 'Builders finished it in about two weeks, and she visited on 11 June. Today the cabin is a souvenir shop.' },
-    // https://en.wikipedia.org/wiki/Nativity_scene ("organized by Francis of Assisi in 1223 in the Italian town of Greccio")
-    { key: 'greccio', mode: 'year', truth: [1223, 1223], say: '1223',
-      ask: 'In what year did Francis of Assisi put on the first nativity scene with live actors?',
-      fact: 'He staged it in the small Italian town of Greccio.' },
-    // https://en.wikipedia.org/wiki/Charlemagne (crowned emperor in Rome by Pope Leo III on 25 December 800)
-    { key: 'charlemagne', mode: 'year', topic: 'crown', truth: [800, 800], say: '800',
-      ask: 'Charlemagne was crowned emperor in Rome on Christmas Day. In what year?',
-      fact: 'Pope Leo III crowned him in Rome, on 25 December.' },
-    // https://en.wikipedia.org/wiki/William_the_Conqueror ("crowned at Westminster Abbey on Christmas Day 1066"; Battle of Hastings "on 14 October 1066", 72 days before)
-    { key: 'william', mode: 'year', topic: 'crown', truth: [1066, 1066], say: '1066',
-      ask: 'William the Conqueror was crowned King of England on Christmas Day. In what year?',
-      fact: 'The coronation was at Westminster Abbey, a little over ten weeks after the Battle of Hastings.' },
+    // https://en.wikipedia.org/wiki/History_of_Linux ("On 25 August 1991, he (at age 21) announced this system in another posting to the comp.os.minix newsgroup"; student at the University of Helsinki)
+    { key: 'linux', mode: 'year', topic: 'linus', truth: [1991, 1991], say: '1991',
+      ask: 'In what year did Linus Torvalds, a student in Helsinki, first post about the operating system that became Linux?',
+      fact: 'He posted it to a newsgroup on 25 August. He called it "just a hobby, won\'t be big and professional".' },
+    // https://en.wikipedia.org/wiki/Nokia ("Nokia's history dates from 1865, when mining engineer Fredrik Idestam established a pulp mill"; second mill near the town of Nokia in 1868)
+    { key: 'nokia', mode: 'year', topic: 'nokia', truth: [1865, 1865], say: '1865',
+      ask: 'In what year was Nokia founded?',
+      fact: 'Fredrik Idestam started it as a pulp mill in Tampere. Three years later he built a second mill by the town of Nokia, which gave it its name.' },
+    // https://en.wikipedia.org/wiki/Nokia_3310 (announced 1 September 2000, released in the fourth quarter of 2000; 126 million sold)
+    { key: 'n3310', mode: 'year', topic: 'nokia', truth: [2000, 2000], say: '2000',
+      ask: 'In what year did the Nokia 3310 come out?',
+      fact: 'Nokia announced it on 1 September, and it sold 126 million.' },
+    // https://en.wikipedia.org/wiki/MySQL ("The first version of MySQL appeared on 23 May 1995"; Finn Michael "Monty" Widenius; named after his daughter My)
+    { key: 'mysql', mode: 'year', truth: [1995, 1995], say: '1995',
+      ask: 'In what year did the first version of MySQL come out?',
+      fact: 'One of its makers is the Finn Michael "Monty" Widenius, and it is named after his daughter My.' },
+    // https://www.python.org/doc/essays/foreword/ ("in December 1989, I was looking for a 'hobby' programming project ... during the week around Christmas")
+    // https://en.wikipedia.org/wiki/History_of_Python (first posted in February 1991)
+    { key: 'python', mode: 'year', truth: [1989, 1989], say: '1989',
+      ask: 'Guido van Rossum started writing Python as a hobby, to keep busy over Christmas week. In what year?',
+      fact: 'His office in Amsterdam was closed over Christmas. He put out the first version in February 1991.' },
+    // https://en.wikipedia.org/wiki/Unix_time ("One second after 2038-01-19T03:14:07Z this representation will overflow")
+    { key: 'y2038', mode: 'year', topic: 'unixtime', truth: [2038, 2038], say: '2038',
+      ask: 'Unix time kept in a signed 32-bit number runs out of room one day in January. In what year?',
+      fact: 'It overflows one second after 03:14:07 UTC on 19 January, and the clock jumps back to 1901.' },
+    // https://en.wikipedia.org/wiki/Advent_of_Code ("The event was initially launched on December 1, 2015"; founded by Eric Wastl; 12 puzzles from 2025)
+    { key: 'aoc', mode: 'year', truth: [2015, 2015], say: '2015',
+      ask: 'In what year did Advent of Code, the Christmas calendar of programming puzzles, start?',
+      fact: 'Eric Wastl started it on 1 December. Since 2025 it has had 12 puzzles a year, down from 25.' },
+    // https://en.wikipedia.org/wiki/Tallinn_Christmas_Market ("The first Christmas tree at Tallinn's Town Hall Square was erected in 1441 by the Brotherhood of Blackheads")
+    // https://fi.wikipedia.org/wiki/Joulukuusi (Riga: "Mustapäiden veljeskunta toi sen vuonna 1510")
+    { key: 'tallinn', mode: 'year', topic: 'tree', truth: [1441, 1441], say: '1441',
+      ask: "Tallinn says it put up Europe's first public Christmas tree, on its Town Hall Square. In what year?",
+      fact: 'Riga claims the first tree too, from 1510. Both were put up by the Brotherhood of Blackheads, a guild of unmarried merchants.' },
+    // https://fi.wikipedia.org/wiki/Joulukuusi ("Ensimmäinen tieto joulukuusesta Suomessa on vuodelta 1829"; "paroni von Klinckowströmin joulujuhlassa oli peräti kahdeksan kuusta")
+    // https://finland.fi/christmas/a-time-of-tradition (Helsinki, Baron Klinckowström, eight trees)
+    { key: 'fintree', mode: 'year', topic: 'tree', truth: [1829, 1829], say: '1829',
+      ask: 'The first known Christmas tree in Finland stood in Helsinki. In what year?',
+      fact: 'Baron Klinckowström had eight of them at his Christmas party.' },
+    // https://en.wikipedia.org/wiki/Declaration_of_Christmas_Peace (on the radio since 1935, national TV since 1983; read from the Brinkkala balcony since 1886)
+    // https://www.verkkouutiset.fi/a/joulurauha-on-julistettu-jo-700-vuotta-vuonna-1917-se-jai-valista/ ("radioitu vuodesta 1935 lähtien")
+    { key: 'joulurauha', mode: 'year', topic: 'turku', truth: [1935, 1935], say: '1935',
+      ask: 'Turku declares Christmas peace at noon on Christmas Eve. In what year was it first on the radio?',
+      fact: 'It has been read from the balcony of the Brinkkala house since 1886, and on TV since 1983.' },
+    // https://en.wikipedia.org/wiki/Last_Christmas ("It was released on 3 December 1984 via CBS Records internationally")
+    { key: 'lastxmas', mode: 'year', truth: [1984, 1984], say: '1984',
+      ask: 'In what year did Wham! release "Last Christmas"?',
+      fact: 'It came out on 3 December.' },
+    // https://en.wikipedia.org/wiki/Haddon_Sundblom ("starting in 1931"; "For the next 33 years, Sundblom painted portraits of Santa")
+    { key: 'sundblom', mode: 'year', truth: [1931, 1931], say: '1931',
+      ask: 'In what year did Haddon Sundblom paint his first Santa for Coca-Cola adverts?',
+      fact: 'He painted Santa for them for the next 33 years.' },
+    // https://en.wikipedia.org/wiki/Karl_Fazer_Milk_Chocolate ("The chocolate was brought to market in 1922"; "often ranked as the best-selling confectionery in Finland")
+    { key: 'fazer', mode: 'year', truth: [1922, 1922], say: '1922',
+      ask: 'In what year did Fazer Blue, the milk chocolate in the blue wrapper, go on sale?',
+      fact: 'Karl Fazer brought it out, and it is often called the best-selling sweet in Finland.' },
 
     // ---------- Counts ----------
-    // https://en.wikipedia.org/wiki/The_Twelve_Days_of_Christmas_(song) ("a total of 364 items by the twelfth day", gifts repeated in full each verse)
-    { key: 'gifts', mode: 'count', unit: 'gifts', truth: [364, 364], say: '364 gifts',
-      ask: 'In the song The Twelve Days of Christmas, how many gifts arrive in total, counting every gift in every verse?',
-      fact: 'Day twelve alone brings 78. All twelve days add up to 364, one short of a year.' },
-    // https://www.guinnessworldrecords.com/world-records/best-selling-single ("an estimated 50 million copies worldwide")
-    // https://en.wikipedia.org/wiki/White_Christmas_(song) (Irving Berlin; first sung by Crosby on the radio on Christmas Day 1941)
-    { key: 'white', mode: 'count', unit: 'copies', truth: [50e6, 50e6], say: 'about 50 million',
-      ask: "Guinness World Records says Bing Crosby's \"White Christmas\" is the best-selling single of all time. About how many copies?",
-      fact: 'Irving Berlin wrote it, and Crosby first sang it on the radio on Christmas Day 1941.' },
-    // https://fi.wikipedia.org/wiki/Suomen_järvet ("yli viiden aarin järvet ... 187 888", "yli hehtaarin ... 56 000", citing the Finnish Environment Institute)
-    // https://finland.fi/?p=16769 ("187,888 Number of lakes in Finland")
-    { key: 'lakes', mode: 'count', unit: 'lakes', truth: [187888, 187888], say: '187 888 lakes',
-      ask: 'How many lakes does Finland have, counting every lake larger than 500 m²?',
-      fact: 'Count only the lakes larger than one hectare and you get about 56 000.' },
-    // https://paliskunnat.fi/py/wp-content/uploads/2026/07/Porotalouden-tilastokatsaus-2024-2025.pdf (179 509 live reindeer at the end of 2024–2025; cap 203 700)
-    // https://paliskunnat.fi/reindeer/wp-content/uploads/2020/09/Reindeer_2020.pdf ("Around 200,000 live reindeer remain ... after the round-ups")
-    { key: 'reindeer', mode: 'count', topic: 'deer', unit: 'reindeer', truth: [179509, 200000], say: '180 000 to 200 000',
-      ask: "About how many reindeer do Finland's herders keep through the winter, after the autumn round-ups?",
-      fact: 'In spring 2025 there were exactly 179 509, under the legal cap of 203 700.' },
-    // https://en.wikipedia.org/wiki/Kalevala (1849 edition: 22,795 verses in 50 poems; 1835 edition: 12,078 verses)
-    { key: 'kalevala', mode: 'count', unit: 'lines', truth: [22795, 22795], say: '22 795 lines',
-      ask: "How many lines of verse are in the Kalevala, Finland's national epic, in its 1849 edition?",
-      fact: "Elias Lönnrot's 1849 edition has 50 poems. His first edition, in 1835, had 12 078 lines." },
-    // https://en.wikipedia.org/wiki/Apollo_Guidance_Computer ("2,048 words of erasable magnetic-core memory and 36,864 words of read-only core rope memory"; 16-bit words incl. parity)
-    { key: 'agc', mode: 'count', topic: 'apollo', unit: 'words', truth: [2048, 2048], say: '2 048 words',
-      ask: 'The Apollo Guidance Computer flew astronauts to the Moon. How many words of erasable memory (its RAM) did it have?',
-      fact: 'Its programs sat in 36 864 words of read-only core rope memory. A word was 16 bits, one of them for parity.' },
-    // https://en.wikipedia.org/wiki/Korvatunturi (486 m above sea level; the name means "Ear Fell"; the ear shape lets Father Christmas hear every child)
-    { key: 'korva', mode: 'count', topic: 'korva', unit: 'metres', truth: [486, 486], say: '486 metres',
-      ask: 'How high is Korvatunturi, the fell where Santa lives, in metres above sea level?',
-      fact: `The name means "Ear Fell". The story goes that its ear shape lets Santa hear every child's wish.` },
-    // https://www.census.gov/about/history/stories/monthly/2019/december-2019.html (2.4 million copies in the 1939 holiday season)
-    // https://blogs.library.duke.edu/rubenstein/2017/12/18/new-acquisition-famous-reindeer/ ("nearly 2.5 million")
-    { key: 'booklet', mode: 'count', topic: 'deer', unit: 'copies', truth: [2.4e6, 2.5e6], say: '2.4 to 2.5 million',
-      ask: 'In 1939 a department store gave away a booklet about a new reindeer called Rudolph. How many copies that first season?',
-      fact: 'Montgomery Ward handed it to its Christmas shoppers. One of its copywriters, Robert L. May, wrote the story.' },
-    // https://www.posti.fi/en/latest-news-at-posti/20210917_joulupukin_paaposti_avataan_taas_en ("nearly half a million letters" each year)
-    // https://www.upu.int/en/news/2011/12/letters-to-santa-claus-prove-a-big-hit ("Annually ... 700,000 letters from 198 countries")
-    // https://www.posti.com/en/news-and-releases/2024-santa-claus-main-post-office-opens-up-a-view-of-childrens-wishes (more than 200 countries)
-    { key: 'letters', mode: 'count', topic: 'village', unit: 'letters a year', truth: [450000, 700000], say: '450 000 to 700 000 a year',
-      ask: 'About how many letters a year does the Santa Claus Main Post Office in Rovaniemi receive?',
-      fact: 'Posti says nearly half a million a year, while the Universal Postal Union put it at 700 000. They come from over 200 countries.' },
-    // https://en.wikipedia.org/wiki/Christmas_lights ("hand-wired with 80 red, white and blue electric incandescent light bulbs", about the size of walnuts)
-    { key: 'bulbs', mode: 'count', topic: 'lights', unit: 'bulbs', truth: [80, 80], say: '80 bulbs',
-      ask: 'The first Christmas tree lit by electricity shone in New York in 1882. How many bulbs did it have?',
-      fact: 'Edward H. Johnson wired them by hand in red, white and blue, each about the size of a walnut.' },
+    // https://en.wikipedia.org/wiki/Nokia_3310 ("126 million units sold worldwide")
+    // https://en.wikipedia.org/wiki/Nokia_3310_(2017) (HMD's remake, 2017)
+    { key: 'n3310sold', mode: 'count', topic: 'nokia', unit: 'phones', truth: [126e6, 126e6], say: '126 million',
+      ask: 'How many Nokia 3310 phones were sold?',
+      fact: 'Nokia announced it on 1 September 2000. It came back as a remake in 2017.' },
+    // https://www.pcgameshardware.de/Linux-Software-26761/News/35-Jahre-Linux-0-01-Erster-Kernel-1991-1554204/ ("88 Dateien mit zusammen insgesamt 10.239 Zeilen")
+    // https://en.wikipedia.org/wiki/History_of_Linux ("only about 10,000 lines of code"; 0.01 released 17 September 1991)
+    { key: 'linux001', mode: 'count', topic: 'linus', unit: 'lines', truth: [10239, 10239], say: '10 239 lines',
+      ask: 'The very first Linux kernel, version 0.01, came out in 1991. How many lines of code did it have?',
+      fact: 'It was 88 files, and Linus put it out on 17 September 1991.' },
+    // https://en.wikipedia.org/wiki/ASCII ("ASCII encodes each code-point as a value from 0 to 127"; first edition published 1963)
+    { key: 'ascii', mode: 'count', topic: 'charset', unit: 'characters', truth: [128, 128], say: '128 characters',
+      ask: 'How many characters are there in ASCII?',
+      fact: 'It fits in 7 bits. The first edition came out in 1963, with no room for Ä or Ö.' },
+    // https://en.wikipedia.org/wiki/Bitcoin ("until ₿21 million have been issued in total"; exact cap 20 999 999.9769)
+    { key: 'bitcoin', mode: 'count', unit: 'bitcoins', truth: [20999999, 21000000], say: '21 million',
+      ask: 'How many bitcoins can there ever be?',
+      fact: 'The last ones are due around the year 2140.' },
+    // https://en.wikipedia.org/wiki/Finnish_sauna ("there are more than 3m saunas in Finland")
+    // https://finland.fi/?p=16806 ("3.3 million Amount of saunas in Finland")
+    { key: 'saunas', mode: 'count', unit: 'saunas', truth: [3e6, 3.3e6], say: '3 to 3.3 million',
+      ask: 'About how many saunas are there in Finland?',
+      fact: 'That is more than one for every two Finns.' },
+    // https://en.wikipedia.org/wiki/Halti (summit of Ráisduottarháldi 1 365 m, in Norway; "The highest point of the fell on the Finnish side is at 1,324 m (4,344 ft) above sea level")
+    { key: 'halti', mode: 'count', topic: 'korva', unit: 'metres', truth: [1324, 1324], say: '1 324 metres',
+      ask: "How high is Finland's highest point, on the fell Halti, in metres above sea level?",
+      fact: 'The top of Halti itself is over the border in Norway. The highest point on the Finnish side is on its slope.' },
+    // https://fi.wikipedia.org/wiki/Kaamos ("Suomen pohjoisimmassa pisteessä kaamos kestää noin 51 vuorokautta"; Utsjoki 26 Nov to 16 Jan)
+    // https://yle.fi/a/74-20258842 (kaamos starts 25 November; the sun rises in Utsjoki again on 17 January)
+    { key: 'kaamos', mode: 'count', unit: 'days', truth: [51, 53], say: '51 to 53 days',
+      ask: 'In the far north of Finland the sun does not rise at all in midwinter. For how many days in a row?',
+      fact: 'In Utsjoki the sun sets in late November and comes back around 17 January.' },
+    // https://stat.fi/fi/uutinen/14-miljoonaa-aitoa-kuusta-ja-yli-viisi-miljoonaa-kinkkua-tutustu-joulun-lukuihin ("Joulukinkun menekki on yli 5 miljoonaa kiloa")
+    // https://yle.fi/a/3-9354169 ("kinkkuja myydäänkin hurjat 6-7 miljoonaa kiloa vuosittain")
+    { key: 'ham', mode: 'count', topic: 'joulustat', unit: 'kilos', truth: [5e6, 7e6], say: '5 to 7 million kilos',
+      ask: 'How many kilos of Christmas ham do Finns buy each Christmas?',
+      fact: 'Statistics Finland says over 5 million kilos now. A few years ago it was 6 to 7 million.' },
+    // https://stat.fi/fi/uutinen/14-miljoonaa-aitoa-kuusta-ja-yli-viisi-miljoonaa-kinkkua-tutustu-joulun-lukuihin ("Suomalaiset hankkivat jouluksi noin 1,4 miljoonaa aitoa joulukuusta")
+    { key: 'spruces', mode: 'count', topic: 'joulustat', unit: 'trees', truth: [1.4e6, 1.5e6], say: 'about 1.4 million',
+      ask: 'How many real Christmas trees do Finns bring home each Christmas?',
+      fact: 'That is the Christmas tree society\'s estimate. Older counts said 1.5 million.' },
+    // https://fi.wikipedia.org/wiki/Rovaniemi (total area 8 016,62 km², of which 7 581,53 km² land; "pinta-alaltaan Suomen suurin" town)
+    { key: 'rovaniemi', mode: 'count', topic: 'village', unit: 'km²', truth: [8016, 8017], say: '8 017 km²',
+      ask: 'Rovaniemi is the largest town in Finland by area. How many square kilometres?',
+      fact: 'About 66 000 people live in it, and Santa Claus Village sits on its Arctic Circle.' },
   ];
 
   // ---------- The maths (also used by the tests) ----------
@@ -601,7 +598,7 @@
       // The shapes of the questions are traced while the rules are read.
       const warm = [['calendar', 96], ['tally', 96], ['ruler', 96], ['rosette', 92], ['cs-arrow-r', 48], ['cs-arrow-l', 48]];
       warm.forEach((one, k) => later(3000 + k * 200, () => Shapes.warm([one])));
-      await api.sleep(RULES_MS);
+      await api.hold(RULES_MS);
       flush();
 
       for (let i = 0; i < questions.length; i++) {
@@ -772,6 +769,8 @@
       const award = (title, e, detail, win, lost = 0) => {
         const p = api.get(e.pid);
         awards.push({ title, pid: e.pid, name: p ? p.name : e.name, detail, win, lost });
+        // and the same award on the final board
+        api.award?.(title, e.pid, detail);
       };
       const barName = (e) => BARS[e.bar].name;
       if (wins.length) award('High roller', wins[0], `${sign(wins[0].win)} in one bet, on the ${barName(wins[0])}`, true);
@@ -800,6 +799,9 @@
         return { pid, p: p || { name: e ? e.name : 'Elf' }, spirit: spiritOf(pid), pts: points(spiritOf(pid)) };
       }).sort((a, b) => b.spirit - a.spirit || a.p.name.localeCompare(b.p.name, 'fi'));
       for (const r of board) api.score(r.pid, r.pts);
+      // The most spirit at the end, if anyone ended with more than they started with.
+      const most = board.length ? board[0].spirit : 0;
+      for (const r of board) if (most > START && r.spirit === most) api.award?.('Most Christmas spirit', r.pid, `${Math.round(most)} spirit at the end`);
       api.show(csCash(board, api), { after: (scene) => Parts.twoLines(scene) });
       api.sound('win');
       for (const p of api.players()) {

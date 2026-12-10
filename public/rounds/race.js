@@ -65,7 +65,7 @@ function grScene(target, seconds, crew = []) {
     lead: `Load ${target} presents onto the sleigh.`,
     rules: ['Tap COMMIT once each.', 'Two taps together tip it over.', 'A full sleigh ships.'],
     stamp: 'NO TALKING',
-    points: ['Shipped +200', 'With a lock +100', 'Best try +10 a present'],
+    points: ['Shipped +200', 'Best try +10 a present'],
     stampInk: true,
     propHtml: `<p-shape class="kit-prop gr-prop" name="gr-sleigh" seed="2402" size="${Paper.num('--gr-rules-prop', 560)}"></p-shape>`,
     // who is in along the bottom, as the frame's own row: a hat goes on as its present is loaded
@@ -401,7 +401,7 @@ function grNotes(o, api) {
     o.shipped ? `Shipped in ${o.attempt} ${o.attempt === 1 ? 'attempt' : 'attempts'}` : `Rolled out ${o.best} of ${o.target} presents`,
     `${o.fails} merge ${o.fails === 1 ? 'conflict' : 'conflicts'}`,
     ...(shown.length ? [`git blame: ${blame}`] : []),
-    o.mutex ? 'Mutex added by a senior elf' : 'No mutex needed',
+    ...(o.mutex ? ['Mutex added by a senior elf'] : []),
   ];
   // the sleigh, and the padlock hanging off its front (its knot, the gap under it, the lock)
   const W = Paper.num('--gr-prop', 520);
@@ -429,6 +429,7 @@ function grNotes(o, api) {
 ROUNDS.race = {
   id: 'race',
   name: 'Gift Race Condition',
+  series: 'Warm-up', // the owner's call, 10 Dec: it opens the night to get the room going
   blurb: 'Load the sleigh one tap each, and never two at once.',
   intro: [
     'IT moved the sleigh loading system to microservices over the weekend. Nobody added a lock.',
@@ -446,6 +447,9 @@ ROUNDS.race = {
     }
     const WINDOW = 450; // taps closer together than this clash
     const LOCK = 1000; // with the mutex, everyone waits this long after each commit
+    // Conflicts before the mutex (the padlock) comes. 0: it never comes, the owner's
+    // call on 10 Dec. The padlock's code stays, to turn it back on.
+    const MUTEX_AFTER = 0;
     const CAP = 90000; // the release ends here, shipped or not
     const target = crew.length;
     let attempt = 0;
@@ -539,11 +543,12 @@ ROUNDS.race = {
         ch.update(q, { state: 'conflict', note, how });
       }
       later(2600, () => {
-        // After two conflicts a mutex keeps order: a tap within a second of a
-        // commit bounces off instead of clashing, so the release can still ship.
-        if (fails === 2) mutex = true;
+        // With MUTEX_AFTER, after that many conflicts a mutex keeps order: a tap within
+        // a second of a commit bounces off instead of clashing.
+        const locking = MUTEX_AFTER > 0 && fails === MUTEX_AFTER;
+        if (locking) mutex = true;
         news = '';
-        next(fails === 2);
+        next(locking);
       });
     }
 
@@ -601,7 +606,7 @@ ROUNDS.race = {
       skip: (scene) => [scene.querySelector('.gr-news'), scene.querySelector('.gr-later')],
     });
     const stage = root ? grStage(root, crew, api) : null;
-    await api.sleep(8000);
+    await api.hold(8000);
     api.step(); // the race starts: a skip meant for the rules card doesn't end it
     const wait = api.sleep(CAP);
     if (!over) next();
@@ -618,8 +623,11 @@ ROUNDS.race = {
     const pts = shipped ? (mutex ? 100 : 200) : best * 10;
     for (const q of crew) api.score(q.pid, pts);
     const culprits = [...blame].sort((x, y) => y[1] - x[1]).map(([pid, n]) => `${name(pid)}${n > 1 ? ` (${n})` : ''}`);
+    // The one team stat with names on it: who was in the most conflicts.
+    const worst = Math.max(0, ...blame.values());
+    for (const [pid, n] of blame) if (n === worst) api.award?.('Most merge conflicts', pid, `${n} ${n === 1 ? 'conflict' : 'conflicts'}`);
     news = shipped
-      ? `Release 24.12 is out${mutex ? ' with a mutex' : ' and nobody needed a mutex'}, so it's +${pts} each.`
+      ? `Release 24.12 is out${mutex ? ' with a mutex' : ''}, so it's +${pts} each.`
       : `Partial rollout. The best try got ${best} of ${target} presents on the sleigh${pts ? `, so it's +${pts} each` : ''}.`;
     if (stage) stage.end(shipped, news);
     api.sound(shipped ? 'win' : 'fail');

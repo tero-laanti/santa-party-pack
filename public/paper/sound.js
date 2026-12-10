@@ -18,6 +18,8 @@
 //                      Its end fades into its start, so it goes round without a bump.
 //                      Its file, the one big one, is fetched only once the page has
 //                      loaded and the sound is on, so it never holds the TV page up
+//   Sound.music()      for paper/music.js: { ctx, out } while the sound is on, else null.
+//                      out is the music's own fader, silent while muted
 //   Sound.onchange     set it to a function: called when the sound turns on or off
 //   Sound.onplay       set it to a function (name, how, file): how is 'file', 'beep'
 //                      or 'silent'. For the style guide and for tests
@@ -105,7 +107,7 @@ const Sound = (() => {
   let folder = here ? new URL('sounds/', here).href : 'paper/sounds/';
 
   let ctx = null;
-  let bus = null; // { cues, lines, bed }: three faders into one compressor
+  let bus = null; // { cues, lines, bed, music }: four faders into one compressor
   let muted = false; // only the practice page mutes
   const changed = () => { try { if (typeof api.onchange === 'function') api.onchange(); } catch { /* the listener's own trouble */ } };
   const played = (name, how, file) => { try { if (typeof api.onplay === 'function') api.onplay(name, how, file || ''); } catch { /* the same */ } };
@@ -131,8 +133,9 @@ const Sound = (() => {
   // untouched and the beeps sound as they always did, 6 ms later.
   function wire() {
     const all = ctx.createGain();
-    bus = { cues: ctx.createGain(), lines: ctx.createGain(), bed: ctx.createGain() };
+    bus = { cues: ctx.createGain(), lines: ctx.createGain(), bed: ctx.createGain(), music: ctx.createGain() };
     bus.bed.gain.value = 0;
+    bus.music.gain.value = muted ? 0 : 1;
     for (const fader of Object.values(bus)) fader.connect(all);
     try {
       const threshold = -6; const ratio = 6;
@@ -231,7 +234,7 @@ const Sound = (() => {
     start: { level: 0.4, beep: () => [C5, E5, G5, C6].forEach((f, i) => note(f, i * 0.12, 0.3)) },
     tick: { level: 0.33, beep: () => note(1400, 0, 0.06, 'square', 0.05) },
     allIn: { level: 0.41, ends: true, beep: () => { note(E5, 0, 0.12, 'sine', 0.2); note(A5, 0.1, 0.3, 'sine', 0.2); } },
-    timeUp: { level: 0.41, ends: true, beep: () => { note(G5, 0, 0.15); note(C5, 0.15, 0.35); } },
+    timeUp: { level: 0.2, ends: true, beep: () => { note(G5, 0, 0.15); note(C5, 0.15, 0.35); } },
     swish: { as: 'slide', beep: () => note(C6, 0, 0.18, 'sine', 0.08) },
     drumroll: { level: 0.46, solo: true, beep: () => { for (let i = 0; i < 16; i++) note(110 + (i % 2) * 8, i * 0.06, 0.07, 'square', 0.04 + i * 0.004); } },
     fanfare: { level: 1, ends: true, steady: true, beep: () => [[C5, 0], [E5, 0.15], [G5, 0.3], [C6, 0.45], [G5, 0.75], [C6, 0.9]]
@@ -492,6 +495,7 @@ const Sound = (() => {
     get muted() { return muted; },
     mute(flag) {
       muted = !!flag;
+      if (bus) bus.music.gain.value = muted ? 0 : 1;
       if (muted) { try { speechSynthesis.cancel(); } catch { /* a browser that doesn't speak */ } }
       bed(bedWanted);
       changed();
@@ -499,6 +503,7 @@ const Sound = (() => {
     play,
     say,
     bed,
+    music: () => (running() && bus ? { ctx, out: bus.music } : null),
     follow,
     moves: Object.freeze({ ...MOVES }),
     onchange: null,

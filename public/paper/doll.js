@@ -31,10 +31,10 @@ const CW = Paper.CW || 108, DOLL_H = Paper.DOLL_H || 152;
 /* ---------- the questions, and what each answer does ---------- */
 // part: the part of the look a question decides. looks: what each of its three answers gives.
 const QUESTIONS = [
-  { part: 'pattern', q: 'Tabs or spaces?', a: ['Tabs', 'Spaces', 'Whatever'], looks: ['plain', 'stripes', 'patch'] },
+  { part: 'pattern', q: 'Windows, Mac or Linux?', a: ['Windows', 'Mac', 'Linux'], looks: ['plain', 'stripes', 'patch'] },
   { part: 'brim', q: 'Dark mode or light mode?', a: ['Dark', 'Light', 'Whatever'], looks: ['none', 'snow', 'down'] },
   { part: 'shape', q: 'Joulupukki should arrive…', a: ['Door', 'Chimney', 'Window'], looks: ['bobble', 'tall', 'nightcap'] },
-  { part: 'front', q: 'This site uses piparit.', a: ['Accept all', 'Reject non-essential', 'Decline all'], looks: ['buttons', 'belt', 'scarf'] },
+  { part: 'front', q: 'This site uses piparit.', a: ['Accept all', 'Reject non-essential', 'Leave'], looks: ['buttons', 'belt', 'scarf'] },
   { part: 'chest', q: 'The best Christmas casserole?', a: ['Carrot', 'Lanttu', 'Maksa'], looks: ['heart', 'star', 'bell'] },
   { part: 'face', q: 'Deploy to production on 23 December?', a: ['Yes', 'Never', 'Sometimes'], looks: ['beard', 'braids', 'moustache'] },
   { part: 'outfit', q: 'Pikkujoulut outfit?', a: ['Full festive outfit', 'A little accessory', "Whatever's clean"], looks: ['dress', 'trousers', 'hoodie'] },

@@ -47,60 +47,12 @@
   // from: where the numbers start rolling (years start just below the older one).
   // The symbol on the strip comes from the question (SYMBOLS below).
   const PAIRS = [
-    // source: https://en.wikipedia.org/wiki/The_Twelve_Days_of_Christmas_(song) (364 items by the twelfth day)
-    { id: 'twelve', d: 2, q: 'Which is more?', hi: true, from: 300,
-      a: { label: 'Twelve Days of Christmas gifts', n: 364, unit: ' gifts' },
-      b: { label: 'Days in 2026', n: 365, unit: ' days' },
-      fact: 'Every gift in the song, repeats and all, adds up to 364, one short of a year.' },
-    // source: https://en.wikipedia.org/wiki/Silent_Night (first performed 24 December 1818, Oberndorf)
-    // source: https://en.wikipedia.org/wiki/Jingle_Bells (published 16 September 1857)
-    { id: 'silent', d: 1, q: 'Which is older?', hi: false,
-      a: { label: 'Silent Night (first sung)', n: 1818, year: true },
-      b: { label: 'Jingle Bells (first published)', n: 1857, year: true },
-      fact: 'Silent Night was first sung on Christmas Eve 1818 in Oberndorf, Austria. Jingle Bells was published in 1857.' },
-    // source: https://www.britannica.com/topic/A-Visit-from-St-Nicholas (Troy Sentinel, 23 December 1823)
-    // source: https://www.history.com/this-day-in-history/december-19/a-christmas-carol-is-published (19 December 1843)
-    { id: 'visit', d: 2, q: 'Which came first?', hi: false,
-      a: { label: "'Twas the Night Before Christmas", n: 1823, year: true },
-      b: { label: "Dickens' A Christmas Carol", n: 1843, year: true },
-      fact: 'The poem, A Visit from St. Nicholas, first appeared in a New York newspaper in 1823, 20 years before Scrooge.' },
-    // source: https://www.vam.ac.uk/articles/the-first-christmas-card (Henry Cole, 1843)
-    // source: https://en.wikipedia.org/wiki/Penny_Black (issued 1 May 1840)
-    { id: 'card', d: 3, q: 'Which came first?', hi: false,
-      a: { label: 'The first Christmas card', n: 1843, year: true },
-      b: { label: 'The first postage stamp', n: 1840, year: true },
-      fact: "The Penny Black stamp came out in May 1840. Henry Cole's first Christmas cards followed in 1843." },
-    // source: https://www.guinnessworldrecords.com/world-records/720033-first-electric-christmas-tree-lights (22 December 1882)
-    // source: https://group.mercedes-benz.com/company/tradition/company-history/1885-1886.html (patent filed 29 January 1886)
-    { id: 'lights', d: 3, q: 'Which came first?', hi: false,
-      a: { label: 'Electric Christmas tree lights', n: 1882, year: true },
-      b: { label: "Benz's motor car patent", n: 1886, year: true },
-      fact: 'Edward H. Johnson, a colleague of Edison, lit his tree with 80 electric bulbs in 1882. Benz filed his patent in 1886.' },
-    // source: https://www.npr.org/2014/12/19/371647099/norads-santa-tracker-began-with-a-typo-and-a-good-sport (1955)
-    // source: https://www.nasa.gov/history/sputnik/index.html (4 October 1957)
-    { id: 'norad', d: 2, q: 'Which started first?', hi: false,
-      a: { label: 'Air defence tracking Santa', n: 1955, year: true },
-      b: { label: 'Sputnik, the first satellite', n: 1957, year: true },
-      fact: 'In 1955 children trying to phone Santa reached a US air defence hotline instead. The colonel on duty played along.' },
     // source: https://airandspace.si.edu/stories/editorial/tom-staffords-jingle-bells-and-wally-schirras-harmonica (16 December 1965)
     // source: https://www.nasa.gov/mission_pages/apollo/apollo11.html (20 July 1969)
     { id: 'space', d: 2, q: 'Which happened first?', hi: false, tags: ['moon'],
       a: { label: 'Jingle Bells played in space', n: 1965, year: true },
       b: { label: 'The first Moon landing', n: 1969, year: true },
       fact: 'In December 1965 the Gemini 6 crew played Jingle Bells on a tiny harmonica and a handful of sleigh bells.' },
-    // source: https://www.nasa.gov/mission_pages/apollo/apollo11.html (20 July 1969, 20:17 UTC)
-    // source: https://en.wikipedia.org/wiki/Unix_time (seconds since 1 January 1970 00:00 UTC)
-    // 1969-07-20T20:17:40Z is Unix time -14,182,940.
-    { id: 'unix', d: 2, q: 'Which came first?', hi: false, tags: ['moon'],
-      a: { label: 'The first Moon landing', n: 1969, year: true },
-      b: { label: 'Unix time zero', n: 1970, year: true },
-      fact: "Unix time starts on 1 January 1970. The Moon landing's timestamp is about −14.2 million." },
-    // source: https://yle.fi/a/3-9045772 (first GSM call, 1 July 1991)
-    // source: https://www.history.com/this-day-in-history/december-3/first-sms-text-message-sent (3 December 1992)
-    { id: 'gsm', d: 2, q: 'Which came first?', hi: false,
-      a: { label: 'First GSM call (Finland)', n: 1991, year: true },
-      b: { label: 'The first text message', n: 1992, year: true },
-      fact: 'The first GSM call was made in Finland in July 1991. The first text message, in December 1992, said Merry Christmas.' },
     // source: https://en.wikipedia.org/wiki/Jarkko_Oikarinen (IRC, University of Oulu, August 1988)
     // source: https://www.w3.org/History/1989/proposal.html (March 1989)
     { id: 'irc', d: 3, q: 'Which is older?', hi: false,
@@ -110,33 +62,9 @@
     // source: https://en.wikipedia.org/wiki/All_I_Want_for_Christmas_Is_You (released October 1994)
     // source: https://developers.redhat.com/blog/2019/07/23/the-browser-wars-and-the-birth-of-javascript (1995)
     { id: 'mariah', d: 3, q: 'Which is older?', hi: false,
-      a: { label: 'All I Want for Christmas', n: 1994, year: true },
+      a: { label: 'Mariah Carey - All I Want for Christmas', n: 1994, year: true },
       b: { label: 'JavaScript', n: 1995, year: true },
       fact: "Mariah Carey's All I Want for Christmas Is You came out in October 1994. JavaScript first shipped in 1995." },
-    // source: https://en.wikipedia.org/wiki/Love_Actually (2003)
-    // source: https://github.blog/open-source/git/git-turns-20-a-qa-with-linus-torvalds/ (first commit 7 April 2005)
-    { id: 'git', d: 2, q: 'Which is older?', hi: false, tags: ['love'],
-      a: { label: 'Love Actually (the film)', n: 2003, year: true },
-      b: { label: "Git's first commit", n: 2005, year: true },
-      fact: "Love Actually came out in 2003. Git's very first commit is dated 7 April 2005." },
-    // source: https://en.wikipedia.org/wiki/Rovaniemi (8,016.75 km²)
-    // source: https://luxembourg.public.lu/en/society-and-culture/territoire-et-climat/territoire.html (2,586 km²)
-    { id: 'luxembourg', d: 2, q: 'Which is smaller?', hi: false, tags: ['rovaniemi'],
-      a: { label: 'Rovaniemi (the municipality)', n: 8017, unit: ' km²' },
-      b: { label: 'Luxembourg (the whole country)', n: 2586, unit: ' km²' },
-      fact: 'Rovaniemi covers about 8\u202f017 km², more than three times the area of Luxembourg.' },
-    // source: https://en.wikipedia.org/wiki/Rovaniemi (66°30′N)
-    // source: https://en.wikipedia.org/wiki/Nuuk (64°10′53″N)
-    { id: 'nuuk', d: 3, q: 'Which is further north?', hi: true, from: 60, tags: ['rovaniemi'],
-      a: { label: 'Rovaniemi', n: 66.5, dp: 1, unit: '°N' },
-      b: { label: 'Nuuk, capital of Greenland', n: 64.2, dp: 1, unit: '°N' },
-      fact: 'Rovaniemi, right by the Arctic Circle, is about 250 km further north than Nuuk.' },
-    // source: https://en.wikipedia.org/wiki/Kemijoki (550 km)
-    // source: https://www.britannica.com/place/River-Thames (346 km)
-    { id: 'kemijoki', d: 2, q: 'Which is longer?', hi: true,
-      a: { label: 'Kemijoki, through Rovaniemi', n: 550, unit: ' km' },
-      b: { label: 'River Thames, through London', n: 346, unit: ' km' },
-      fact: "The Kemijoki, Finland's longest river, runs 550 km to the sea at Kemi. The Thames manages 346 km." },
     // source: https://animaldiversity.org/accounts/Rangifer_tarandus/ (speeds of 80 km/h)
     // source: https://www.britannica.com/story/how-fast-is-the-worlds-fastest-human (44.72 km/h, Berlin 2009)
     { id: 'bolt', d: 1, q: 'Which is faster?', hi: true,
@@ -146,26 +74,9 @@
     // source: https://en.wikipedia.org/wiki/Speed_skiing_world_records (Simon Billy, 255.500 km/h, 2023)
     // source: https://en.wikipedia.org/wiki/VR_Class_Sm3 (220 km/h)
     { id: 'ski', d: 3, q: 'Which is faster?', hi: true,
-      a: { label: 'The skiing speed record', n: 255.5, dp: 1, unit: ' km/h' },
+      a: { label: 'The downhill skiing speed record', n: 255.5, dp: 1, unit: ' km/h' },
       b: { label: 'A Pendolino at top speed', n: 220, unit: ' km/h' },
       fact: "Simon Billy skied at 255.5 km/h in France in 2023. Finland's Pendolino trains top out at 220 km/h." },
-    // source: https://www.guinnessworldrecords.com/world-records/tallest-snowman/ (37.21 m, Bethel, Maine, 2008)
-    // source: https://en.wikipedia.org/wiki/Helsinki_Olympic_Stadium (tower 72.71 m)
-    { id: 'snow', d: 2, q: 'Which is taller?', hi: true,
-      a: { label: 'The tallest snowwoman ever', n: 37.21, dp: 2, unit: ' m' },
-      b: { label: 'Helsinki Olympic Stadium tower', n: 72.71, dp: 2, unit: ' m' },
-      fact: 'Olympia the snowwoman, built in Maine in 2008, stood 37.21 m tall, about half as high as the stadium tower.' },
-    // source: https://www.guinnessworldrecords.com/world-records/largest-gingerbread-man (651 kg, Oslo, 2009)
-    // source: https://www.guinnessworldrecords.com/world-records/68427-largest-christmas-pudding (3.28 tonnes, Aughton, 1992)
-    { id: 'pudding', d: 2, q: 'Which is heavier?', hi: true,
-      a: { label: 'Biggest gingerbread man ever', n: 651, unit: ' kg' },
-      b: { label: 'Biggest Christmas pudding ever', n: 3280, unit: ' kg' },
-      fact: 'The record pudding, made in Aughton, England, in 1992, weighed 3.28 tonnes. The gingerbread man weighed 651 kg.' },
-    // source: https://www.guinnessworldrecords.com/world-records/best-selling-single (50 million; Candle in the Wind 1997: 33 million)
-    { id: 'crosby', d: 3, q: 'Which sold more?', hi: true,
-      a: { label: 'White Christmas (Bing Crosby)', n: 50e6, div: 1e6, unit: ' million', pre: 'about ' },
-      b: { label: 'Candle in the Wind 1997', n: 33e6, div: 1e6, unit: ' million', pre: 'about ' },
-      fact: 'Guinness lists White Christmas as the best-selling single of all time, at an estimated 50 million copies.' },
     // source: https://en.ilmatieteenlaitos.fi/weather-records (-51.5 °C, Kittilä Pokka, 28 January 1999)
     // source: https://www.britannica.com/science/mercury-chemical-element (melting point -38.83 °C)
     { id: 'mercury', d: 3, q: 'Which is colder?', hi: false,
@@ -177,34 +88,12 @@
       a: { label: 'Strong glögi', n: 520000, unit: ' litres' },
       b: { label: 'Mild glögi', n: 274000, unit: ' litres' },
       fact: 'Alko sold 520\u202f000 litres of strong glögi in 2024, nearly twice as much as the mild kind.' },
-    // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Posti: 7 million parcels before Christmas 2024; about 10 million cards)
-    { id: 'post', d: 3, q: 'Which is more?', hi: true,
-      a: { label: 'Parcels Posti delivers before Christmas', n: 7e6, div: 1e6, unit: ' million' },
-      b: { label: 'Christmas cards Finns send', n: 10e6, div: 1e6, unit: ' million', pre: 'about ' },
-      fact: 'Finns still send about 10 million Christmas cards. Posti delivered 7 million parcels in the weeks before Christmas.' },
-    // source: https://en.wikipedia.org/wiki/List_of_lakes_of_Finland (187,888 lakes over 500 m², SYKE)
-    // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (about 1.4 million real trees a year)
-    { id: 'lakes', d: 2, q: 'Which is more?', hi: true,
-      a: { label: 'Finnish lakes over 500 m²', n: 187888 },
-      b: { label: 'Real Christmas trees, each year', n: 1.4e6, div: 1e6, dp: 1, unit: ' million', pre: 'about ' },
-      fact: 'Finland has 187\u202f888 lakes bigger than 500 m². Finns set up about 1.4 million real Christmas trees every year.' },
     // source: https://www.luke.fi/en/statistics/number-of-livestock/number-of-pigs-1-april-2025-and-number-of-sheep-and-goats-1-may-2025-provisional (971,589 pigs)
     // source: https://paliskunnat.fi/py/wp-content/uploads/2026/07/Porotalouden-tilastokatsaus-2024-2025.pdf (179,509 live reindeer, end of 2024-2025)
-    { id: 'pigs', d: 2, q: 'Which are there more of in Finland?', hi: true,
+    { id: 'pigs', d: 2, q: 'Which are there more of in Finland?', hi: true, tags: ['reindeer'],
       a: { label: 'Pigs (April 2025)', n: 971589 },
       b: { label: 'Reindeer (spring 2025)', n: 179509 },
       fact: 'Finland had 971\u202f589 pigs in April 2025, more than five times its 179\u202f509 reindeer.' },
-    // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Tapani: 132,649)
-    // source: https://citypopulation.de/en/finland/admin/lappi/698__rovaniemi/ (Statistics Finland, end of 2024: 65,722)
-    { id: 'tapani', d: 3, q: 'Which is more?', hi: true, tags: ['rovaniemi'],
-      a: { label: 'People named Tapani', n: 132649 },
-      b: { label: 'People in Rovaniemi (2024)', n: 65722 },
-      fact: 'There are 132\u202f649 Finns called Tapani, about twice the population of Rovaniemi. Their name day is 26 December.' },
-    // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Luke: nearly 2.5 million hyacinths, 1.2 million poinsettias)
-    { id: 'flowers', d: 2, q: 'Which did Finland grow more of?', hi: true,
-      a: { label: 'Christmas hyacinths', n: 2.5e6, div: 1e6, dp: 1, unit: ' million', pre: 'nearly ' },
-      b: { label: 'Poinsettias', n: 1.2e6, div: 1e6, dp: 1, unit: ' million' },
-      fact: 'Finnish growers raised nearly 2.5 million hyacinths for Christmas, about twice as many as poinsettias.' },
     // source: https://www.rfc-editor.org/rfc/rfc791 (32-bit addresses: 2^32 = 4,294,967,296)
     // source: https://news.un.org/en/story/2024/07/1151971 (nearly 8.2 billion people in mid-2024)
     { id: 'ipv4', d: 2, q: 'Which is more?', hi: true,
@@ -217,18 +106,191 @@
       a: { label: 'Home Alone (1990)', n: 476.7e6, div: 1e6, dp: 1, unit: ' million', pre: '$' },
       b: { label: 'Die Hard (1988)', n: 143.7e6, div: 1e6, dp: 1, unit: ' million', pre: '$' },
       fact: 'Home Alone took $476.7 million worldwide, over three times as much as Die Hard. Both are Christmas films.' },
-    // source: https://en.wikipedia.org/wiki/Love_Actually (Box Office Mojo and AllMovie: 2 h 15 min)
-    // source: https://en.wikipedia.org/wiki/Elf_(film) (AllMovie and Box Office Mojo: 1 h 37 min)
-    { id: 'elf', d: 1, q: 'Which is longer?', hi: true, tags: ['love', 'elf'],
-      a: { label: 'Love Actually (the film)', n: 135, hm: true },
-      b: { label: 'Elf (the film)', n: 97, hm: true },
-      fact: 'Love Actually runs 2 h 15 min. Elf wraps up almost 40 minutes sooner.' },
-    // source: https://www.timeanddate.com/sun/finland/rovaniemi?month=12&year=2026 (21 Dec 2026: day length 2:14:36)
-    // source: https://en.wikipedia.org/wiki/Elf_(film) (1 h 37 min)
-    { id: 'daylight', d: 3, q: 'Which is shorter?', hi: false, tags: ['elf', 'rovaniemi'],
-      a: { label: 'Daylight in Rovaniemi, 21 December', n: 134, hm: true },
-      b: { label: 'Elf (the film)', n: 97, hm: true },
-      fact: 'On 21 December the sun is up in Rovaniemi for 2 h 14 min: time enough for Elf and a coffee.' },
+    // source: https://en.wikipedia.org/wiki/Declaration_of_Christmas_Peace (read at noon in Turku)
+    // source: https://sv.wikipedia.org/wiki/Kalle_Anka_och_hans_v%C3%A4nner_%C3%B6nskar_God_Jul (SVT every Christmas Eve since 1960, at 15.05 since 2021)
+    { id: 'rauha', d: 1, q: 'Which comes first on Christmas Eve?', hi: false, from: 0,
+      a: { label: 'Christmas Peace from Turku', n: 12, dp: 2 },
+      b: { label: 'Donald Duck on Swedish TV', n: 15.05, dp: 2 },
+      fact: 'The Christmas Peace is declared in Turku at noon. Swedes have watched Donald Duck on Christmas Eve since 1960, now at 15.05.' },
+    // source: https://en.wikipedia.org/wiki/Oulu (65.0142°N)
+    // source: https://en.wikipedia.org/wiki/Reykjav%C3%ADk (64.1458°N)
+    { id: 'oulu', d: 3, q: 'Which is further north?', hi: true, from: 60, tags: ['north'],
+      a: { label: 'Oulu', n: 65.0, dp: 1, unit: '°N' },
+      b: { label: 'Reykjavík, Iceland', n: 64.1, dp: 1, unit: '°N' },
+      fact: 'Oulu lies at 65.0°N, a little further north than Reykjavík at 64.1°N.' },
+    // source: https://en.wikipedia.org/wiki/Korvatunturi (68.0736°N)
+    // source: https://en.wikipedia.org/wiki/Troms%C3%B8 (69.6517°N)
+    { id: 'tromso', d: 2, q: 'Which is further north?', hi: true, from: 60, tags: ['north', 'korva'],
+      a: { label: 'Korvatunturi, home of Joulupukki', n: 68.1, dp: 1, unit: '°N' },
+      b: { label: 'Tromsø, Norway', n: 69.7, dp: 1, unit: '°N' },
+      fact: "Tromsø, at 69.7°N, lies further north than Joulupukki's fell, Korvatunturi, at 68.1°N." },
+    // source: https://en.wikipedia.org/wiki/Utsjoki (polar night 26 November to 15 January, 51 days)
+    // source: https://en.wikipedia.org/wiki/Advent_calendar (from 1 December, 24 little doors)
+    { id: 'kaamos', d: 1, q: 'Which is longer?', hi: true,
+      a: { label: 'Polar night in Utsjoki', n: 51, unit: ' days' },
+      b: { label: 'An Advent calendar', n: 24, unit: ' days' },
+      fact: 'In Utsjoki the sun stays below the horizon from 26 November to 15 January, 51 days in a row.' },
+    // source: https://en.wikipedia.org/wiki/Lapland_(Finland) (100,367 km²)
+    // source: https://en.wikipedia.org/wiki/Portugal (92,225 km²)
+    { id: 'lapland', d: 3, q: 'Which is smaller?', hi: false,
+      a: { label: 'Lapland (the region)', n: 100367, unit: ' km²' },
+      b: { label: 'Portugal (the whole country)', n: 92225, unit: ' km²' },
+      fact: 'Finnish Lapland covers 100 367 km², more than the whole of Portugal.' },
+    // source: https://en.wikipedia.org/wiki/Korvatunturi (486 m above sea level)
+    // source: https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height (330 m since March 2022)
+    { id: 'korva', d: 2, q: 'Which is taller?', hi: true, tags: ['korva'],
+      a: { label: 'Korvatunturi (above sea level)', n: 486, unit: ' m' },
+      b: { label: 'The Eiffel Tower', n: 330, unit: ' m' },
+      fact: "Joulupukki's fell rises 486 m above the sea. The Eiffel Tower, antenna and all, is 330 m tall." },
+    // source: https://en.wikipedia.org/wiki/Nobel_Prize (ceremony on 10 December)
+    // source: https://en.wikipedia.org/wiki/Saint_Lucy%27s_Day (13 December)
+    { id: 'lucia', d: 2, q: 'Which comes first in December?', hi: false, from: 1,
+      a: { label: 'The Nobel Prize ceremony', n: 10, unit: ' December' },
+      b: { label: 'Lucia Day', n: 13, unit: ' December' },
+      fact: 'The Nobel Prizes are handed out on 10 December, the day Alfred Nobel died. Lucia comes with her candle crown three days later.' },
+    // source: https://www.citypopulation.de/en/finland/admin/19__lappi (176,215 at the end of 2025)
+    // source: https://paliskunnat.fi/py/wp-content/uploads/2026/07/Porotalouden-tilastokatsaus-2024-2025.pdf (179,509 live reindeer, end of 2024-2025)
+    { id: 'lappi', d: 3, q: 'Which are there more of?', hi: true, tags: ['reindeer'],
+      a: { label: 'People in Lapland', n: 176215 },
+      b: { label: 'Reindeer in Finland', n: 179509 },
+      fact: 'Finland has 179 509 reindeer, a few thousand more than the 176 215 people who live in Lapland.' },
+    // source: https://en.ilmatieteenlaitos.fi/weather-records (190 cm, Enontekiö Kilpisjärvi, 19.4.1997)
+    // source: https://en.wikipedia.org/wiki/Lauri_Markkanen (2.16 m)
+    { id: 'snowdepth', d: 2, q: 'Which is taller?', hi: true,
+      a: { label: "Finland's deepest snow on record", n: 190, unit: ' cm' },
+      b: { label: 'Lauri Markkanen', n: 216, unit: ' cm' },
+      fact: "Kilpisjärvi had 190 cm of snow in April 1997, Finland's record. Lauri Markkanen would still see over it." },
+    // source: https://en.wikipedia.org/wiki/Sodankyl%C3%A4 (January mean −12.5 °C, FMI normals 1991-2020)
+    // source: https://www.ruokavirasto.fi/en/foodstuffs/food-sector/hygienic-actions/production-and-handling/freezing-quick-freezing-and-thawing/ (−18 °C or colder)
+    { id: 'freezer', d: 2, q: 'Which is colder?', hi: false,
+      a: { label: 'Sodankylä, an average January', n: -12.5, dp: 1, unit: ' °C' },
+      b: { label: 'A freezer', n: -18, unit: ' °C' },
+      fact: 'January in Sodankylä averages −12.5 °C. Frozen food has to be kept at −18 °C or colder.' },
+    // source: https://finland.fi/?p=16806 (3.3 million saunas)
+    // source: https://stat.fi/fi/julkaisu/cm10kulpe8nbj07w0fh2g6kbp (2,794,387 passenger cars in traffic, end of 2024)
+    { id: 'sauna', d: 3, q: 'Which are there more of in Finland?', hi: true,
+      a: { label: 'Saunas', n: 3.3e6, div: 1e6, dp: 1, unit: ' million', pre: 'about ' },
+      b: { label: 'Cars on the road', n: 2794387, div: 1e6, dp: 1, unit: ' million' },
+      fact: 'Finland has about 3.3 million saunas, more than its 2.8 million cars on the road.' },
+    // source: https://stat.fi/fi/tietoa-meista/ajankohtaista/joulu-tilastojen-valossa (Lapland, December 2024: 520,000 foreign, 70,000 domestic overnight stays)
+    { id: 'stays', d: 2, q: 'Which was more in Lapland, December 2024?', hi: true,
+      a: { label: 'Nights stayed by Finns', n: 70000 },
+      b: { label: 'Nights stayed by foreigners', n: 520000 },
+      fact: 'Lapland counted 520 000 nights by foreign visitors in December 2024, more than seven times the 70 000 by Finns.' },
+    // source: https://finland.fi/christmas/a-time-of-tradition (earliest Christmas tree in a Finnish home, 1829)
+    // source: https://en.wikipedia.org/wiki/Kalevala (first edition 1835)
+    { id: 'tree', d: 3, q: 'Which came first?', hi: false,
+      a: { label: 'The first Finnish Christmas tree', n: 1829, year: true },
+      b: { label: 'The Kalevala, first edition', n: 1835, year: true },
+      fact: 'The earliest known Christmas tree in a Finnish home stood in Helsinki in 1829. Lönnrot published the Kalevala in 1835.' },
+    // source: https://en.wikipedia.org/wiki/Giv_mig_ej_glans,_ej_guld,_ej_prakt (composed 1909)
+    // source: https://en.wikipedia.org/wiki/Finnish_Declaration_of_Independence (6 December 1917)
+    { id: 'sibelius', d: 2, q: 'Which came first?', hi: false,
+      a: { label: 'Sibelius: En etsi valtaa loistoa', n: 1909, year: true },
+      b: { label: 'Finnish independence', n: 1917, year: true },
+      fact: 'Sibelius set the Christmas song En etsi valtaa loistoa to music in 1909, eight years before independence.' },
+    // source: https://en.wikipedia.org/wiki/History_of_Linux (announced 25 August 1991)
+    // source: https://en.wikipedia.org/wiki/Secure_Shell (Tatu Ylönen, Helsinki University of Technology, 1995)
+    { id: 'ssh', d: 2, q: 'Which is older?', hi: false, tags: ['linux'],
+      a: { label: 'Linux', n: 1991, year: true },
+      b: { label: 'SSH', n: 1995, year: true },
+      fact: 'Linus Torvalds announced Linux in August 1991. Tatu Ylönen wrote SSH at Helsinki University of Technology in 1995.' },
+    // source: https://en.wikipedia.org/wiki/History_of_the_World_Wide_Web (first website published 20 December 1990)
+    // source: https://en.wikipedia.org/wiki/History_of_Linux (announced 25 August 1991)
+    { id: 'web', d: 2, q: 'Which came first?', hi: false, tags: ['linux'],
+      a: { label: 'The first website', n: 1990, year: true },
+      b: { label: 'Linux', n: 1991, year: true },
+      fact: 'The first website went online at CERN on 20 December 1990, just before Christmas. Linux followed in August 1991.' },
+    // source: https://en.wikipedia.org/wiki/Skype (first released 29 August 2003)
+    // source: https://en.wikipedia.org/wiki/Spotify (launched 7 October 2008)
+    { id: 'skype', d: 2, q: 'Which came first?', hi: false, tags: ['spotify'],
+      a: { label: 'Skype', n: 2003, year: true },
+      b: { label: 'Spotify', n: 2008, year: true },
+      fact: 'Skype, built largely by Estonian engineers, came out in August 2003. Spotify launched in October 2008.' },
+    // source: https://newsroom.spotify.com/2026-10-22/spotify-q3-2026-earnings/ (788 million monthly active users)
+    // source: https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20250711-1 (450.4 million on 1 January 2025)
+    { id: 'spotify', d: 2, q: 'Which is more?', hi: true, tags: ['spotify'],
+      a: { label: 'People using Spotify monthly', n: 788e6, div: 1e6, unit: ' million' },
+      b: { label: 'People in the EU', n: 450.4e6, div: 1e6, unit: ' million' },
+      fact: 'Spotify, from Stockholm, had 788 million monthly users in autumn 2026. The whole EU has about 450 million people.' },
+    // source: https://en.wikipedia.org/wiki/Nokia_3310 (133 g)
+    // source: https://www.apple.com/iphone-17/specs/ (177 g)
+    { id: 'phone', d: 3, q: 'Which is heavier?', hi: true, tags: ['nokiaphone'],
+      a: { label: 'Nokia 3310', n: 133, unit: ' g' },
+      b: { label: 'iPhone 17', n: 177, unit: ' g' },
+      fact: 'The famously tough Nokia 3310 weighs 133 g. An iPhone 17 weighs 177 g, a third more.' },
+    // source: https://en.wikipedia.org/wiki/List_of_best-selling_mobile_phones (1100 and 1110: over 250 million)
+    // source: https://en.wikipedia.org/wiki/PlayStation_2 (160 million)
+    { id: 'nokia1100', d: 3, q: 'Which sold more?', hi: true, tags: ['nokiaphone'],
+      a: { label: 'Nokia 1100', n: 250e6, div: 1e6, unit: ' million', pre: 'over ' },
+      b: { label: 'PlayStation 2', n: 160e6, div: 1e6, unit: ' million', pre: 'about ' },
+      fact: 'The plain Nokia 1100 and its twin the 1110 sold over 250 million. The PlayStation 2 sold about 160 million.' },
+    // source: https://en.wikipedia.org/wiki/Nokia (12 May 1865, a pulp mill in Tampere)
+    // source: https://en.wikipedia.org/wiki/Nintendo (23 September 1889)
+    { id: 'nintendo', d: 3, q: 'Which is older?', hi: false, tags: ['nokia'],
+      a: { label: 'Nokia', n: 1865, year: true },
+      b: { label: 'Nintendo', n: 1889, year: true },
+      fact: 'Nokia began as a pulp mill in Tampere in 1865. Nintendo started out making playing cards in 1889.' },
+    // source: https://en.wikipedia.org/wiki/Python_(programming_language) (20 February 1991)
+    // source: https://en.wikipedia.org/wiki/Java_(programming_language) (first appeared 23 May 1995)
+    { id: 'python', d: 2, q: 'Which is older?', hi: false,
+      a: { label: 'Python', n: 1991, year: true },
+      b: { label: 'Java', n: 1995, year: true },
+      fact: 'Guido van Rossum released Python in February 1991. Java first appeared in May 1995.' },
+    // source: https://en.wikipedia.org/wiki/Ray_Tomlinson (first networked email with @, 1971)
+    // source: https://en.wikipedia.org/wiki/Pong (announced 29 November 1972)
+    { id: 'email', d: 3, q: 'Which came first?', hi: false,
+      a: { label: 'Email with an @ address', n: 1971, year: true },
+      b: { label: 'Pong, the arcade game', n: 1972, year: true },
+      fact: 'Ray Tomlinson sent the first network email with an @ in 1971. Pong came out in November 1972.' },
+    // source: https://en.wikipedia.org/wiki/Google (4 September 1998)
+    // source: https://en.wikipedia.org/wiki/Wikipedia (15 January 2001)
+    { id: 'google', d: 1, q: 'Which is older?', hi: false,
+      a: { label: 'Google', n: 1998, year: true },
+      b: { label: 'Wikipedia', n: 2001, year: true },
+      fact: 'Google was founded in September 1998. Wikipedia went online in January 2001.' },
+    // source: https://top500.org/lists/top500/2025/11/ (Fugaku 442.01 PFlop/s, LUMI 379.70 PFlop/s)
+    { id: 'lumi', d: 3, q: 'Which is faster?', hi: true,
+      a: { label: 'LUMI supercomputer, Kajaani', n: 379.7, unit: ' petaflops' },
+      b: { label: 'Fugaku supercomputer, Japan', n: 442.01, unit: ' petaflops' },
+      fact: "On the TOP500 list of November 2025, Japan's Fugaku ran at 442 petaflops and LUMI in Kajaani at 380." },
+    // source: https://en.wikipedia.org/wiki/Apollo_Guidance_Computer (36,864 words fixed, 2,048 words erasable, 16-bit words)
+    // source: https://en.wikipedia.org/wiki/Floppy_disk (3.5-inch HD: 1,474,560 bytes = 1,440 KiB)
+    // (36,864 + 2,048) words × 2 bytes = 77,824 bytes = 76 KiB.
+    { id: 'apollo', d: 2, q: 'Which holds more?', hi: true, tags: ['moon'],
+      a: { label: "Apollo 11's computer memory", n: 76, unit: ' KB', pre: 'about ' },
+      b: { label: 'A 3.5-inch floppy disk', n: 1440, unit: ' KB' },
+      fact: 'The Apollo Guidance Computer had 38 912 words of memory, about 76 KB. One floppy disk held 1 440 KB.' },
+    // source: https://en.wikipedia.org/wiki/Year_2038_problem (19 January 2038)
+    // source: https://en.wikipedia.org/wiki/Halley%27s_Comet (next perihelion 28 July 2061)
+    { id: 'y2038', d: 2, q: 'Which comes first?', hi: false, tags: ['unix'],
+      a: { label: '32-bit Unix time runs out', n: 2038, year: true },
+      b: { label: "Halley's Comet comes back", n: 2061, year: true },
+      fact: "Signed 32-bit Unix time overflows on 19 January 2038. Halley's Comet next swings past the Sun in July 2061." },
+    // source: https://en.wikipedia.org/wiki/Piano (88 keys)
+    // source: https://en.wikipedia.org/wiki/Computer_keyboard (the 105-key layout is the norm outside North America)
+    { id: 'keys', d: 1, q: 'Which has more keys?', hi: true,
+      a: { label: 'A piano', n: 88, unit: ' keys' },
+      b: { label: 'A European PC keyboard', n: 105, unit: ' keys' },
+      fact: 'A piano has 88 keys. The 105-key keyboard, with the extra key by the left Shift, is the European norm.' },
+    // source: https://www.rfc-editor.org/rfc/rfc2324 (418, 1 April 1998)
+    // source: https://www.rfc-editor.org/rfc/rfc9110.html (404 Not Found)
+    { id: 'teapot', d: 1, q: 'Which code is higher?', hi: true,
+      a: { label: 'HTTP Not Found', n: 404 },
+      b: { label: "HTTP I'm a teapot", n: 418 },
+      fact: "418 I'm a teapot comes from an April Fools' RFC of 1998 about coffee pots on the network." },
+    // source: https://en.wikipedia.org/wiki/USB (USB 1.0, 15 January 1996)
+    // source: https://en.wikipedia.org/wiki/Bluetooth (1.0 in 1999, named after Harald Bluetooth)
+    { id: 'usb', d: 2, q: 'Which came first?', hi: false,
+      a: { label: 'USB 1.0', n: 1996, year: true },
+      b: { label: 'Bluetooth 1.0', n: 1999, year: true },
+      fact: 'USB 1.0 arrived in January 1996. Bluetooth followed in 1999, named after Harald Bluetooth, a Danish king of the 900s.' },
+    // source: https://en.wikipedia.org/wiki/Supercell_(company) (founded 14 May 2010, started in Espoo)
+    // source: https://en.wikipedia.org/wiki/Wolt (founded 6 October 2014 in Helsinki)
+    { id: 'supercell', d: 2, q: 'Which is older?', hi: false,
+      a: { label: 'Supercell', n: 2010, year: true },
+      b: { label: 'Wolt', n: 2014, year: true },
+      fact: 'Supercell started in Espoo in May 2010. Wolt was founded in Helsinki in October 2014.' },
   ];
   for (const x of PAIRS) x.win = (x.a.n > x.b.n) === x.hi ? 0 : 1;
 
@@ -426,7 +488,7 @@
     const warm = [['rt-sleigh', geo().sw], ['reindeer-run', 136], ['rt-box', 72], ['rt-box-b', 60], ['parachute', 120], ['parachute', 54],
       ...['calendar', 'tally', 'ruler', 'deer', 'weight', 'thermometer'].map((n) => [rtShape(n), symbolSize(n)])];
     warm.forEach((one, i) => later(2400 + i * 150, () => Shapes.warm([one])));
-    await api.sleep(12000);
+    await api.hold(12000);
 
     // A new pair for each roof: easy ones first, harder ones as the pile grows.
     const deck = api.shuffle(PAIRS);
@@ -671,15 +733,18 @@
 
     // ---------- Awards ----------
     const people = [...S.values()].map((s) => ({ s, p: api.get(s.pid) })).filter((x) => x.p);
-    const award = (what, key, unit) => {
+    // Each also goes on the final board, where a tie puts "each" after the number and its
+    // word, so the snowbank one says it the other way round there (final).
+    const award = (what, key, unit, final = unit) => {
       const top = Math.max(0, ...people.map((x) => x.s[key]));
       const who = top > 0 ? people.filter((x) => x.s[key] === top).map((x) => x.p) : [];
+      for (const p of who) api.award?.(what, p.pid, final(top));
       return { what, n: top > 0 ? unit(top) : '', who };
     };
     api.show(rtAwards([
       award('Biggest sack', 'best', (n) => plural(n, 'present')),
       award('Last elf standing', 'roofs', (n) => `${plural(n, 'roof')} survived`),
-      award('Best snowbank guesser', 'snow', (n) => plural(n, 'right guess', 'right guesses')),
+      award('Best snowbank guesser', 'snow', (n) => plural(n, 'right guess', 'right guesses'), (n) => `${plural(n, 'snowbank')} guessed right`),
     ]));
     api.sound('win');
     for (const { s, p } of people) {
@@ -1023,13 +1088,15 @@
         });
         return done;
       };
-      const timer = setInterval(() => { if (paint(false)) clearInterval(timer); }, Motion.STEP);
-      paint(false);
+      // A new figure every frame, so the numbers roll smoothly.
+      let timer = 0;
+      const frame = () => { timer = paint(false) ? 0 : requestAnimationFrame(frame); };
+      timer = paint(false) ? 0 : requestAnimationFrame(frame);
       let stopped = false;
       return () => {
         if (stopped) return;
         stopped = true;
-        clearInterval(timer);
+        cancelAnimationFrame(timer);
         paint(true);
       };
     }

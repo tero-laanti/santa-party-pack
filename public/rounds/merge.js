@@ -1,17 +1,20 @@
 // Merry Merge Conflict: the round on the TV. Presents with price tags lie on the table,
-// and everyone secretly grabs one on their phone. Alone, the present is yours. Two or
-// more on the same present and it rips: MERGE CONFLICT, and nobody gets it. Six grabs.
-// From grab 3 a special present joins, one at a time, and in the last grab the presents
-// are worth 1.5 times as much, up to 400.
+// as many as there are players, and everyone secretly grabs one on their phone. Alone,
+// the present is yours. Two or more on the same present and it rips: MERGE CONFLICT, and
+// nobody gets it. Four grabs. Then the room votes on an extra grab with the Krampus box
+// (two of them with 8 players or more), and after it on one more with the quorum sack.
+// (The ? box's code stays, unused since 10 Dec.)
 //
 // In paper (plan 5.1), built as Santa's Census is (census.js explains how):
 // - The rules card is the round kit's, with a present that is yours and a present that
 //   tore on the right. The screen's one stamp is on the torn one.
-// - A grab: what is new on a torn birch strip at the top, the presents in a row, each
-//   with a birch price tag, and along the bottom a token for everyone, as the frame's
-//   foot has them: a hat lands on a token when its player has grabbed. While the room
-//   grabs, everything else stays above y 830, so the scene also clears the plan's 250 px
-//   foot. Where the tokens and the count lie comes from the frame's foot itself.
+// - A grab: what is new on a torn birch strip at the top, the presents in a row (two rows
+//   when one row would make them too small), each with a birch price tag and its number
+//   painted beside the tag, the same number as on the phones. Along the bottom a token
+//   for everyone, as the frame's foot has them: a hat lands on a token when its player
+//   has grabbed. While the room grabs, everything else stays above y 830, so the scene
+//   also clears the plan's 250 px foot. Where the tokens and the count lie comes from the
+//   frame's foot itself.
 // - The reveal, one present at a time, with the sounds where they always were: the
 //   grabbers' tokens fly up onto their present. Alone, a straw sticker with the points.
 //   Two or more, the present tears in two for real, and the first tear of a grab stamps
@@ -28,29 +31,27 @@
 'use strict';
 
 (() => {
-  const GRABS = 6;
-  // In the final grab a present is worth FINAL_TIMES its value, but never more
-  // than FINAL_CAP. Everyone gets one present at most, so that caps what the
-  // final grab can give one player.
-  const FINAL_TIMES = 1.5;
-  const FINAL_CAP = 400;
-  const FINAL_SAYS = `worth ${Math.round((FINAL_TIMES - 1) * 100)} % more, up to ${FINAL_CAP}`;
+  const GRABS = 4;
   const PLAN = [
     { shape: 'mixed', news: 'Grab a present on your phone. If anyone else grabs it too, it rips.', rule: "It's yours if nobody else grabs it, and it rips if they do." },
     { shape: 'twins', news: 'Most presents are worth the same this time. No point fighting over one.', rule: 'Most presents are worth the same this time.' },
-    { shape: 'mixed', special: 'mystery' },
-    { shape: 'jackpot', special: 'sack' },
-    { shape: 'twins', special: 'krampus' },
-    { shape: 'mixed', final: true, news: `Presents are ${FINAL_SAYS}. Last chance to merge.`, rule: `Every present is ${FINAL_SAYS}.` },
+    { shape: 'jackpot', news: 'Small presents and one big one. Everyone wants the big one.', rule: 'Small presents and one big one.' },
+    { shape: 'mixed', news: 'The last of the four grabs. The prices are mixed again.', rule: "It's yours if nobody else grabs it, and it rips if they do." },
+  ];
+  const KRAMPUS_TWO = 8; // from this many players, a Krampus grab has two Krampus boxes
+  // After the four, the room votes on each of these in turn, and the first No ends the round.
+  // vote(n) is what the vote says, for n players.
+  const EXTRA = [
+    { shape: 'mixed', special: 'krampus', corner: 'Extra grab',
+      vote: (n) => ({ title: 'One more grab?', line: n >= KRAMPUS_TWO ? 'Two Krampus boxes join the presents, and each steals from a leader.' : 'The Krampus box joins the presents, and it steals from the leader.' }) },
+    { shape: 'jackpot', special: 'sack', corner: 'Last extra grab',
+      vote: () => ({ title: 'One last grab?', line: 'This one has the quorum sack, which pays out when enough of you grab it together.' }) },
   ];
 
   // ---------- Values ----------
-  // For a room of six or more (see roomScale). In a model of random grabs a
-  // typical player gains 150-300 in the round, the top quarter 350-500 and the
-  // best in the room about 750. (Measured when the final grab paid double. At
-  // 1.5 times and 400 at most, the best in the room gains about 600 and a
-  // typical player about the same as before.) The final grab's presents come
-  // to 75-400.
+  // A present for every player, so in a model of random grabs about 4 presents in 10 are
+  // grabbed alone, whatever the room's size. The tables keep the presents worth about 150
+  // on average, and a typical player gains 50-70 a grab: 200-300 in the four grabs.
   const MIXED = {
     2: [50, 400],
     3: [50, 150, 400],
@@ -62,8 +63,13 @@
     9: [50, 50, 100, 100, 150, 150, 200, 250, 400],
     10: [50, 50, 100, 100, 100, 150, 200, 250, 300, 400],
     11: [50, 50, 100, 100, 100, 150, 150, 200, 250, 300, 400],
+    12: [50, 50, 50, 100, 100, 100, 150, 150, 200, 250, 300, 400],
+    13: [50, 50, 50, 100, 100, 100, 150, 150, 200, 200, 250, 300, 400],
+    14: [50, 50, 50, 100, 100, 100, 100, 150, 150, 200, 200, 250, 300, 400],
+    15: [50, 50, 50, 50, 100, 100, 100, 150, 150, 150, 200, 200, 250, 300, 400],
+    16: [50, 50, 50, 50, 100, 100, 100, 100, 150, 150, 150, 200, 200, 250, 300, 400],
   };
-  const SMALL = [50, 100, 50, 50, 100, 50, 100, 50, 50, 100];
+  const SMALL = [50, 100, 50, 50, 100, 50, 100, 50, 50, 100, 50, 100, 50, 50, 100];
   const SHAPES = {
     mixed: (k) => MIXED[k],
     // Most presents worth the same, so the room tries to share them out.
@@ -84,15 +90,16 @@
     { v: 300, cut: '<p-shape name="straw-star"', w: 100, h: 100 },
     { v: 500, cut: '<p-shape name="gem"', w: 100, h: 92 },
   ];
-  const STEAL = 150; // the Krampus box, grabbed alone: taken from the leader
-  const FINE = 50; // the Krampus box, two or more: each of them loses this
+  const STEAL = 150; // a Krampus box, grabbed alone: taken from the leader (see grab)
+  const FINE = 50; // a Krampus box, two or more: each of them loses this
   const SACK = 240; // the quorum sack pays each grabber SACK / room size × grabbers (30 × in a room of 8)
-  const COLOURS = 11; // the eleven cuts of a present (MergeCut.look, merge-phone.js): no two alike
+  const COLOURS = 12; // the twelve cuts of a present (MergeCut.look, merge-phone.js): no two alike
 
-  // Presents: about 0.65 per player, so collisions stay likely and pile-ups grow with the room.
-  const count = (n) => Math.max(3, Math.min(11, Math.round(n * 0.65)));
-  // A small room collides less, so its presents are worth less: points per player stay about the same.
-  const roomScale = (n) => (n <= 3 ? 0.5 : n === 4 ? 0.7 : n === 5 ? 0.9 : 1);
+  // Presents: one for each player, three at least and sixteen at most.
+  const count = (n) => Math.max(3, Math.min(16, n));
+  // A small room's presents have the bigger values of their table, so they are worth a little
+  // less: points per player stay about the same.
+  const roomScale = (n) => (n <= 4 ? 0.8 : n === 5 ? 0.9 : 1);
   // Round to tens below 100, to fifties above.
   const nice = (v) => {
     const a = Math.abs(v);
@@ -100,7 +107,7 @@
     const r = a < 100 ? Math.max(10, Math.round(a / 10) * 10) : Math.round(a / 50) * 50;
     return v < 0 ? -r : r;
   };
-  const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const fmt = (n) => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const signed = (n) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(n)}` : '0');
 
   // ---------- Sizes ----------
@@ -110,30 +117,67 @@
   // A present's cut is as wide as this, for a slot of width P: the tall one is narrower.
   const CUT_W = { cube: 0.92, tall: 0.74, flat: 1, mystery: 0.92, sack: 0.9, krampus: 0.92 };
   // Words for the table, escaped, and a name with a hyphen in it never broken at the hyphen.
-  const nb = (text) => Parts.esc(text).replace(/ \(/g, '\u00a0(').replace(/\S*-\S*/g, (w) => `<span class="mg-nb">${w}</span>`);
+  const nb = (text) => Parts.esc(text).replace(/ \(/g, ' (').replace(/\S*-\S*/g, (w) => `<span class="mg-nb">${w}</span>`);
   const label = (it) => (it.k === 'gift' ? fmt(it.v) : it.k === 'mystery' ? '? box' : it.k === 'sack' ? 'Quorum' : 'Krampus');
+  // How far a token sinks over its present's top, in tokens: less in two rows, where the
+  // room over a present is short.
+  const sinkOf = (two) => tok(two ? '--mg-sink-two' : '--mg-sink', two ? 0.4 : 0.62);
+  // How high a hat stands over its token (Kit's piles).
+  const hatUp = () => Math.ceil(56 * tok('--kit-hat', 1) - tok('--tv-token', 66) * 0.04);
 
-  // The row of presents: as big as the room allows, up to --mg-present, each slot as wide
-  // as its present or its price tag. Returns the slots, left to right, in the scene's px.
+  // The presents: as big as the room allows, up to --mg-present, each slot as wide as its
+  // present, or its number and price tag side by side. One row, or two when one row would
+  // make the presents smaller than --mg-one-least: then the first half of them stand at the
+  // back, and the presents are as big as the room between the strip and the front row's
+  // floor allows. Returns the slots in the presents' order, in the scene's px, each with
+  // its row (0 the back or only one, 1 the front) and the floor it stands on.
   function rowOf(items) {
+    const W = tok('--tv-w', 1920);
     const most = tok('--mg-present', 200);
     const gap = tok('--mg-gap', 34);
-    const room = tok('--tv-w', 1920) - 2 * tok('--mg-edge', 52);
+    const room = W - 2 * tok('--mg-edge', 52);
+    const floor = tok('--mg-floor', 680);
     const font = Paper.token('--font-text');
-    const tagW = items.map((it) => Paper.textWidth(label(it), tok('--mg-price', 40), font, 700) + tok('--mg-price-pad', 58));
+    const k = items.length;
+    const side = items.map((it, i) => Paper.textWidth(label(it), tok('--mg-price', 40), font, 700) + tok('--mg-price-pad', 58)
+      + Paper.textWidth(String(i + 1), tok('--mg-no', 40), font, 700) + tok('--mg-no-gap', 12));
     const shape = items.map((it) => MergeCut.look(it));
-    const lay = (P) => items.map((it, i) => {
+    const lay = (P, from, to) => items.slice(from, to).map((it, j) => {
+      const i = from + j;
       const sh = Shapes.get(shape[i].name);
       const w = Math.round(P * CUT_W[shape[i].form]);
-      return { name: shape[i].name, w, h: Math.round(w * sh.h / sh.w), slot: Math.max(w, tagW[i]) };
+      return { name: shape[i].name, w, h: Math.round(w * sh.h / sh.w), slot: Math.max(w, side[i]) };
     });
-    let P = most;
-    let row = lay(P);
     const total = (r) => r.reduce((s, x) => s + x.slot, 0) + gap * (r.length - 1);
-    while (P > 80 && total(row) > room) { P -= 4; row = lay(P); }
-    let x = (tok('--tv-w', 1920) - total(row)) / 2;
-    for (const r of row) { r.x = x; r.cx = x + r.slot / 2; x += r.slot + gap; }
-    return row;
+    const widest = (from, to) => {
+      let P = most;
+      while (P > 60 && total(lay(P, from, to)) > room) P -= 4;
+      return P;
+    };
+    const place = (row, f, n) => {
+      let x = (W - total(row)) / 2;
+      for (const r of row) { r.x = x; r.cx = x + r.slot / 2; r.floor = f; r.row = n; x += r.slot + gap; }
+      return row;
+    };
+    const P1 = widest(0, k);
+    if (P1 >= tok('--mg-one-least', 130) || k < 4) return place(lay(P1, 0, k), floor, 0);
+    // Two rows. Over the front row, its tokens with their hats, then the back row's price
+    // tags; over the back row, its tokens with their hats, under --mg-two-top.
+    const a = Math.floor(k / 2);
+    const over = tok('--tv-token', 66) * sinkOf(true) + hatUp();
+    const high = (row) => Math.max(...row.map((r) => r.h));
+    const tagH = tok('--mg-tag-h', 70);
+    let P = Math.min(widest(0, a), widest(a, k));
+    let back = lay(P, 0, a);
+    let front = lay(P, a, k);
+    while (P > 60 && high(back) + high(front) > floor - tok('--mg-two-top', 290) - 2 * over - tagH - 6) {
+      P -= 2;
+      back = lay(P, 0, a);
+      front = lay(P, a, k);
+    }
+    place(front, floor, 1);
+    place(back, floor - high(front) - over - tagH - 6, 0);
+    return back.concat(front);
   }
 
   // ---------- The scenes ----------
@@ -167,18 +211,6 @@
     if (a && a.at) { a.at(-18, 4, -6); b.at(18, -3, 4); }
   };
 
-  // The final grab is announced on a card of its own.
-  function mgFinal() {
-    return `<div class="p-scene mg mg-final" style="--candle-x:50%;--candle-y:42%">
-      <p-word class="p-title" seed="41">Merry Merge Conflict</p-word>
-      ${Kit.corner(GRABS, GRABS - 1, 'Final grab')}
-      <div class="mg-final-body">
-        <p-word class="mg-final-word" seed="77">Final grab</p-word>
-        <div class="mg-final-say p-paint">Presents are ${FINAL_SAYS}.</div>
-      </div>
-    </div>`;
-  }
-
   // A grab: the strip, the presents with their price tags, and the room along the bottom.
   // s = { g, plan, items, news, crew, row }. The two stamps lie in the strip's end out of
   // sight, and the reveal's pieces come later into .mg-later and the presents' boxes.
@@ -188,14 +220,14 @@
     const secs = Paper.textWidth('88 s', tok('--tv-seconds', 48), Paper.token('--font-text'), 700);
     const slots = s.items.map((it, i) => {
       const r = s.row[i];
-      return `<div class="mg-slot" style="left:${px(r.x)};top:${px(floor - r.h)};width:${px(r.slot)}">
+      return `<div class="mg-slot" style="left:${px(r.x)};top:${px(r.floor - r.h)};width:${px(r.slot)}">
         <div class="mg-box" style="width:${px(r.w)};height:${px(r.h)}"><p-shape class="mg-whole" name="${r.name}" seed="${7000 + i * 31}" tilt="${it.tilt}"></p-shape></div>
-        <p-tag class="mg-price" seed="${3300 + i * 7}">${esc(label(it))}</p-tag>
+        <div class="mg-label"><span class="mg-no p-paint">${i + 1}</span><p-tag class="mg-price" seed="${3300 + i * 7}">${esc(label(it))}</p-tag></div>
       </div>`;
     }).join('');
-    return `<div class="p-scene mg mg-ask" style="--candle-x:50%;--candle-y:46%">
+    return `<div class="p-scene mg mg-ask${s.row.some((r) => r.row === 1) ? ' mg-two' : ''}" style="--candle-x:50%;--candle-y:46%">
       <p-word class="p-title" seed="41">Merry Merge Conflict</p-word>
-      ${Kit.corner(GRABS, s.g, s.plan.final ? 'Final grab' : `Grab ${s.g} of ${GRABS}`)}
+      ${Kit.corner(s.units, s.g, s.say)}
       <div class="mg-body"><p-sheet class="mg-strip" torn tilt="-0.3" seed="${520 + s.g}"><span class="mg-st">${nb(s.news)}</span><span class="mg-stamps"><p-stamp class="mg-conflict" tilt="-5" seed="88" style="opacity:0.001">MERGE CONFLICT</p-stamp><p-stamp class="mg-push" tilt="-4" seed="89" style="opacity:0.001">FORCE PUSH</p-stamp></span></p-sheet></div>
       ${slots}
       <div class="mg-line p-paint" style="top:${px(floor + tok('--mg-line-gap', 88))}"><span class="mg-lt"></span></div>
@@ -256,25 +288,29 @@
     const g = root.mg;
     const { s } = g;
     const T = tok('--tv-token', 66);
-    const H = tok('--tv-h', 1080);
     const ex = tok('--tv-edge-x', 64);
-    const floor = tok('--mg-floor', 680);
     const body = root.querySelector('.mg-body');
     const strip = root.querySelector('.mg-strip');
     const stripBottom = body.offsetTop + strip.offsetTop + strip.offsetHeight;
-    const hatUp = Math.ceil(56 * tok('--kit-hat', 1) - T * 0.04);
-    const base = (i) => floor - s.row[i].h - T * tok('--mg-sink', 0.62);
-    const items = [];
-    d.res.forEach((r, i) => { for (const pid of r.who) if (g.piles.has(pid)) items.push({ v: i, el: g.piles.get(pid) }); });
-    Kit.pile(items, {
-      x: (i) => s.row[i].cx, w: T + tok('--kit-token-gap', 4), lo: ex + T / 2, hi: tok('--tv-w', 1920) - ex - T / 2,
-      // a pile never closes up over its hats: when it is too tall it stands as columns side by side
-      pitch: tok('--kit-pitch', 88), least: tok('--kit-pitch', 88), room: (i) => base(i) - (stripBottom + hatUp + 12),
-    });
-    for (const it of items) {
-      it.el.style.left = px(it.x - T / 2);
-      it.el.style.top = px(base(it.v) - it.lift);
-      it.el.style.zIndex = String(it.row + 1);
+    const two = s.row.some((r) => r.row === 1);
+    const base = (i) => s.row[i].floor - s.row[i].h - T * sinkOf(two);
+    // What a pile can rise to: the strip over the back row, the back row's price tags over the front.
+    const backTags = Math.max(0, ...g.boxes.filter((b, i) => s.row[i].row === 0).map((b) => b.parentElement.offsetTop + b.parentElement.offsetHeight));
+    const ceiling = (i) => (s.row[i].row === 1 ? backTags : stripBottom) + hatUp() + 12;
+    // Each row is a ruler of its own (Kit.pile).
+    for (const row of two ? [0, 1] : [0]) {
+      const items = [];
+      d.res.forEach((r, i) => { if (s.row[i].row === row) for (const pid of r.who) if (g.piles.has(pid)) items.push({ v: i, el: g.piles.get(pid) }); });
+      Kit.pile(items, {
+        x: (i) => s.row[i].cx, w: T + tok('--kit-token-gap', 4), lo: ex + T / 2, hi: tok('--tv-w', 1920) - ex - T / 2,
+        // a pile never closes up over its hats: when it is too tall it stands as columns side by side
+        pitch: tok('--kit-pitch', 88), least: tok('--kit-pitch', 88), room: (i) => base(i) - ceiling(i),
+      });
+      for (const it of items) {
+        it.el.style.left = px(it.x - T / 2);
+        it.el.style.top = px(base(it.v) - it.lift);
+        it.el.style.zIndex = String(it.row + 1 + row * 10);
+      }
     }
     const jobs = [];
     const fix = (el, text) => { if (el && el.textContent !== text) { el.textContent = text; jobs.push(() => Parts.request(el)); } };
@@ -475,7 +511,7 @@
     const title = o.top.length > 1 ? 'Best mergers' : o.top.length ? 'Best merger' : 'Everything ripped';
     return `<div class="p-scene mg mg-end" style="--candle-x:40%;--candle-y:46%">
       <p-word class="p-title" seed="41">${title}</p-word>
-      ${Kit.corner(GRABS, GRABS, `After ${GRABS} grabs`)}
+      ${Kit.corner(o.played, o.played, `After ${o.played} grabs`)}
       <div class="mg-end-body">
         ${tags ? `<p-cord class="mg-best" dir="column" seed="8150">${tags}</p-cord>` : ''}
         <div class="mg-total p-paint">${fmt(o.lost)} points lost to merge conflicts</div>
@@ -533,29 +569,42 @@
       };
 
       const what = (it) => (it.k === 'gift' ? `the ${fmt(it.v)}` : it.k === 'mystery' ? 'the ? box'
-        : it.k === 'sack' ? 'the quorum sack' : 'the Krampus box');
+        : it.k === 'sack' ? 'the quorum sack' : it.two ? 'a Krampus box' : 'the Krampus box');
 
       // ---------- The presents of one grab ----------
       function layout(plan, n) {
         const k = count(n);
         const f = roomScale(n);
-        const values = SHAPES[plan.shape](plan.special ? k - 1 : k);
-        const colours = api.shuffle(Array.from({ length: COLOURS }, (_, j) => j));
-        const worth = (v) => (plan.final ? Math.min(FINAL_CAP, nice(v * f) * FINAL_TIMES) : nice(v * f));
-        const items = api.shuffle(values.map((v, j) => ({ k: 'gift', v: worth(v), c: colours[j % COLOURS] })));
-        if (plan.special) {
+        // Two Krampus boxes in a room of KRAMPUS_TWO or more.
+        const specials = !plan.special ? 0 : plan.special === 'krampus' && n >= KRAMPUS_TWO ? 2 : 1;
+        const values = SHAPES[plan.shape](k - specials);
+        const items = api.shuffle(values.map((v) => ({ k: 'gift', v: nice(v * f) })));
+        // Twelve cuts, left to right: in a bigger room the cuts come round again, and the
+        // same cut never stands twice in a row.
+        let cuts = [];
+        items.forEach((it, j) => {
+          if (!cuts.length) {
+            do cuts = api.shuffle(Array.from({ length: COLOURS }, (_, m) => m));
+            while (j && cuts[0] === items[j - 1].c);
+          }
+          it.c = cuts.shift();
+        });
+        for (let m = 0; m < specials; m++) {
           let at = Math.floor(Math.random() * (items.length + 1));
           if (plan.special === 'sack') {
             // A tempting lone big present right next to the sack.
             const big = items.reduce((b, it, j) => (it.v > items[b].v ? j : b), 0);
             at = Math.random() < 0.5 ? big : big + 1;
           }
-          items.splice(at, 0, { k: plan.special, v: 0, c: 0 });
+          // The second Krampus box never lies beside the first.
+          const first = m ? items.findIndex((it) => it.k === 'krampus') : -9;
+          while (at === first || at === first + 1) at = Math.floor(Math.random() * (items.length + 1));
+          items.splice(at, 0, { k: plan.special, v: 0, c: 0, two: specials > 1 });
         }
         for (const it of items) it.tilt = Math.round(Math.random() * 6 - 3);
         return items;
       }
-      // Smallest first; the biggest last, with a drumroll. The ? box and the
+      // Smallest first; the biggest last, with a drumroll if it is the only one that big. The ? box and the
       // Krampus box come last; the quorum sack just before the big one beside it.
       function revealOrder(items) {
         const top = Math.max(0, ...items.filter((it) => it.k === 'gift').map((it) => it.v));
@@ -563,7 +612,8 @@
         return api.shuffle(items.map((_, i) => i)).sort((a, b) => key(items[a]) - key(items[b]));
       }
 
-      async function grab(g, plan, crew) {
+      // g: the grab's number. units: how many the corner's himmeli has. say: the corner's words.
+      async function grab(g, plan, crew, units, say) {
         const n = crew.length;
         const online = crew.filter((p) => p.online).length || n;
         const f = roomScale(n);
@@ -589,29 +639,34 @@
           news = `The quorum sack never rips. If ${sack.q} or more grab it, each gets ${sack.u} for every elf on it.`;
           rule = news;
         } else if (plan.special === 'krampus') {
-          // The leader when the grab starts, ties in random order.
-          const ranked = api.shuffle(crew).sort((a, b) => b.score - a.score);
-          const lead = ranked[0] && ranked[0].score > 0 ? ranked[0] : null;
-          const next = ranked[1] && ranked[1].score > 0 ? ranked[1] : null;
-          krampus = { steal: nice(STEAL * f), fine: nice(FINE * f), lead: lead && lead.pid, next: next && next.pid };
-          const fine = `If it rips, you each lose ${krampus.fine}.`;
-          news = lead ? `Grab the Krampus box alone to steal ${krampus.steal} from ${lead.name}, the leader. ${fine}`
-            : `Nobody has points yet. The Krampus box has nothing to steal. ${fine}`;
-          rule = lead ? `Grab the Krampus box alone to steal ${krampus.steal} from ${lead.name}. ${fine}`
-            : `Nobody has points yet. The Krampus box has nothing to steal. ${fine}`;
+          // Who has points, the leader first, as the grab starts (ties in random order). A
+          // Krampus box grabbed alone steals from the first of them who isn't its grabber
+          // and hasn't been robbed in this grab yet. With two boxes grabbed alone, that is
+          // the leader and the one after: nobody is robbed twice in one grab.
+          const ranked = api.shuffle(crew).sort((a, b) => b.score - a.score).filter((p) => p.score > 0);
+          const [lead, next] = ranked;
+          const two = items.filter((it) => it.k === 'krampus').length > 1;
+          krampus = { steal: nice(STEAL * f), fine: nice(FINE * f), ranked: ranked.map((p) => p.pid) };
+          const { steal } = krampus;
+          const fine = two ? `If one rips, its grabbers each lose ${krampus.fine}.` : `If it rips, you each lose ${krampus.fine}.`;
+          const none = `Nobody has points yet. The Krampus box${two ? 'es have' : ' has'} nothing to steal. ${fine}`;
+          if (!lead) news = rule = none;
+          else if (!two) {
+            news = `Grab the Krampus box alone to steal ${steal} from ${lead.name}, the leader. ${fine}`;
+            rule = `Grab the Krampus box alone to steal ${steal} from ${lead.name}. ${fine}`;
+          } else {
+            news = next ? `Two Krampus boxes. Grabbed alone, one steals ${steal} from ${lead.name} and the other from ${next.name}. ${fine}`
+              : `Two Krampus boxes. Grab one alone to steal ${steal} from ${lead.name}, the leader. ${fine}`;
+            rule = news;
+          }
           if (lead) {
-            ruleFor.set(lead.pid, next ? `Grab the Krampus box alone to steal ${krampus.steal} from ${next.name}, since you lead. ${fine}`
-              : `You're the only one with points. The Krampus box has nothing to steal. ${fine}`);
+            ruleFor.set(lead.pid, next ? `Grab ${two ? 'a' : 'the'} Krampus box alone to steal ${steal} from ${next.name}, since you lead. ${fine}`
+              : `You're the only one with points. ${two ? 'A Krampus box you grab' : 'The Krampus box'} has nothing to steal. ${fine}`);
           }
         }
 
         // 1. The presents appear.
-        if (plan.final) {
-          api.show(mgFinal());
-          api.sound('start');
-          if (!(await wait(2500)) && over) return;
-        }
-        const s = { g, plan, items, news, crew, box, krampus, row: rowOf(items) };
+        const s = { g, units, say, plan, items, news, crew, box, krampus, row: rowOf(items) };
         const root = api.show(mgAsk(s, esc), {
           after: (scene) => Kit.fitStrip(scene.querySelector('.mg-strip'), '.mg-st', { lines: 2, least: tok('--mg-news-least', 40) }),
           skip: (scene) => [scene.querySelector('.mg-stamps')],
@@ -623,7 +678,7 @@
         for (const p of crew) {
           if (peekers.has(p.pid)) api.view(p, api.wait('Psst…', `The ? box holds ${box.name}. Keep it to yourself, or don't.`));
         }
-        await wait(plan.special || plan.final ? 4500 : 3000);
+        await wait(plan.special ? 4500 : 3000);
         if (over) return;
 
         // 2. Everyone grabs; the last choice counts.
@@ -644,8 +699,8 @@
         };
         const ch = api.channel(crew, (p) => ({
           kind: 'grab',
-          prompt: plan.final ? 'Final grab' : `Grab ${g} of ${GRABS}`,
-          g, of: GRABS, final: !!plan.final,
+          prompt: say,
+          g, of: units,
           items: pub,
           pick: -1,
           phase: 'open',
@@ -741,10 +796,10 @@
                   tv: `Only ${crowd(pids)} grabbed the sack and it needed ${sack.q}, so it stays shut.` });
               }
             } else if (it.k === 'krampus') {
-              if (!pids.length) r.tv = 'Nobody touched the Krampus box.';
+              if (!pids.length) r.tv = `Nobody touched ${what(it)}.`;
               else if (pids.length === 1) {
                 const pid = pids[0];
-                const victim = krampus.lead && krampus.lead !== pid ? krampus.lead : krampus.lead === pid ? krampus.next : null;
+                const victim = krampus.ranked.find((v) => v !== pid && !robbed.has(v)) || null;
                 const amt = victim ? Math.min(krampus.steal, cur(victim)) : 0;
                 if (amt > 0) {
                   add(victim, -amt);
@@ -759,10 +814,10 @@
                 for (const pid of pids) fined -= add(pid, -krampus.fine);
                 lostNow += fined;
                 Object.assign(r, { look: 'rip', mark: `−${krampus.fine} each`, sound: 'tear',
-                  tv: `${crowd(pids)} grabbed the Krampus box. −${krampus.fine} each.` });
+                  tv: `${crowd(pids)} grabbed ${what(it)}. −${krampus.fine} each.` });
               }
             }
-            if (pids.length >= 2 && it.k !== 'sack' && (!pileUp || pids.length > pileUp.n)) pileUp = { n: pids.length, what: what(it), g };
+            if (pids.length >= 2 && it.k !== 'sack' && (!pileUp || pids.length > pileUp.n)) pileUp = { n: pids.length, what: what(it), when: g > GRABS ? `in the ${say.toLowerCase()}` : `in grab ${g}` };
           }
 
           // The reveal is laid out now, while nothing moves: what is left to cut ahead is cut,
@@ -776,16 +831,30 @@
           if (countEl) Motion.vanish(countEl);
 
           // 4. The reveal, one present at a time.
-          const step = items.length >= 9 ? 1000 : 1200;
+          const step = items.length >= 13 ? 850 : items.length >= 9 ? 1000 : 1200;
           let cut = false;
+          // Drum rolls (the owner, 10 Dec): every Krampus or ? box, which come last; else the
+          // last present when it is worth more than any other; else, when two presents are
+          // left and two or more players still wait to hear, one roll for the last two.
+          const lastK = order.length - 1;
+          const drums = new Set();
+          order.forEach((i, k) => { if (items[i].k === 'krampus' || items[i].k === 'mystery') drums.add(k); });
+          const end = order.length ? items[order[lastK]] : null;
+          if (!drums.size && end && end.k === 'gift' && items.filter((o) => o.k === 'gift' && o.v === end.v).length === 1) drums.add(lastK);
+          const pairK = !drums.size && order.length >= 2 && new Set([...res[order[lastK - 1]].who, ...res[order[lastK]].who]).size > 1 ? lastK - 1 : -1;
+          if (pairK >= 0) drums.add(pairK);
           for (let k = 0; k < order.length && !cut; k++) {
             const i = order[k];
             const r = res[i];
-            const last = k === order.length - 1;
-            if (last) {
-              mgSay(root, `And ${what(items[i])}…`);
-              const whole = root && root.mg && root.mg.boxes[i] && root.mg.boxes[i].querySelector('.mg-whole');
-              if (whole) Motion.hop(whole, 0, { steps: 4, turn: 9 });
+            const roll = drums.has(k);
+            const last = roll && k !== pairK; // a roll for this present alone
+            if (roll) {
+              const hop = k === pairK ? [i, order[lastK]] : [i];
+              mgSay(root, k === pairK ? 'And the last two…' : `And ${what(items[i])}…`);
+              for (const j of hop) {
+                const whole = root && root.mg && root.mg.boxes[j] && root.mg.boxes[j].querySelector('.mg-whole');
+                if (whole) Motion.hop(whole, 0, { steps: 4, turn: 9 });
+              }
               api.sound('drumroll');
               if (!(await wait(1100))) cut = true;
             }
@@ -828,9 +897,9 @@
                 text = r.look === 'win' ? `Quorum! ${k} of you opened the sack.`
                   : k === 1 ? `Nobody joined you on the sack, and it needed ${sack.q}.` : `Only ${k} of you grabbed the sack, and it needed ${sack.q}.`;
               } else if (r.look === 'push') text = r.amt ? `Force push! You took ${r.amt} from ${who(r.victim).name}.` : 'Force push, but there was nothing to take.';
-              else text = `${others(r, p.pid)} grabbed the Krampus box too.`;
+              else text = `${others(r, p.pid)} grabbed it too.`;
             }
-            if (robbed.has(p.pid)) text += ` The Krampus box took ${robbed.get(p.pid)} from you.`;
+            if (robbed.has(p.pid)) text += ` ${items.some((it) => it.two) ? 'A' : 'The'} Krampus box took ${robbed.get(p.pid)} from you.`;
             const head = d ? signed(d) : i === undefined ? 'No grab' : res[i].look === 'rip' ? 'Merge conflict' : 'No points this time.';
             // Krampus took something: a real loss, red on the phone even when a grab made up for it
             ch.update(p, { phase: 'result', head, line: text, fail: robbed.has(p.pid) });
@@ -848,20 +917,32 @@
 
       // ---------- The round ----------
       api.show(mgRules(api.players(), esc), { after: mgRulesAfter });
-      await wait(10000);
+      await api.hold(10000);
 
+      let played = 0;
       for (let g = 1; g <= GRABS && !over; g++) {
         const crew = api.players();
         if (!crew.length) break;
-        await grab(g, PLAN[g - 1], crew);
+        await grab(g, PLAN[g - 1], crew, GRABS, `Grab ${g} of ${GRABS}`);
+        played = g;
+      }
+      // The extra grabs, each when the room votes for it.
+      for (const [e, plan] of EXTRA.entries()) {
+        if (over || played < GRABS + e) break;
+        if (!(await api.extra(plan.vote(api.players().length)))) break;
+        const crew = api.players();
+        if (!crew.length) break;
+        await grab(GRABS + e + 1, plan, crew, GRABS + e + 1, plan.corner);
+        played = GRABS + e + 1;
       }
       if (over) return;
 
       // The round's best merger, and what the conflicts cost.
       const best = Math.max(0, ...gains.values());
       const top = best > 0 ? [...gains].filter(([, d]) => d === best).map(([pid]) => who(pid)) : [];
-      const pile = pileUp ? `The biggest pile-up was ${pileUp.n} elves on ${pileUp.what} ${pileUp.g === GRABS ? 'in the final grab' : `in grab ${pileUp.g}`}.` : '';
-      api.show(mgEnd({ top, best, lost, pile }, esc));
+      for (const p of top) api.award?.('Best merger', p.pid, `${best} points from grabs`);
+      const pile = pileUp ? `The biggest pile-up was ${pileUp.n} elves on ${pileUp.what} ${pileUp.when}.` : '';
+      api.show(mgEnd({ top, best, lost, pile, played }, esc));
       api.sound('win');
       const bestNames = api.andList(top.slice(0, 4).map((p) => p.name));
       for (const p of api.players()) {

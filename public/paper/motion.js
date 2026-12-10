@@ -6,7 +6,8 @@
    is painted while a piece moves. When a move is over the piece is back on its
    own resting style.
 
-   The moves are stop motion on twos: 12 poses a second, one pose every 83 ms.
+   The moves were planned as stop motion on twos, 12 poses a second, one pose every
+   83 ms, and their lengths are still counted in those steps. They play smooth now.
    Motion.mode says how a move is shown (tokens.css, --motion, or ?motion=):
      'mix'  12 poses a second for landings, stamps and drops, and smooth slides
      12     everything in 12 poses a second
@@ -294,15 +295,17 @@ function unfold(el, lead = 0, o = {}) {
   return play(el, frames(n, (p) => { const s = open(p); return { transform: `${base}translate(0px, ${(-(1 - s) * h / 2).toFixed(1)}px) scale(1, ${s.toFixed(3)})`, opacity: 1 }; }, lead));
 }
 /* One elf unfolds from the chain, in 3 steps: it opens out from the fold it shares with the elf before it.
-   el: a <p-elf> at the end of a row of them. o.side: 'right' if the fold is on its right. */
+   el: a <p-elf> at the end of a row of them. o.side: 'right' if the fold is on its right.
+   o.smooth: shown smoothly, as a slide is in 'mix', for an elf seen up close, such as your own
+   tonttu on your phone, where 3 poses look like the screen stuttering. */
 function elf(el, lead = 0, o = {}) {
-  const n = o.steps ?? STEPS.elf;
+  const n = o.steps ?? STEPS.elf, smooth = !!o.smooth;
   cue(el, 'unfold', lead, n);
   if (still() || !el) return done;
   const base = restOf(el), w = el.offsetWidth, dir = o.side === 'right' ? -1 : 1;
   const open = (p) => 0.1 + 0.9 * (1 - (1 - p) ** 2) + (p > 0.6 && p < 1 ? 0.05 : 0);
-  const jobs = [play(el, frames(n, (p) => { const s = open(p); return { transform: `${base}translate(${(-dir * (1 - s) * w / 2).toFixed(1)}px, 0px) scale(${s.toFixed(3)}, 1)`, opacity: 1 }; }, lead))];
-  for (const sh of shadowsOf(el)) jobs.push(play(sh, frames(n, (p) => lifted(sh, 3 * (1 - p)), lead, false)));
+  const jobs = [play(el, frames(n, (p) => { const s = open(p); return { transform: `${base}translate(${(-dir * (1 - s) * w / 2).toFixed(1)}px, 0px) scale(${s.toFixed(3)}, 1)`, opacity: 1 }; }, lead, true, smooth))];
+  for (const sh of shadowsOf(el)) jobs.push(play(sh, frames(n, (p) => lifted(sh, 3 * (1 - p)), lead, false, smooth)));
   return Promise.all(jobs);
 }
 
@@ -337,12 +340,13 @@ function press(el) {
 }
 
 /* ---------- pieces leave ---------- */
-/* A piece that has been cut off falls to where it will lie, in 3 steps. to: its transform there. */
-function fall(el, to) {
+/* A piece that has been cut off falls to where it will lie, in 3 steps. to: its transform there.
+   o.smooth: shown smoothly in 'mix', as elf() is with o.smooth. */
+function fall(el, to, o = {}) {
   cue(el, 'fall', 0, STEPS.fall);
   el.style.transform = to;
   if (still()) return done;
-  const m = mode === 'mix' ? 12 : mode;
+  const m = mode === 'mix' ? (o.smooth ? 0 : 12) : mode;
   const easing = m === 24 ? `steps(${STEPS.fall * 2}, end)` : m === 0 ? 'ease-in' : `steps(${STEPS.fall}, end)`;
   const a = el.animate([{ transform: 'translate(0px, 0px) rotate(0deg)' }, { transform: to }], { duration: STEPS.fall * STEP, easing, fill: 'both' });
   live.add(a);

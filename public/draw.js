@@ -4,7 +4,8 @@
 //     base: <wool colour index>,
 //     ops: [ {t:'s', c:<colour index>, w:<size index>, p:[x,y,x,y,…]}     a stroke
 //          | {t:'i', id:<stamp id>, x, y, s:<size index>, r:<degrees>} ] }  a stamp
-// Coordinates run 0–1000 on both axes. Needs stamps.js loaded first.
+// Coordinates run 0–1000 on both axes. Needs stamps.js loaded first. The phone's easel
+// may show only part of the 1000 by 1000 (the sweater's own box), bigger: the units stay.
 'use strict';
 
 const Draw = (() => {
@@ -28,8 +29,11 @@ const Draw = (() => {
     };
     img.onload = done;
     img.onerror = done;
-    img.src = stamp.src;
     images.set(stamp.id, img);
+    // A drawn stamp has no picture where its shape can't be had: it is still a stamp
+    // (clean keeps it), and the paper look cuts it from its shape.
+    if (stamp.src) img.src = stamp.src;
+    else done();
   }
 
   const int = (n, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(n) || 0)));

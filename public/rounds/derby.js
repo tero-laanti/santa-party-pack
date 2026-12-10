@@ -6,7 +6,7 @@
 // backers share the pot in proportion to their carrots. Both phone views are in
 // derby-phone.js. Everyone rides exactly once.
 //   Heats: four from 8 players up (16 → 4 4 4 4, 10 → 3 3 2 2), else about two
-//   riders a heat (3 players: one heat, everyone rides, no bets).
+//   riders a heat (3 players: one heat, everyone rides, no bets). Never more than four.
 //   A heat: paddock 6 s, bets 15 s, three legs (question 10 s, reveal 5 s), photo
 //   finish 8 s. The most right answers wins; a lower total answer time breaks a
 //   tie (an unanswered leg counts as the full 10 s); an exact tie is a dead heat.
@@ -14,7 +14,8 @@
 // Points: riders +40 per right answer and +80 for the win. The pot is every carrot
 // bet in the heat plus any jackpot; the winner's backers share it, and each carrot
 // won is 10 points, at most 30 carrots per bettor a heat. If the winner is the dark
-// horse (the backed reindeer with the fewest carrots), its backers' winnings double.
+// horse (the backed reindeer with the fewest carrots), its backers' winnings double,
+// or go up by half in a heat of two riders (rounded up).
 // If nobody backed the winner, or nobody won, the pot rolls into the next heat;
 // after the last heat the reindeer eat it.
 'use strict';
@@ -61,6 +62,12 @@ const DERBY_CATS = [
       ['Which Finnish company made Clash of Clans?', 'Supercell', 'Remedy', 'Colossal Order'],
       // https://en.wikipedia.org/wiki/Alan_Wake (developed by Remedy Entertainment, Espoo)
       ['Which Finnish studio made the game Alan Wake?', 'Remedy', 'Housemarque', 'Colossal Order'],
+      // https://en.wikipedia.org/wiki/GSM ("GSM was first implemented in Finland in December 1991")
+      ['In 1991, which country launched the first GSM network?', 'Finland', 'Sweden', 'Germany'],
+      // https://en.wikipedia.org/wiki/Wolt (Helsinki; "In May 2022, Wolt was acquired by the American food delivery company DoorDash")
+      ['Which American company bought the Finnish delivery app Wolt?', 'DoorDash', 'Uber', 'Amazon'],
+      // https://en.wikipedia.org/wiki/Cities:_Skylines (2015, developed by Colossal Order, Tampere)
+      ['Which Finnish studio made Cities: Skylines?', 'Colossal Order', 'Remedy', 'Supercell'],
     ],
   },
   {
@@ -79,24 +86,12 @@ const DERBY_CATS = [
       ['Who first recorded "Rockin\' Around the Christmas Tree", aged 13?', 'Brenda Lee', 'Dolly Parton', 'Patsy Cline'],
       // https://en.wikipedia.org/wiki/Driving_Home_for_Christmas (written and recorded by Chris Rea, first released 1986)
       ['Who wrote and sang "Driving Home for Christmas"?', 'Chris Rea', 'Phil Collins', 'Sting'],
-    ],
-  },
-  {
-    name: 'Finnish Christmas', shape: 'dy-tree', qs: [
-      // https://en.wikipedia.org/wiki/Declaration_of_Christmas_Peace (declared in Turku on Christmas Eve)
-      ["In which city is Finland's Christmas Peace declared?", 'Turku', 'Helsinki', 'Porvoo'],
-      // https://en.wikipedia.org/wiki/Joulupukki (the name literally means 'Christmas goat' or 'Yule goat')
-      ['What does joulupukki literally mean?', 'Yule goat', 'Christmas elf', 'Winter father'],
-      // https://en.wikipedia.org/wiki/Joulutorttu (Finnish Christmas pastry, traditionally star-shaped)
-      ["What is Finland's star-shaped Christmas pastry called?", 'Joulutorttu', 'Korvapuusti', 'Karjalanpiirakka'],
-      // https://en.wikipedia.org/wiki/Lanttulaatikko (a swede, or rutabaga, casserole eaten at Christmas)
-      ['Lanttulaatikko is a Christmas casserole made from what?', 'Swede', 'Carrot', 'Potato'],
-      // https://en.wikipedia.org/wiki/Rosolli (a Christmas salad; the beetroot colours it red)
-      ['Which vegetable turns the Christmas salad rosolli red?', 'Beetroot', 'Carrot', 'Tomato'],
-      // https://finland.fi/?p=113931 (Joulupukki knocks on the door on Christmas Eve)
-      ['On which date does Joulupukki knock on Finnish doors?', '24 December', '25 December', '6 January'],
-      // https://en.wikipedia.org/wiki/Joulup%C3%B6yt%C3%A4 ("The main dish is usually a large Christmas ham")
-      ['What is the main dish of a Finnish Christmas dinner?', 'Ham', 'Turkey', 'Goose'],
+      // https://en.wikipedia.org/wiki/Wonderful_Christmastime (Paul McCartney, first released as a single in November 1979)
+      ['Who sang "Wonderful Christmastime" in 1979?', 'Paul McCartney', 'John Lennon', 'Elton John'],
+      // https://en.wikipedia.org/wiki/Santa_Tell_Me (Ariana Grande, released 24 November 2014)
+      ['Who sang "Santa Tell Me" in 2014?', 'Ariana Grande', 'Taylor Swift', 'Dua Lipa'],
+      // https://en.wikipedia.org/wiki/Thank_God_It%27s_Christmas (Queen, released 26 November 1984)
+      ['Which band released "Thank God It\'s Christmas" in 1984?', 'Queen', 'Genesis', 'Duran Duran'],
     ],
   },
   {
@@ -111,18 +106,22 @@ const DERBY_CATS = [
       ['Who plays Buddy in the 2003 film Elf?', 'Will Ferrell', 'Jack Black', 'Adam Sandler'],
       // https://en.wikipedia.org/wiki/Love_Actually (Hugh Grant plays the Prime Minister)
       ['Who plays the Prime Minister in Love Actually?', 'Hugh Grant', 'Colin Firth', 'Alan Rickman'],
-      // https://en.wikipedia.org/wiki/It%27s_a_Wonderful_Life (the angel Clarence earns his wings)
-      ["In It's a Wonderful Life, what does Clarence earn?", 'His wings', 'A halo', 'A harp'],
       // https://en.wikipedia.org/wiki/Rare_Exports:_A_Christmas_Tale (a 2010 Finnish Christmas fantasy horror film)
       ['Rare Exports, a Christmas horror film, comes from which country?', 'Finland', 'Iceland', 'Canada'],
       // https://en.wikipedia.org/wiki/The_Polar_Express_(film) (the boy picks a bell from the sleigh as the first gift of Christmas)
       ["In The Polar Express, what's the first gift of Christmas?", 'A bell', 'A train ticket', 'A snow globe'],
+      // https://en.wikipedia.org/wiki/Home_Alone_2:_Lost_in_New_York (Kevin mistakenly boards a flight to New York City)
+      ['In Home Alone 2, which city does Kevin fly to?', 'New York', 'Miami', 'Chicago'],
+      // https://en.wikipedia.org/wiki/Gremlins ("above all, never let it eat after midnight")
+      ['In Gremlins, never feed a mogwai after what time?', 'Midnight', 'Sunset', "Ten o'clock"],
+      // https://en.wikipedia.org/wiki/The_Nightmare_Before_Christmas (Jack Skellington, the "Pumpkin King" of Halloween Town)
+      ['In The Nightmare Before Christmas, Jack is king of where?', 'Halloween Town', 'Christmas Town', 'Spooky Hollow'],
+      // https://en.wikipedia.org/wiki/Die_Hard (NYPD Detective John McClane arrives in Los Angeles on Christmas Eve)
+      ['In Die Hard, John McClane is a policeman from where?', 'New York', 'Chicago', 'Los Angeles'],
     ],
   },
   {
     name: 'Developer culture', shape: 'keyboard', qs: [
-      // https://en.wikipedia.org/wiki/Hyper_Text_Coffee_Pot_Control_Protocol (RFC 2324, 1 April 1998: 418 I'm a teapot)
-      ["HTTP 418, an April Fools' joke from 1998, means what?", "I'm a teapot", "I'm on holiday", 'Too much coffee'],
       // https://en.wikipedia.org/wiki/Year_2038_problem (time kept as a signed 32-bit integer overflows in 2038)
       ['The year 2038 problem overflows which integer type?', 'Signed 32-bit', 'Signed 64-bit', 'Unsigned 16-bit'],
       // https://en.wikipedia.org/wiki/Unix_time (seconds since 00:00:00 UTC on 1 January 1970)
@@ -135,24 +134,16 @@ const DERBY_CATS = [
       ['Brendan Eich created which language in about 10 days?', 'JavaScript', 'Java', 'PHP'],
       // https://en.wikipedia.org/wiki/GNU (a recursive acronym for "GNU's Not Unix")
       ['What does the recursive acronym GNU stand for?', "GNU's Not Unix", 'General New Utilities', 'Great Network Unit'],
-    ],
-  },
-  {
-    name: 'Winter in Finland', shape: 'snowflake', qs: [
-      // https://en.wiktionary.org/wiki/kaamos (polar night)
-      ['What is kaamos, a Finnish winter word?', 'The polar night', 'The first snow', 'A snowstorm'],
-      // https://en.wiktionary.org/wiki/revontulet (the northern lights; literally 'fox fires')
-      ['Revontulet, the Finnish northern lights, literally means what?', 'Fox fires', 'Sky curtains', 'Cold lights'],
-      // https://en.ilmatieteenlaitos.fi/weather-records (lowest temperature: −51.5 °C, Kittilä Pokka, 28 January 1999)
-      ["How cold is Finland's official record, from Kittilä in 1999?", '−51.5 °C', '−41.5 °C', '−61.5 °C'],
-      // https://en.wiktionary.org/wiki/lumiukko (lumi 'snow' + ukko 'old man')
-      ['Lumiukko is Finnish for snowman. What does ukko mean?', 'Old man', 'Ball', 'Friend'],
-      // https://en.wiktionary.org/wiki/loska (slush)
-      ['What is loska, a common Finnish winter word?', 'Slush', 'Powder snow', 'Black ice'],
-      // https://en.wiktionary.org/wiki/avanto (a hole in the ice)
-      ['In Finnish, an avanto is a hole in what?', 'The ice', 'A snowdrift', 'A fence'],
-      // https://www.timeanddate.com/sun/finland/helsinki?month=12 (5 h 49 min of daylight at the December solstice)
-      ['About how long is the shortest day in Helsinki?', 'About 6 hours', 'About 3 hours', 'About 9 hours'],
+      // https://en.wikipedia.org/wiki/Rubber_duck_debugging (from an anecdote in The Pragmatic Programmer by Andy Hunt and Dave Thomas)
+      ['Rubber duck debugging comes from which book?', 'The Pragmatic Programmer', 'Clean Code', 'Code Complete'],
+      // https://en.wikipedia.org/wiki/Python_(programming_language) (the name derives from Monty Python's Flying Circus)
+      ['The Python language is named after what?', 'Monty Python', 'A snake', 'A Greek myth'],
+      // https://en.wikipedia.org/wiki/Kubernetes (from the Ancient Greek kubernetes, "helmsman, pilot")
+      ['Kubernetes comes from the Greek word for what?', 'Helmsman', 'Harbour', 'Container'],
+      // https://www.rfc-editor.org/rfc/rfc6585#section-4 (429 Too Many Requests)
+      ['Which HTTP status code means "Too Many Requests"?', '429', '503', '413'],
+      // https://vimhelp.org/editing.txt.html#%3Aq (:q[uit] quits the current window, and Vim when it is the last one)
+      ['Which command quits the Vim editor?', ':q', 'Ctrl+Q', 'Esc Esc'],
     ],
   },
   {
@@ -169,6 +160,48 @@ const DERBY_CATS = [
       ['In winter, Arctic reindeer eyes reflect which colour?', 'Blue', 'Red', 'Green'],
       // https://en.wikipedia.org/wiki/Santa_Claus%27s_reindeer (A Visit from St. Nicholas, 1823, names eight)
       ['How many reindeer does "The Night Before Christmas" name?', '8', '9', '6'],
+      // https://en.wikipedia.org/wiki/Reindeer (they see wavelengths down to 320 nm, in the ultraviolet, below the human 400 nm)
+      ['Reindeer can see which light that humans cannot?', 'Ultraviolet', 'Infrared', 'X-rays'],
+      // https://en.wikipedia.org/wiki/Reindeer (old bulls drop antlers in late December, young bulls in early spring, cows in summer)
+      ['Which reindeer keep their antlers longest, into summer?', 'Females', 'Old males', 'Young males'],
+      // https://en.wikipedia.org/wiki/Saut%C3%A9ed_reindeer (served with mashed potatoes and lingonberries)
+      ['Poronkäristys is served with mashed potato and which berry?', 'Lingonberry', 'Cloudberry', 'Blueberry'],
+    ],
+  },
+  {
+    name: 'Christmas in Europe', shape: 'candle', qs: [
+      // https://en.wikipedia.org/wiki/Yule_Lads ("a group of 13 mischievous pranksters"; they come one by one over the last 13 nights before Yule)
+      ['In Iceland, how many Yule Lads come before Christmas?', '13', '12', '9'],
+      // https://en.wikipedia.org/wiki/Saint_Lucy%27s_Day (observed on 13 December; a big day in Sweden and the other Nordic countries)
+      ["On which date is Sweden's Lucia Day?", '13 December', '6 December', '21 December'],
+      // https://en.wikipedia.org/wiki/Befana (a witch-like old woman who brings Italian children gifts on Epiphany Eve, 5 January)
+      ['Which old woman brings Italian children gifts at Epiphany?', 'La Befana', 'La Pasquetta', 'Nonna Natale'],
+      // https://en.wikipedia.org/wiki/From_All_of_Us_to_All_of_You (in Sweden "Kalle Anka", shown on SVT1 every Christmas Eve since 1960)
+      ["Which cartoon star's show do Swedes watch every Christmas Eve?", 'Donald Duck', 'Bugs Bunny', 'Popeye'],
+      // https://en.wikipedia.org/wiki/Sinterklaas ("He traditionally arrives in a steamboat from Spain")
+      ['Sinterklaas arrives in the Netherlands from which country?', 'Spain', 'Turkey', 'Germany'],
+      // https://en.wikipedia.org/wiki/Ti%C3%B3_de_Nadal (the Christmas log; "one beats the tió with sticks")
+      ['What do Catalan children beat with sticks at Christmas?', 'A log', 'A piñata', 'A drum'],
+      // https://en.wikipedia.org/wiki/Trafalgar_Square_Christmas_tree (given to London by the city of Oslo each year since 1947)
+      ['Which city sends London its Trafalgar Square Christmas tree?', 'Oslo', 'Stockholm', 'Copenhagen'],
+    ],
+  },
+  {
+    name: 'Famous bugs', shape: 'bug', qs: [
+      // https://en.wikipedia.org/wiki/Ariane_flight_V88 (4 June 1996: an overflow made the rocket veer off "37 seconds after launch")
+      ['How long after launch did the first Ariane 5 fail?', '37 seconds', '7 minutes', '2 seconds'],
+      // https://en.wikipedia.org/wiki/Mars_Climate_Orbiter (1999: one program gave pound-force seconds, the other expected newton-seconds)
+      ['Mars Climate Orbiter was lost in 1999 over which mix-up?', 'Imperial and metric units', 'Local and UTC time', 'Degrees and radians'],
+      // https://en.wikipedia.org/wiki/Heartbleed (a bug in OpenSSL, found in 2014 by Google and the Finnish firm Codenomicon)
+      ['Heartbleed, found partly by a Finnish firm, hit which library?', 'OpenSSL', 'OpenSSH', 'zlib'],
+      // https://en.wikipedia.org/wiki/Log4Shell (CVE-2021-44228, in Log4j, "a popular Java logging framework")
+      ['Log4Shell (2021) hit a logging library for which language?', 'Java', 'Python', 'PHP'],
+      // https://en.wikipedia.org/wiki/Npm_left-pad_incident (2016; left-pad was "only 11 lines of code")
+      ['How many lines of code was the npm package left-pad?', '11', '110', '1,100'],
+      // https://en.wikipedia.org/wiki/2024_CrowdStrike-related_IT_outages (July 2024: "roughly 8.5 million systems crashed")
+      ['The 2024 CrowdStrike outage crashed about how many Windows PCs?', '8.5 million', '850,000', '85 million'],
+      // https://en.wikipedia.org/wiki/Gangnam_Style (December 2014: it passed what a 32-bit signed integer can hold, so YouTube moved to 64-bit)
+      ["Which video broke YouTube's 32-bit view counter in 2014?", 'Gangnam Style', 'Despacito', 'Baby Shark'],
     ],
   },
 ];
@@ -176,10 +209,12 @@ const DERBY_CATS = [
 // ---------- Maths: pure, so the scratch tests can check them ----------
 
 // How many ride in each heat: four heats from eight players up, else about two
-// to a heat, and never more riders in a heat than there are reindeer names.
+// to a heat. Never more than DERBY_HEATS heats: the room holds 16, so a heat has
+// four riders at most, well under the reindeer names.
+const DERBY_HEATS = 4;
 function derbyHeatSizes(n) {
   if (!(n > 0)) return [];
-  const heats = Math.max(n >= 8 ? 4 : Math.max(1, Math.floor(n / 2)), Math.ceil(n / DERBY_DEER.length));
+  const heats = Math.min(DERBY_HEATS, n >= 8 ? 4 : Math.max(1, Math.floor(n / 2)));
   const base = Math.floor(n / heats);
   return Array.from({ length: heats }, (_, i) => base + (i < n % heats ? 1 : 0));
 }
@@ -213,6 +248,10 @@ function derbyDarkHorse(totals) {
   const at = totals.reduce((list, c, i) => (c === least ? [...list, i] : list), []);
   return at.length === 1 ? at[0] : -1;
 }
+
+// What the dark horse multiplies its backers' winnings by: double, but only half as
+// much again in a heat of two, where the other one is simply the favourite.
+const derbyDarkPays = (riders) => (riders === 2 ? 1.5 : 2);
 
 // The odds on the tote: the pot over the carrots on that reindeer.
 function derbyOdds(pot, carrots) {
@@ -259,14 +298,17 @@ function derbySettle(riders, bets, jackpot, last) {
     return out;
   }
   const slice = pot / out.backed.length;
+  const pays = derbyDarkPays(riders.length);
   const raw = new Map();
+  const up = new Set(); // won on a dark horse at 1.5×: the share rounds up
   for (const w of out.backed) {
     for (const [key, b] of bets) {
-      if (b[w] > 0) raw.set(key, (raw.get(key) || 0) + slice * b[w] / totals[w] * (w === dark ? 2 : 1));
+      if (b[w] > 0) raw.set(key, (raw.get(key) || 0) + slice * b[w] / totals[w] * (w === dark ? pays : 1));
+      if (b[w] > 0 && w === dark && pays % 1) up.add(key);
     }
   }
   for (const [key, r] of raw) {
-    const whole = Math.max(1, Math.round(r));
+    const whole = Math.max(1, up.has(key) ? Math.ceil(r - 1e-9) : Math.round(r));
     out.payouts.push({ key, carrots: Math.min(DERBY.maxWin, whole), capped: whole > DERBY.maxWin });
   }
   out.payouts.sort((a, b) => b.carrots - a.carrots);
@@ -408,6 +450,7 @@ async function derbyRace(api, timers) {
   const usedDeer = new Set();
   const earned = new Map(); // pid -> points in this round
   const won = new Map(); // pid -> carrots won
+  const rode = new Map(); // pid -> points as a rider: right answers and the heat win
   const champions = []; // { heat, cat, lanes } for each heat with a winner
   let fastest = null; // the quickest right answer: { pid, name, color, deer, ms }
   let jackpot = 0;
@@ -531,7 +574,7 @@ async function derbyRace(api, timers) {
         <div class="dy-carrots" data-carrot="${carrot}" style="left:${TOTE.carrots}px;width:${TOTE.carrotsW}px"></div>
         <span class="dy-count p-paint" style="left:${TOTE.count}px">0</span>
         <span class="dy-odds p-paint" style="left:${TOTE.odds}px">–</span>
-        <p-sticker class="dy-dark" seed="${8601 + i}" tilt="-3" style="opacity:0.001;left:${TOTE.dark}px;top:${px(pitch / 2 - 30)}">Dark horse ×2</p-sticker>
+        <p-sticker class="dy-dark" seed="${8601 + i}" tilt="-3" style="opacity:0.001;left:${TOTE.dark}px;top:${px(pitch / 2 - 30)}">Dark horse ×${derbyDarkPays(lanes.length)}</p-sticker>
       </div>`).join('');
     return `<div class="p-scene dy dy-bets" style="--candle-x:30%;--candle-y:40%">
       ${title}${corner(h + 1, `Heat ${h + 1} of ${heats.length}`)}
@@ -739,7 +782,7 @@ async function derbyRace(api, timers) {
       if (result.payouts.length) {
         const slice = result.pot / result.backed.length;
         parts.push(`<div class="dy-paytop">Pot ${plural(result.pot, 'carrot', 'carrots')}. ${esc(result.backed.map((w) => `${lanes[w].deer} ${result.winners.length > 1 ? 'pays' : 'wins at'} ${derbyOdds(slice, result.totals[w])}`).join(', '))}.</div>`);
-        if (result.backed.includes(result.dark)) parts.push(`<div class="dy-dh">${esc(lanes[result.dark].deer)} was the dark horse. Its backers win double.</div><p-sticker class="dy-dhs" seed="8670" tilt="5">Dark horse ×2</p-sticker>`);
+        if (result.backed.includes(result.dark)) parts.push(`<div class="dy-dh">${esc(lanes[result.dark].deer)} was the dark horse. Its backers win ${lanes.length === 2 ? 'half as much again' : 'double'}.</div><p-sticker class="dy-dhs" seed="8670" tilt="5">Dark horse ×${derbyDarkPays(lanes.length)}</p-sticker>`);
         const list = result.payouts.map((x) => ({ ...x, p: api.get(x.key) })).filter((x) => x.p);
         parts.push(`<div class="dy-backers${list.length > 8 ? ' dy-many' : ''}">${list.map((x, j) => `
           <div class="dy-backer"><p-hat player="${esc(x.p.pid)}" seed="${9600 + j}"></p-hat><span class="dy-bname" data-fit="34">${esc(x.p.name)}</span><b class="dy-bpts">+${x.carrots * DERBY.carrot}${x.capped ? ' (max)' : ''}</b></div>`).join('')}
@@ -798,7 +841,7 @@ async function derbyRace(api, timers) {
     api.view(p, api.wait('Reindeer Derby', heats.length === 1 ? 'Everyone rides this time. Look at the TV.'
       : at >= 0 ? `You ride in heat ${at + 1} of ${heats.length}. In the other heats you bet carrots.` : 'Look at the TV.'));
   }
-  await api.sleep(DERBY.rulesMs);
+  await api.hold(DERBY.rulesMs);
 
   for (let h = 0; h < heats.length; h++) {
     hush();
@@ -964,6 +1007,7 @@ async function derbyRace(api, timers) {
     // ----- Photo finish -----
     const result = derbySettle(lanes, bets, jackpot, last);
     for (const w of result.winners) give(lanes[w].pid, DERBY.winBonus);
+    lanes.forEach((l, i) => rode.set(l.pid, (rode.get(l.pid) || 0) + l.right * DERBY.perRight + (result.winners.includes(i) ? DERBY.winBonus : 0)));
     for (const x of result.payouts) {
       give(x.key, x.carrots * DERBY.carrot);
       won.set(x.key, (won.get(x.key) || 0) + x.carrots);
@@ -1015,6 +1059,13 @@ async function derbyRace(api, timers) {
   hush();
 
   // ----- The winners' enclosure -----
+  // The derby's awards for the final board too, and the best rider: the most points
+  // from riding.
+  const most = Math.max(0, ...won.values());
+  for (const [pid, c] of won) if (most > 0 && c === most) api.award?.('Best tipster', pid, `${plural(c, 'carrot', 'carrots')} won`);
+  const top = Math.max(0, ...rode.values());
+  for (const [pid, pts] of rode) if (top > 0 && pts === top) api.award?.('Best rider', pid, `${pts} points as a rider`);
+  if (fastest) api.award?.('Fastest reindeer', fastest.pid, `${secs(fastest.ms)} on ${fastest.deer}`);
   api.show(finaleHtml());
   api.sound('win');
   for (const p of api.players()) {

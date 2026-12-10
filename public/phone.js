@@ -235,7 +235,7 @@ let docking = false;
 function dock() {
   const strip = $('#hostbar');
   const send = docking && $('#main > .ph-screen > .ph-send:last-child');
-  const alone = !strip.hidden && $('#host-break').hidden && $('#host-start').hidden && $('#host-back').hidden;
+  const alone = !strip.hidden && $('#host-break').hidden && $('#host-start').hidden && $('#host-back').hidden && $('#host-next').hidden;
   document.body.classList.toggle('ph-docked', !!(send && alone));
 }
 let shiftedAt = -Infinity; // when the view last moved by itself
@@ -303,6 +303,20 @@ function leave() {
 }
 
 // ---------- Joining ----------
+// The bare address opens this page, so a laptop or the TV's computer can land here too.
+// A screen with a mouse and no touch, opened without a room code (the QR code has one),
+// is asked first whether it is a phone or the TV.
+const bigScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches && !matchMedia('(any-pointer: coarse)').matches;
+function whichScreen() {
+  paperScreen(el('div', { class: 'ph-screen ph-join ph-which' },
+    cutTitle("Santa's Party Pack"),
+    el('p-sheet', { class: 'ph-joinsheet', tilt: '-0.5', seed: '120' },
+      el('p', { class: 'ph-label', text: 'Is this a phone, or the screen everyone watches?' })),
+    el('div', { class: 'ph-grow' }),
+    el('div', { class: 'ph-row middle' }, key('Play on this one', { seed: 122, tilt: 0.6, onclick: () => joinScreen() })),
+    mainKey('This is the TV', { onclick: () => { location.href = '/tv'; }, seed: 121 })));
+}
+
 function joinScreen(error = '') {
   $('#bar').hidden = true;
   $('#hostbar').hidden = true;
@@ -514,7 +528,7 @@ function showMe(m) {
 // What the host's sheets show. The TV sends the host controls at every step,
 // and a sheet is only built again when something in it changed, so a tap
 // on it isn't lost.
-const sheetData = (h) => JSON.stringify(h ? [h.phase, h.people, h.agents, h.players, h.resume, h.games, h.canBreak, h.breakAsked, h.done] : null);
+const sheetData = (h) => JSON.stringify(h ? [h.phase, h.people, h.everyone, h.music, h.agents, h.players, h.resume, h.games, h.canBreak, h.breakAsked, h.done] : null);
 let shownName = '';
 function showBars(m) {
   const bar = $('#bar');
@@ -560,7 +574,11 @@ function showBars(m) {
     if (!skipping) $('#host-count').textContent = lobby ? `${h.players} in the room` : '';
     showStart();
     const skip = $('#host-skip');
-    if (skip && !skipHold) setLabel(skip, h.open ? 'Hold to skip' : 'Skip this step');
+    if (skip && !skipHold) {
+      setLabel(skip, h.next ? 'Next' : h.open ? 'Hold to skip' : 'Skip this step');
+      // Next is the step the screen waits for, so it is the straw key.
+      if (skip.face && skip.face.hasAttribute('paper') !== !!h.next) { if (h.next) skip.face.setAttribute('paper', 'straw'); else skip.face.removeAttribute('paper'); }
+    }
     const showBack = h.phase === 'final' && !!h.done;
     if (showBack && back.hidden) {
       setOff(back, true, false);
@@ -569,6 +587,11 @@ function showBars(m) {
     }
     back.hidden = !showBack;
   }
+  // A screen that waits for the host (the story, the rules, the scores, the mission
+  // slips) has Next on the strip, so moving on never takes a trip to the Host sheet.
+  const next = $('#host-next');
+  const wants = !!(h && h.next);
+  if (next.hidden === wants) { next.hidden = !wants; if (wants) wake(next); }
   // The break the host asked for stays in sight until the break starts.
   $('#host-break').hidden = !(h && h.phase === 'play' && h.breakAsked && shownKind !== 'break');
   document.body.classList.toggle('ph-has-mission', !!m.mission);
@@ -598,6 +621,8 @@ function fitMyName() {
   box.style.fontSize = '16px';
 }
 addEventListener('resize', () => { if (!$('#bar').hidden) fitMyName(); });
+// Your name or hat at the top: tap to leave the game (it asks first). Not while you're out.
+for (const id of ['#me-name', '#me-hatbox']) $(id).addEventListener('click', () => { if (me && !$('#main .ph-back')) askLeave(); });
 
 // ---------- Host controls ----------
 // Skip is one tap between questions. While a question is open it closes it for
@@ -626,11 +651,12 @@ function stopHold() {
 }
 const skipOpen = () => !!(me && me.host && me.host.open);
 const skipIdle = () => !!(me && me.host && me.host.idle);
+const skipNext = () => !!(me && me.host && me.host.next); // Next takes a tap, even on an open question
 const stepNow = () => (me && me.host ? me.host.step : null);
 function skipKey() {
-  const b = key([el('i', { class: 'ph-fill' }), el('span', { class: 'ph-lab', text: skipOpen() ? 'Hold to skip' : 'Skip this step' })], { id: 'host-skip', cls: 'ph-hold', seed: 131, tilt: -0.6 });
+  const b = key([el('i', { class: 'ph-fill' }), el('span', { class: 'ph-lab', text: skipNext() ? 'Next' : skipOpen() ? 'Hold to skip' : 'Skip this step' })], { id: 'host-skip', cls: 'ph-hold', seed: 131, tilt: -0.6, paper: skipNext() ? 'straw' : undefined });
   b.addEventListener('pointerdown', (e) => {
-    press = { step: stepNow(), hold: skipOpen() && !skipping, idle: skipIdle() };
+    press = { step: stepNow(), hold: skipOpen() && !skipNext() && !skipping, idle: skipIdle() };
     if (!press.hold) return; // a tap does it (see click)
     e.preventDefault();
     try { b.setPointerCapture(e.pointerId); } catch {}
@@ -648,7 +674,7 @@ function skipKey() {
     if (p && p.hold) return;
     // So does a tap that starts or ends while there's nothing to skip.
     if (skipIdle() || (p && p.idle)) return;
-    if (!skipOpen() && !skipping) skipNow(p ? p.step : stepNow());
+    if ((!skipOpen() || skipNext()) && !skipping) skipNow(p ? p.step : stepNow());
   });
   b.addEventListener('contextmenu', (e) => e.preventDefault());
   return b;
@@ -657,6 +683,7 @@ $('#host-start').addEventListener('click', () => openSheet('rounds'));
 // The final board stays on the TV until the host leaves it.
 let backTimer = null; // Back to lobby takes taps a second after it shows
 $('#host-back').addEventListener('click', () => send({ t: 'host', action: 'back' }));
+$('#host-next').addEventListener('click', () => { if (me && me.host && me.host.next && !skipping) { skipNow(stepNow()); $('#host-next').hidden = true; dock(); } });
 $('#host-me').addEventListener('click', () => { if (me && me.host) openSheet('host'); });
 // A break after the round in play, asked for on the host sheet. The TV says
 // when it's on, and the strip at the bottom shows it until the round ends.
@@ -762,7 +789,7 @@ const sheetHead = (title, close = 'Close', action = closeSheet) => el('div', { c
 
 let picked = null; // ids of the rounds the host ticked, kept on this phone
 let about = null; // the round whose story the host opened with (i)
-// A round's minutes with its story: the TV shows the story for 4 seconds plus
+// A round's minutes with its story: the story waits for the host's Next, so count about as long as it takes to read, 4 seconds plus
 // 2.5 words a second, from 8 to 25 seconds (showIntro in tv.js).
 function roundMins(g) {
   const story = g.intro || [];
@@ -827,12 +854,48 @@ const personTag = (q, onclick, seed) => {
   return b;
 };
 
+// Leave the game, from the host sheet or your name at the top. The TV keeps your points.
+function askLeave() {
+  ask('Leave the game? Your points stay on the scores, and you can join again.', 'Leave', () => { send({ t: 'leave' }); closeSheet(); }, { lose: true });
+}
+// The TV's music: what plays, another song, the volume in 3 dB steps, and a pause.
+function musicKeys(m) {
+  if (!m) return [];
+  const say = (op, on) => send({ t: 'host', action: 'music', op, on });
+  if (!m.songs) return [paint('h3', 'ph-sub', 'Music'), paint('p', 'ph-sub', 'No songs yet. Put them in public/paper/music on the computer.')];
+  const now = m.paused ? 'The music is paused.' : m.genre ? `Now playing: ${m.genre}` : 'Music plays under the scores and while the clock runs.'; // voice-ok: the TV's own wording
+  const vol = `${m.db > 0 ? '+' : m.db < 0 ? '−' : ''}${Math.abs(m.db)} dB`;
+  return [
+    paint('h3', 'ph-sub', 'Music'),
+    paint('p', 'ph-sub', now),
+    el('div', { class: 'ph-row middle ph-music' },
+      key('Quieter', { seed: 210, tilt: -0.5, onclick: () => say('quieter') }),
+      paint('span', 'ph-vol', vol),
+      key('Louder', { seed: 211, tilt: 0.4, onclick: () => say('louder') })),
+    el('div', { class: 'ph-row middle ph-music' },
+      m.paused ? null : key('Next song', { seed: 212, tilt: 0.3, onclick: () => say('next') }),
+      key(m.paused ? 'Play music' : 'Pause music', { seed: 213, tilt: -0.3, onclick: () => say('pause', !m.paused) })),
+  ];
+}
+
+// Take someone out of the game: whoever went home, or a name typed twice.
+function removeKeys(everyone) {
+  if (!everyone.length) return [];
+  return [
+    paint('h3', 'ph-sub', 'Take someone out of the game'),
+    ...everyone.map((q, i) => personTag({ ...q, name: q.away ? `${q.name} (away)` : q.name }, () => ask(`Take ${q.name} out of the game? Their points stay on the scores, and they can join again.`, 'Take out', () => {
+      send({ t: 'host', action: 'remove', pid: q.pid });
+      closeSheet();
+    }, { lose: true, host: true }), String(200 + i))),
+  ];
+}
+
 // What the host does, and who they can hand the job to.
 function hostSheet() {
   const h = me && me.host;
   if (!h) return [sheetHead("You're the host")];
   const people = h.people || [];
-  knowPlayers([...people, ...(h.agents || [])]);
+  knowPlayers([...people, ...(h.agents || []), ...(h.everyone || [])]);
   const play = h.phase === 'play';
   return [
     sheetHead("You're the host"),
@@ -847,12 +910,15 @@ function hostSheet() {
       play && h.agents && h.agents.length ? key('Give mission points', { id: 'host-tonttu', seed: 134, tilt: -0.3, onclick: () => openSheet('tonttu') }) : null,
       play ? key('End game', { id: 'host-end', seed: 135, tilt: 0.6, onclick: () => ask('End the game now and show the final scores?', 'End game', () => { send({ t: 'host', action: 'end' }); closeSheet(); }, { lose: true, host: true }) }) : null,
       h.phase === 'final' && h.done ? key('Return to lobby', { seed: 136, onclick: () => { send({ t: 'host', action: 'back' }); closeSheet(); } }) : null,
+      ...musicKeys(h.music),
+      ...removeKeys(h.everyone || []),
       paint('h3', 'ph-sub', 'Make someone else host'),
       ...people.map((q, i) => personTag(q, () => ask(`Make ${q.name} the host? You'll lose the host controls.`, 'Make host', () => {
         send({ t: 'host', action: 'handover', pid: q.pid });
         closeSheet();
       }, { lose: true, host: true }), String(170 + i))),
-      people.length ? null : paint('p', 'ph-sub', 'Nobody else can host yet.')),
+      people.length ? null : paint('p', 'ph-sub', 'Nobody else can host yet.'),
+      key('Leave the game', { seed: 137, tilt: -0.5, onclick: askLeave })),
   ];
 }
 
@@ -1037,7 +1103,10 @@ function waitView(view) {
       cutTitle(title),
       view.text ? paint('p', 'ph-text', view.text) : null,
       lastSent ? el('p-sheet', { class: `ph-sent${thumb ? ' drawn' : ''}`, dull: true, tilt: '0.6', seed: '330' },
-        el('span', { class: 'ph-soft', text: lastSent.label }), thumb || el('span', { text: lastSent.text })) : null)),
+        el('span', { class: 'ph-soft', text: lastSent.label }), thumb || el('span', { text: lastSent.text })) : null),
+    // Out of the game (you left, or the host took you out): one tap joins again.
+    view.back ? el('div', { class: 'ph-grow' }) : null,
+    view.back ? mainKey('Join again', { seed: 331, cls: 'ph-back', onclick: () => send({ t: 'back' }) }) : null),
   { after: (root) => fitElf(root.querySelector('.ph-elfbox')) });
   if (thumb) { const drawing = lastSent.drawing; requestAnimationFrame(() => { if (thumb.isConnected) Draw.render(thumb, drawing); }); }
 }
@@ -1093,10 +1162,13 @@ function textView(view) {
   const badge = clockBadge(view);
   const saved = drafts.get(view.id);
   if (typeof saved === 'string') box.value = saved.slice(0, max);
+  // view.used: words that can't go in again (Large Elf Model), as the TV keys them.
+  const usedKey = (v) => v.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').replace(/['`\u2018\u2019\u00b4\u02bc]/g, '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  const isUsed = (v) => Array.isArray(view.used) && view.used.includes(usedKey(v));
   const changed = () => {
     if (view.word && /\s/.test(box.value)) box.value = box.value.replace(/\s+/g, '');
     count.textContent = `${Math.max(0, max - box.value.length)} left`;
-    problem.say('');
+    problem.say(isUsed(box.value) ? 'That word is already used tonight. Try another.' : '');
     drafts.set(view.id, box.value);
   };
   count.textContent = `${Math.max(0, max - box.value.length)} left`;
@@ -1104,6 +1176,7 @@ function textView(view) {
   const submit = (quiet) => {
     const value = box.value.replace(/\s+/g, ' ').trim();
     if (!value) { if (!quiet) problem.say(!view.word ? 'Write something first.' : view.chips && view.chips.length ? 'Type a word, or tap one below.' : 'Type a word first.'); return; }
+    if (isUsed(value)) { if (!quiet) problem.say('That word is already used tonight. Try another.'); return; }
     if (button.disabled) return;
     setOff(button, true, false);
     setLabel(button, 'Sending…');
@@ -1319,11 +1392,24 @@ function fitOptions(root, options, view) {
 // Pens, Stamps and Sweater, as many as the drawing has. The pens are keys with a swatch of
 // their ink on them, with Thin and Thick beside them; each stamp is a key with the paper
 // cut-out it glues on, with their size beside them; each wool is a key with a little
-// sweater cut from it. So every key is at least a thumb wide and nothing scrolls.
+// sweater cut from it. So every key is at least a thumb wide; only the stamps, more than
+// two rows hold, scroll sideways in their tray.
+// The trays and their tabs fold away with one tap on Tools, beside Undo, and the easel
+// grows into the room they leave, out to the edges of the screen. Another tap brings them
+// back. Undo and Done stay where they are, so Done can always be reached. The phone keeps
+// the choice for the next drawing.
+// The easel shows only the part of the drawing that can be drawn on: the sweater with a
+// little wool-free room round it, or the sheet inside its margin. The canvas under that
+// window is the whole 1000 by 1000 units, so the drawing is the same data at any size and
+// the TV shows it as before; a bigger easel is a bigger view, not other numbers.
+// Two fingers pinch the view up to four times bigger and drag it about; one finger draws.
+// A second finger that lands takes back what the first had begun, so a pinch never leaves
+// a mark. Fit, in the easel's corner while it is zoomed, shows the whole drawing again.
 // How drawing works is as it always was: the tools, the stamps, undo, the second tap that
 // Done asks for, the timings, and the drawing that goes to the TV (draw.js says what it is).
-// The paper drawing is PaperDraw (paper/draw.js), its stamps are cut from paper/shapes.js,
-// and this view's look is in rounds/sweater.css, under "Phone".
+// The paper drawing is PaperDraw (paper/draw.js), its stamps are cut from paper/shapes.js
+// (and stamps.js, which draws its own), and this view's look is in rounds/sweater.css, under "Phone".
+let dwFolded = false;
 function drawView(view) {
   const blank = view.template === 'blank';
   const drawing = { tpl: blank ? 'blank' : 'sweater', base: 0, ops: [] };
@@ -1358,10 +1444,16 @@ function drawView(view) {
     ask.classList.toggle('dw-telling', !!text);
   };
 
-  // The easel: a canvas as big as the birch sheet it lies on, square, as big as the room left.
+  // The easel: the birch sheet, as big as the room left, and a window in it onto the canvas.
+  // VIEW is the part of the drawing's units the window shows: the sweater's box (x 35 to
+  // 965, y 123 to 880) and a little room round it, or the blank sheet (20 to 980) and a hair.
+  const VIEW = blank ? { x: 12, y: 12, w: 976, h: 976 } : { x: 18, y: 104, w: 964, h: 794 };
   const canvas = el('canvas', { class: 'easel', 'aria-label': 'Your drawing. Draw with your finger.' });
-  const sheet = el('p-sheet', { class: 'dw-sheet', seed: '422', tilt: '0', lift: '2.2' }, canvas);
-  const box = el('div', { class: 'dw-box' }, sheet);
+  const win = el('div', { class: 'dw-window' }, canvas);
+  const sheet = el('p-sheet', { class: 'dw-sheet', seed: '422', tilt: '0', lift: '2.2' }, win);
+  const fitKey = key('Fit', { cls: 'dw-fit', seed: 491, aria: 'Show the whole drawing' });
+  const easel = el('div', { class: 'dw-easel' }, sheet, fitKey);
+  const box = el('div', { class: 'dw-box' }, easel);
 
   // A key whose paper says it is the one in use: straw, as a picked answer is.
   const pick = (b, on) => {
@@ -1386,6 +1478,8 @@ function drawView(view) {
   // the stamps' size, which a tap changes: what it is over the size in use
   const stampKey = key([el('span', { class: 'dw-cap ph-soft', text: 'Stamp size' }), el('span', { class: 'ph-lab', text: SIZE_WORDS[stampSize] })], { cls: 'dw-size dw-ssize', seed: 481 });
   const undoKey = key('Undo', { cls: 'dw-undo', seed: 482 });
+  // folds the tools away and back: it says what a tap does
+  const foldKey = key(dwFolded ? 'Tools' : 'Hide', { cls: 'dw-fold', seed: 489 });
   const button = mainKey('Done', { seed: 483 });
   // The trays, and a tab for each when there is more than one.
   const trays = { pens: el('div', { class: 'dw-tray', role: 'group', 'aria-label': 'Pens' }, el('div', { class: 'dw-grid dw-pens' }, ...pens), el('div', { class: 'dw-side' }, thin, thick)) };
@@ -1423,13 +1517,44 @@ function drawView(view) {
   // The TV keeps at most Draw.MAX_TOTAL numbers of ink, so the phone stops there too, and says so.
   let used = Draw.size(drawing);
   const hasInk = () => drawing.ops.length < Draw.MAX_OPS && used < Draw.MAX_TOTAL - 2;
-  canvas.addEventListener('pointerdown', (e) => {
+  // Every finger on the easel, and the pinch two of them make. One finger draws; a second
+  // that lands takes back what the first began and pinches, and nothing is drawn again until
+  // every finger is up. The listeners are on the box round the sheet, so a pinch that starts
+  // on the sheet's edge is a pinch too, and the page itself neither zooms nor scrolls there.
+  const touches = new Map(); // pointer id: [clientX, clientY]
+  let pinch = null; // where the view was when the pinch began, and the fingers then
+  let held = false; // a pinch happened: no drawing until every finger is up
+  const two = () => {
+    const [a, b] = [...touches.values()];
+    return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
+  };
+  const drop = () => {
+    if (!current) return;
+    const i = drawing.ops.lastIndexOf(current);
+    if (i >= 0) drawing.ops.splice(i, 1);
+    used = Draw.size(drawing);
+    current = null;
+    pointer = null;
+    paintNow();
+  };
+  box.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.ph-btn')) return; // Fit
     e.preventDefault();
     disarm();
-    if (pointer !== null) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    try { box.setPointerCapture(e.pointerId); } catch {}
+    if (touches.size === 2) {
+      drop();
+      held = true;
+      canvas.style.transition = '';
+      const g = two(), w = win.getBoundingClientRect();
+      pinch = { z, ox, oy, x: g.x - w.left, y: g.y - w.top, d: g.d };
+      return;
+    }
+    if (touches.size > 2 || held || pointer !== null || e.target !== canvas) return;
     if (!hasInk()) { say(full); return; }
     pointer = e.pointerId;
-    try { canvas.setPointerCapture(e.pointerId); } catch {}
     const [x, y] = at(e);
     current = stamp
       ? { t: 'i', id: stamp, x, y, s: stampSize, r: Math.round(Math.random() * 24 - 12) }
@@ -1439,7 +1564,20 @@ function drawView(view) {
     say('');
     paintNow();
   });
-  canvas.addEventListener('pointermove', (e) => {
+  box.addEventListener('pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && touches.size >= 2) {
+      // the point of the drawing that lay between the fingers stays between them
+      const g = two(), w = win.getBoundingClientRect();
+      const ux = (pinch.x - pinch.ox) / pinch.z, uy = (pinch.y - pinch.oy) / pinch.z;
+      z = Math.min(ZMAX, Math.max(1, pinch.z * g.d / pinch.d));
+      ox = g.x - w.left - ux * z;
+      oy = g.y - w.top - uy * z;
+      clamp();
+      place();
+      return;
+    }
     if (!current || e.pointerId !== pointer) return;
     const [x, y] = at(e);
     if (current.t === 'i') { current.x = x; current.y = y; }
@@ -1462,13 +1600,21 @@ function drawView(view) {
     paintNow();
   });
   const lift = (e) => {
-    if (e.pointerId !== pointer) return;
-    pointer = null;
-    if (current) keep();
-    current = null;
+    if (!touches.delete(e.pointerId)) return;
+    if (touches.size < 2) pinch = null;
+    if (e.pointerId === pointer) {
+      pointer = null;
+      if (current) keep();
+      current = null;
+    }
+    if (!touches.size) { held = false; sharpen(); }
   };
-  canvas.addEventListener('pointerup', lift);
-  canvas.addEventListener('pointercancel', lift);
+  box.addEventListener('pointerup', lift);
+  box.addEventListener('pointercancel', lift);
+  // Safari's own pinch and the page's scroll, which touch-action alone doesn't always stop.
+  box.addEventListener('gesturestart', (e) => e.preventDefault());
+  box.addEventListener('touchstart', (e) => { if (!e.target.closest('.ph-btn')) e.preventDefault(); }, { passive: false });
+  box.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   undoKey.addEventListener('click', () => { drawing.ops.pop(); used = Draw.size(drawing); say(''); paintNow(); keep(); });
 
   // With more than 10 seconds left, Done asks for a second tap, so a thumb
@@ -1508,28 +1654,104 @@ function drawView(view) {
 
   // The easel takes the height the tools leave, so nothing hides under Done on a short
   // phone. The trays lie in one place: the one in use is seen, the others wait under it,
-  // already cut.
+  // already cut. The trays and the tabs are the panel that folds away.
+  const panel = el('div', { class: 'dw-panel', id: `dw-panel-${view.id}` },
+    el('div', { class: 'dw-trays' }, ...names.map((name) => trays[name])),
+    tabs.length ? el('div', { class: 'dw-row dw-tabs' }, ...tabs) : null);
+  foldKey.setAttribute('aria-controls', panel.id);
   const root = el('div', { class: 'ph-screen dw-screen' },
     ask,
     box,
-    el('div', { class: 'dw-trays' }, ...names.map((name) => trays[name])),
-    tabs.length ? el('div', { class: 'dw-row dw-tabs' }, ...tabs) : null,
-    el('div', { class: 'dw-row dw-end' }, undoKey, button));
+    panel,
+    el('div', { class: 'dw-row dw-end' }, undoKey, foldKey, button));
   mark();
-  // The sheet is as big as the box lets it be, and the drawing is painted again at its size.
+  // The sheet is as big as the box lets it be, in the shape of the view, and the canvas
+  // under its window as big as all 1000 units at that size (edge px). The drawing is painted
+  // again at its size.
+  // The zoom: z is how much bigger than that the canvas is seen (1 to ZMAX), and ox, oy where
+  // its corner lies in the window, in px. It is painted at r times edge (1, or 2 once zoomed,
+  // so it stays sharp without a canvas too big for a phone) and a transform shows it at z.
+  // at() reads the canvas's box on the screen, transform and all, so a touch lands on the same
+  // units at any zoom. The view can't leave the window: the part that can be drawn on covers it.
+  const ZMAX = 4;
   let edge = 0;
+  let z = 1, r = 1, ox = 0, oy = 0;
+  const place = () => {
+    canvas.style.transform = `translate(${ox.toFixed(2)}px, ${oy.toFixed(2)}px) scale(${(z / r).toFixed(4)})`;
+    fitKey.classList.toggle('dw-zoomed', z > 1.01);
+  };
+  const clamp = () => {
+    const K = edge * z / 1000;
+    const lim = (o, from, span, room) => {
+      const hi = -from * K, lo = room - (from + span) * K;
+      return lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, o));
+    };
+    ox = lim(ox, VIEW.x, VIEW.w, win.clientWidth);
+    oy = lim(oy, VIEW.y, VIEW.h, win.clientHeight);
+  };
+  // once the fingers are up: painted again at the resolution the zoom wants
+  const sharpen = () => {
+    const want = z > 1.25 ? 2 : 1;
+    if (want === r || !edge) return;
+    r = want;
+    canvas.style.width = `${edge * r}px`;
+    canvas.style.height = `${edge * r}px`;
+    place();
+    paintNow();
+  };
+  fitKey.addEventListener('click', () => {
+    z = 1;
+    clamp();
+    canvas.style.transition = 'transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1)';
+    place();
+    setTimeout(() => { if (z === 1) { canvas.style.transition = ''; sharpen(); } }, 240);
+  });
   const fit = () => {
     if (!box.isConnected) return;
-    const s = Math.floor(Math.min(box.clientWidth, box.clientHeight));
+    const s = Math.floor(Math.min(box.clientWidth * 1000 / VIEW.w, box.clientHeight * 1000 / VIEW.h));
     if (s > 0 && s !== edge) {
+      const was = edge;
       edge = s;
-      sheet.style.width = `${s}px`;
-      sheet.style.height = `${s}px`;
+      const u = (n) => `${Math.round(n * s / 1000)}px`;
+      sheet.style.width = u(VIEW.w);
+      sheet.style.height = u(VIEW.h);
+      canvas.style.width = `${s * r}px`;
+      canvas.style.height = `${s * r}px`;
+      // the same part of the drawing stays in view at the new size
+      if (was) { ox *= s / was; oy *= s / was; } else { ox = -VIEW.x * s / 1000; oy = -VIEW.y * s / 1000; }
+      clamp();
+      place();
       if (paper && sheet._built) Parts.request(sheet);
     }
     if (!repaint) repaint = typeof PaperDraw !== 'undefined' ? PaperDraw.easel(canvas, drawing) : Draw.render(canvas, drawing);
     else paintNow();
   };
+  // Folding: the panel goes or comes back, the easel is fitted to its new room at once,
+  // and it eases there from where it was (a FLIP), then lies sharp at its new size. That is
+  // the one thing that moves: the strip, the tabs and Undo, Hide and Done stay put, and
+  // the trays lie in a space of their own height, so changing them moves nothing either.
+  const fold = (folded, animate) => {
+    dwFolded = folded;
+    root.classList.toggle('dw-folded', folded);
+    foldKey.setAttribute('aria-expanded', folded ? 'false' : 'true');
+    foldKey.setAttribute('aria-label', folded ? 'Show the tools' : 'Hide the tools for a bigger drawing');
+    setLabel(foldKey, folded ? 'Tools' : 'Hide');
+    if (!animate) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const from = easel.getBoundingClientRect();
+    fit();
+    const to = easel.getBoundingClientRect();
+    if (still || !easel.animate || !to.width) return;
+    const k = from.width / to.width;
+    easel.animate([
+      { transformOrigin: '0 0', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${k})` },
+      { transformOrigin: '0 0', transform: 'none' },
+    ], { duration: 240, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+    // the panel comes back where it lies: it fades in, and nothing slides or bounces
+    if (!folded) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  };
+  foldKey.addEventListener('click', () => { disarm(); fold(!dwFolded, true); });
+  fold(dwFolded, false);
   paperScreen(root, { after: fit });
   // A new easel size (the phone turned, the toolbar hid) needs a sharp repaint.
   if (window.ResizeObserver) new ResizeObserver(fit).observe(box);
@@ -1595,5 +1817,6 @@ if (window.visualViewport) {
   }
   if (query.get('name')) name = query.get('name').slice(0, 16);
   if (room.length === 4 && name) connect();
+  else if (!room && bigScreen()) whichScreen();
   else joinScreen();
 })();

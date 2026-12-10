@@ -97,18 +97,36 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 /* paper-lint: phone */
 /* ---------- Phone: the drawing (the view 'draw', drawView in phone.js) ---------- */
 /* The prompt and the clock on a torn strip, the easel as big as the room left, the tray of
-   tools in use, the tabs that change it, and Undo beside Done. */
-.phone .dw-screen { gap: calc(7px * var(--u)); }
+   tools in use, the tabs that change it, and Undo, Tools and Done. The trays and the tabs are
+   the panel that Tools folds away; folded, the easel grows into its room. */
+.phone .dw-screen { position: relative; gap: calc(7px * var(--u)); }
 /* the strip is a little thinner than a question's, for the easel's sake */
 .phone .ph-question.dw-ask { margin-bottom: 0; padding: calc(11px * var(--u)) 16px calc(12px * var(--u)) 18px; }
 /* the prompt and what the thumb is told lie in one place, as tall as the taller of them */
 .phone .dw-say { display: grid; }
 .phone .dw-say > span { grid-area: 1 / 1; }
 .phone .dw-ask.dw-telling .dw-say > span:first-child { visibility: hidden; }
-/* the easel: the birch sheet, square, and the canvas over it, as big as the sheet */
-.phone .dw-box { flex: 1 1 auto; min-height: calc(120px * var(--u)); display: flex; align-items: center; justify-content: center; }
-.phone .dw-sheet { flex: none; width: 240px; height: 240px; }
-.phone .dw-sheet > canvas.easel { position: absolute; left: 0; top: 0; width: 100%; height: 100%; min-width: 0; aspect-ratio: auto; display: block; background: none; touch-action: none; cursor: crosshair; -webkit-touch-callout: none; }
+/* the easel: the birch sheet in the shape of the part of the drawing it shows, and a window
+   in it onto the canvas, which is the whole drawing and bigger than the window (drawView sizes
+   and places both). dw-easel holds the sheet, and moves when the panel folds. */
+/* The easel lies at the top of its room, so folding the panel only grows it down and out
+   into the room freed, and nothing above it moves. */
+.phone .dw-box { flex: 1 1 auto; min-height: calc(120px * var(--u)); display: flex; align-items: flex-start; justify-content: center; touch-action: none; overscroll-behavior: contain; -webkit-user-select: none; user-select: none; }
+.phone .dw-easel { flex: none; position: relative; }
+.phone .dw-sheet { display: block; width: 240px; height: 198px; }
+.phone .dw-window { position: absolute; inset: 0; overflow: hidden; }
+.phone .dw-window > canvas.easel { position: absolute; left: 0; top: 0; width: 240px; height: 240px; min-width: 0; max-width: none; aspect-ratio: auto; display: block; background: none; touch-action: none; cursor: crosshair; -webkit-touch-callout: none; transform-origin: 0 0; }
+/* Fit, in the sheet's top right corner while the drawing is zoomed: the whole drawing again */
+.phone .dw-fit { position: absolute; z-index: 2; top: calc(6px * var(--u)); right: calc(6px * var(--u)); width: auto; visibility: hidden; }
+.phone .dw-fit > p-key[second] { min-width: 0; height: var(--ph-second-h); padding: 0 calc(14px * var(--u)); }
+.phone .dw-fit.dw-zoomed { visibility: visible; }
+/* folded: the easel may use the screen's margins too, all but a strip at each side */
+.phone .dw-folded .dw-box { margin: 0 calc(6px - var(--margin)); }
+/* The panel. Folded, it lies out of sight and out of the way, still cut at its size, so it is
+   there at once when it comes back. */
+.phone .dw-panel { flex: none; display: flex; flex-direction: column; gap: calc(7px * var(--u)); }
+.phone .dw-folded .dw-panel { position: absolute; left: 0; right: 0; bottom: 0; visibility: hidden; pointer-events: none; }
+.phone .dw-folded .dw-tray.dw-shown { visibility: hidden; } /* the tray in use too, which says visible */
 /* the rows of keys */
 .phone .dw-row { flex: none; display: flex; align-items: center; gap: calc(6px * var(--u)); }
 .phone .dw-row .ph-btn { flex: none; width: auto; }
@@ -116,12 +134,28 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 .phone .dw-row .ph-btn > p-key[second] { min-width: 0; padding: 0 calc(14px * var(--u)); }
 /* the trays: two rows of keys each, in one place as tall as the tallest. The one in use is
    seen; the others are laid out under it, out of sight, so they are cut as the screen is. */
-.phone .dw-trays { flex: none; display: grid; }
+/* The tray area is as tall as two rows of keys, the height of every tray, whichever is in
+   use and before any is cut, so changing trays moves nothing above or below it. */
+.phone .dw-trays { flex: none; display: grid; height: calc(2 * var(--ph-second-h) + 5px * var(--u)); }
 .phone .dw-tray { grid-area: 1 / 1; display: flex; gap: calc(5px * var(--u)); visibility: hidden; }
 .phone .dw-tray.dw-shown { visibility: visible; }
 .phone .dw-grid { flex: 1 1 auto; min-width: 0; display: grid; gap: calc(5px * var(--u)); grid-auto-rows: var(--ph-second-h); }
 .phone .dw-pens { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.phone .dw-stamps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* the stamps: two rows that run on sideways, as many as there are. A little under five
+   columns are in sight, so the one cut off at the edge (and the fade there) says there are
+   more; the row scrolls to them, and the last one clear of the fade. The padding is also
+   room for the keys' shadows. */
+.phone .dw-stamps {
+  --dw-fade: calc(22px * var(--u));
+  grid-template-rows: repeat(2, var(--ph-second-h)); grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 4 * 5px * var(--u)) / 4.6);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+  margin: -6px 0 -8px -6px; padding: 6px var(--dw-fade) 8px 6px; scroll-padding: 0 6px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--dw-fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--dw-fade)), transparent);
+}
+.phone .dw-stamps::-webkit-scrollbar { display: none; }
+.phone .dw-stamps > .ph-btn { scroll-snap-align: start; }
 .phone .dw-wools { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(2 * var(--ph-second-h) + 5px * var(--u)); }
 /* the size beside the pens (Thin, Thick) and beside the stamps (one key, two rows high).
    It is narrower on a small phone, so that five stamps still get a thumb's width each. */
@@ -144,6 +178,7 @@ sw-sweater { display: block; position: relative; z-index: 0; box-sizing: border-
 /* the tabs that say which tray, 56 px high as the plan has them */
 .phone .dw-tabs .ph-btn { flex: 1 1 0; min-width: 0; }
 .phone .dw-tabs .ph-btn > p-key { width: 100%; height: max(var(--ph-second-h), calc(56px * var(--u))); }
-/* Undo, and Done in the rest of the row */
+/* Undo, Tools (or Hide), and Done in the rest of the row */
 .phone .dw-end .ph-btn.ph-send { flex: 1 1 auto; }
+.phone .dw-end .dw-fold > p-key[second] { min-width: calc(76px * var(--u)); }
 .phone .dw-end .ph-btn > p-key[main] { height: calc(var(--ph-button-h) * var(--u)); }

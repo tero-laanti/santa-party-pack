@@ -42,7 +42,7 @@ p-shape[name="dy-carrot"]:not(.p-painted), p-shape[name="dy-dot"]:not(.p-painted
 /* While the riders answer, the reindeer gallop on the spot: four poses at 12 a second
    (plan rule 9 lets the derby loop). translate and rotate, so a move of the piece itself
    (a transform) still plays over it. */
-.dy-run .dy-deer { animation: dy-gallop 333ms step-end infinite; animation-delay: calc(var(--dy-d, 0ms) * -1); }
+.dy-run .dy-deer { animation: dy-gallop 333ms ease-in-out infinite; animation-delay: calc(var(--dy-d, 0ms) * -1); }
 @keyframes dy-gallop {
   0% { translate: 0 0; rotate: 0deg; }
   25% { translate: 3px -7px; rotate: -3deg; }

@@ -238,35 +238,71 @@ function chVoteScene(page, k, chains, pages, esc) {
   </div>`;
 }
 
-// 4. The reveal: the chains that got a vote, most votes first, each with the tag of the
-//    elf who started it and its votes stuck beside the tag, how it started over how it
-//    ended. Up to four lie in one column; five to eight in two, read across, most votes
-//    first. More than eight is a line at the end. The best is straw, and its rosette waits out of sight until the rest
-//    has landed.
-function chRevealScene(chains, api) {
-  const { esc } = api;
+// 4. The reveal: the top three chains in full, one row each, most votes first: the place
+//    and the votes on the left with the tag of the elf who started it, then every link of
+//    the chain pegged on its own twine, words and drawings as in the replay. Chains tied
+//    with the third come too, three rows to a page, and the pages turn. The best is straw,
+//    and its rosette waits out of sight until the rest has landed.
+// The chains that make the top three, ties and all, most votes first, each with its place.
+function chBest(chains) {
   const voted = chains.filter((c) => c.votes > 0).sort((a, b) => b.votes - a.votes || chains.indexOf(a) - chains.indexOf(b));
-  const shown = voted.slice(0, 8);
-  const rest = voted.length - shown.length;
-  const two = shown.length > 4;
-  const cards = shown.map((chain) => {
-    const i = chains.indexOf(chain);
-    const [from, to] = chEnds(chain);
+  const cut = voted.length > 3 ? voted[2].votes : 0;
+  const top = voted.filter((c) => c.votes >= cut);
+  return top.map((chain) => {
+    const above = top.filter((c) => c.votes > chain.votes).length;
+    const tied = top.filter((c) => c.votes === chain.votes).length > 1;
+    return { chain, place: `${tied ? '=' : ''}${ordinal(above + 1)}` };
+  });
+}
+function chBestSize(page) {
+  const most = Math.max(1, ...page.map((r) => r.chain.entries.length));
+  const room = chTok('--tv-w', 1920) - chTok('--tv-edge-x', 64) - chTok('--ch-best-run-x', 400) - 32;
+  return Math.max(150, Math.min(chTok('--ch-best-sheet', 250), Math.floor((room - (most - 1) * 26) / most)));
+}
+function chRevealScene(page, k, pages, chains, api) {
+  const { esc } = api;
+  const S = chBestSize(page);
+  const rows = page.map(({ chain, place }, r) => {
+    const c = chains.indexOf(chain);
     const starter = chain.entries[0].pid;
     const p = starter ? api.get(starter) : null;
     const straw = chain.win ? ' paper="straw"' : '';
-    return `<div class="ch-card${chain.win ? ' ch-win' : ''}">
-      <p-sheet class="ch-chain" torn="left"${straw} tilt="${chTilt(i + 1)}" seed="${5750 + i}"><span class="ch-from">${esc(from)}</span><span class="ch-to">${esc(to)}</span></p-sheet>
-      <div class="ch-by"><p-tag class="small"${p ? ` player="${esc(starter)}"` : ''}${straw} seed="${9700 + i * 13}"><span class="name" data-fit="34">${esc(p ? p.name : starter ? 'Someone who left' : 'Santa')}</span></p-tag><p-sticker seed="${8660 + i}">${chVotes(chain.votes)}</p-sticker></div>
-      ${chain.win ? `<p-shape class="ch-rosette" name="rosette" size="${two ? 84 : 100}" seed="${7400 + i * 11}" style="opacity:0.001"></p-shape>` : ''}
+    const links = chain.entries.map((e, i) => {
+      const face = e.drawing ? `<canvas class="ch-pic" data-c="${c}" data-i="${i}"></canvas>` : `<span class="ch-say">${esc(e.text)}</span>`;
+      return `<div class="p-stop ch-link"><p-sheet class="ch-sheet ch-best-sheet${e.drawing ? ' ch-drawn' : ''}" tilt="${chTilt(c + i)}" seed="${5900 + c * 7 + i}">${chPegs(5950 + i * 7 + c)}${face}</p-sheet></div>`;
+    }).join('');
+    return `<div class="ch-best-row" style="top:${chTok('--ch-best-top', 196) + r * chTok('--ch-best-pitch', 284)}px">
+      <div class="ch-best-side">
+        <p-word class="ch-place"${straw} seed="${5860 + c}">${esc(place)}</p-word>
+        <p-sticker seed="${8660 + c}">${chVotes(chain.votes)}</p-sticker>
+        <p-tag class="small"${p ? ` player="${esc(starter)}"` : ''} seed="${9700 + c * 13}"><span class="name" data-fit="34">${esc(p ? p.name : starter ? 'Someone who left' : 'Santa')}</span></p-tag>
+        ${chain.win ? `<p-shape class="ch-rosette" name="rosette" size="92" seed="${7400 + c * 11}" style="opacity:0.001"></p-shape>` : ''}
+      </div>
+      <p-cord class="ch-best-run" seed="${5070 + c}"><div class="p-stop ch-end"></div>${links}<div class="p-stop ch-end"></div></p-cord>
     </div>`;
   }).join('');
-  const tail = rest ? `<div class="ch-more p-paint">${rest} more ${rest === 1 ? 'chain' : 'chains'} got votes too.</div>` : '';
-  return `<div class="p-scene ch ch-reveal${two ? ' ch-two' : ''}" style="--candle-x:28%;--candle-y:40%">
+  const corner = pages > 1 ? Kit.corner(pages, k + 1, 'Tied for the top three') : '';
+  return `<div class="p-scene ch ch-best" style="--candle-x:22%;--candle-y:40%;--ch-w:${S}px">
     <p-word class="p-title" seed="53">The best whispers</p-word>
-    <div class="ch-cards">${cards}</div>
-    ${tail}
+    ${corner}
+    ${rows}
   </div>`;
+}
+// Lays the reveal out: every word as big as fits on its sheet, and the drawings painted.
+function chLayBest(scene, chains) {
+  const S = parseFloat(scene.style.getPropertyValue('--ch-w')) || 250;
+  const room = S - 2 * chTok('--ch-best-pad', 18);
+  for (const sheet of scene.querySelectorAll('.ch-best-sheet:not(.ch-drawn)')) {
+    const say = sheet.querySelector('.ch-say');
+    let px = parseFloat(getComputedStyle(sheet).fontSize);
+    while ((say.offsetHeight > room || say.scrollWidth > room + 1) && px > chTok('--ch-best-least', 24)) { px -= 2; sheet.style.fontSize = chPx(px); }
+  }
+  if (typeof PaperDraw !== 'undefined') {
+    for (const canvas of scene.querySelectorAll('canvas.ch-pic')) {
+      const e = chains[Number(canvas.dataset.c)].entries[Number(canvas.dataset.i)];
+      if (e && e.drawing) PaperDraw.easel(canvas, e.drawing);
+    }
+  }
 }
 
 // Too few elves, or no votes: the head tonttu's line on a spruce note.
@@ -300,19 +336,6 @@ function chFitVote(scene) {
 }
 // The reveal: every card fits on the table, over the line at the end. When even the
 // smallest words don't fit, the cards keep only how each chain ended.
-function chFitReveal(scene) {
-  const cards = scene.querySelector('.ch-cards');
-  const sheets = [...cards.querySelectorAll('.ch-chain')];
-  const fits = () => cards.scrollHeight <= cards.clientHeight + 1;
-  chShrink(sheets, fits, chTok('--ch-least', 40));
-  chShrink(sheets, fits, chTok('--tv-label', 34));
-  if (!fits()) {
-    cards.classList.add('ch-ends');
-    for (const s of sheets) s.style.fontSize = '';
-    chShrink(sheets, fits, chTok('--ch-least', 40));
-    chShrink(sheets, fits, chTok('--tv-label', 34));
-  }
-}
 
 ROUNDS.chain = {
   id: 'chain',
@@ -323,7 +346,7 @@ ROUNDS.chain = {
     'Write a line for the next elf to draw. The elf after that describes the drawing, and so on down the chimney. Then the room votes for the funniest chain.',
   ],
   mins: 6,
-  on: true,
+  on: false, // off by default since 10 Dec: tick it in the round picker
   kind: 'round',
   async run(api) {
     const { esc } = api;
@@ -340,20 +363,25 @@ ROUNDS.chain = {
     }
     // Short chains in a big room, so that the replay does not drag.
     const steps = n <= 4 || n > 10 ? 3 : 5;
-    const chains = order.map(() => ({ entries: [], votes: 0 }));
+    // A chain for everyone in a room of 8 or less. In a bigger room, a chain for every
+    // two elves, so the replay and the vote don't drag either.
+    const m = n > 8 ? Math.ceil(n / 2) : n;
+    const chains = Array.from({ length: m }, () => ({ entries: [], votes: 0 }));
 
-    // Each step, chain i is with the player i + step places along the circle:
-    // everyone has one job per step and nobody meets the same chain twice.
+    // Each step, chain c is with the player c + step places along the circle (2c + step
+    // when there's a chain for every two): nobody has two jobs in a step, nobody meets
+    // the same chain twice, and with a chain for every two, about half the room works
+    // each step while the rest look at the TV.
     // What the job is depends on the chain's last entry: text gets drawn, a drawing gets described.
+    const worker = (c, step) => order[((m === n ? c : 2 * c) + step) % n];
     for (let step = 0; step < steps; step++) {
       const jobs = new Map();
-      order.forEach((p, k) => {
-        const chain = chains[((k - step) % n + n) % n];
+      chains.forEach((chain, c) => {
         const last = chain.entries[chain.entries.length - 1];
-        jobs.set(p.pid, { chain, last, kind: !last ? 'start' : last.drawing ? 'describe' : 'draw' });
+        jobs.set(worker(c, step).pid, { chain, last, kind: !last ? 'start' : last.drawing ? 'describe' : 'draw' });
       });
       const drawing = [...jobs.values()].some((job) => job.kind === 'draw');
-      const table = api.show(chStepScene(step, steps, drawing, order.length), {
+      const table = api.show(chStepScene(step, steps, drawing, jobs.size), {
         after: (scene) => Kit.fitStrip(scene.querySelector('.ch-strip'), '.ch-st'),
         skip: (scene) => [...(step ? still(scene) : []), ...scene.querySelectorAll('.ch-blank')],
       });
@@ -362,6 +390,7 @@ ROUNDS.chain = {
       try {
         got = await api.ask(order, (p) => {
           const job = jobs.get(p.pid);
+          if (!job) return null; // no chain for this elf this step: they watch the TV
           if (job.kind === 'start') {
             const scene = pick(CH_SCENES);
             return { kind: 'text', prompt: 'Write something for the next elf to draw.', placeholder: scene, idea: scene, max: 60 };
@@ -438,20 +467,29 @@ ROUNDS.chain = {
       const starter = chain.entries[0].pid;
       for (const pid of new Set(chain.entries.map((e) => e.pid))) {
         if (pid) api.score(pid, chain.votes * (pid === starter ? lead : rest));
+        // Every elf on the funniest chain shares its award.
+        if (pid && chain.win) api.award?.('Funniest chain', pid, chVotes(chain.votes));
       }
     }
     api.sound('win');
     if (best > 0) {
-      const root = api.show(chRevealScene(chains, api), {
-        after: chFitReveal,
-        skip: (scene) => [...scene.querySelectorAll('.ch-rosette')],
-      });
-      if (root) {
-        Promise.resolve(root.arrived).then((r) => {
-          if (r) r.querySelectorAll('.ch-rosette').forEach((rosette, j) => Kit.bring(rosette, 2 + j * 2).then(() => { if (rosette.isConnected) Motion.hop(rosette); }));
+      // The top three in full, and the chains tied with the third: three to a page, one page after another.
+      const pages = inPages(chBest(chains), 3);
+      for (let k = 0; k < pages.length; k++) {
+        const root = api.show(chRevealScene(pages[k], k, pages.length, chains, api), {
+          after: (scene) => chLayBest(scene, chains),
+          skip: (scene) => [...(k ? [scene.querySelector('.p-title')] : []), ...scene.querySelectorAll('.ch-rosette')],
         });
+        if (root) {
+          Promise.resolve(root.arrived).then((r) => {
+            if (r) r.querySelectorAll('.ch-rosette').forEach((rosette, j) => Kit.bring(rosette, 2 + j * 2).then(() => { if (rosette.isConnected) Motion.hop(rosette); }));
+          });
+        }
+        await api.sleep(pages.length > 1 ? 9000 : 12000);
       }
-    } else api.show(chNoneScene('The best whispers', 'No chain got a vote. The chimney takes the blame.', esc));
-    await api.sleep(9000);
+    } else {
+      api.show(chNoneScene('The best whispers', 'No chain got a vote. The chimney takes the blame.', esc));
+      await api.sleep(9000);
+    }
   },
 };

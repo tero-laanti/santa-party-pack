@@ -30,8 +30,9 @@ const MISSION_WORDS = [
   'Lego', 'Elvis', 'Star Wars', 'Moomin (or Muumi)', 'Angry Birds', 'banana', 'dinosaur',
   'pineapple', 'volcano', 'penguin', 'kangaroo', 'moose (or hirvi)', 'Formula 1', 'lasagne',
   'Eurovision', 'Batman', 'koala', 'giraffe (or kirahvi)', 'crocodile (or krokotiili)',
-  'croissant', 'tiramisu', 'Sahara', 'Niagara', 'Stonehenge', 'Hollywood', 'James Bond',
+  'croissant', 'Sahara', 'Niagara', 'Stonehenge', 'Hollywood', 'James Bond',
   'Harry Potter', 'Mona Lisa', 'Godzilla', 'Tarzan', 'origami', 'sudoku', 'ukulele',
+  'Jere Ketonen', 'Monster', 'Solita', // the owner's own, 10 Dec
 ];
 
 // ---------- The scenes ----------
@@ -159,7 +160,7 @@ ROUNDS.tonttu = {
       if (!m) return null;
       const target = api.get(m.target);
       return { kind: 'mission', target: target ? target.name : 'your target', word: m.word, points: MISSION_POINTS };
-    }, { seconds: 45 });
+    }, { seconds: 45, paced: true });
     api.show(ttLive());
     await api.sleep(3500);
   },
@@ -170,6 +171,8 @@ async function missionDebrief(api) {
   const agents = api.all().filter((p) => p.mission);
   if (!agents.length) return;
   const won = agents.filter((p) => p.mission.done).length;
+  // Everyone whose mission came off shares the award.
+  for (const p of agents) if (p.mission.done) api.award?.('Master spy', p.pid, `${MISSION_POINTS} points for a mission`);
   const order = ttCircle(agents);
   // Eight rows to a screen. More share two pages, the first one the fuller.
   const pages = order.length > 8 ? 2 : 1;

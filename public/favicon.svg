@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A cut-paper Santa hat: lingon cone bending to the right, a snow brim and bobble, on night. -->
+  <rect width="64" height="64" rx="12" fill="#1d2a4d"/>
+  <path d="M10 46 C14 30 22 14 36 11 C46 9 54 16 55 28 C51 22 45 20 41 24 C38 30 42 38 48 46 Z" fill="#ba3230"/>
+  <path d="M24 21 C30 15 37 13 43 14" fill="none" stroke="#8f2523" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M6 44 C20 40 38 40 54 43 L55 54 C38 51 20 51 6 55 Z" fill="#fbf8f0"/>
+  <circle cx="54" cy="31" r="7" fill="#fbf8f0"/>
+</svg>

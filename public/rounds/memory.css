@@ -10,7 +10,8 @@
   --ml-brown: #8a5a2b;     /* a brown cat, the teddy bears */
   --ml-reveal: 0.808;      /* the picture in the reveal (1109 px wide), against its size while it was shown */
   --ml-who-pitch: 140px;   /* one row of tokens under the answers, hats and all */
-  --ml-dim: 0.48;          /* how bright the reveal leaves everything but the answer */
+  --ml-dim: 0.5;           /* how bright the reveal leaves everything but the answer */
+  --ml-blur: 12px;         /* and how blurred: the rest of the picture is out of focus, so the answer is all you see */
   --ml-tag-w: 820px;       /* a tag of the memory dump */
   /* The craft papers of the pictures: the colours a question asks about, kept apart from the
      players' hat colours, which are for hats on the table only. */
@@ -82,7 +83,7 @@ p-shape.ml-cut:not(.p-painted) { background: none; }
 .ml-slot { position: absolute; left: 747px; top: 300px; width: 1372px; height: 784px; transform: scale(var(--ml-reveal)); transform-origin: 0 0; pointer-events: none; }
 .ml-over { position: absolute; inset: 0; }
 /* everything but the answer, toned down piece by piece: the table between them stays the table */
-.ml-pic.ml-lit > .ml-off { filter: brightness(var(--ml-dim)) saturate(0.7); }
+.ml-pic.ml-lit > .ml-off { filter: blur(var(--ml-blur)) brightness(var(--ml-dim)) saturate(0.6); }
 .ml-mark { position: absolute; height: 62px; padding: 0 18px; font-size: 47px; }   /* 50 px high once the picture is set down smaller */
 .ml-over .ml-slip { padding: 44px 70px 40px; }
 .ml-over .ml-slip p-stamp { font-size: 58px; }

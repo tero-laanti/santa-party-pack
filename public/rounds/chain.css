@@ -18,6 +18,12 @@
   --ch-floor: 812px;       /* nothing lies lower while the phones answer: the foot is under it */
   --ch-chimney: 200px;     /* the chimney the twine of a step comes out of */
   --ch-spot-most: 230px;   /* the widest a blank sheet on that twine gets */
+  --ch-best-top: 196px;    /* the reveal: the twine of the first row */
+  --ch-best-pitch: 284px;  /* one row to the next */
+  --ch-best-run-x: 400px;  /* where the twines start, right of the places */
+  --ch-best-sheet: 250px;  /* the most a link gets */
+  --ch-best-pad: 18px;     /* the words on a link keep this far from its edges */
+  --ch-best-least: 24px;   /* and get no smaller than this */
 }
 
 /* ---------- TV: the strip, as the Census has it ---------- */
@@ -76,21 +82,17 @@
 .ch-to { display: block; overflow-wrap: anywhere; text-wrap: pretty; }
 
 /* ---------- TV: the reveal ---------- */
-/* The chains that got a vote, most votes first, in one column, or in two when more than
-   four share the screen (read across, as the eye goes). Each is a sheet as
-   long as its words, with its starter's tag hanging from its lower edge and the votes
-   stuck beside the tag. The best is straw, and its rosette lands on its end. */
-.ch-cards { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 168px; bottom: 104px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 30px 44px; }
-.ch-two .ch-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px 44px; }
-.ch-card { position: relative; justify-self: start; width: max-content; max-width: 100%; min-width: min(100%, 960px); display: flex; flex-direction: column; align-items: flex-start; }
-.ch-card > .ch-chain { align-self: stretch; min-height: 96px; padding: 10px 130px 26px 64px; }
-.ch-two .ch-card > .ch-chain { padding-right: 110px; font-size: var(--tv-name-small); }
-.ch-ends .ch-from { display: none; }
-.ch-two .ch-ends { row-gap: 12px; }
-.ch-by { display: flex; align-items: center; gap: 12px; max-width: calc(100% - 60px); margin: -14px 0 0 44px; }
-.ch-by > p-tag, .ch-by > p-sticker { flex: none; }
-.ch-rosette { position: absolute; right: 8px; top: -30px; }
-.ch-more { position: absolute; left: var(--tv-edge-x); bottom: var(--tv-edge-y); font-size: var(--tv-note); line-height: 1.15; }
+/* The top three chains in full, a row each: the place, the votes and the starter's tag on
+   the left, then every link of the chain pegged on its own twine. chain.js sets each row's
+   top and the sheets' size (--ch-w). The best is straw, and its rosette lands by its place. */
+.ch-best-row { position: absolute; left: 0; right: 0; height: 8px; }
+.ch-best-side { position: absolute; left: var(--tv-edge-x); top: -24px; width: calc(var(--ch-best-run-x) - var(--tv-edge-x) - 40px); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ch-place { font-size: var(--ch-num); line-height: 1; }
+.ch-best-side > p-tag { max-width: 100%; }
+.ch-rosette { position: absolute; right: 0; top: -6px; }
+.ch-best-run { position: absolute; left: var(--ch-best-run-x); right: var(--tv-edge-x); top: 0; justify-content: flex-start; gap: 26px; }
+.ch-best-sheet { padding: var(--ch-best-pad); font-size: var(--tv-label); line-height: 1.15; }
+.ch-best .ch-pic { left: 10px; top: 10px; width: calc(100% - 20px); height: calc(100% - 20px); }
 
 /* ---------- TV: too few elves, or no votes ---------- */
 /* the head tonttu's note says so where the strip lay */

@@ -35,7 +35,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.opus': 'audio/ogg', '.wav': 'audio/wav', '.webm': 'audio/webm', '.txt': 'text/plain; charset=utf-8',
 };
 
 // On Slopfest the platform serves the page; this static handler is for local runs.
@@ -83,9 +83,24 @@ function joinUrl(raw) {
   }
 }
 
+// A request from this computer: localhost by name or by address.
+function isLocal(req) {
+  const host = String(req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase();
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost');
+}
+
 function serve(req, res) {
   const url = new URL(req.url, 'http://x');
   let rel = decodeURIComponent(url.pathname);
+  if (rel === '/music.json') {
+    // The songs in public/paper/music/, for paper/music.js: drop a file in and it plays.
+    fs.readdir(path.join(PUBLIC, 'paper', 'music'), (err, names) => {
+      const songs = err ? [] : names.filter((n) => /\.(mp3|m4a|ogg|opus|wav|webm)$/i.test(n) && !n.startsWith('.')).sort()
+        .map((n) => `paper/music/${encodeURIComponent(n)}`);
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(songs));
+    });
+    return;
+  }
   if (rel === '/lan.json') {
     // Lets the TV page print a join address that phones on the same Wi-Fi can open.
     // fixed: the address comes from JOIN_URL, so the TV uses it wherever it is opened.
@@ -94,7 +109,11 @@ function serve(req, res) {
       .end(JSON.stringify(JOIN_URL ? { origin: JOIN_URL, fixed: true } : { origin: best ? lanOrigin(best) : null, fixed: false }));
     return;
   }
-  if (rel.endsWith('/')) rel += 'index.html';
+  // The bare address is for phones, so the QR code and the address on the TV stay short.
+  // The TV is /tv, and the computer the server runs on (localhost) gets the TV at / too.
+  if (rel === '/') rel = isLocal(req) ? '/index.html' : '/phone.html';
+  else if (rel === '/tv' || rel === '/tv/') rel = '/index.html';
+  else if (rel.endsWith('/')) rel += 'index.html';
   const file = path.join(PUBLIC, rel);
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403).end(); return; }
   fs.readFile(file, (err, data) => {
@@ -307,14 +326,14 @@ server.listen(PORT, () => {
   const lan = lanAddresses();
   if (JOIN_URL === undefined) console.log(`JOIN_URL isn't an address, so it's ignored. It should look like http://192.168.1.23:${PORT}`);
   if (JOIN_URL) {
-    console.log(`Phones join at ${JOIN_URL}/phone.html (set by JOIN_URL).`);
+    console.log(`Phones join at ${JOIN_URL} (set by JOIN_URL).`);
     return;
   }
   if (!lan.length) {
     console.log("No network connection found, so phones can't join yet. Connect this computer to the Wi-Fi the phones use.");
     return;
   }
-  console.log(`Phones join at ${lanOrigin(lan[0])}/phone.html`);
+  console.log(`Phones join at ${lanOrigin(lan[0])}`);
   if (lan.length > 1) {
     const others = lan.slice(1).map((n) => `${n.address} (${n.nic})`);
     const list = others.length < 2 ? others[0] : `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}`;

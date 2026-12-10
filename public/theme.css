@@ -76,7 +76,7 @@ h1, h2, h3, p { margin: 0; }
   position: absolute;
   inset: 0;
   background-size: 96px 30px;
-  animation: twinkle 1.6s steps(1) infinite;
+  animation: twinkle 1.6s ease-in-out infinite;
 }
 .lights::before {
   background-image:

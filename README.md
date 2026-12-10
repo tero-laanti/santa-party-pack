@@ -4,7 +4,7 @@ Christmas party rounds for the office. One TV shows the game, and everyone plays
 
 ## Rounds
 
-The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. All 16 are ticked to begin with. With their stories they take about 62 minutes, and they play in this order:
+The host picks the rounds on their phone before the game starts, and the (i) beside a round tells its story. 15 of the 16 are ticked to begin with: Catch the Falling Star isn't, so tick it if you want it. With their stories the 15 take about 61 minutes, and they play in this order:
 
 | | Round | Ends at about |
 |---|---|---|
@@ -19,41 +19,41 @@ The host picks the rounds on their phone before the game starts, and the (i) bes
 | 9 | Large Elf Model | 33 min |
 | 10 | Fetch Request | 36 min |
 | 11 | Korvatunturi's Casino | 42 min |
-| 12 | Secret Santa from Hell | 48 min |
-| 13 | Catch the Falling Star | 49 min |
-| 14 | Santa's Census | 53 min |
-| 15 | Reindeer Derby | 59 min |
-| 16 | Letters to Santa | 62 min |
+| 12 | Secret Santa | 48 min |
+| 13 | Santa's Census | 52 min |
+| 14 | Reindeer Derby | 58 min |
+| 15 | Letters to Santa | 61 min |
 
 The times count the playing only, so add the [breaks](#breaks) you take. Rooftop Run ends about halfway, which makes it a good round to break after. A second break after Letters to Santa leaves room for a speech before the final scores.
 
-The order keeps the long writing and drawing rounds apart, with a quick or loud round between them, and spreads out the three that need everyone's eyes on the TV. **Reset to recommended** in the round picker ticks all 16 again.
+The order keeps the long writing and drawing rounds apart, with a quick or loud round between them, and spreads out the three that need everyone's eyes on the TV. **Reset to recommended** in the round picker ticks those 15 again.
 
-Nine of the rounds make a short pack of about 26 minutes:
+Eight of the rounds make a short pack of about 25 minutes:
 
 - **Undercover Tonttu** gives everyone a target and a secret word, and the missions run all game. See [Missions](#missions).
-- In **Gift Race Condition**, everyone loads one present onto Santa's sleigh by tapping COMMIT once. Two taps less than 0.45 seconds apart are a merge conflict, which tips the sleigh over and starts the load again. After two conflicts a mutex keeps order, and everyone waits a second after each present. A full sleigh is worth 200 points each, or 100 if it needed the mutex. If it still isn't full after 90 seconds, everyone gets 10 points for each present in the best attempt.
+- The warm-up is **Gift Race Condition**. Everyone loads one present onto Santa's sleigh by tapping COMMIT once. Two taps less than 0.45 seconds apart are a merge conflict, which tips the sleigh over and starts the load again. Each player can load only one present an attempt: tapping again does nothing. A full sleigh is worth 200 points to everyone. If it still isn't full after 90 seconds, everyone gets 10 points for each present in the best attempt.
 - **Ugly Sweater** has everyone knit a sweater on their phone. Someone else writes its slogan, and the room votes for the ugliest. Each vote is worth 100 points to the knitter and 100 to the slogan writer. With nine or more sweaters the TV shows up to eight on a page and turns the page every 6 seconds while the room votes.
-- **Hold the Candle** is a stopwatch round. Hold the candle on your phone and let go at exactly 7.00 seconds.
-- **Santa's Census** asks six yes-or-no questions, such as whether you've ever replied all by accident. Everyone answers in secret, then guesses how many people said yes.
+- **Hold the Candle** is a stopwatch round of two rounds, and then the room votes on each one more, up to five more (see Extra rounds). Hold the candle on your phone and let go at exactly 7.00 seconds. Nothing shows the time while you hold: no clock on the TV or the phones, and no ticks. Each round is revealed and scored on its own: 75, 50 and 25 points for the three closest, and 25 more for anyone within half a second.
+- **Santa's Census** asks six yes-or-no questions, such as whether you've ever replied all by accident. Everyone answers in secret, then guesses how many people said yes. A guess spot on scores 100, one off 50 and two off 20. With 8 or more players it's 150, 80, 40, and 10 for three off.
 - **Fetch Request** names an item, and whoever brings one to the table by the TV first lights one more light on the tree. The host judges on their phone.
-- In **Catch the Falling Star**, also a stopwatch round, you tap the star the moment it appears on your phone. You get three tries, and the middle one counts.
-- **Large Elf Model** is Santa's hotline. Four callers write in, and the room writes Santa's replies one word at a time. Everyone guesses the next word, and the most common one goes in.
+- **Large Elf Model** is Santa's hotline. Two callers write in, and the room writes Santa's replies one word at a time. Then the room votes on another call: first Aura of Revontuli AI, then the caller left (see Extra rounds). A word goes in once a night: sent again, it doesn't count. Small words such as "a", "the", "to" and "you" are exempt (`ELF_FREE` in `lem.js`). The TV lists the words used up under the reply, and a phone says so as you type one. Everyone guesses the next word, and the most common one goes in. From the fourth word on, a phone can choose **End here** instead. If that's the most common answer, the reply ends there, and everyone who chose it scores 35 as for a word. A reply that nobody ends stops at 8 words.
 - **Letters to Santa** is the final. It plays last whichever rounds the host picks, and it pays double, which the TV says on its title card and the phones when the vote opens. Everyone finishes the same letter, and the room votes for the best ending. Each vote is worth 200 points. With nine or more letters the TV shows them four to a page, each ending in full, and turns the page every 6 seconds while the room votes.
 
 The other seven fill the hour. For a shorter night, untick them in the round picker:
 
-- **Chimney Whispers** (about 6.5 min) is broken telephone with drawings. You write a line, the next player draws it, the one after that describes the drawing, and so on. Then the room votes for the funniest chain. Each vote is worth 100 points to whoever started the chain and 50 to everyone else who worked on it.
-- In **Secret Santa from Hell** (about 6.5 min), up to eight of you make a wish. The others grant each wish with a catch, and the room votes for the best catch. Each vote is worth 30 points, and the wisher's own vote counts double.
-- **Merry Merge Conflict** (about 4 min) has six grabs. Presents of different values sit under the tree, and everyone grabs one on their phone. If you're the only one on a present, it's yours, but if two or more grab it, it rips and nobody gets it. Later grabs add a mystery box, a quorum sack and a Krampus box, and in the last grab every present is worth 50 % more, up to 400 points.
+- **Chimney Whispers** (about 6.5 min) is broken telephone with drawings. You write a line, the next player draws it, the one after that describes the drawing, and so on. Up to 8 players, everyone starts a chain. With more, there's a chain for every two players, and about half the room works each step while the rest watch the TV. Then the room votes for the funniest chain. Each vote is worth 100 points to whoever started the chain and 50 to everyone else who worked on it. The results show the top three chains in full, every line and drawing. Chains tied with the third come too, on pages that turn.
+- In **Secret Santa** (about 6.5 min), up to eight of you make a wish. The others grant each wish with a catch, and the room votes for the best catch. Each vote is worth 30 points, and the wisher's own vote counts double.
+- **Merry Merge Conflict** (about 4 min) has four grabs. There's a present under the tree for every player, each with a price tag and a number, and everyone grabs one on their phone by its number. If you're the only one on a present, it's yours, but if two or more grab it, it rips and nobody gets it. Grab 2 has most presents worth the same, and grab 3 small ones and one big one. Then the room votes on an extra grab with a Krampus box, which steals from the leader when one player grabs it alone. With 8 players or more there are two Krampus boxes. If both are grabbed alone, the second one steals from the next player down, so nobody is robbed twice in one grab. After it the room votes on one last grab with the quorum sack, which never rips and pays out when enough players grab it together. The reveal saves a drum roll for the Krampus boxes, for a last present worth more than any other, or else for the last two presents when they still decide something for two or more players.
 - **Rooftop Run** (about 5 min) puts the whole room on the sleigh. Each roof asks which of two things is bigger, older, faster or colder. A right answer keeps you aboard to share the roof's presents. A wrong one drops you in the snowbank and loses your sack, unless you jumped off first to keep it. A rider who is right alone takes a third of the roof's presents, rounded up, instead of all of them. That holds for the last rider left on the sleigh too. From the snowbank you keep guessing, and each right guess banks a present. There are three rides, and the last one, on Christmas Eve, counts double.
-- **Memory Leak** (about 3.5 min) shows a Christmas picture on the TV for a few seconds, then asks three questions about it, such as how many reindeer pulled the sleigh or what colour Santa's hat was. There are three pictures, and each right answer is worth 50 points.
+- **Memory Leak** (about 3.5 min) shows a Christmas picture on the TV for a few seconds, then asks three questions about it, such as how many reindeer pulled the sleigh or what colour Santa's hat was. There are two pictures, and then the room votes on a third (see Extra rounds). A question about something that was never there has None as its answer, and a count question sometimes offers a wrong None too, so a None alone gives nothing away. Each right answer is worth 50 points.
 - In **Korvatunturi's Casino** (about 5.5 min), you bet on error bars. Everyone starts with 100 Christmas spirit, and there are five numbers to guess. For each one you pick an error bar and bet as much spirit as you dare, and a narrower bar pays more if the answer lands inside it. At the end your spirit turns into points, rounded to 10 and capped at 800.
-- **Reindeer Derby** (about 6 min) runs in heats, and everyone rides once. A few riders race through three quick questions on their phones, while everyone else bets up to five carrots, on one reindeer or several. The winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and if it wins, its backers' winnings double.
+- **Reindeer Derby** (about 6 min) runs in heats, and everyone rides once. A few riders race through three quick questions on their phones, while everyone else bets up to five carrots, on one reindeer or several. The winner's backers share the pot. The reindeer with the fewest carrots on it is the dark horse, and if it wins, its backers' winnings double, or go up by half in a heat of two riders. There are never more than four heats.
+
+**Catch the Falling Star** (about 1 min) is off by default, so tick it in the round picker if you want it. It's a stopwatch round too: you tap the star the moment it appears on your phone. You get three tries, and the middle one counts.
 
 The stopwatch rounds time everything on the phone itself, so a slow network makes no difference. A candle still held when the time runs out doesn't count.
 
-A big room casts more votes, so in the four rounds with a vote, each vote is worth less once more than 10 people vote. The points for a vote are multiplied by 10, divided by the number of voters and rounded to the nearest 5. With 16 voters, a 100-point vote pays 65 points, a 50-point vote 30 and a 30-point vote 20. Letters to Santa doubles its pay after that, so a vote there is worth 130 points with 16 voters. The voters are the players who get a ballot, so in Secret Santa from Hell the writers of a wish's catches don't count for that wish.
+A big room casts more votes, so in the four rounds with a vote, each vote is worth less once more than 10 people vote. The points for a vote are multiplied by 10, divided by the number of voters and rounded to the nearest 5. With 16 voters, a 100-point vote pays 65 points, a 50-point vote 30 and a 30-point vote 20. Letters to Santa doubles its pay after that, so a vote there is worth 130 points with 16 voters. The voters are the players who get a ballot, so in Secret Santa the writers of a wish's catches don't count for that wish.
 
 ### Ornament Hash, in the lobby
 
@@ -75,13 +75,30 @@ It needs Node 16 or newer and nothing else. The fonts and the QR code library ar
 node server/server.js
 ```
 
-The server prints two addresses. Open `http://localhost:3030` on the computer connected to the TV. The phones join at the other address, which the TV shows under a QR code, so phones on the same Wi-Fi join by scanning it.
+The server prints two addresses. Open `http://localhost:3030` on the computer connected to the TV. The phones join at the other address, the bare one with no page after it, which the TV shows under a QR code, so phones on the same Wi-Fi join by scanning it. That address opens the phone page. A laptop or another computer that opens it asks whether it's a phone or the TV, and the TV page is also at `/tv` on any address.
 
 The first phone to join is the host, so join with your own phone before you show the QR code. The host can hand the job over later by tapping **Host** on their phone.
 
 To try the rounds alone, use the [practice page](#practice-against-npcs). To test with real phones but without a full room, open the TV page as `http://localhost:3030/?test`. Then `B` adds a test player that answers by itself, and `Space` starts the rounds that are on by default. Without `?test` the keys do nothing, so they're safe on party night.
 
-A room holds 16 people at most, and test players don't count.
+A room holds 16 people at once, and test players don't count. People can join and leave whenever they like, so more than 16 can play over the night.
+
+- To leave, tap your name at the top of your phone. The host also finds **Leave the game** at the foot of the Host menu.
+- The host can take someone out from the Host menu, under **Take someone out of the game**. That's for a phone that went home, or a name typed twice. Someone who's away is marked "(away)" there.
+- Either way, their points stay on the scores, and their seat is free for someone else. Their phone says they're out, with a **Join again** key that brings them back with their points.
+- The scoreboards show the top 16. Everyone else still has their place, on their own phone.
+
+### Extra rounds
+
+Some rounds end with a vote on one more: Hold the Candle after its 2nd round (up to 5 more, a vote before each), Memory Leak after its 2nd picture (a 3rd), Large Elf Model after its 2nd call (Aura, then the caller left), and Merry Merge Conflict after its 4th grab. The TV shows the question and a live count, and the phones get **Extra round** and **No more** for 7 seconds. Once half the room or more has voted Extra round, it plays. Once more than half has voted No more, it doesn't. Either ends the vote at once. When the time runs out, half the room or more on Extra round plays it, and anything less doesn't.
+
+### Music
+
+The TV plays music all through the game: quiet under the scoreboards, the breaks, the final board and each round's briefing (its title card, story and rules), and softer under the rounds themselves. The bottom-left corner says what plays, as in "Now playing: Christmas jazz". The lobby keeps its own loop.
+
+The songs are the files in `public/paper/music/` (mp3, m4a, ogg, opus, wav or webm). Drop a file in and it's in, without restarting anything. The file name is what the TV shows, as it's written: `Christmas EDM.mp3` shows as "Christmas EDM". Dashes and underscores read as spaces, and a number in front with a dash, as in `03-christmas-metal.mp3`, only orders the files. When the music has been off for less than 90 seconds, the same song carries on where it stopped. After a longer gap it picks a song at random, never the one that played last. The ten songs there now are about three minutes each, mastered at about −16 LUFS like the lobby loop; a new song at a similar loudness fits in without changing anything. With no files, there's no music.
+
+The host's menu on the phone has the music too: what plays now, **Quieter** and **Louder** in 3 dB steps (from −18 to +9 dB), **Next song**, and **Pause music** (then **Play music**). The TV remembers the volume and the pause.
 
 ### Settings
 
@@ -117,7 +134,7 @@ Open `http://localhost:3030/practice.html` to try the rounds by yourself. One wi
 
 - **NPCs** sets how many play with you, from 2 to 15. Change it between games.
 - **Play** starts the round picked in the menu, or the default pack. The (i) beside the menu tells that round's story, and the host's phone can pick rounds as usual too.
-- **Skip** and **End game** do what they do on the host's phone, and **Back to lobby** leaves the final board. During a [break](#breaks) the bar says Break, and Skip turns into **Carry on**.
+- **Skip** and **End game** do what they do on the host's phone, and Skip says **Next** when a screen waits for the host, and **Back to lobby** leaves the final board. During a [break](#breaks) the bar says Break, and Skip turns into **Carry on**.
 - The sound button turns the TV's sound on or off, and **New room** starts over with new scores.
 
 A real phone can join the practice room too, by scanning the code on the TV. On a phone screen, the TV sits above your phone. The NPCs answer at random, so they're easy to beat.
@@ -130,7 +147,8 @@ The host's phone has a bar at the top, under their name.
 
 - In the lobby it has **Pick rounds and start**, or **Continue or start** after a TV reload. In the round picker, the (i) beside a round tells its story.
 - During the game it has **Skip**, **End game** and, while missions run, **🕵 Tonttu!**.
-- While a question is open, Skip says **Hold to skip**. Hold it for a second, and the question closes 3 seconds later, so the phones can still send what they have. They then say "The host moved on". Between questions, one tap skips the rules, the story or the wait.
+- The round's story, its rules, the scores between rounds and the secret mission slips wait for you. Skip turns into a straw **Next** then, and nothing moves on until you tap it. The mission slips also move on once everyone has tapped Got it. With only NPCs in the room and no host, these screens move on by themselves.
+- While a question is open, Skip says **Hold to skip**. Hold it for a second, and the question closes 3 seconds later, so the phones can still send what they have. They then say "The host moved on". Between questions, one tap skips a reveal or a wait.
 - **Host** lists everyone else in the room, so you can make someone else the host. During the game it also has **Break after this round**. See [Breaks](#breaks).
 - After the last round the TV reveals 3rd, 2nd and 1st with a drumroll, then the awards of the night. Tied winners share an award. **Back to lobby** appears once everything is revealed, and the board stays up until the host taps it.
 
@@ -139,7 +157,7 @@ The rest happens by itself:
 - Every round starts with a short story on the TV, and the phones show it too.
 - The TV shows the scores so far after every round except Undercover Tonttu, Gift Race Condition, the two stopwatch rounds and the last round of the game. A break shows them after any round (see Breaks), and after the last round it covers the top 3. From the second scoreboard on, a small number beside a total is what that player has gained or lost since the scoreboard before, such as +130 or −100. It counts every round in between and any mission points, and a note under the title says so. A player whose score hasn't changed gets no small number.
 - Every player gets a colour and a bauble with the first letter of their name. Players who share a letter get two letters each, such as AM for Anna-Kaisa M and Ai for Aino.
-- When three quarters of the room has answered, the rest get 15 seconds, and the TV shows who it's waiting for.
+- When three quarters of the room has answered, the rest get 15 seconds (45 for a drawing), and the TV shows who it's waiting for.
 - A phone shows its own result as a gold card when it went well, and as a dark card with a red edge when it didn't. News and instructions stay plain.
 - A phone that drops keeps its drawing or text, and gets back into the question when it reconnects.
 - If the host's phone drops, the next person who joined gets the host bar and a note saying why. The host gets it back on their return.
@@ -211,7 +229,7 @@ In these rounds, each fact has its source in a comment next to it:
 - `QUESTIONS` in `casino.js` are the numbers to guess.
 - `DERBY_CATS` in `derby.js` are the riders' question categories.
 - `SCENES` in `memory.js` (not the list of the same name in `chain.js`) are the pictures, with the questions each one can ask.
-- `PLAN` and `MIXED` in `merge.js` say what each grab adds and what the presents are worth.
+- `PLAN`, `EXTRA` and `MIXED` in `merge.js` say what each grab adds, what the voted extra grabs are, and what the presents are worth.
 
 Keep the mission words out of these too. After changing any text, run `node tools/voice-lint.js` from the repository root. It flags any mission word on screen, and the habits that make text read as machine-written, such as a middle dot between two facts.
 
