@@ -151,10 +151,10 @@ function wsWishScene(o, esc) {
   return `<div class="p-scene ws ws-write" style="--candle-x:24%;--candle-y:36%">
     ${wsTitle}
     <div class="ws-body">
-      <p-sheet class="ws-strip" torn tilt="-0.3" seed="4701"><span class="ws-st">Dear Santa, I wish…</span><p-stamp tilt="-5" seed="95">TERMS APPLY</p-stamp></p-sheet>
+      <p-sheet class="ws-strip" torn tilt="-0.3" seed="4701"><span class="ws-st">Dear Santa, I wish…</span><p-stamp ink tilt="-5" seed="95">TERMS APPLY</p-stamp></p-sheet>
       <div class="ws-say p-paint">${o.everyone ? 'Make a wish on your phone, and keep it short.' : 'Keep it short.'} A few of the others will grant it.</div>
       ${o.everyone ? '' : `<div class="ws-label p-paint">Santa picked these elves to make a wish</div><p-cord class="ws-picked" seed="9390">${tags}</p-cord>`}
-      <div class="ws-pile">${wsPile(o.n, 'fold')}</div>
+      <div class="ws-pile" style="--ws-cols:${o.n <= 5 ? o.n : Math.ceil(o.n / 2)}">${wsPile(o.n, 'fold')}</div>
     </div>
   </div>`;
 }
@@ -181,20 +181,35 @@ function wsRow(text, num, k, o = {}) {
       </div>`;
 }
 
+// The catches written in the steps before this one: a stack of torn notes for each step,
+// pinned together, beside the example. The first step has none, the next one stack more.
+function wsStacks(done) {
+  return done.map((count, m) => {
+    const R = Paper.RNG(4950 + m * 17);
+    const notes = Array.from({ length: Math.min(count, 6) }, (_, k) => `<p-sheet class="ws-scrap" torn tilt="${R.sym(9).toFixed(1)}" seed="${4960 + m * 31 + k * 5}" style="left:${Math.round(R.sym(10))}px;top:${k * 7}px"><i class="ws-ink" style="width:${Math.round(70 + R.sym(12))}%"></i><i class="ws-ink" style="width:${Math.round(55 + R.sym(12))}%"></i></p-sheet>`).join('');
+    return count ? `<div class="ws-stack">${notes}<ws-pin class="ws-plain" seed="${4990 + m}"></ws-pin></div>` : '';
+  }).join('');
+}
+
 // 2. The catches are written, one wish each at a time. The strip says what to do, with the
 //    screen's stamp. Under it lies an example, as the wishes will be shown: a wish slip
-//    with its catch pinned on. Then the pile where a torn note lands for each catch in.
-function wsGrantScene(n, each, count) {
+//    with its catch pinned on, and beside it a stack of the catches of each step before.
+//    Then the pile where a torn note lands for each catch in. done: how many came in each
+//    step before.
+function wsGrantScene(n, each, count, done = []) {
   return `<div class="p-scene ws ws-grant" style="--candle-x:24%;--candle-y:36%">
     ${wsTitle}
     ${Kit.corner(each, n + 1, `Wish ${n + 1} of ${each}`)}
     <div class="ws-body">
-      <p-sheet class="ws-strip" torn tilt="0.3" seed="${4702 + n}"><span class="ws-st">Grant the wish on your phone, but ruin it.</span><p-stamp tilt="-5" seed="96">FINE PRINT</p-stamp></p-sheet>
+      <p-sheet class="ws-strip" torn tilt="0.3" seed="${4702 + n}"><span class="ws-st">Grant the wish on your phone, but ruin it.</span><p-stamp ink tilt="-5" seed="96">FINE PRINT</p-stamp></p-sheet>
       <div class="ws-eg">
         <div class="ws-label p-paint">For example</div>
-        ${wsBoard({ cls: 'ws-small', seed: 4790, wish: 'I wish I was taller.', rows: wsRow('You are. You\'re now 2.8 metres tall.', 0, 5) })}
+        <div class="ws-egrow">
+          ${wsBoard({ cls: 'ws-small', seed: 4790, wish: 'I wish I was taller.', rows: wsRow('You are. You\'re now 2.8 metres tall.', 0, 5) })}
+          <div class="ws-done">${wsStacks(done)}</div>
+        </div>
       </div>
-      <div class="ws-pile ws-scraps">${wsPile(count, 'note')}</div>
+      <div class="ws-pile ws-scraps${count > 8 ? ' ws-many' : ''}" style="--ws-cols:${count <= 8 ? count : Math.ceil(count / 2)}">${wsPile(count, 'note')}</div>
     </div>
   </div>`;
 }
@@ -216,7 +231,7 @@ function wsReadScene(o, api) {
   return `<div class="p-scene ws ws-read" style="--candle-x:22%;--candle-y:42%">
     ${wsTitle}
     ${Kit.corner(o.of, o.i + 1, `Wish ${o.i + 1} of ${o.of}`)}
-    ${wsBoard({ seed: 4760 + o.i, wish: esc(wsSaid(o.wish.text)), who: wsWho(o.wish, api), rows, tail })}
+    ${wsBoard({ cls: o.pages > 1 ? 'ws-paged' : '', seed: 4760 + o.i, wish: esc(wsSaid(o.wish.text)), who: wsWho(o.wish, api), rows, tail })}
   </div>`;
 }
 
@@ -271,9 +286,14 @@ function wsShrink(sheets, fits, least) {
   }
 }
 // A board: the wish takes four lines at most, a catch two, and the whole board ends above floor.
-function wsFitBoard(scene, floor) {
+// A board of four catches or fewer starts bigger (ws-roomy), and a board that ends well above
+// the floor lies in the middle of the room under the title.
+function wsFitBoard(scene, floor, centre = false) {
   const board = scene.querySelector('.ws-board');
   if (!board) return;
+  // pages that turn keep the wish where it lies: they stay at the top, at the usual size
+  if (board.classList.contains('ws-paged')) centre = false;
+  if (centre && board.querySelectorAll('.ws-note').length <= 4) board.classList.add('ws-roomy');
   const wish = board.querySelector('.ws-wish');
   Kit.fitStrip(wish, '.ws-wt', { lines: 4, least: wsTok('--ws-least', 40) });
   const notes = [...board.querySelectorAll('.ws-note')];
@@ -281,9 +301,10 @@ function wsFitBoard(scene, floor) {
   const bottom = () => board.offsetTop + board.offsetHeight;
   wsShrink(notes, () => bottom() <= floor, wsTok('--ws-least', 40));
   wsShrink(notes, () => bottom() <= floor, wsTok('--tv-label', 34));
+  if (centre && bottom() < floor) board.style.top = `${Math.round(board.offsetTop + (floor - bottom()) / 2)}px`;
 }
-const wsFitRead = (scene) => wsFitBoard(scene, wsTok('--ws-floor', 812));
-const wsFitReveal = (scene) => wsFitBoard(scene, wsTok('--tv-h', 1080) - wsTok('--tv-edge-y', 44));
+const wsFitRead = (scene) => wsFitBoard(scene, wsTok('--ws-floor', 812), true);
+const wsFitReveal = (scene) => wsFitBoard(scene, wsTok('--tv-h', 1080) - wsTok('--tv-edge-y', 44), true);
 
 // A reveal goes on the table, laid out again with room for the writers' tags, and once it
 // has landed the rosettes of the best land on it.
@@ -345,9 +366,10 @@ ROUNDS.wishes = {
     const players = api.players();
     const each = players.length <= 3 ? Math.min(2, wishes.length - 1) : players.length <= 8 ? 3 : 2;
     const hands = wsDeal(players, wishes, each, api.shuffle);
+    const done = [];
     for (let n = 0; n < each; n++) {
       const count = players.filter((p) => (hands.get(p.pid) || [])[n]).length;
-      const table = api.show(wsGrantScene(n, each, count), {
+      const table = api.show(wsGrantScene(n, each, count, done), {
         after: (scene) => { Kit.fitStrip(scene.querySelector('.ws-strip'), '.ws-st', { lines: 1, least: 50 }); wsFitBoard(scene, wsTok('--ws-floor', 812)); },
         skip: (scene) => [...still(scene), ...scene.querySelectorAll('.ws-pile > .p-piece')],
       });
@@ -366,6 +388,7 @@ ROUNDS.wishes = {
         pinning();
       }
       for (const [pid, text] of got) dealt.get(pid).catches.push({ pid, text, votes: 0, pick: false });
+      done.push(got.size);
     }
 
     // 3. One wish at a time: read the catches, vote, see who wrote what.

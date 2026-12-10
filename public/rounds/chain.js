@@ -76,12 +76,28 @@ function chPegAsAnswered(root) {
 
 // ---------- The scenes ----------
 
-// 1. A step: what to do on the strip with the stamp, and the twine under it, one or two
-//    lengths of it, where a blank sheet is pegged for each answer in.
+// 1. A step: what to do on the strip with the stamp, and under it the chimney with one or two
+//    lengths of twine coming out of it, where a blank sheet is pegged for each answer in. The
+//    sheets are as big as the room under the strip allows, and the whole lies in its middle.
 function chStepScene(step, steps, drawing, count) {
   const lines = count > 8 ? [Math.ceil(count / 2), Math.floor(count / 2)] : [count];
+  const per = Math.max(1, lines[0]);
+  const ex = chTok('--tv-edge-x', 64);
+  const room = { top: 292, bottom: chTok('--ch-floor', 812) };
+  const chim = chTok('--ch-chimney', 200);
+  const chimH = Math.round((chim * 104) / 80);
+  const from = ex + Math.round(chim * 0.74);         // the twine comes out of the chimney's side
+  const width = chTok('--tv-w', 1920) - ex - 60 - from;   // the twine runs on 60 px past its last sheet
+  const gap = 30;
+  const w = Math.round(Math.max(110, Math.min(chTok('--ch-spot-most', 230), (width - 32 - (per + 1) * gap) / per)));
+  const h = drawing ? w : Math.round(w * 0.64);
+  const apart = 44;                                  // between the sheets of one length and the pegs of the next
+  const block = lines.length * (h + 6) + (lines.length - 1) * apart;
+  const top = Math.round((room.top + room.bottom - block) / 2 + 22);
+  const twines = lines.map((_, l) => top + l * (h + 6 + apart));
+  const chimTop = Math.max(room.top, Math.round(twines[0] - chimH * 0.3));
   let k = 0;
-  const cords = lines.map((n, l) => `<p-cord class="ch-hang" seed="${5100 + l}"><div class="p-stop ch-end"></div>${Array.from({ length: n }, () => {
+  const cords = lines.map((n, l) => `<p-cord class="ch-hang" seed="${5100 + l}" style="top:${twines[l] - 4}px;gap:${gap}px"><div class="p-stop ch-end"></div>${Array.from({ length: n }, () => {
     const i = k++;
     const ink = drawing ? '' : '<i class="ch-ink"></i><i class="ch-ink ch-short"></i>';
     return `<div class="p-stop ch-spot"><p-sheet class="ch-blank${drawing ? ' ch-square' : ''}" tilt="${chTilt(i + step)}" seed="${5200 + i * 7 + step}" style="opacity:0.001">${chPegs(5300 + i * 7)}${ink}</p-sheet></div>`;
@@ -92,9 +108,10 @@ function chStepScene(step, steps, drawing, count) {
     <div class="ch-body">
       <p-sheet class="ch-strip" torn tilt="${step % 2 ? 0.3 : -0.3}" seed="${5001 + step}"><span class="ch-st">${step === 0
         ? 'Write something for the next elf to draw.'
-        : 'Look at your phone. Draw what you read, or describe what you see.'}</span><p-stamp tilt="-5" seed="97">PACKET LOSS</p-stamp></p-sheet>
+        : 'Look at your phone. Draw what you read, or describe what you see.'}</span><p-stamp ink tilt="-5" seed="97">PACKET LOSS</p-stamp></p-sheet>
     </div>
-    <div class="ch-lines${drawing ? ' ch-drawing' : ''}">${cords}</div>
+    <div class="ch-lines${drawing ? ' ch-drawing' : ''}" style="left:${from}px;--ch-spot-w:${w}px;--ch-spot-h:${h}px">${cords}</div>
+    <p-shape class="ch-chimney" name="chimney" seed="${5090 + step}" tilt="0" style="left:${ex}px;top:${chimTop}px;width:${chim}px"></p-shape>
   </div>`;
 }
 

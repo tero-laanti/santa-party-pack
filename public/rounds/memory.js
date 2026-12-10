@@ -9,9 +9,9 @@
 // In paper (plan 5.1), built as Santa's Census is (census.js explains how):
 // - A picture is a collage of cut paper laid straight on the night table: the table is
 //   its sky and its wall. Its pieces come from the shape library (paper/shapes.js) where
-//   it has them, and the rest are this round's own cut-outs, <ml-cut> (below), drawn in
-//   the library's own way: a few flat parts, each one paper and one outline, cut with
-//   scissors. Words in a picture are printed on its pieces as real text.
+//   it has them, and the rest are this round's own cut-outs, added to the library as shapes
+//   (Shapes.add, ml- names) and cut by <p-shape> as any other: a few flat parts, each one
+//   paper and one outline, cut with scissors. Words in a picture are printed on its pieces as real text.
 // - The rules card is the round kit's.
 // - Loading: a straw countdown where the picture will lie, then the picture's pieces drop
 //   in, top rows first. The garbage collector sweeps them off the table, and a birch slip
@@ -25,8 +25,9 @@
 //   and the head tonttu's note. The worst player is not named.
 // A picture is cut once, out of sight, during the scene before it shows (the rules card,
 // or the questions about the picture before), and the same pieces are carried from scene
-// to scene, so nothing is cut while a picture moves. While the phones answer, everything
-// stays above y 830, which also clears the plan's 250 px foot.
+// to scene, so nothing is cut while a picture moves. While a picture is shown it fills the
+// table from the top edge, the title and corner set aside, down to y 826. While the phones
+// answer, everything stays above y 830: the plan's 250 px foot is under it.
 // The phones use the frame's own wait, choice and result screens.
 // The look is memory.css. Every name of its own starts with ml.
 'use strict';
@@ -34,8 +35,8 @@
 const ML = (() => {
   const W = 1400;
   const H = 800;
-  // A picture lies on the table at this many px for each of its units: 1232 by 704 px.
-  const K = 0.88;
+  // A picture lies on the table at this many px for each of its units: 1372 by 784 px.
+  const K = 0.98;
   // Papers by name, and the colours a question can ask about, by their plain names.
   // A colour is a paper's name, a token (--...) or a hex. The colours are craft papers of this round (memory.css), never the players' hat colours.
   const TWINE = '--twine';
@@ -127,7 +128,7 @@ const ML = (() => {
 
   // ---------- A picture: its pieces, bottom first ----------
   // A piece is one of:
-  //   cut:   this round's own cut-out, <ml-cut>: parts [paper, outline, options], each
+  //   cut:   this round's own cut-out, a shape it adds (shapeOf): parts [paper, outline, options], each
   //          outline a list of points (cut with scissors), a list of such lists (a shape
   //          with holes), or an SVG path (traced, as the shape library's are).
   //          box [x, y, w, h] in picture units; the parts are in picture units too, or in
@@ -665,76 +666,89 @@ const ML = (() => {
   }
 
   // ---------- Cutting a picture ----------
-  // Every piece of every picture of the game, by "picture:index", for <ml-cut> to find.
-  const specs = new Map();
+  // Each cut-out of a picture becomes a shape of the library (Shapes.add), named for its
+  // picture and its place in it (ml-p1-4), drawn in px at the size it lies on the table, so
+  // <p-shape> cuts it as it cuts any other: outlines of points with scissors, SVG paths traced.
+  // A game's pictures take turns with eight names, so the library doesn't grow all night.
   let made = 0;
+  // An SVG path moved into a piece's own box: x and y from the box's corner, s px a unit, and
+  // turned to face the other way (flip, lw units wide). Arcs keep their sense of turning.
+  const SIZES = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
+  function movePath(d, ox, oy, s, flip, lw) {
+    const out = [];
+    const nums = [];
+    let cmd = '';
+    const ax = (x) => r1((flip ? lw - (x - ox) : x - ox) * s);
+    const ay = (y) => r1((y - oy) * s);
+    const dx = (x) => r1((flip ? -x : x) * s);
+    const dy = (y) => r1(y * s);
+    const flush = () => {
+      const n = SIZES[cmd.toUpperCase()];
+      const rel = cmd !== cmd.toUpperCase();
+      const X = rel ? dx : ax;
+      const Y = rel ? dy : ay;
+      for (let i = 0; n && i + n <= nums.length; i += n) {
+        const v = nums.slice(i, i + n);
+        let w;
+        switch (cmd.toUpperCase()) {
+          case 'H': w = [X(v[0])]; break;
+          case 'V': w = [Y(v[0])]; break;
+          case 'A': w = [r1(v[0] * s), r1(v[1] * s), flip ? -v[2] : v[2], v[3], flip ? 1 - v[4] : v[4], X(v[5]), Y(v[6])]; break;
+          default: w = v.map((q, j) => (j % 2 ? Y(q) : X(q)));
+        }
+        out.push(w.join(' '));
+      }
+      nums.length = 0;
+    };
+    for (const t of d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) || []) {
+      if (/[a-zA-Z]/.test(t)) { flush(); cmd = t; out.push(t); } else nums.push(Number(t));
+    }
+    flush();
+    return out.join(' ');
+  }
+  // A cut-out as a shape of the library, k px a picture unit: { w, h, parts } in px.
+  function shapeOf(sp, k) {
+    const [, , bw, bh] = sp.box;
+    const lw = sp.lib ? sp.lib.w : bw;
+    const ox = sp.lib ? 0 : sp.box[0];
+    const oy = sp.lib ? 0 : sp.box[1];
+    const s = (bw * k) / lw;
+    const pt = ([x, y]) => [r1((sp.flip ? lw - (x - ox) : x - ox) * s), r1((y - oy) * s)];
+    const parts = sp.parts.map(([paper, g, o = {}], i) => {
+      const opt = { ...o, lift: i ? (o.lift ?? 1.1) : (sp.lift ?? 1.8) };
+      if (o.s) opt.s = o.s * s;
+      if (o.dash) opt.dash = o.dash.map((v) => v * s);
+      const on = typeof paper === 'string' && paper.startsWith('--') ? `@${paper.slice(2)}` : paper;
+      if (typeof g === 'string') return [on, movePath(g, ox, oy, s, sp.flip, lw), opt];
+      const loops = Array.isArray(g[0][0]) ? g : [g];
+      return [on, loops.map((loop) => loop.map(pt)), opt];
+    });
+    return { w: r1(bw * k), h: r1(bh * k), parts };
+  }
   // A picture's pieces as markup jobs: each adds one piece to the box it is given, so they
   // can be cut one a frame. Returns { box, jobs }: box is the picture's own element.
   function cutJobs(scene) {
-    const id = `p${++made}`;
+    const id = `p${(made++ % 8) + 1}`;
     const box = document.createElement('div');
     box.className = 'ml-pic';
     box.style.width = px(W * K);
     box.style.height = px(H * K);
     box.mlSpecs = scene.pieces;
     const jobs = scene.pieces.map((sp, i) => () => {
-      specs.set(`${id}:${i}`, sp);
-      box.insertAdjacentHTML('beforeend', pieceHtml(sp, `${id}:${i}`, 7000 + i * 31, K));
+      box.insertAdjacentHTML('beforeend', pieceHtml(sp, `ml-${id}-${i}`, 7000 + i * 31, K));
     });
     return { box, jobs };
   }
-  // One piece of a picture as markup, at k px a unit.
-  function pieceHtml(sp, key, seed, k) {
-    const [x, y, w, h] = sp.box;
+  // One piece of a picture as markup, at k px a unit. A cut-out is added to the shapes as name.
+  function pieceHtml(sp, name, seed, k) {
+    const [x, y, w] = sp.box;
     const at = `left:${px(x * k)};top:${px(y * k)};width:${px(w * k)}`;
     const tilt = sp.tilt ?? 0;
     if (sp.kind === 'shape') return `<p-shape name="${sp.name}"${sp.paper ? ` paper="${colour(sp.paper)}"` : ''} tilt="${tilt}" seed="${seed}" style="${at}"></p-shape>`;
     if (sp.kind === 'elf') return `<p-elf hat colour="${colour(sp.colour)}" answers="${sp.answers}"${sp.turned ? ' turned' : ''} tilt="${tilt}" seed="${seed}" style="${at}"></p-elf>`;
+    Shapes.add(name, shapeOf(sp, k));
     const texts = (sp.texts || []).map((t) => `<span class="ml-t ${t.tone}${t.cut ? ' cut' : ''}" style="left:${px((t.x - x) * k)};top:${px((t.y - y) * k)};font-size:${px(t.size * k)}">${Parts.esc(t.s)}</span>`).join('');
-    return `<ml-cut cut="${key}" tilt="${tilt}" seed="${seed}" style="${at};height:${px(h * k)}">${texts}</ml-cut>`;
-  }
-
-  // The layers of one cut-out, for Paper.paintPiece, as the shape library makes them: each
-  // outline traced or cut with scissors, the first part lying highest off the table.
-  function layers(sp, wpx, hpx, seed) {
-    const R = Paper.RNG(seed);
-    const lw = sp.lib ? sp.lib.w : sp.box[2];
-    const ox = sp.lib ? 0 : sp.box[0];
-    const oy = sp.lib ? 0 : sp.box[1];
-    const k = wpx / lw;
-    const edge = Math.min(Paper.env.edge, Math.max(0.35, k) * Paper.env.edge);
-    const map = ([x, y]) => [(sp.flip ? lw - (x - ox) : x - ox) * k, (y - oy) * k];
-    const out = [];
-    sp.parts.forEach(([paper, g, o = {}], i) => {
-      let polys;
-      if (typeof g === 'string') {
-        polys = Paper.trace((c) => {
-          c.scale(k, k);
-          if (sp.flip) { c.translate(lw, 0); c.scale(-1, 1); }
-          c.translate(-ox, -oy);
-          const path = new Path2D(g);
-          if (o.s) {
-            c.lineWidth = o.s;
-            c.lineCap = o.cap || 'butt';
-            c.lineJoin = 'round';
-            c.setLineDash(o.dash || []);
-            c.stroke(path);
-            c.setLineDash([]);
-          } else c.fill(path, o.eo ? 'evenodd' : 'nonzero');
-        }, wpx, hpx, { scale: k < 0.8 ? 3 : 2, eps: 1.05 }).map((pl) => pl.map(([x, y]) => [x + R.sym(0.5), y + R.sym(0.5)]));
-      } else {
-        const loops = Array.isArray(g[0][0]) ? g : [g];
-        polys = loops.map((loop) => Paper.snip(loop.map(map), R, { bite: 130, wob: 0.6, jit: 0.5 }));
-      }
-      if (!polys.length) return;
-      const first = !out.length;
-      out.push({
-        polys, paper: colour(paper),
-        lift: first ? (sp.lift ?? 1.8) : (o.lift ?? 1.1),
-        ao: first ? 0.12 : 0.07, aoBlur: first ? 5 : 2.5, seed: seed + i * 13, wave: 0.05, edge,
-      });
-    });
-    return out;
+    return `<p-shape class="ml-cut" name="${name}" tilt="${tilt}" seed="${seed}" style="${at}">${texts}</p-shape>`;
   }
 
   // The straw frame laid round the answer in the reveal, in picture units.
@@ -753,8 +767,7 @@ const ML = (() => {
     sp.box = [Math.min(...pts.map((q) => q[0])) - 1, Math.min(...pts.map((q) => q[1])) - 1, 0, 0];
     sp.box[2] = Math.max(...pts.map((q) => q[0])) - sp.box[0] + 2;
     sp.box[3] = Math.max(...pts.map((q) => q[1])) - sp.box[1] + 2;
-    specs.set(key, sp);
-    return pieceHtml(sp, key, seed, K).replace('<ml-cut ', '<ml-cut class="ml-ring" ');
+    return pieceHtml(sp, key, seed, K).replace('class="ml-cut"', 'class="ml-cut ml-ring"');
   }
   // Whether the reveal leaves a piece of the picture lit: the pieces that are mostly inside
   // what it lights up, and those that fill most of it. Snowflakes over the whole sky are lit
@@ -770,25 +783,13 @@ const ML = (() => {
     return ix * iy >= 0.5 * w * h || ix * iy >= 0.35 * sw * sh;
   }
 
-  return { SCENES, questionsFor, cutJobs, layers, ringHtml, lit, specs, W, H, K };
+  return { SCENES, questionsFor, cutJobs, ringHtml, lit, W, H, K };
 })();
-
-// <ml-cut cut="picture:index"> One cut-out of a picture: a piece of paper the shape
-// library doesn't have, cut as its pieces are. The words on it are its own spans.
-if (typeof Parts !== 'undefined' && !customElements.get('ml-cut')) {
-  customElements.define('ml-cut', class extends Parts.Piece {
-    build() { this._spec = ML.specs.get(this.getAttribute('cut')) || null; this.tiltFrom(0); }
-    paint() {
-      if (!this._spec) return;
-      this.put(Paper.paintPiece(ML.layers(this._spec, this._w, this._h, this._seed), this.light()));
-    }
-  });
-}
 
 // ---------- The scenes ----------
 const ML_PICS = 3;
 // Where a picture lies on the table while it is shown, and where its next one is cut.
-const ML_AT = { left: 344, top: 152 };
+const ML_AT = { left: 274, top: 40 };
 
 // The rules card (plan 3.2, Kit.rulesCard): three birch tags on one twine, a straw numeral
 // beside each, the points on a straw sticker and the screen's one stamp.
@@ -800,6 +801,7 @@ function mlRules(points) {
     lead: 'Each picture is gone in seconds.',
     rules: ["Study the picture while it's on the TV.", 'Then answer three questions about it.', 'Caching is cheating.'],
     stamp: 'NO PHOTOS',
+    stampInk: true,
     points: [`+${points} a right answer`],
     prop: 'reel',
     seed: 500,
@@ -820,7 +822,7 @@ function mlLoad(o, esc) {
         <p-word class="ml-num" paper="straw" seed="78">3</p-word>
         <div class="ml-eyes p-paint">Eyes on the TV</div>
       </div>
-      <div class="ml-gc"><p-sheet class="ml-slip" tilt="-1.2" seed="611" style="opacity:0.001"><p-stamp tilt="-5" seed="93" style="opacity:0.001">GARBAGE COLLECTED</p-stamp><span class="ml-bytes">0 bytes reachable</span></p-sheet></div>
+      <div class="ml-gc"><p-sheet class="ml-slip" tilt="-1.2" seed="611" style="opacity:0.001"><p-stamp ink tilt="-5" seed="93" style="opacity:0.001">GARBAGE COLLECTED</p-stamp><span class="ml-bytes">0 bytes reachable</span></p-sheet></div>
     </div>
     ${mlKeep()}
   </div>`;
@@ -871,14 +873,14 @@ function mlLaterJobs(root, o, api) {
       pic.classList.add('ml-lit');
     });
   }
-  if (q.spot) jobs.push(() => { g.ring = put(over, ML.ringHtml(q.spot, `q${o.i}-${o.j}`, 2900 + o.j)); g.ring.style.opacity = '0.001'; });
+  if (q.spot) jobs.push(() => { g.ring = put(over, ML.ringHtml(q.spot, `ml-ring-${o.j % 2}`, 2900 + o.j)); g.ring.style.opacity = '0.001'; });
   (q.marks || []).forEach(([x, y], k) => jobs.push(() => {
     g.marks.push(put(over, `<p-sticker class="ml-mark" seed="${8640 + k}" tilt="${k % 2 ? 3 : -3}" style="opacity:0.001;left:${Math.round(x * K - 28)}px;top:${Math.round(y * K - 26)}px">${k + 1}</p-sticker>`));
   }));
   if (q.stamp) {
     jobs.push(() => {
       const [tx, ty] = q.at || [ML.W / 2, ML.H / 2];
-      g.slip = put(over, `<div class="ml-trick" style="left:${Math.round(tx * K)}px;top:${Math.round(ty * K)}px"><p-sheet class="ml-slip" tilt="-2" seed="612" style="opacity:0.001"><p-stamp tilt="-5" seed="94" style="opacity:0.001">${api.esc(q.stamp)}</p-stamp></p-sheet></div>`).firstElementChild;
+      g.slip = put(over, `<div class="ml-trick" style="left:${Math.round(tx * K)}px;top:${Math.round(ty * K)}px"><p-sheet class="ml-slip" tilt="-2" seed="612" style="opacity:0.001"><p-stamp ink tilt="-5" seed="94" style="opacity:0.001">${api.esc(q.stamp)}</p-stamp></p-sheet></div>`).firstElementChild;
     });
   }
   o.crew.forEach((p, k) => jobs.push(() => {
@@ -1068,8 +1070,11 @@ ROUNDS.memory = {
 
       // Loaded: the picture, for a few seconds. Its pieces drop in, the top rows first.
       const secs = SHOW[i] || 6;
+      // The title and the corner make room for it, and come back once it is swept off.
+      const heads = load ? [load.querySelector('.p-title'), load.querySelector('.p-corner')].filter(Boolean) : [];
       if (load && load.isConnected) {
         Motion.vanish(load.querySelector('.ml-count'));
+        heads.forEach((el) => Motion.vanish(el));
         pic.box.style.opacity = '';
         const tall = ML.H * ML.K;
         for (const el of pic.box.children) Motion.drop(el, Math.round((el.offsetTop / tall) * 4), { steps: 3, height: 5 });
@@ -1082,6 +1087,7 @@ ROUNDS.memory = {
       // Garbage collected: the picture is swept off the table, and the slip gets its stamp.
       if (load && load.isConnected) {
         Motion.sweep(pic.box, { keep: true });
+        heads.forEach((el, k) => { el.style.opacity = ''; if (el.classList.contains('p-piece')) Motion.drop(el, 4 + k); else Motion.appear(el, 4 + k); });
         const slip = load.querySelector('.ml-slip');
         Kit.bring(slip, 6);
         const stamp = slip.querySelector('p-stamp');

@@ -6,8 +6,8 @@
    part names a ch- class, which wins over its element rule. */
 
 :root {
-  --ch-sheet: 480px;       /* one link of the replay, three to a chain */
-  --ch-sheet-four: 400px;  /* four to a chain */
+  --ch-sheet: 540px;       /* one link of the replay, three to a chain */
+  --ch-sheet-four: 420px;  /* four to a chain */
   --ch-sheet-five: 335px;  /* five to a chain */
   --ch-pad: 34px;          /* the words on a link keep this far from its edges */
   --ch-say: 60px;          /* the words on a link, three to a chain */
@@ -16,6 +16,8 @@
   --ch-num: 96px;          /* the number beside a chain, as on the phones */
   --ch-least: 40px;        /* the smallest the players' words get, unless the room is short */
   --ch-floor: 812px;       /* nothing lies lower while the phones answer: the foot is under it */
+  --ch-chimney: 200px;     /* the chimney the twine of a step comes out of */
+  --ch-spot-most: 230px;   /* the widest a blank sheet on that twine gets */
 }
 
 /* ---------- TV: the strip, as the Census has it ---------- */
@@ -33,15 +35,16 @@
 .ch-peg-r { right: 22%; }
 
 /* ---------- TV: a step, while the phones write or draw ---------- */
-/* One length of twine, or two from nine answers on, with a blank sheet pegged on for each
-   answer in: a square for a drawing, a slip for words. */
-.ch-lines { position: absolute; left: var(--tv-edge-x); right: var(--tv-edge-x); top: 440px; display: flex; flex-direction: column; gap: 150px; }
-.ch-hang { justify-content: center; gap: 46px; }
-.ch-spot { position: relative; flex: none; width: 130px; height: 8px; }
-.ch-drawing .ch-spot { width: 112px; }
-.ch-blank { position: absolute; left: 0; top: -16px; width: 130px; height: 84px; padding: 34px 22px 0; display: flex; flex-direction: column; gap: 12px; }
-.ch-blank.ch-square { width: 112px; height: 112px; padding: 0; }
-.ch-ink { display: block; height: 5px; width: 86%; background: var(--ink-soft); opacity: 0.5; }
+/* The chimney on the left, and one length of twine coming out of it, or two from nine answers
+   on, with a blank sheet pegged on for each answer in: a square for a drawing, a slip for
+   words. chain.js sets the sheets' size (--ch-spot-w, --ch-spot-h) and where each twine lies. */
+.ch-lines { position: absolute; left: 0; right: calc(var(--tv-edge-x) + 60px); top: 0; }   /* the twine runs on 60 px past its last sheet */
+.ch-hang { position: absolute; left: 0; right: 0; justify-content: space-between; }
+.ch-chimney { position: absolute; z-index: 1; }
+.ch-spot { position: relative; flex: none; width: var(--ch-spot-w, 130px); height: 8px; }
+.ch-blank { position: absolute; left: 0; top: -16px; width: var(--ch-spot-w, 130px); height: var(--ch-spot-h, 84px); padding: calc(var(--ch-spot-h, 84px) * 0.36) calc(var(--ch-spot-w, 130px) * 0.17) 0; display: flex; flex-direction: column; gap: calc(var(--ch-spot-h, 84px) * 0.16); }
+.ch-blank.ch-square { padding: 0; }
+.ch-ink { display: block; height: 6px; width: 86%; background: var(--ink-soft); opacity: 0.5; }
 .ch-ink.ch-short { width: 58%; }
 
 /* ---------- TV: the replay of a chain ---------- */
