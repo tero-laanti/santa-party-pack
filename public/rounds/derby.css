@@ -100,7 +100,7 @@ p-shape[name="dy-carrot"]:not(.p-painted), p-shape[name="dy-dot"]:not(.p-painted
 .dy-rx .dy-time { left: 900px; width: 134px; font-size: var(--tv-seconds); line-height: 1; text-align: right; white-space: nowrap; }
 .dy-pts { left: 1054px; }
 /* the bets paid out, on a birch sheet */
-.dy-pay { position: absolute; left: 1220px; right: var(--tv-edge-x); top: 300px; padding: 22px 22px 24px; font-size: 40px; line-height: 1.2; }
+.dy-pay { position: absolute; left: 1204px; right: var(--tv-edge-x); top: 300px; padding: 22px 22px 24px; font-size: 40px; line-height: 1.2; }
 .dy-paytop { text-wrap: pretty; }
 .dy-paytop + .dy-paytop { margin-top: 14px; }
 .dy-dh { margin-top: 14px; }
@@ -109,7 +109,7 @@ p-shape[name="dy-carrot"]:not(.p-painted), p-shape[name="dy-dot"]:not(.p-painted
 .dy-pay:has(> .dy-dhs) { padding-top: 34px; }   /* the first line clears the sticker */
 .dy-backers { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; font-size: 40px; line-height: 1.15; }
 .dy-backers.dy-many { gap: 0; font-size: 36px; }
-.dy-backer { display: flex; align-items: center; gap: 16px; min-height: 48px; }
+.dy-backer { display: flex; align-items: center; gap: 14px; min-height: 48px; }
 .dy-backers.dy-many .dy-backer { min-height: 42px; }
 .dy-backer p-hat { flex: none; --hat: 0.62; margin-right: 6px; }   /* a hat's tip hangs past its box */
 .dy-bname { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; }
