@@ -31,7 +31,7 @@ const CW = Paper.CW || 108, DOLL_H = Paper.DOLL_H || 152;
 /* ---------- the questions, and what each answer does ---------- */
 // part: the part of the look a question decides. looks: what each of its three answers gives.
 const QUESTIONS = [
-  { part: 'pattern', q: 'Windows, Mac or Linux?', a: ['Windows', 'Mac', 'Linux'], looks: ['plain', 'stripes', 'patch'] },
+  { part: 'pattern', q: 'Windows, Mac or Linux?', a: ['Windows', 'Mac', 'Linux'], looks: ['plain', 'dots', 'patch'] },
   { part: 'brim', q: 'Dark mode or light mode?', a: ['Dark', 'Light', 'Whatever'], looks: ['none', 'snow', 'down'] },
   { part: 'shape', q: 'Joulupukki should arrive…', a: ['Door', 'Chimney', 'Window'], looks: ['bobble', 'tall', 'nightcap'] },
   { part: 'front', q: 'This site uses piparit.', a: ['Accept all', 'Reject non-essential', 'Leave'], looks: ['buttons', 'belt', 'scarf'] },
@@ -362,13 +362,15 @@ function hatShape(shape, R, side = 1, fit = 'full') {
     const bw = R.range(26, 28), hg = R.range(30, 34);
     return { bw, hg, lean, tip: [lean, -hg], ball: 9, stripes: [0.34, 0.7], thick: 0.18,
       pts: [...base(bw), [bw * 0.88 + lean * 0.3, -hg * 0.5], [bw * 0.52 + lean * 0.7, -hg * 0.88], [lean + 4, -hg], [lean - 5, -hg * 0.98], [-bw * 0.56 + lean * 0.7, -hg * 0.84], [-bw * 0.9 + lean * 0.3, -hg * 0.46]],
-      patch: { x: -bw * 0.3 + lean * 0.2, y: -hg * 0.45, s: bw * 0.5 } };
+      patch: { x: -bw * 0.3 + lean * 0.2, y: -hg * 0.45, s: bw * 0.5 },
+      dots: [[-bw * 0.45 + lean * 0.2, -hg * 0.32, bw * 0.15], [bw * 0.4 + lean * 0.4, -hg * 0.48, bw * 0.15], [-bw * 0.08 + lean * 0.6, -hg * 0.72, bw * 0.13]] };
   }
   if (shape === 'tall') {
     const bw = R.range(23.5, 25.5), hg = R.range(62, 72), bend = (R() < 0.5 ? -1 : 1) * R.range(7, 12);
     return { bw, hg, lean, tip: [lean + bend * 1.5, -hg], stripes: [0.25, 0.53], thick: 0.14,
       pts: [...base(bw), [bw * 0.6 + lean * 0.3, -hg * 0.42], [lean + bend * 0.7, -hg * 0.84], [lean + bend * 1.7, -hg], [lean - bend * 0.15, -hg * 0.8], [-bw * 0.52 + lean * 0.3, -hg * 0.4]],
-      patch: { x: (bend > 0 ? -1 : 1) * bw * 0.28 + lean * 0.15, y: -hg * 0.24, s: bw * 0.48 } };
+      patch: { x: (bend > 0 ? -1 : 1) * bw * 0.28 + lean * 0.15, y: -hg * 0.24, s: bw * 0.48 },
+      dots: [[-bw * 0.36 + lean * 0.15, -hg * 0.2, bw * 0.16], [bw * 0.32 + lean * 0.25, -hg * 0.3, bw * 0.16], [lean * 0.45 + bend * 0.12, -hg * 0.5, bw * 0.14]] };
   }
   if (shape === 'nightcap') {
     /* A long cap that has flopped over and hangs down at the side, as if it caught on the window frame.
@@ -386,28 +388,32 @@ function hatShape(shape, R, side = 1, fit = 'full') {
     // stripes go round the cap, square to its spine
     const band = (t0, t1) => { const a = at(t0), b = at(t1), na = nrm(t0), nb = nrm(t1), wa = half(t0) + 9, wb = half(t1) + 9; return [[a[0] + na[0] * wa, a[1] + na[1] * wa], [b[0] + nb[0] * wb, b[1] + nb[1] * wb], [b[0] - nb[0] * wb, b[1] - nb[1] * wb], [a[0] - na[0] * wa, a[1] - na[1] * wa]]; };
     const pc = at(0.2), pn = nrm(0.2);
+    // a dot at t along the spine, f of the way out to the cap's edge
+    const dot = (t, f, r) => { const p = at(t), nn = nrm(t), w = half(t) * f; return [p[0] + nn[0] * w, p[1] + nn[1] * w, r]; };
     return { bw, hg: rise * 1.1, lean: 0, tip: at(1), ball: 6.2, pts, bands: [band(0.17, 0.27), band(0.42, 0.52)], side,
-      patch: { x: pc[0] - pn[0] * bw * 0.34 * side, y: pc[1] - 1.5, s: bw * 0.46 } };
+      patch: { x: pc[0] - pn[0] * bw * 0.34 * side, y: pc[1] - 1.5, s: bw * 0.46 },
+      dots: [dot(0.14, -0.45, bw * 0.15), dot(0.34, 0.4, bw * 0.15), dot(0.62, 0, bw * 0.13)] };
   }
   // plain: the cone every hat starts as, before its question is answered
   const bw = R.range(24, 25.5), hg = R.range(42, 46);
   return { bw, hg, lean, tip: [lean, -hg], stripes: [0.26, 0.55], thick: 0.15,
     pts: [...base(bw), [bw * 0.52 + lean * 0.35, -hg * 0.48], [lean + 1.7, -hg], [lean - 1.7, -hg * 0.97], [-bw * 0.52 + lean * 0.35, -hg * 0.48]],
-    patch: { x: -bw * 0.26 + lean * 0.2, y: -hg * 0.27, s: bw * 0.5 } };
+    patch: { x: -bw * 0.26 + lean * 0.2, y: -hg * 0.27, s: bw * 0.5 },
+    dots: [[-bw * 0.42 + lean * 0.2, -hg * 0.3, bw * 0.16], [bw * 0.36 + lean * 0.3, -hg * 0.36, bw * 0.16], [-bw * 0.05 + lean * 0.55, -hg * 0.62, bw * 0.13]] };
 }
 
 /* A hat, cut and set down by hand. o: { look or shape, pattern, brim, colour, k, seed, x, y, lift, ao,
    aoBlur, edge, side, fit, striped, bobble, marked }. Its origin is the middle of its lower edge, at x, y.
    The old switches still work: striped is the stripes, bobble the bobble hat, brim true the snow brim.
    marked says whose seat it is (plan 2.6): true for players 9 to 16, who wear the colours of 1 to 8 with
-   two snow stripes whatever they answered (a patch stays on too); false for players 1 to 8, whose hats
-   are plain even when they answered "stripes" (a patch stays), so no two of sixteen wear the same hat.
+   two snow stripes on top of what they answered (dots or a patch stay on too); false for players 1 to 8,
+   who never wear stripes, so no two of sixteen wear the same hat.
    Returns { layers, bw, hg, tip, low, high }: low and high are how far it reaches below and above its origin. */
 function hat(o = {}) {
   const lk = o.look || null;
   const shape = o.shape || (lk ? lk.shape : o.bobble ? 'bobble' : 'tall');
   const asked = o.pattern || (lk ? lk.pattern : o.striped ? 'stripes' : 'plain');
-  const pattern = o.marked === true && asked !== 'patch' ? 'stripes' : o.marked === false && asked === 'stripes' ? 'plain' : asked;
+  const pattern = o.marked === false && asked === 'stripes' ? 'plain' : asked;
   const seatStripes = o.marked === true;
   const brim = o.brim === true ? 'snow' : o.brim || (lk ? lk.brim : 'none');
   const alt = (lk && lk.alt) || o.alt || {};
@@ -463,16 +469,32 @@ function hat(o = {}) {
     }
     layers.push({ polys: stitches, paper: threadOn(paper), lift: 0.15, ao: 0, cast: 0.25, contact: 0.2, seed: seed + 5, wave: 0, rim: 0, rimDark: 0, edge: 0.3 });
   }
+  if (pattern === 'dots') {
+    // three dots of the patch's craft paper, glued on: they show on the hat's colour and on seat stripes alike
+    const discs = sh.dots.map(([x, y, r]) => snip(circlePts(x * k, y * k, r * k, 12), R, { bite: 100, wob: 0, jit: 0.3 * k }));
+    layers.push({ polys: discs, paper: patchPaper(colour), lift: 0.7, ao: 0.06, aoBlur: 2, seed: seed + 6, wave: 0.03, edge: edge ?? small });
+  }
   let low = 6.5 * k;
   if (brim === 'snow' || brim === 'down') {
     /* A brim pulled down is deeper. On a doll it comes down over the eyes. On a token or a tag it grows
        upward instead, so it never comes down over the initials or the name. */
-    const deep = brim === 'down', w2 = bw + (deep ? 2.6 : 1.5) * k, small = o.fit === 'small';
+    const deep = brim === 'down', w2 = bw + (deep ? 2.6 : 3) * k, small = o.fit === 'small';
     const top = deep ? (small ? -10 : -5.2) : -4, bot = deep ? (small ? 7.5 : 11) : 7.5;
+    /* The snow brim is a roll of fluff: scalloped along both edges and wider than the hat, so it
+       reads as a brim and not as a third snow stripe on the striped hats of seats 9 to 16. */
+    const fluff = () => {
+      const n = Math.max(5, Math.round(w2 / (5 * k))), bump = 1.5 * k, yt = -3.5 * k, yb = (bot - 1.5) * k, out = [];
+      const edge = (y0, dir, from, to) => { for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const t = (i + j / 4) / n; out.push([from + (to - from) * t, y0 + dir * bump * Math.sin(Math.PI * j / 4)]); } };
+      edge(yt, -1, -w2, w2);
+      out.push([w2 + 1.4 * k, (yt + yb) / 2]);
+      edge(yb, 1, w2, -w2);
+      out.push([-w2 - 1.4 * k, (yt + yb) / 2]);
+      return out;
+    };
     const band = deep
       ? [[-w2, (top + 1) * k], [w2, top * k], [w2 + 2 * k, (bot - 2.6) * k], [w2 * 0.45, (bot - 0.6) * k], [0, bot * k], [-w2 * 0.5, (bot - 0.4) * k], [-w2 - 1.6 * k, (bot - 2) * k]]
-      : [[-w2, -3 * k], [w2, -4 * k], [w2 + 1.5 * k, 6.5 * k], [-w2 - 1 * k, 7.5 * k]];
-    layers.push({ polys: place([snip(band, R, { bite: 30 * k, wob: 0.6 * k, jit: 0.8 * k })], 0, 0, R.sym(deep ? 2 : 3)), paper: 'snow', lift: 1.1, ao: 0.08, aoBlur: 3, seed: seed + 2, wave: 0.03, edge });
+      : fluff();
+    layers.push({ polys: place([snip(band, R, { bite: 30 * k, wob: 0.6 * k, jit: (deep ? 0.8 : 0.4) * k })], 0, 0, R.sym(deep ? 2 : 3)), paper: 'snow', lift: deep ? 1.1 : 1.35, ao: deep ? 0.08 : 0.11, aoBlur: 3, seed: seed + 2, wave: 0.03, edge });
     low = bot * k;
   }
   if (sh.ball) {

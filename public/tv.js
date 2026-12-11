@@ -1850,18 +1850,37 @@ function layLobbyRows(L, list, plan, elfW, top, arrive) {
   for (const t of fresh) arrive(t);
 }
 
-// The small join sheet for someone who comes late, in the corner of the title cards
-// and the scoreboards. It goes once the room is full. tall: the one that stands
+// The small join sheet for someone who comes late, in the corner of the title cards, the
+// stories and the scoreboards. It goes once the room is full. tall: the one that stands
 // upright beside a scoreboard of one cord.
-function lateSlip(tall = false) {
-  if (seats() >= MAX_PLAYERS) return '';
+// Its words are a column as wide as "Join on your phone", so a long address doesn't widen
+// the sheet over what lies beside it: it breaks after a dot or before a slash, as
+// santas-party-pack. / slopfest.dev. Only a piece wider than that widens the column.
+function lateText() {
   const url = `${joinOrigin}/?room=${ROOM}`;
   const where = url.replace(/^https?:\/\//, '').replace(/\?.*/, '').replace(/\/$/, ''); // the bare address: phones land on /
-  const cut = where.indexOf('/');
-  const address = cut > 0 ? `${esc(where.slice(0, cut))}<br>${esc(where.slice(cut))}` : esc(where);
+  const label = Paper.num('--tv-label', 34);
+  const wide = (s) => Paper.textWidth(s, label, Paper.token('--font-text'), 700);
+  const col = Math.ceil(wide('Join on your phone'));
+  const lines = [];
+  for (const piece of where.split(/(?<=\.)|(?=\/)/)) {
+    if (lines.length && wide(lines[lines.length - 1] + piece) <= col) lines[lines.length - 1] += piece;
+    else lines.push(piece);
+  }
+  const code = Paper.textWidth(ROOM, 62, Paper.token('--font-cut'), 900) * 1.06 + 0.18 * 62; // .late-code, with its letter spacing
+  return { url, lines, w: Math.ceil(Math.max(col, code, ...lines.map(wide))) };
+}
+// How wide the late slip lies: the padding and the gap of .late-slip in tv-frame.css, the code and the words.
+function lateSlipW() {
+  const t = lateText();
+  return 22 + (Paper.qrRows(t.url) || []).length * Paper.num('--qr-module-small', 7) + 26 + t.w + 30;
+}
+function lateSlip(tall = false) {
+  if (seats() >= MAX_PLAYERS) return '';
+  const t = lateText();
   return `<p-sheet class="late-slip${tall ? ' tall' : ''}" seed="130" lift="2.4" tilt="0">
-    <p-qr text="${esc(url)}" module="${Paper.num('--qr-module-small', 7)}"></p-qr>
-    <div class="late-txt"><span>Join on your phone</span><span class="late-url">${address}</span><span class="late-lbl">Room code</span><span class="late-code">${esc(ROOM)}</span></div>
+    <p-qr text="${esc(t.url)}" module="${Paper.num('--qr-module-small', 7)}"></p-qr>
+    <div class="late-txt" style="width:${t.w}px"><span>Join on your phone</span><span class="late-url">${t.lines.map(esc).join('<br>')}</span><span class="late-lbl">Room code</span><span class="late-code">${esc(ROOM)}</span></div>
   </p-sheet>`;
 }
 // The top right of a card or a board: the himmeli of the night, one straw unit a
@@ -1911,15 +1930,18 @@ function propHtml(cls, game, width, top, right, slip) {
 const finalStamp = (game, cls) => (game.final ? `<p-sheet class="${cls}" paper="straw" seed="62" tilt="-1.2"><span class="dbl">DOUBLE POINTS</span></p-sheet>` : '');
 const roundOf = () => `Round ${Math.min(plan.length, played.length + 1)} of ${plan.length}`;
 // A round's title card: its name in big cut letters low on the left, a letter a step,
-// what it is about under it, and the round's picture on the right.
+// what it is about under it, and the round's picture on the right. With the late slip in
+// the corner, the name and the line under it end 56 px short of it.
 function titleCard(game) {
   const { series, name } = nameParts(game);
-  const cut = cutLines(name, 1180, Paper.num('--tv-round', 150), 96);
   const slip = lateSlip();
+  const edge = Paper.num('--tv-edge-x', 64);
+  const lowW = slip ? Math.min(1180, 1920 - 2 * edge - lateSlipW() - 56) : 1180;
+  const cut = cutLines(name, lowW, Paper.num('--tv-round', 150), 96);
   return `<div class="p-scene tc" style="--candle-x:34%;--candle-y:60%">
     ${corner(roundOf())}
     ${propHtml('tc-prop', game, 380, 200, 150, slip)}
-    <div class="tc-low">
+    <div class="tc-low" style="width:${lowW}px">
       ${finalStamp(game, 'tc-stamp')}
       ${series ? `<div class="tc-series p-paint soft">${esc(series)}</div>` : ''}
       <div class="tc-name" style="--tc-size:${cut.size}px">${cut.lines.map((l, k) => `<p-word seed="${77 + k}">${esc(l)}</p-word>`).join('')}</div>
@@ -1927,6 +1949,14 @@ function titleCard(game) {
     </div>
     ${slip}
   </div>`;
+}
+// A long story reaches down into the late slip's corner. Then this card goes without the
+// slip: the title card before it and the scoreboard after it have one.
+function clearOfNote(root) {
+  const note = root && root.querySelector('.in-note'), slip = root && root.querySelector('.late-slip');
+  if (!note || !slip) return;
+  const n = note.getBoundingClientRect(), s = slip.getBoundingClientRect(), gap = 24 * (s.width / slip.offsetWidth || 1);
+  if (n.right + gap > s.left && n.bottom + gap > s.top) slip.remove();
 }
 // A round's story: a list of plain-text paragraphs, or nothing.
 function introOf(game) {
@@ -1951,7 +1981,7 @@ async function showIntro(game, name) {
     ${finalStamp(game, 'in-stamp')}
     ${propHtml('in-prop', game, 300, 250, 170, slip)}
     ${slip}
-  </div>`);
+  </div>`, { after: clearOfNote });
   for (const p of active()) setView(p, { kind: 'intro', title: name, text });
   await hold(ms);
 }

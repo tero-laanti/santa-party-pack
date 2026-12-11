@@ -283,7 +283,8 @@ function dimOver(polys) {
 
 /* <p-hat player | answers | colour striped shape brim lying tilt> A hat. The hat carries a player's colour.
    player: that player's hat, cut as they answered (doll.js). answers="0211021": the hat of those answers.
-   Or colour: any colour, or a paper's name. striped: two pale stripes; pattern="patch": a patch.
+   Or colour: any colour, or a paper's name. striped: two pale stripes, on top of the answered dots or
+   patch; pattern="dots" or "patch": those alone.
    shape: plain, bobble, tall or nightcap (tall when nothing says). brim: a snow brim; brim="down": pulled down.
    On a token or a tag it is cut small: a nightcap hangs higher, clear of the face.
    lying: not on yet, so it lies on its side beside its owner (--lie-x, --lie-y and --lie-k say where).
@@ -300,9 +301,10 @@ class PHat extends Piece {
       colour: this.getAttribute('colour') || h.colour || 'lingon',
       look: lk,
       shape: this.getAttribute('shape') || (mine ? lk.shape : 'tall'),
-      pattern: this.hasAttribute('striped') ? 'stripes' : this.getAttribute('pattern') || (mine ? lk.pattern : h.striped ? 'stripes' : 'plain'),
-      // a player's seat: 9 to 16 wear two snow stripes, and 1 to 8 never do (Doll.hat, plan 2.6)
-      marked: p && !this.hasAttribute('striped') && !this.hasAttribute('pattern') ? !!h.striped : undefined,
+      pattern: this.getAttribute('pattern') || (mine ? lk.pattern : this.hasAttribute('striped') || h.striped ? 'stripes' : 'plain'),
+      // a seat's mark: 9 to 16 wear two snow stripes on top of what they answered, and 1 to 8 never
+      // do (Doll.hat, plan 2.6). striped marks a hat of seats 9 to 16 that has no player.
+      marked: this.hasAttribute('striped') ? true : p && !this.hasAttribute('pattern') ? !!h.striped : undefined,
       brim: brim === null ? lk.brim : brim === 'down' ? 'down' : 'snow',
       wideStripes: this.hasAttribute('wide'),
       fit: small ? 'small' : 'full',

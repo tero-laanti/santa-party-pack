@@ -1287,10 +1287,9 @@ function choiceView(view) {
     if (!c || !paper) return null;
     const code = v && typeof v === 'object' && v.answers ? String(v.answers) : null;
     const seat = Paper.seatOf(c), h = seat >= 0 ? Paper.hatFor(seat) : { colour: c, striped: false };
-    // players 1 to 8 wear plain hats, 9 to 16 two snow stripes (plan 2.6); a patch stays
-    const asked = code ? Doll.look(code).pattern : 'plain';
-    return el('p-hat', { class: 'ph-opt-hat', colour: h.colour, answers: code, striped: h.striped && asked !== 'patch' ? true : null,
-      pattern: !h.striped && asked === 'stripes' ? 'plain' : null, seed: String(395 + index), 'aria-hidden': 'true' });
+    // players 9 to 16 wear two snow stripes on top of what they answered, 1 to 8 none (plan 2.6)
+    return el('p-hat', { class: 'ph-opt-hat', colour: h.colour, answers: code, striped: h.striped ? true : null,
+      seed: String(395 + index), 'aria-hidden': 'true' });
   };
   const buttons = view.options.map((text, index) => key([
     ...(view.nums ? [el('span', { class: 'num', text: String(view.nums[index]) })] : []),

@@ -42,8 +42,8 @@
   /* ---------- Still open: one token each ---------- */
   /* Hats. eight-striped: the plan's eight colours (2.2), in the order players join, and
      players 9 to 16 wear them again with two snow stripes, so no two of sixteen share a
-     hat. What else a hat has (a patch, a brim, its shape) comes from the lobby answers, in
-     doll.js; players 1 to 8 who answered "stripes" wear plain hats. The old sets
+     hat. What else a hat has (dots or a patch, a brim, its shape) comes from the lobby answers, in
+     doll.js; the stripes of players 9 to 16 go on top of those. The old sets
      are still there: ?hats=sixteen (the sixteen colours of before, no stripes) or
      ?hats=sixteen-striped. */
   --hat-set: eight-striped;
