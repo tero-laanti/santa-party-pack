@@ -621,8 +621,26 @@ function fitMyName() {
   box.style.fontSize = '16px';
 }
 addEventListener('resize', () => { if (!$('#bar').hidden) fitMyName(); });
-// Your name or hat at the top: tap to leave the game (it asks first). Not while you're out.
-for (const id of ['#me-name', '#me-hatbox']) $(id).addEventListener('click', () => { if (me && !$('#main .ph-back')) askLeave(); });
+// Your name or hat at the top: full screen, where the page could fill it and doesn't, and
+// leaving the game (it asks first). Without full screen the tap asks about leaving at once.
+// Not while you're out.
+for (const id of ['#me-name', '#me-hatbox']) $(id).addEventListener('click', () => { if (me && !$('#main .ph-back')) meMenu(); });
+function meMenu() {
+  if (!canFill() || filling()) { askLeave(); return; }
+  const box = $('#ask');
+  asking.yes = null;
+  asking.host = false;
+  box.replaceChildren(
+    el('div', { class: 'ph-grow' }),
+    cutTitle(me.name),
+    el('div', { class: 'ph-grow' }),
+    mainKey('Full screen', { seed: 155, onclick: () => { unask(); fillScreen(); } }),
+    el('div', { class: 'ph-row middle' },
+      key('Leave the game', { seed: 156, tilt: -0.6, onclick: () => { unask(); askLeave(); } }),
+      key('Go back', { seed: 152, tilt: 0.7, onclick: unask })));
+  box.hidden = false;
+  wake(box);
+}
 
 // ---------- Host controls ----------
 // Skip is one tap between questions. While a question is open it closes it for
@@ -1793,26 +1811,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // The page fills the screen, with no address bar or system bars, where the browser lets a page
-// do that (Android does; an iPhone lets only a video). The key shows only while the page could
-// fill the screen and doesn't, so leaving full screen with the phone's back gesture brings it back.
+// do that (Android does; an iPhone lets only a video). Your name or hat offers it (meMenu).
 const fullDoc = document.documentElement;
-const canFill = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(fullDoc.requestFullscreen || fullDoc.webkitRequestFullscreen);
+const canFill = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(fullDoc.requestFullscreen || fullDoc.webkitRequestFullscreen);
 const filling = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function fullscreen() {
-  const b = $('#me-full');
-  const show = canFill && !filling();
-  document.body.classList.toggle('ph-fullable', show);
-  if (b.hidden === !show) return;
-  b.hidden = !show;
-  if (!$('#bar').hidden) { fitMyName(); if (show) wake(b); }
-}
-$('#me-full').addEventListener('click', () => {
+function fillScreen() {
   const ask = fullDoc.requestFullscreen ? fullDoc.requestFullscreen({ navigationUI: 'hide' }) : fullDoc.webkitRequestFullscreen();
   if (ask && ask.catch) ask.catch(() => {});
-});
-document.addEventListener('fullscreenchange', fullscreen);
-document.addEventListener('webkitfullscreenchange', fullscreen);
-fullscreen();
+}
 
 // The keyboard covers the bottom of the screen. Where the browser doesn't make the
 // page shorter for it (Safari), the table is made as tall as the part above it, so

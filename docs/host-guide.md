@@ -83,8 +83,7 @@ To try the rounds alone, use the [practice page](#practice-against-npcs). To tes
 
 A room holds 16 people at once, and test players don't count. People can join and leave whenever they like, so more than 16 can play over the night.
 
-- The square key at the top right of a phone fills the screen, hiding the address bar and the phone's own bars. Android's back gesture leaves full screen and brings the key back. iPhones don't let a web page fill the screen, so they never show the key.
-- To leave, tap your name at the top of your phone. The host also finds **Leave the game** at the foot of the Host menu.
+- Tap your name or hat at the top of your phone for **Full screen**, which hides the address bar and the phone's own bars, and for **Leave the game**. Android's back gesture leaves full screen. iPhones don't let a web page fill the screen, so on an iPhone the tap goes straight to leaving, which asks first. The host also finds **Leave the game** at the foot of the Host menu.
 - The host can take someone out from the Host menu, under **Take someone out of the game**. That's for a phone that went home, or a name typed twice. Someone who's away is marked "(away)" there.
 - Either way, their points stay on the scores, and their seat is free for someone else. Their phone says they're out, with a **Join again** key that brings them back with their points.
 - The scoreboards show the top 16. Everyone else still has their place, on their own phone.
@@ -209,7 +208,7 @@ When the round ends, the game stops on the scores. The TV adds a card that says 
 
 Leave room at the table by the TV for Fetch Request.
 
-On Slopfest, every phone has to get past the Cloudflare Access sign-in, so make sure every guest has an allowed account, and test one phone on mobile data beforehand. Don't push to `main` during the party, since every push redeploys and restarts the relay.
+On Slopfest, anyone with the room code can join, and each phone types its own name. Test one phone on mobile data beforehand. Don't push to `main` during the party, since every push redeploys and restarts the relay.
 
 ## Change the words
 
@@ -290,4 +289,4 @@ Put a picture in `public/stamps/` (a PNG with a transparent background works bes
 4. Ask an admin to approve the game's server. Until then the phones can't connect.
 5. Select **Publish** on the game's page, so it shows in the catalog.
 
-On Slopfest the game is at `https://santas-party-pack.slopfest.dev`, behind Slopfest's login, so everyone signs in on their phone before they can join, and their Slopfest name is filled in for them. Open the same address on the TV's computer. Slopfest stops the game's server on each new release, which ends a game in progress, so don't push to `main` during the party.
+On Slopfest the game is at `https://santas-party-pack.slopfest.dev`, with no sign-in: a phone joins with the room code and the name typed on it. Open the same address on the TV's computer. Slopfest stops the game's server on each new release, which ends a game in progress, so don't push to `main` during the party.
