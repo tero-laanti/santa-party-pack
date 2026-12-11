@@ -1792,6 +1792,28 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && joined && (!ws || ws.readyState > 1)) connect();
 });
 
+// The page fills the screen, with no address bar or system bars, where the browser lets a page
+// do that (Android does; an iPhone lets only a video). The key shows only while the page could
+// fill the screen and doesn't, so leaving full screen with the phone's back gesture brings it back.
+const fullDoc = document.documentElement;
+const canFill = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(fullDoc.requestFullscreen || fullDoc.webkitRequestFullscreen);
+const filling = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function fullscreen() {
+  const b = $('#me-full');
+  const show = canFill && !filling();
+  document.body.classList.toggle('ph-fullable', show);
+  if (b.hidden === !show) return;
+  b.hidden = !show;
+  if (!$('#bar').hidden) { fitMyName(); if (show) wake(b); }
+}
+$('#me-full').addEventListener('click', () => {
+  const ask = fullDoc.requestFullscreen ? fullDoc.requestFullscreen({ navigationUI: 'hide' }) : fullDoc.webkitRequestFullscreen();
+  if (ask && ask.catch) ask.catch(() => {});
+});
+document.addEventListener('fullscreenchange', fullscreen);
+document.addEventListener('webkitfullscreenchange', fullscreen);
+fullscreen();
+
 // The keyboard covers the bottom of the screen. Where the browser doesn't make the
 // page shorter for it (Safari), the table is made as tall as the part above it, so
 // the strip that sends stays in sight.

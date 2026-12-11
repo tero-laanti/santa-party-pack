@@ -83,6 +83,7 @@ To try the rounds alone, use the [practice page](#practice-against-npcs). To tes
 
 A room holds 16 people at once, and test players don't count. People can join and leave whenever they like, so more than 16 can play over the night.
 
+- The square key at the top right of a phone fills the screen, hiding the address bar and the phone's own bars. Android's back gesture leaves full screen and brings the key back. iPhones don't let a web page fill the screen, so they never show the key.
 - To leave, tap your name at the top of your phone. The host also finds **Leave the game** at the foot of the Host menu.
 - The host can take someone out from the Host menu, under **Take someone out of the game**. That's for a phone that went home, or a name typed twice. Someone who's away is marked "(away)" there.
 - Either way, their points stay on the scores, and their seat is free for someone else. Their phone says they're out, with a **Join again** key that brings them back with their points.

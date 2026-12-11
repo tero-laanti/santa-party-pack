@@ -23,12 +23,14 @@
 <link rel="stylesheet" href="rounds/derby.css">
 </head>
 <body class="phone p-table">
-<!-- Who you are: your hat, your name, your points over your place, and the folded Mission note. -->
+<!-- Who you are: your hat, your name, your points over your place, the folded Mission note,
+     and the key that fills the screen where the browser can. -->
 <header class="ph-head" id="bar" hidden>
   <span class="ph-hatbox" id="me-hatbox"></span>
   <div class="ph-me ph-paint" id="me-name"></div>
   <div class="ph-score ph-paint" id="me-score"><b id="me-points"></b><small id="me-rank"></small></div>
   <p-key second class="ph-mission" id="me-mission" fold="0.74" tilt="1.6" seed="40" aria-label="Hold to see your secret mission" hidden>Mission</p-key>
+  <button class="ph-btn ph-full" id="me-full" type="button" aria-label="Full screen" hidden><p-key tilt="-1.2" seed="44" role="none" tabindex="-1"><i class="ph-corners"></i></p-key></button>
 </header>
 <main id="main"></main>
 <!-- The host's strip: the Host tab, and what the host may want next. -->
